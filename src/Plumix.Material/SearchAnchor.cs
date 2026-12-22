@@ -124,7 +124,8 @@ public class SearchAnchor : StatefulWidget
         bool enabled = true,
         SmartDashesType? smartDashesType = null,
         SmartQuotesType? smartQuotesType = null,
-        Key? key = null) : base(key)
+        Key? key = null,
+        bool enableTapHandling = true) : base(key)
     {
         Builder = builder ?? throw new ArgumentNullException(nameof(builder));
         SuggestionsBuilder = suggestionsBuilder ?? throw new ArgumentNullException(nameof(suggestionsBuilder));
@@ -157,6 +158,7 @@ public class SearchAnchor : StatefulWidget
         Enabled = enabled;
         SmartDashesType = smartDashesType;
         SmartQuotesType = smartQuotesType;
+        EnableTapHandling = enableTapHandling;
     }
 
     public bool? IsFullScreen { get; }
@@ -191,6 +193,27 @@ public class SearchAnchor : StatefulWidget
     public SmartDashesType? SmartDashesType { get; }
     public SmartQuotesType? SmartQuotesType { get; }
 
+    /// <summary>
+    /// Whether to wrap the widget returned by <see cref="Builder"/> with a <see cref="GestureDetector"/>
+    /// that opens the search view route when tapped.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to true. Keep it for a passive widget, such as an <see cref="Icon"/>: the outer detector
+    /// handles taps and provides tap semantics. Set it to false if the widget returned by
+    /// <see cref="Builder"/> handles its own tap gestures (such as a <see cref="SearchBar"/> or
+    /// <see cref="IconButton"/>) to avoid duplicate gestures and semantics actions. <see cref="Bar"/> sets
+    /// it to false.
+    /// </remarks>
+    public bool EnableTapHandling { get; }
+
+    /// <summary>Creates a <see cref="SearchAnchor"/> that has a <see cref="SearchBar"/> which opens a search
+    /// view.</summary>
+    /// <remarks>
+    /// If <c>barFocusNode</c> is non-null, it is passed to the search bar as
+    /// <see cref="SearchBar.FocusNode"/>. The search bar does not dispose it, so the caller is responsible
+    /// for disposing it when it is no longer needed. If null, the search bar creates and manages its own
+    /// focus node. The text field in the search view always uses its own focus node.
+    /// </remarks>
     public static SearchAnchor Bar(
         SuggestionsBuilder suggestionsBuilder,
         Widget? barLeading = null,
@@ -236,12 +259,14 @@ public class SearchAnchor : StatefulWidget
         bool enabled = true,
         SmartDashesType? smartDashesType = null,
         SmartQuotesType? smartQuotesType = null,
-        Key? key = null)
+        Key? key = null,
+        FocusNode? barFocusNode = null)
     {
         return new SearchAnchor(
             builder: (context, controller) => new SearchBar(
                 constraints: constraints,
                 controller: controller,
+                focusNode: barFocusNode,
                 onTap: () =>
                 {
                     controller.OpenView();
@@ -258,6 +283,7 @@ public class SearchAnchor : StatefulWidget
                 side: barSide,
                 shape: barShape,
                 padding: barPadding
+                         ?? SearchBarTheme.Of(context).Padding
                          ?? WidgetStateProperty<EdgeInsetsGeometry?>.All(
                              EdgeInsetsGeometry.Symmetric(horizontal: 16.0)),
                 leading: barLeading ?? new Icon(Icons.Search),
@@ -299,6 +325,7 @@ public class SearchAnchor : StatefulWidget
             enabled: enabled,
             smartDashesType: smartDashesType,
             smartQuotesType: smartQuotesType,
+            enableTapHandling: false,
             key: key);
     }
 
@@ -368,16 +395,17 @@ public class SearchAnchor : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            Widget child = CurrentWidget.Builder(context, ControllerInstance);
+            if (CurrentWidget.EnableTapHandling)
+            {
+                child = new GestureDetector(onTap: OpenView, child: child);
+            }
+
             return new AnimatedOpacity(
                 opacity: GetOpacity(),
                 duration: SearchViewChoreography.AnchorFadeDuration,
                 key: _anchorKey,
-                child: new IgnorePointer(
-                    ignoring: !CurrentWidget.Enabled,
-                    child: new GestureDetector(
-                        excludeFromSemantics: true,
-                        onTap: OpenView,
-                        child: CurrentWidget.Builder(context, ControllerInstance))));
+                child: new IgnorePointer(ignoring: !CurrentWidget.Enabled, child: child));
         }
 
         internal void OpenView()
@@ -881,6 +909,9 @@ internal sealed class SearchViewContent : StatefulWidget
         private CurvedAnimation? _viewListFade;
         private Timer? _timer;
 
+        // Identifies the latest call so that older async results cannot replace newer ones.
+        private int _suggestionsCallId;
+
         private SearchViewContent Current => (SearchViewContent)StateWidget;
 
         public override void InitState()
@@ -1053,7 +1084,7 @@ internal sealed class SearchViewContent : StatefulWidget
                     child: new FadeTransition(opacity: _viewListFade!, child: viewList)));
             }
 
-            Widget viewSurface = new Material(
+            Widget BuildViewSurface(BoxConstraints constraints) => new Material(
                 clipBehavior: Clip.AntiAlias,
                 shape: effectiveShape,
                 color: effectiveBackgroundColor,
@@ -1061,7 +1092,9 @@ internal sealed class SearchViewContent : StatefulWidget
                 elevation: effectiveElevation,
                 child: new OverflowBox(
                     alignment: Alignment.TopLeft,
-                    maxWidth: Math.Min(Current.ViewMaxWidth, _screenSize!.Value.Width),
+                    maxWidth: Current.ShowFullScreenView
+                        ? constraints.MaxWidth
+                        : Math.Min(Current.ViewMaxWidth, constraints.MaxWidth),
                     minWidth: 0,
                     fit: OverflowBoxFit.DeferToChild,
                     child: new FadeTransition(
@@ -1071,21 +1104,26 @@ internal sealed class SearchViewContent : StatefulWidget
                             crossAxisAlignment: CrossAxisAlignment.Stretch,
                             children: columnChildren))));
 
-            return new Align(
+            double minWidth = Math.Min(effectiveConstraints.MinWidth, _viewRect.Width);
+            return new LayoutBuilder((_, constraints) => new Align(
                 alignment: Alignment.TopLeft,
                 child: new Widgets.Transform(
                     Matrix4.TranslationValues(_viewRect.Left, _viewRect.Top, 0.0),
                     child: new ConstrainedBox(
                         new BoxConstraints(
-                            MinWidth: Math.Min(effectiveConstraints.MinWidth, _viewRect.Width),
-                            MaxWidth: _viewRect.Width,
+                            MinWidth: minWidth,
+                            MaxWidth: Current.ShowFullScreenView
+                                ? Math.Max(constraints.MaxWidth, minWidth)
+                                : _viewRect.Width,
                             MinHeight: minHeight,
-                            MaxHeight: _viewRect.Height),
+                            MaxHeight: Current.ShowFullScreenView
+                                ? Math.Max(constraints.MaxHeight, minHeight)
+                                : _viewRect.Height),
                         new Padding(
                             Current.ShowFullScreenView
                                 ? EdgeInsetsGeometry.Zero
                                 : effectivePadding ?? EdgeInsetsGeometry.Zero,
-                            viewSurface))));
+                            BuildViewSurface(constraints))))));
         }
 
         private async void UpdateSuggestions()
@@ -1096,12 +1134,19 @@ internal sealed class SearchViewContent : StatefulWidget
             }
 
             _searchValue = Current.SearchController.Text;
-            BuildContext context = Context;
-            IReadOnlyList<Widget> suggestions = await Current.SuggestionsBuilder(context, Current.SearchController);
-            if (Mounted)
+            await BuildSuggestions();
+        }
+
+        private async Task BuildSuggestions()
+        {
+            int callId = ++_suggestionsCallId;
+            IReadOnlyList<Widget> suggestions = await Current.SuggestionsBuilder(Context, Current.SearchController);
+            if (!Mounted || callId != _suggestionsCallId)
             {
-                SetState(() => _result = suggestions);
+                return;
             }
+
+            SetState(() => _result = suggestions);
         }
 
         private void ScheduleSuggestionsRefresh()
@@ -1113,14 +1158,9 @@ internal sealed class SearchViewContent : StatefulWidget
         private async void RunScheduledRefresh()
         {
             _searchValue = Current.SearchController.Text;
-            BuildContext context = Context;
-            IReadOnlyList<Widget> suggestions = await Current.SuggestionsBuilder(context, Current.SearchController);
+            await BuildSuggestions();
             _timer?.Cancel();
             _timer = null;
-            if (Mounted)
-            {
-                SetState(() => _result = suggestions);
-            }
         }
     }
 }
@@ -1365,6 +1405,10 @@ public sealed class SearchBar : StatefulWidget
             Widget content = new Row(children: children);
             content = new Padding(effectivePadding.Value, content);
             content = new InkWell(
+                // Avoid creating a redundant focus stop and focusable/tappable semantics node on the InkWell,
+                // since the inner TextField already handles focus and semantics for the SearchBar.
+                canRequestFocus: false,
+                excludeFromSemantics: true,
                 onTap: () =>
                 {
                     CurrentWidget.OnTap?.Invoke();

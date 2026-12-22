@@ -8,7 +8,7 @@ namespace Plumix.Tests;
 
 // Dart parity source: flutter/packages/flutter_test/lib/src/accessibility.dart (Evaluation,
 // AccessibilityGuideline, MinimumTapTargetGuideline, androidTapTargetGuideline, iOSTapTargetGuideline,
-// meetsGuideline)
+// LabeledTapTargetGuideline, labeledTapTargetGuideline, meetsGuideline)
 
 /// <summary>flutter_test's <c>Evaluation</c>: the result of evaluating a semantics node by a guideline.</summary>
 internal sealed class Evaluation
@@ -70,6 +70,9 @@ internal abstract class AccessibilityGuideline
         link: "https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/"
             + "adaptivity-and-layout/");
 
+    /// <summary>Dart's <c>labeledTapTargetGuideline</c>.</summary>
+    public static readonly AccessibilityGuideline LabeledTapTargetGuideline = new LabeledTapTargetGuideline();
+
     /// <summary>Dart's <c>expect(tester, meetsGuideline(guideline))</c>.</summary>
     public static void ExpectMeetsGuideline(FrameworkDartTester tester, AccessibilityGuideline guideline)
     {
@@ -78,6 +81,47 @@ internal abstract class AccessibilityGuideline
         {
             throw new XunitException(result.Reason);
         }
+    }
+}
+
+/// <summary>flutter_test's <c>LabeledTapTargetGuideline</c>.</summary>
+internal sealed class LabeledTapTargetGuideline : AccessibilityGuideline
+{
+    public override string Description => "Tappable widgets should have a semantic label";
+
+    public override Evaluation Evaluate(FrameworkDartTester tester) =>
+        tester.SemanticsRootNode is { } root ? Traverse(root) : Evaluation.Pass();
+
+    private static Evaluation Traverse(SemanticsNode node)
+    {
+        Evaluation result = Evaluation.Pass();
+        foreach (SemanticsNode child in node.Children)
+        {
+            result += Traverse(child);
+        }
+
+        if (node.IsMergedIntoParent
+            || node.IsInvisible
+            || node.Flags.HasFlag(SemanticsFlags.IsHidden)
+            || node.Flags.HasFlag(SemanticsFlags.IsTextField))
+        {
+            return result;
+        }
+
+        SemanticsData data = node.GetSemanticsData();
+        // Skip node if it has no actions, or is marked as hidden.
+        if (!data.HasAction(SemanticsActions.LongPress) && !data.HasAction(SemanticsActions.Tap))
+        {
+            return result;
+        }
+
+        if (string.IsNullOrEmpty(data.Label) && string.IsNullOrEmpty(data.Tooltip))
+        {
+            result += Evaluation.Fail(
+                $"{node}: expected tappable node to have semantic label, but none was found.");
+        }
+
+        return result;
     }
 }
 
