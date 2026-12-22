@@ -131,14 +131,14 @@ public sealed class CupertinoSlidingSegmentedControlDartParityTests
         return gesture;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void NeedAtLeast2Children()
     {
-        ArgumentException none = Assert.Throws<ArgumentException>(() => new Model(null).Control());
+        AssertionError none = Assert.Throws<AssertionError>(() => new Model(null).Control());
         Assert.Contains("children", none.Message);
-        ArgumentException one = Assert.Throws<ArgumentException>(() => new Model(null, "Child 1").Control());
+        AssertionError one = Assert.Throws<AssertionError>(() => new Model(null, "Child 1").Control());
         Assert.Contains("children", one.Message);
-        ArgumentException missing = Assert.Throws<ArgumentException>(
+        AssertionError missing = Assert.Throws<AssertionError>(
             () => new Model("-1", "Child 1", "Child 2", "Child 3").Control());
         Assert.Contains("groupValue", missing.Message, StringComparison.OrdinalIgnoreCase);
     }

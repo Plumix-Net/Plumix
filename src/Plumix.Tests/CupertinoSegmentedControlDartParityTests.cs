@@ -78,19 +78,19 @@ public sealed class CupertinoSegmentedControlDartParityTests
 
     private static TimeSpan Ms(double value) => TimeSpan.FromMilliseconds(value);
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(0)]
     [InlineData(1)]
     public void NeedAtLeast2Children(int count)
     {
         var children = Enumerable.Range(0, count).ToDictionary(index => index, _ => (Widget)new Text("Child"));
-        Assert.Throws<ArgumentException>(() => new CupertinoSegmentedControl<int>(children, _ => { }));
+        Assert.Throws<AssertionError>(() => new CupertinoSegmentedControl<int>(children, _ => { }));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ValueAttributeMustBeTheKeyOfOneOfTheChildrenWidgets()
     {
-        ArgumentException error = Assert.Throws<ArgumentException>(
+        AssertionError error = Assert.Throws<AssertionError>(
             () => new Model("2", "Child 1", "Child 2").Control());
         Assert.Contains("children", error.Message);
     }

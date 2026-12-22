@@ -22,7 +22,7 @@ public sealed class CupertinoNavigationBarTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesDefaultsAndGuards()
     {
         var bar = new CupertinoNavigationBar();
@@ -37,7 +37,7 @@ public sealed class CupertinoNavigationBarTests : IDisposable
         Assert.Equal(0.0, bar.Border.Bottom.Width);
 
         // A custom heroTag cannot be combined with transitionBetweenRoutes: true.
-        Assert.Throws<ArgumentException>(() => new CupertinoNavigationBar(heroTag: new object()));
+        Assert.Throws<AssertionError>(() => new CupertinoNavigationBar(heroTag: new object()));
         _ = new CupertinoNavigationBar(heroTag: new object(), transitionBetweenRoutes: false);
 
         var large = CupertinoNavigationBar.Large(largeTitle: new Text("Large"));
@@ -45,10 +45,10 @@ public sealed class CupertinoNavigationBarTests : IDisposable
         Assert.Null(large.Middle);
 
         // Sliver: largeTitle is required when automaticallyImplyTitle is false.
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new CupertinoSliverNavigationBar(automaticallyImplyTitle: false));
         // Sliver: a bottomMode requires a bottom.
-        Assert.Throws<ArgumentException>(() => new CupertinoSliverNavigationBar(
+        Assert.Throws<AssertionError>(() => new CupertinoSliverNavigationBar(
             largeTitle: new Text("T"),
             bottomMode: NavigationBarBottomMode.Automatic));
 

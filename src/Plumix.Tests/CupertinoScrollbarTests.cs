@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -58,18 +59,15 @@ public sealed class CupertinoScrollbarTests
         Assert.Equal(0, scrollbar.CrossAxisMargin);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void IsARawScrollbarAndValidatesDraggingMetrics()
     {
         Assert.IsAssignableFrom<RawScrollbar>(new CupertinoScrollbar(child: new SizedBox()));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
+        Assert.Throws<AssertionError>(() => new CupertinoScrollbar(
             child: new SizedBox(),
             thicknessWhileDragging: double.PositiveInfinity));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
-            child: new SizedBox(),
-            radiusWhileDragging: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
+        Assert.Throws<AssertionError>(() => new CupertinoScrollbar(
             child: new SizedBox(),
             thickness: double.PositiveInfinity));
     }

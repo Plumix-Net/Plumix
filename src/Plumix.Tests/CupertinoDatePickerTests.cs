@@ -24,7 +24,7 @@ public sealed class CupertinoDatePickerTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DatePickerDefaultsAndValidationMatchFlutterContracts()
     {
         var before = DateTime.Now;
@@ -44,27 +44,27 @@ public sealed class CupertinoDatePickerTests : IDisposable
         Assert.Equal(32.0, picker.ItemExtent);
         Assert.Equal(ChangeReportingBehavior.OnScrollUpdate, picker.ChangeReportingBehavior);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoDatePicker(_ => { }, itemExtent: 0.0));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(_ => { }, minuteInterval: 7));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(_ => { }, itemExtent: 0.0));
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(_ => { }, minuteInterval: 7));
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(
             _ => { },
             initialDateTime: new DateTime(2025, 1, 1, 10, 1, 0),
             minuteInterval: 5));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(
             _ => { },
             mode: CupertinoDatePickerMode.Time,
             showDayOfWeek: true));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(
             _ => { },
             mode: CupertinoDatePickerMode.Date,
             showTimeSeparator: true));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(
             _ => { },
             initialDateTime: new DateTime(2025, 6, 14),
             selectableDayPredicate: date => date.Day >= 16));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void TimerPickerDefaultsAndValidationMatchFlutterContracts()
     {
         var picker = new CupertinoTimerPicker(_ => { });
@@ -78,15 +78,15 @@ public sealed class CupertinoDatePickerTests : IDisposable
         Assert.Equal(32.0, picker.ItemExtent);
         Assert.Equal(ChangeReportingBehavior.OnScrollUpdate, picker.ChangeReportingBehavior);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTimerPicker(
+        Assert.Throws<AssertionError>(() => new CupertinoTimerPicker(
             _ => { },
             initialTimerDuration: TimeSpan.FromDays(1.0)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTimerPicker(
+        Assert.Throws<AssertionError>(() => new CupertinoTimerPicker(
             _ => { },
             initialTimerDuration: TimeSpan.FromSeconds(-1.0)));
-        Assert.Throws<ArgumentException>(() => new CupertinoTimerPicker(_ => { }, minuteInterval: 7));
-        Assert.Throws<ArgumentException>(() => new CupertinoTimerPicker(_ => { }, secondInterval: 7));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTimerPicker(_ => { }, itemExtent: 0.0));
+        Assert.Throws<AssertionError>(() => new CupertinoTimerPicker(_ => { }, minuteInterval: 7));
+        Assert.Throws<AssertionError>(() => new CupertinoTimerPicker(_ => { }, secondInterval: 7));
+        Assert.Throws<AssertionError>(() => new CupertinoTimerPicker(_ => { }, itemExtent: 0.0));
     }
 
     [Theory]

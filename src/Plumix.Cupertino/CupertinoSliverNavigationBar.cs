@@ -225,25 +225,16 @@ public sealed class CupertinoSliverNavigationBar : StatefulWidget
         NavigationBarBottomMode? bottomMode,
         Key? key) : base(key)
     {
-        if (!automaticallyImplyTitle && largeTitle == null)
-        {
-            throw new ArgumentException(
-                "No largeTitle has been provided but automaticallyImplyTitle is also false. Either "
-                + "provide a largeTitle or set automaticallyImplyTitle to true.",
-                nameof(largeTitle));
-        }
+        DebugAssertions.Assert(
+            automaticallyImplyTitle || largeTitle != null,
+            "No largeTitle has been provided but automaticallyImplyTitle is also false. Either "
+            + "provide a largeTitle or set automaticallyImplyTitle to true.");
 
-        if (bottomMode != null && bottom == null && !searchable)
-        {
-            throw new ArgumentException(
-                "A bottomMode was provided without a corresponding bottom.",
-                nameof(bottomMode));
-        }
+        DebugAssertions.Assert(
+            bottomMode == null || bottom != null || searchable,
+            "A bottomMode was provided without a corresponding bottom.");
 
-        if (bottom is not null and not Widget)
-        {
-            throw new ArgumentException("The bottom widget must be a Widget.", nameof(bottom));
-        }
+        DebugAssertions.Assert(bottom is null or Widget, "The bottom widget must be a Widget.");
 
         HeroTag = heroTag ?? NavBarStatics.DefaultHeroTag;
         Searchable = searchable;

@@ -147,12 +147,9 @@ public sealed class CupertinoTextFormFieldRow : FormField<string>
 
     private static string ResolveInitialValue(TextEditingController? controller, string? initialValue)
     {
-        if (controller is not null && initialValue is not null)
-        {
-            throw new ArgumentException(
-                "initialValue must be null when controller is provided.",
-                nameof(initialValue));
-        }
+        DebugAssertions.Assert(
+            controller is null || initialValue is null,
+            "initialValue must be null when controller is provided.");
 
         return controller?.Text ?? initialValue ?? string.Empty;
     }
@@ -165,36 +162,25 @@ public sealed class CupertinoTextFormFieldRow : FormField<string>
         bool obscureText,
         int? maxLength)
     {
-        if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
-        {
-            throw new ArgumentException(
-                "obscuringCharacter must contain exactly one UTF-16 character.",
-                nameof(obscuringCharacter));
-        }
-        if (maxLines.HasValue && maxLines.Value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxLines));
-        }
-        if (minLines.HasValue && minLines.Value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(minLines));
-        }
-        if (maxLines.HasValue && minLines.HasValue && minLines.Value > maxLines.Value)
-        {
-            throw new ArgumentException("minLines cannot be greater than maxLines.", nameof(minLines));
-        }
-        if (expands && (maxLines.HasValue || minLines.HasValue))
-        {
-            throw new ArgumentException("minLines and maxLines must be null when expands is true.", nameof(expands));
-        }
-        if (obscureText && maxLines != 1)
-        {
-            throw new ArgumentException("Obscured fields cannot be multiline.", nameof(obscureText));
-        }
-        if (maxLength.HasValue && maxLength.Value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxLength));
-        }
+        DebugAssertions.Assert(
+            !string.IsNullOrEmpty(obscuringCharacter) && obscuringCharacter.Length == 1,
+            "obscuringCharacter must contain exactly one UTF-16 character.");
+        DebugAssertions.Assert(
+            !maxLines.HasValue || maxLines.Value > 0,
+            "'maxLines == null || maxLines > 0': is not true.");
+        DebugAssertions.Assert(
+            !minLines.HasValue || minLines.Value > 0,
+            "'minLines == null || minLines > 0': is not true.");
+        DebugAssertions.Assert(
+            !maxLines.HasValue || !minLines.HasValue || minLines.Value <= maxLines.Value,
+            "minLines cannot be greater than maxLines.");
+        DebugAssertions.Assert(
+            !expands || !maxLines.HasValue && !minLines.HasValue,
+            "minLines and maxLines must be null when expands is true.");
+        DebugAssertions.Assert(!obscureText || maxLines == 1, "Obscured fields cannot be multiline.");
+        DebugAssertions.Assert(
+            !maxLength.HasValue || maxLength.Value > 0,
+            "'maxLength == null || maxLength > 0': is not true.");
     }
 
     private static Widget BuildField(

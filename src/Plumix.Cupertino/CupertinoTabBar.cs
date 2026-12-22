@@ -57,22 +57,13 @@ public sealed class CupertinoTabBar : StatelessWidget, IPreferredSizeWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(items);
-        if (items.Count == 0)
-        {
-            throw new ArgumentException(
-                "CupertinoTabBar requires at least one tab.",
-                nameof(items));
-        }
+        DebugAssertions.Assert(items.Count != 0, "CupertinoTabBar requires at least one tab.");
 
-        if (currentIndex < 0 || currentIndex >= items.Count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(currentIndex));
-        }
+        DebugAssertions.Assert(
+            currentIndex >= 0 && currentIndex < items.Count,
+            "'0 <= currentIndex && currentIndex < items.length': is not true.");
 
-        if (!double.IsFinite(height) || height < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(height));
-        }
+        DebugAssertions.Assert(height >= 0.0, "'height >= 0.0': is not true.");
 
         Items = items;
         OnTap = onTap;

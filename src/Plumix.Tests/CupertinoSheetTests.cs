@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -23,7 +24,7 @@ public sealed class CupertinoSheetTests : IDisposable
         SystemChrome.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Route_ExposesPinnedDefaultsAndValidatesBuildersAndTopGap()
     {
         var route = new CupertinoSheetRoute<string>(builder: _ => new SizedBox());
@@ -39,11 +40,11 @@ public sealed class CupertinoSheetTests : IDisposable
         Assert.False(route.Opaque);
         Assert.NotNull(route.DelegatedTransition);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoSheetRoute<object?>());
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoSheetRoute<object?>(
+        Assert.Throws<AssertionError>(() => new CupertinoSheetRoute<object?>());
+        Assert.Throws<AssertionError>(() => new CupertinoSheetRoute<object?>(
             builder: _ => new SizedBox(),
             topGap: -0.01));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoSheetRoute<object?>(
+        Assert.Throws<AssertionError>(() => new CupertinoSheetRoute<object?>(
             builder: _ => new SizedBox(),
             topGap: 0.91));
 

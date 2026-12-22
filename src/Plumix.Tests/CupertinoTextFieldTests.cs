@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -36,7 +37,7 @@ public sealed class CupertinoTextFieldTests : IDisposable
         Assert.Equal(editable.AutofillId, autofill["uniqueIdentifier"]);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ExposeFlutterDefaultsAndContracts()
     {
         var field = new CupertinoTextField();
@@ -62,12 +63,12 @@ public sealed class CupertinoTextFieldTests : IDisposable
         Assert.Null(borderless.Autocorrect);
         Assert.Equal(CupertinoColors.PlaceholderText, borderless.PlaceholderStyle.Color);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoTextField(obscuringCharacter: ""));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextField(maxLines: 0));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextField(maxLines: 1, minLines: 2));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextField(expands: true));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextField(obscureText: true, maxLines: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextField(maxLength: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(obscuringCharacter: ""));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(maxLines: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(maxLines: 1, minLines: 2));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(expands: true));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(obscureText: true, maxLines: 2));
+        Assert.Throws<AssertionError>(() => new CupertinoTextField(maxLength: 0));
         Assert.False(new CupertinoTextField(readOnly: true, obscureText: true).SelectionEnabled);
     }
 

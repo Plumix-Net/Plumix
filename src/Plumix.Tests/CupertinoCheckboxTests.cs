@@ -1,6 +1,7 @@
 using Plumix.Gestures;
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -16,7 +17,7 @@ public sealed class CupertinoCheckboxTests
 {
     private static readonly Size ViewSize = new(240.0, 120.0);
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesDefaultsAndSourceAssertion()
     {
         var checkbox = new CupertinoCheckbox(value: false, onChanged: _ => { });
@@ -30,7 +31,7 @@ public sealed class CupertinoCheckboxTests
         Assert.Null(checkbox.Shape);
         Assert.Null(checkbox.TapTargetSize);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoCheckbox(value: null, onChanged: _ => { }));
+        Assert.Throws<AssertionError>(() => new CupertinoCheckbox(value: null, onChanged: _ => { }));
         _ = new CupertinoCheckbox(value: null, onChanged: _ => { }, tristate: true);
     }
 

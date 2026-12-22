@@ -52,7 +52,7 @@ public sealed class CupertinoButtonTests : IDisposable
         Assert.Equal(new Size(60.0, 60.0), ButtonBox(harness).Size);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MinimumSizeParameter_AppliesPerAxis_AndConflictsWithMinSize()
     {
         using var harness = new CupertinoThemeTestHarness(Wrap(
@@ -64,7 +64,7 @@ public sealed class CupertinoButtonTests : IDisposable
 
         Assert.Equal(new Size(60.0, 100.0), ButtonBox(harness).Size);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoButton(
+        Assert.Throws<AssertionError>(() => new CupertinoButton(
             child: Box(0.0, 0.0),
             onPressed: null,
             minSize: 10.0,
@@ -359,7 +359,7 @@ public sealed class CupertinoButtonTests : IDisposable
         Assert.Equal(1.0, transition.Opacity.Value, 3);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PressedOpacity_DefaultsToPointFour_AndHonorsTheParameter()
     {
         using var custom = new CupertinoThemeTestHarness(Wrap(new CupertinoButton(
@@ -373,7 +373,7 @@ public sealed class CupertinoButtonTests : IDisposable
         Settle();
         Assert.Equal(0.5, Assert.Single(custom.FindWidgets<FadeTransition>()).Opacity.Value, 3);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoButton(
+        Assert.Throws<AssertionError>(() => new CupertinoButton(
             child: Box(0.0, 0.0),
             onPressed: () => { },
             pressedOpacity: 1.5));

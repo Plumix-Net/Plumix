@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -29,7 +30,7 @@ public sealed class CupertinoAppTests : IDisposable
         SystemChrome.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void App_ExposesPinnedDefaultsAndValidatesRoutingContracts()
     {
         var app = new CupertinoApp(home: new SizedBox());
@@ -52,15 +53,15 @@ public sealed class CupertinoAppTests : IDisposable
         controller.Dispose();
         Assert.True(controller.IsDisposed);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoApp());
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(supportedLocales: [], home: new SizedBox()));
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(
+        Assert.Throws<AssertionError>(() => new CupertinoApp());
+        Assert.Throws<AssertionError>(() => new CupertinoApp(supportedLocales: [], home: new SizedBox()));
+        Assert.Throws<AssertionError>(() => new CupertinoApp(
             home: new SizedBox(),
             routes: new Dictionary<string, WidgetBuilder> { ["/"] = _ => new SizedBox() }));
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(
+        Assert.Throws<AssertionError>(() => new CupertinoApp(
             navigatorKey: new LabeledGlobalKey<NavigatorState>("builder-only navigator"),
             builder: (_, _) => new SizedBox()));
-        Assert.Throws<ArgumentException>(() => CupertinoApp.Router<RouteInformation>());
+        Assert.Throws<AssertionError>(() => CupertinoApp.Router<RouteInformation>());
     }
 
     [Fact]

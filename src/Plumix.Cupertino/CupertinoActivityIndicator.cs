@@ -35,15 +35,9 @@ public sealed class CupertinoActivityIndicator : StatefulWidget
         Key? key)
         : base(key)
     {
-        if (!(radius > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(radius), "radius must be greater than zero.");
-        }
+        DebugAssertions.Assert(radius > 0.0, "radius must be greater than zero.");
 
-        if (!(progress >= 0.0) || !(progress <= 1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(progress), "progress must be between 0.0 and 1.0.");
-        }
+        DebugAssertions.Assert(progress >= 0.0 && progress <= 1.0, "progress must be between 0.0 and 1.0.");
 
         Color = color;
         Animating = animating;
@@ -243,15 +237,9 @@ public sealed class CupertinoLinearActivityIndicator : StatelessWidget
         Key? key = null)
         : base(key)
     {
-        if (!(height > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(height), "height must be greater than zero.");
-        }
+        DebugAssertions.Assert(height > 0.0, "height must be greater than zero.");
 
-        if (!(progress >= 0.0) || !(progress <= 1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(progress), "progress must be between 0.0 and 1.0.");
-        }
+        DebugAssertions.Assert(progress >= 0.0 && progress <= 1.0, "progress must be between 0.0 and 1.0.");
 
         Progress = progress;
         Height = height;

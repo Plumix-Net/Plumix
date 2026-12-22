@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Painting;
 using Plumix.Rendering;
@@ -25,10 +26,10 @@ public sealed class CupertinoActionSheetTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RequiresTitleMessageActionsOrCancelButton()
     {
-        Assert.Throws<ArgumentException>(() => new CupertinoActionSheet());
+        Assert.Throws<AssertionError>(() => new CupertinoActionSheet());
         _ = new CupertinoActionSheet(actions: []);
         _ = new CupertinoActionSheet(title: new Text("Title"));
         _ = new CupertinoActionSheet(message: new Text("Message"));
@@ -253,8 +254,9 @@ public sealed class CupertinoActionSheetTests : IDisposable
             .Count(box => ColorMatchers.IsSameColorAs(box.Color, background));
         Assert.Equal(
             2,
-            Descendants<RenderColoredBox>(harness.RenderView)
-                .Count(box => ColorMatchers.IsSameColorAs(box.Color, divider)));
+            Descendants<RenderDecoratedBox>(harness.RenderView)
+                .Count(box => box.Decoration is BoxDecoration { Color: { } color }
+                    && ColorMatchers.IsSameColorAs(color, divider)));
 
         PointerDown(harness, CenterOf(Paragraph(harness, "Two")));
         harness.Pump(PhoneSize);

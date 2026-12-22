@@ -129,17 +129,13 @@ public sealed class CupertinoButton : StatefulWidget
     {
         // Dart asserts the opacity range on the default and `.filled` constructors only; `.tinted`
         // omits it. The check is shared here because an out-of-range opacity is invalid either way.
-        if (pressedOpacity is { } opacity && (opacity < 0.0 || opacity > 1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(pressedOpacity));
-        }
+        DebugAssertions.Assert(
+            pressedOpacity is null or (>= 0.0 and <= 1.0),
+            "'pressedOpacity == null || (pressedOpacity >= 0.0 && pressedOpacity <= 1.0)': is not true.");
 
-        if (minimumSize is not null && minSize is not null)
-        {
-            throw new ArgumentException(
-                "Only one of minimumSize and minSize may be specified.",
-                nameof(minimumSize));
-        }
+        DebugAssertions.Assert(
+            minimumSize is null || minSize is null,
+            "Only one of minimumSize and minSize may be specified.");
 
         Style = style;
         Child = child ?? throw new ArgumentNullException(nameof(child));

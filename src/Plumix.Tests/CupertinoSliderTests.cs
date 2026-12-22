@@ -1,5 +1,6 @@
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -40,7 +41,7 @@ public sealed class CupertinoSliderTests : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = null;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesDartDefaultsAndAsserts()
     {
         var slider = new CupertinoSlider(value: 0.25, onChanged: _ => { });
@@ -55,11 +56,11 @@ public sealed class CupertinoSliderTests : IDisposable
         Assert.Null(slider.OnChangeEnd);
 
         // assert(value >= min && value <= max)
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoSlider(value: 1.5, onChanged: null));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(() => new CupertinoSlider(value: 1.5, onChanged: null));
+        Assert.Throws<AssertionError>(
             () => new CupertinoSlider(value: 0.0, onChanged: null, min: 0.5, max: 1.0));
         // assert(divisions == null || divisions > 0)
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new CupertinoSlider(value: 0.0, onChanged: null, divisions: 0));
     }
 

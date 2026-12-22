@@ -1,5 +1,6 @@
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -27,7 +28,7 @@ public sealed class CupertinoPickerTests : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = null;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ValidateAndUseFlutterDefaults()
     {
         IReadOnlyList<Widget> children = [new Text("0"), new Text("1")];
@@ -67,18 +68,18 @@ public sealed class CupertinoPickerTests : IDisposable
             childCount: 2);
         Assert.Null(withoutOverlay.SelectionOverlay);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoPicker(0.0, callback, children));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoPicker(
+        Assert.Throws<AssertionError>(() => new CupertinoPicker(0.0, callback, children));
+        Assert.Throws<AssertionError>(() => new CupertinoPicker(
             50.0,
             callback,
             children,
             diameterRatio: 0.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoPicker(
+        Assert.Throws<AssertionError>(() => new CupertinoPicker(
             50.0,
             callback,
             children,
             magnification: 0.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoPicker(
+        Assert.Throws<AssertionError>(() => new CupertinoPicker(
             50.0,
             callback,
             children,

@@ -13,7 +13,7 @@ public sealed class CupertinoSwitchTests
 {
     private static readonly Size ViewSize = new(240.0, 120.0);
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesDefaultsAliasesAndSourceAssertions()
     {
         var active = Colors.Green;
@@ -35,21 +35,21 @@ public sealed class CupertinoSwitchTests
         Assert.False(value.Autofocus);
         Assert.Equal(DragStartBehavior.Start, value.DragStartBehavior);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoSwitch(
+        Assert.Throws<AssertionError>(() => new CupertinoSwitch(
             value: false,
             onChanged: null,
             activeColor: Colors.Red,
             activeTrackColor: Colors.Blue));
-        Assert.Throws<ArgumentException>(() => new CupertinoSwitch(
+        Assert.Throws<AssertionError>(() => new CupertinoSwitch(
             value: false,
             onChanged: null,
             trackColor: Colors.Red,
             inactiveTrackColor: Colors.Blue));
-        Assert.Throws<ArgumentException>(() => new CupertinoSwitch(
+        Assert.Throws<AssertionError>(() => new CupertinoSwitch(
             value: false,
             onChanged: null,
             onActiveThumbImageError: (_, _) => { }));
-        Assert.Throws<ArgumentException>(() => new CupertinoSwitch(
+        Assert.Throws<AssertionError>(() => new CupertinoSwitch(
             value: false,
             onChanged: null,
             onInactiveThumbImageError: (_, _) => { }));

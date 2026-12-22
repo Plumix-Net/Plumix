@@ -33,10 +33,7 @@ internal sealed class CupertinoSliverRefresh : SingleChildRenderObjectWidget
         Widget? child = null,
         Key? key = null) : base(child, key)
     {
-        if (!double.IsFinite(refreshIndicatorLayoutExtent) || refreshIndicatorLayoutExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorLayoutExtent));
-        }
+        DebugAssertions.Assert(refreshIndicatorLayoutExtent >= 0.0, "'refreshIndicatorLayoutExtent >= 0.0': is not true.");
 
         RefreshIndicatorLayoutExtent = refreshIndicatorLayoutExtent;
         HasLayoutExtent = hasLayoutExtent;
@@ -71,10 +68,7 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
         bool hasLayoutExtent,
         RenderBox? child = null)
     {
-        if (!double.IsFinite(refreshIndicatorExtent) || refreshIndicatorExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(refreshIndicatorExtent >= 0.0, "'refreshIndicatorExtent >= 0.0': is not true.");
 
         _refreshIndicatorExtent = refreshIndicatorExtent;
         _hasLayoutExtent = hasLayoutExtent;
@@ -86,10 +80,7 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
         get => _refreshIndicatorExtent;
         set
         {
-            if (!double.IsFinite(value) || value < 0.0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value));
-            }
+            DebugAssertions.Assert(value >= 0.0, "'value >= 0.0': is not true.");
 
             if (_refreshIndicatorExtent == value)
             {
@@ -224,23 +215,14 @@ public sealed class CupertinoSliverRefreshControl : StatefulWidget
         RefreshCallback? onRefresh,
         Key? key) : base(key)
     {
-        if (!double.IsFinite(refreshTriggerPullDistance) || refreshTriggerPullDistance <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshTriggerPullDistance));
-        }
+        DebugAssertions.Assert(refreshTriggerPullDistance > 0.0, "'refreshTriggerPullDistance > 0.0': is not true.");
 
-        if (!double.IsFinite(refreshIndicatorExtent) || refreshIndicatorExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(refreshIndicatorExtent >= 0.0, "'refreshIndicatorExtent >= 0.0': is not true.");
 
-        if (refreshTriggerPullDistance < refreshIndicatorExtent)
-        {
-            throw new ArgumentException(
-                "The refresh indicator cannot take more space in its final state than the amount "
-                + "initially created by overscrolling.",
-                nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(
+            refreshTriggerPullDistance >= refreshIndicatorExtent,
+            "The refresh indicator cannot take more space in its final state than the amount "
+            + "initially created by overscrolling.");
 
         RefreshTriggerPullDistance = refreshTriggerPullDistance;
         RefreshIndicatorExtent = refreshIndicatorExtent;

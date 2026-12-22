@@ -416,12 +416,9 @@ public sealed class CupertinoMenuAnchor : StatefulWidget
         FocusNode? childFocusNode = null,
         Key? key = null) : base(key)
     {
-        if (enableLongPressToOpen && !enableSwipe)
-        {
-            throw new ArgumentException(
-                "enableLongPressToOpen cannot be true if enableSwipe is false.",
-                nameof(enableLongPressToOpen));
-        }
+        DebugAssertions.Assert(
+            !enableLongPressToOpen || enableSwipe,
+            "enableLongPressToOpen cannot be true if enableSwipe is false.");
 
         MenuChildren = menuChildren ?? throw new ArgumentNullException(nameof(menuChildren));
         Controller = controller;

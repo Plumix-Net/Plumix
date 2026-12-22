@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -28,7 +29,7 @@ public sealed class CupertinoTabBarTests : IDisposable
         PlatformDefaults.DebugIsWebOverride = null;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ValidatesAndUsesFlutterDefaults()
     {
         IReadOnlyList<BottomNavigationBarItem> items = BuildItems();
@@ -56,10 +57,10 @@ public sealed class CupertinoTabBarTests : IDisposable
         Assert.Same(callback, copy.OnTap);
         Assert.Same(tabBar.Border, copy.Border);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoTabBar([]));
+        Assert.Throws<AssertionError>(() => new CupertinoTabBar([]));
         Assert.Single(new CupertinoTabBar([new BottomNavigationBarItem(new Text("Only"), "Only")]).Items);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTabBar(items, currentIndex: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTabBar(items, height: -1.0));
+        Assert.Throws<AssertionError>(() => new CupertinoTabBar(items, currentIndex: 2));
+        Assert.Throws<AssertionError>(() => new CupertinoTabBar(items, height: -1.0));
     }
 
     [Fact]

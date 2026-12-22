@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -21,7 +22,7 @@ public sealed class CupertinoPageScaffoldTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesPinnedDefaults()
     {
         var child = new SizedBox();
@@ -31,7 +32,7 @@ public sealed class CupertinoPageScaffoldTests : IDisposable
         Assert.Null(scaffold.NavigationBar);
         Assert.Null(scaffold.BackgroundColor);
         Assert.True(scaffold.ResizeToAvoidBottomInset);
-        Assert.Throws<ArgumentException>(() => new CupertinoPageScaffold(
+        Assert.Throws<AssertionError>(() => new CupertinoPageScaffold(
             child,
             navigationBar: new NonWidgetNavigationBar()));
     }

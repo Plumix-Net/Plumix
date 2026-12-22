@@ -248,13 +248,7 @@ public sealed class CupertinoMagnifier : StatelessWidget
         double magnificationScale = 1.0,
         Key? key = null) : base(key)
     {
-        if (!(magnificationScale > 0))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(magnificationScale),
-                magnificationScale,
-                "The magnification scale should be greater than zero.");
-        }
+        DebugAssertions.Assert(magnificationScale > 0, "The magnification scale should be greater than zero.");
 
         Size = size ?? DefaultSize;
         BorderRadius = borderRadius ?? DefaultBorderRadius;

@@ -24,10 +24,8 @@ public sealed class CupertinoFormSection : StatelessWidget
         Clip clipBehavior,
         Key? key) : base(key)
     {
-        if (children is null || children.Count == 0)
-        {
-            throw new ArgumentException("A form section requires at least one child.", nameof(children));
-        }
+        ArgumentNullException.ThrowIfNull(children);
+        DebugAssertions.Assert(children.Count > 0, "'children.length > 0': is not true.");
 
         Type = type;
         Header = header;

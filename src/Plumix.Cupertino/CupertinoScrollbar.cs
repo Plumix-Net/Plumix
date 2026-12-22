@@ -62,20 +62,10 @@ public sealed class CupertinoScrollbar : RawScrollbar
         mainAxisMargin: mainAxisMargin,
         key: key)
     {
-        if (!double.IsFinite(thickness))
-        {
-            throw new ArgumentOutOfRangeException(nameof(thickness));
-        }
-
-        if (!double.IsFinite(thicknessWhileDragging) || thicknessWhileDragging <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(thicknessWhileDragging));
-        }
-
-        if (!double.IsFinite(radiusWhileDragging) || radiusWhileDragging < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(radiusWhileDragging));
-        }
+        DebugAssertions.Assert(thickness < double.PositiveInfinity, "'thickness < double.infinity': is not true.");
+        DebugAssertions.Assert(
+            thicknessWhileDragging < double.PositiveInfinity,
+            "'thicknessWhileDragging < double.infinity': is not true.");
 
         ThicknessWhileDragging = thicknessWhileDragging;
         RadiusWhileDragging = radiusWhileDragging;

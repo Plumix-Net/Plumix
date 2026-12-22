@@ -25,10 +25,10 @@ public sealed class CupertinoTextSelectionToolbarTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Toolbar_RejectsEmptyChildrenAndExposesScreenPadding()
     {
-        Assert.Throws<ArgumentException>(() => new CupertinoTextSelectionToolbar(default, default, []));
+        Assert.Throws<AssertionError>(() => new CupertinoTextSelectionToolbar(default, default, []));
         Assert.Equal(8.0, CupertinoTextSelectionToolbar.ToolbarScreenPadding);
         Assert.Equal(new Size(14.0, 7.0), CupertinoTextSelectionToolbar.ToolbarArrowSize);
         Assert.Equal(Radius.Circular(8.0), CupertinoTextSelectionToolbar.ToolbarBorderRadius);
@@ -481,7 +481,7 @@ public sealed class CupertinoTextSelectionToolbarTests : IDisposable
         Assert.Equal(shape.ShapeRRect(shape.Child!).Rect, path.GetBounds());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Chevrons_PointToTheCorrectSide()
     {
         var left = new LeftCupertinoChevronPainter(Colors.Black);
@@ -499,7 +499,7 @@ public sealed class CupertinoTextSelectionToolbarTests : IDisposable
         Assert.True(left.ShouldRepaint(new LeftCupertinoChevronPainter(Colors.White)));
         Assert.True(left.ShouldRepaint(right));
         Assert.False(left.ShouldRepaint(new LeftCupertinoChevronPainter(Colors.Black)));
-        Assert.Throws<ArgumentException>(() => left.ChevronPoints(new Size(10.0, 12.0)));
+        Assert.Throws<AssertionError>(() => left.ChevronPoints(new Size(10.0, 12.0)));
     }
 
     [Fact]

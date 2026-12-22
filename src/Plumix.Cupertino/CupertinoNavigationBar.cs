@@ -348,19 +348,13 @@ public sealed class CupertinoNavigationBar : StatefulWidget, IObstructingPreferr
         IPreferredSizeWidget? bottom,
         Key? key) : base(key)
     {
-        if (bottom is not null and not Widget)
-        {
-            throw new ArgumentException("The bottom widget must be a Widget.", nameof(bottom));
-        }
+        DebugAssertions.Assert(bottom is null or Widget, "The bottom widget must be a Widget.");
 
         HeroTag = heroTag ?? NavBarStatics.DefaultHeroTag;
-        if (transitionBetweenRoutes && !ReferenceEquals(HeroTag, NavBarStatics.DefaultHeroTag))
-        {
-            throw new ArgumentException(
-                "Cannot specify a heroTag override if this navigation bar does not transition due to "
-                + "transitionBetweenRoutes = false.",
-                nameof(heroTag));
-        }
+        DebugAssertions.Assert(
+            !transitionBetweenRoutes || ReferenceEquals(HeroTag, NavBarStatics.DefaultHeroTag),
+            "Cannot specify a heroTag override if this navigation bar does not transition due to "
+            + "transitionBetweenRoutes = false.");
 
         LargeTitle = largeTitle;
         Leading = leading;

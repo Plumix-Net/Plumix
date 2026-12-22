@@ -46,18 +46,12 @@ public sealed class CupertinoSearchTextField : StatefulWidget
         Color? cursorColor = null,
         Key? key = null) : base(key)
     {
-        if (decoration is not null && backgroundColor is not null)
-        {
-            throw new ArgumentException(
-                "Cannot provide both a background color and a decoration.",
-                nameof(backgroundColor));
-        }
-        if (decoration is not null && borderRadius is not null)
-        {
-            throw new ArgumentException(
-                "Cannot provide both a border radius and a decoration.",
-                nameof(borderRadius));
-        }
+        DebugAssertions.Assert(
+            decoration is null || backgroundColor is null,
+            "Cannot provide both a background color and a decoration.");
+        DebugAssertions.Assert(
+            decoration is null || borderRadius is null,
+            "Cannot provide both a border radius and a decoration.");
 
         Controller = controller;
         OnChanged = onChanged;

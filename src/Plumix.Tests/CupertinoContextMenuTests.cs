@@ -1,5 +1,6 @@
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -31,7 +32,7 @@ public sealed class CupertinoContextMenuTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_UseFlutterDefaultsAndRequireActions()
     {
         var action = new CupertinoContextMenuAction(new Text("Copy"));
@@ -50,8 +51,8 @@ public sealed class CupertinoContextMenuTests : IDisposable
             [action],
             (_, animation) => new SizedBox(width: 20.0 + animation.Value));
         Assert.Null(built.Child);
-        Assert.Throws<ArgumentException>(() => new CupertinoContextMenu([], child));
-        Assert.Throws<ArgumentException>(() => CupertinoContextMenu.WithBuilder([], (_, _) => child));
+        Assert.Throws<AssertionError>(() => new CupertinoContextMenu([], child));
+        Assert.Throws<AssertionError>(() => CupertinoContextMenu.WithBuilder([], (_, _) => child));
     }
 
     [Fact]

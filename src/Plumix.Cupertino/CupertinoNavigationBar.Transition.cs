@@ -74,12 +74,9 @@ internal sealed class TransitionableNavigationBar : StatelessWidget
         bool automaticBackgroundVisibility,
         Widget child) : base(componentsKeys.NavBarBoxKey)
     {
-        if (largeExpanded && largeTitleTextStyle == null)
-        {
-            throw new ArgumentException(
-                "largeTitleTextStyle cannot be null when largeExpanded is true.",
-                nameof(largeTitleTextStyle));
-        }
+        DebugAssertions.Assert(
+            !largeExpanded || largeTitleTextStyle != null,
+            "largeTitleTextStyle cannot be null when largeExpanded is true.");
 
         ComponentsKeys = componentsKeys;
         BackgroundColor = backgroundColor;

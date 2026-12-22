@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -18,7 +19,7 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
 
     public void Dispose() => FocusManager.Instance.ResetForTests();
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesFlutterDefaultsAndGuardsDecorationShorthands()
     {
         var field = new CupertinoSearchTextField();
@@ -53,10 +54,10 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
         Assert.True(field.CursorOpacityAnimates);
 
         var decoration = new BoxDecoration();
-        Assert.Throws<ArgumentException>(() => new CupertinoSearchTextField(
+        Assert.Throws<AssertionError>(() => new CupertinoSearchTextField(
             decoration: decoration,
             backgroundColor: CupertinoColors.SystemRed));
-        Assert.Throws<ArgumentException>(() => new CupertinoSearchTextField(
+        Assert.Throws<AssertionError>(() => new CupertinoSearchTextField(
             decoration: decoration,
             borderRadius: BorderRadius.Zero));
     }

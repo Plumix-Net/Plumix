@@ -27,12 +27,10 @@ public sealed class CupertinoActionSheet : StatefulWidget
         Widget? cancelButton = null,
         Key? key = null) : base(key)
     {
-        if (actions is null && title is null && message is null && cancelButton is null)
-        {
-            throw new ArgumentException(
-                "An action sheet must have a non-null value for at least one of the following "
-                + "arguments: actions, title, message, or cancelButton.");
-        }
+        DebugAssertions.Assert(
+            actions is not null || title is not null || message is not null || cancelButton is not null,
+            "An action sheet must have a non-null value for at least one of the following "
+            + "arguments: actions, title, message, or cancelButton.");
 
         Title = title;
         Message = message;

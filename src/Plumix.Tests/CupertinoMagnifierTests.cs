@@ -53,11 +53,11 @@ public sealed class CupertinoMagnifierTests : IDisposable
         Assert.Equal(default, shadow.Offset);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CupertinoMagnifier_RejectsNonPositiveMagnificationScale()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoMagnifier(magnificationScale: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoMagnifier(magnificationScale: -1));
+        Assert.Throws<AssertionError>(() => new CupertinoMagnifier(magnificationScale: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoMagnifier(magnificationScale: -1));
     }
 
     [Fact]
