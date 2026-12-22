@@ -1,10 +1,35 @@
-# Migrating from 1.0.0-preview.4
+# Migration guide
 
-Updated 2026-11-23. Before 1.0 the public API of `Plumix`, `Plumix.Material` and `Plumix.Cupertino` stopped
-naming Avalonia types, so the widget API can outlive the Avalonia host. Hosting moved to a new package,
-`Plumix.Avalonia`. Most widget code compiles unchanged; this note lists what does not.
+Updated 2026-12-22. The newest version comes first.
 
-## Unreleased
+## 3.47.0 (from 3.47.0-preview.N)
+
+The stable release makes the public API follow Flutter's. Most changes are renames the compiler points at; the
+full list is in `CHANGELOG.md` under the `Breaking:` prefix.
+
+| Before | After |
+|---|---|
+| `CustomPainter.Paint(PaintingContext context, Size size)` | `Paint(Canvas canvas, Size size)`; also `ShapeBorder`, `BoxBorder`, `BoxPainter` |
+| `TextInputActionType` | `TextInputAction` |
+| `BlendMode.SourceOver`, `SourceIn`, `DestinationOut`, ... | `BlendMode.SrcOver`, `SrcIn`, `DstOut`, ... |
+| `Container.PaddingInsets` | `Container.Padding` |
+| `BoxDecoration.BoxShadows` | `BoxDecoration.BoxShadow` |
+| `EdgeInsetsGeometry.DirectionalOnly(...)` | `EdgeInsetsGeometry.Directional(...)`; same for `BorderRadiusGeometry` |
+| `CustomSingleChildLayout.LayoutDelegate` | `Delegate` |
+| `TruncatingDivide` | `TruncateDivide` |
+| `BorderRadius.TopLeft` and the other corners as `double` | as `Radius` |
+| `Scaffold.HasDrawerOf` | `Scaffold.HasDrawer` |
+| `AnimationController.Behavior` | `AnimationController.AnimationBehavior` |
+
+Behavior to check:
+
+- `TextField`, `Radio`, `Drawer`, `BottomNavigationBar` and menus require the ancestors Flutter requires
+  (`Material`, `MediaQuery`, `Overlay`) and say so in debug builds.
+- A missing `Directionality` throws where Flutter throws.
+- An `OverlayEntry` must be removed before it is disposed, even after its `Overlay` is gone.
+- `Theme.Of` without a `Theme` ancestor returns a fallback theme for the current platform.
+
+## 3.47.0-preview.1
 
 - `Plumix.Avalonia.Android` (`PlumixMainActivity`) and `AndroidActivityDelegate` are removed. An Avalonia Android
   head moves to the native host: reference `Plumix.Android`, derive the Activity from `PlumixActivity`, return the
@@ -27,7 +52,13 @@ naming Avalonia types, so the widget API can outlive the Avalonia host. Hosting 
   (`Assets/Fonts/MyIcons.ttf`); `packages/<assembly>/<path>` then resolves through `PlatformAssetBundle` without a
   host, as the Material and Cupertino icon fonts do.
 
-## Packages
+## 1.0.0-preview.5 (from preview.4)
+
+Before 1.0 the public API of `Plumix`, `Plumix.Material` and `Plumix.Cupertino` stopped naming Avalonia types, so the
+widget API can outlive the Avalonia host. Hosting moved to a new package, `Plumix.Avalonia`. Most widget code
+compiles unchanged; the sections below list what does not.
+
+### Packages
 
 - Add `Plumix.Avalonia` to the application project (desktop, browser, iOS). It holds `PlumixApplication`,
   `PlumixHost`, `WidgetHost` and `PlumixOptions`, still in the `Plumix` namespace. Android uses the native host
@@ -35,7 +66,7 @@ naming Avalonia types, so the widget API can outlive the Avalonia host. Hosting 
 - `PlumixExtensions.Run(widget, lifetime, options)` is now `PlumixApplication.Run(...)`.
   `PlumixExtensions.RunApp`/`RunWidget` are unchanged.
 
-## Geometry
+### Geometry
 
 Avalonia's `Point`, `Vector`, `Size` and `Rect` are replaced by `Plumix.UI.Offset`, `Size` and `Rect`, value types with
 Dart's members. Drop `using Avalonia;` where it only served geometry.
@@ -57,7 +88,7 @@ Behavior follows Dart where Avalonia differed: `Rect.Contains` excludes the righ
 disjoint rects has negative size instead of being empty, `Deflate` does not clamp at zero, and `==` treats NaN as
 unequal to itself (`Equals` still matches, so dictionaries work).
 
-## Text
+### Text
 
 - `FontWeight` and `FontStyle` are `Plumix.UI` types. `FontWeight.Normal`/`Bold` are unchanged; Avalonia's other
   names become Dart's: `Thin` -> `W100`, `Light` -> `W300`, `Medium` -> `W500`, `SemiBold` -> `W600`,
@@ -74,7 +105,7 @@ var style = new TextStyle(FontFamily: "Inter");
 
   A font in another assembly is addressed as `packages/<Assembly>/<path>`.
 
-## Images
+### Images
 
 - `RasterImage` (dart:ui `Image`) replaces Avalonia `IImage`/`Bitmap` in `ImageInfo`, `FrameInfo`, `RawImage`,
   `RenderImage`, `Canvas.DrawImage*`, `paintImage`, `ToImage`/`ToImageSync`, `ImageTexture.SetImage` and inspector
@@ -82,7 +113,7 @@ var style = new TextStyle(FontFamily: "Inter");
 - `colorBlendMode` (image widgets) and `ColorFilter.Mode` take `BlendMode` (`BitmapBlendingMode.Multiply` ->
   `BlendMode.Modulate`, `SourceIn` -> `BlendMode.SrcIn`).
 
-## Painting
+### Painting
 
 - `Gradient.CreateShader`, `Paint.Shader`, `ShaderCallback` and shader masks use `Plumix.UI.Shader`; a shader-mask
   callback returns `new LinearGradient([...]).CreateShader(bounds)` instead of an Avalonia brush.
@@ -92,7 +123,7 @@ var style = new TextStyle(FontFamily: "Inter");
 - `NotchedShape.GetOuterPath` returns a `Path`; `GradientTransform.Transform` returns a `Matrix4`.
 - `PaintUtilities.PaintZigZag` takes a `Paint` (use `Style = PaintingStyle.Stroke`).
 
-## Interop with Avalonia
+### Interop with Avalonia
 
 Mixing Plumix and Avalonia code? `using Plumix.Hosting;` brings `ToAvalonia()`/`ToPlumix()` for `Color`,
 `EdgeInsets`, `Matrix4`, `Offset`, `Size` and `Rect`, and `picture.Playback(drawingContext)`. The implicit
