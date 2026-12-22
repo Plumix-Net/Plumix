@@ -54,6 +54,52 @@ internal sealed record BodyBoxMetrics(
 }
 
 /// <summary>
+/// Ports Flutter's private <c>_BottomSheetBoxConstraints</c>: communicates the keyboard inset computed by
+/// <see cref="ScaffoldLayout"/> to the persistent bottom sheet, the way <see cref="BodyBoxMetrics"/>
+/// communicates layout information to the body.
+/// </summary>
+internal sealed record BottomSheetBoxMetrics(double KeyboardInset) : IBoxConstraintsMetadata
+{
+    /// <summary>
+    /// The distance between the bottom of the sheet's content, which avoids the keyboard, and the bottom edge
+    /// of the sheet's <see cref="Material"/>, which extends behind it. Zero when the keyboard is closed or when
+    /// <see cref="Scaffold.ResizeToAvoidBottomInset"/> is false.
+    /// </summary>
+    public double KeyboardInset { get; } = CheckNonNegative(KeyboardInset);
+
+    private static double CheckNonNegative(double value)
+    {
+        DebugAssertions.Assert(value >= 0.0);
+        return value;
+    }
+}
+
+/// <summary>
+/// Ports Flutter's private <c>_BottomSheetKeyboardInset</c>: provides
+/// <see cref="BottomSheetBoxMetrics.KeyboardInset"/> to the <see cref="StandardBottomSheet"/>s in the
+/// scaffold's bottom sheet slot, which are built before layout.
+/// </summary>
+internal sealed class BottomSheetKeyboardInset : InheritedWidget
+{
+    public BottomSheetKeyboardInset(double inset, Widget child) : base(child)
+    {
+        Inset = inset;
+    }
+
+    public double Inset { get; }
+
+    public static double Of(BuildContext context)
+    {
+        return context.DependOnInheritedWidgetOfExactType<BottomSheetKeyboardInset>()?.Inset ?? 0.0;
+    }
+
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
+    {
+        return Inset != ((BottomSheetKeyboardInset)oldWidget).Inset;
+    }
+}
+
+/// <summary>
 /// Ports Flutter's private <c>_BodyBuilder</c>: restores the padding the scaffold body extends behind when
 /// <see cref="Scaffold.ExtendBody"/> or <see cref="Scaffold.ExtendBodyBehindAppBar"/> is set.
 /// </summary>
@@ -216,6 +262,11 @@ internal sealed class ScaffoldLayout : MultiChildLayoutDelegate
         // widgets or of the keyboard or other bottom-anchored system UI.
         double contentBottom = Math.Max(0.0, bottom - Math.Max(MinInsets.Bottom, bottomWidgetsHeight));
 
+        // When the keyboard lifts the bottom sheet's content above it, the sheet's Material keeps extending
+        // down to the edge otherwise available to the sheet (above any bottom bars), so that a translucent
+        // keyboard shows the sheet's color rather than the Scaffold's background.
+        double bottomSheetKeyboardInset = Math.Max(0.0, bottom - bottomWidgetsHeight - contentBottom);
+
         if (HasChild(ScaffoldSlot.Body))
         {
             double bodyMaxHeight = Math.Max(0.0, contentBottom - contentTop);
@@ -265,15 +316,21 @@ internal sealed class ScaffoldLayout : MultiChildLayoutDelegate
 
         if (HasChild(ScaffoldSlot.BottomSheet))
         {
+            double bottomSheetBottom = contentBottom + bottomSheetKeyboardInset;
             var bottomSheetConstraints = new BoxConstraints(
                 MaxWidth: fullWidthConstraints.MaxWidth,
-                MaxHeight: Math.Max(0.0, contentBottom - contentTop));
-            bottomSheetSize = LayoutChild(ScaffoldSlot.BottomSheet, bottomSheetConstraints);
+                MaxHeight: Math.Max(0.0, bottomSheetBottom - contentTop),
+                Metadata: new BottomSheetBoxMetrics(KeyboardInset: bottomSheetKeyboardInset));
+            Size sheetSize = LayoutChild(ScaffoldSlot.BottomSheet, bottomSheetConstraints);
             PositionChild(
                 ScaffoldSlot.BottomSheet,
-                new Offset(
-                    (size.Width - bottomSheetSize.Width) / 2.0,
-                    contentBottom - bottomSheetSize.Height));
+                new Offset((size.Width - sheetSize.Width) / 2.0, bottomSheetBottom - sheetSize.Height));
+
+            // The floating action button is positioned relative to the sheet's content, which ends at
+            // contentBottom, not to the Material behind the keyboard.
+            bottomSheetSize = new Size(
+                sheetSize.Width,
+                Math.Max(0.0, sheetSize.Height - bottomSheetKeyboardInset));
         }
 
         Rect floatingActionButtonRect;

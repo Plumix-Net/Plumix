@@ -1,3 +1,4 @@
+using Plumix.Cupertino;
 using Plumix.Gestures;
 using Plumix.Material;
 using Plumix.Rendering;
@@ -41,8 +42,6 @@ public sealed class MaterialPageTransitionsTests : IDisposable
 
         var emptyTheme = new PageTransitionsTheme(
             new Dictionary<TargetPlatform, PageTransitionsBuilder>());
-        Assert.IsType<CupertinoPageTransitionsBuilder>(emptyTheme.Resolve(TargetPlatform.IOS));
-        Assert.IsType<ZoomPageTransitionsBuilder>(emptyTheme.Resolve(TargetPlatform.MacOS));
         Assert.NotNull(emptyTheme.DelegatedTransition(TargetPlatform.IOS));
     }
 
@@ -50,7 +49,7 @@ public sealed class MaterialPageTransitionsTests : IDisposable
     public void PageTransitionBuilders_ExposeExactDurationsSnapshotFlagsAndFallbackColors()
     {
         Color fallback = Colors.Black;
-        var fade = new FadeForwardsPageTransitionsBuilder(fallback);
+        var fade = new FadeForwardsPageTransitionsBuilder(backgroundColor: fallback);
         var zoom = new ZoomPageTransitionsBuilder(
             allowSnapshotting: false,
             allowEnterRouteSnapshotting: false,

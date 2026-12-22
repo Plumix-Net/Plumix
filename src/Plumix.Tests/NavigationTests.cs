@@ -410,8 +410,8 @@ public sealed class NavigationTests
             captureState: _ => { }));
         owner.PumpFrame();
 
-        navigatorState.StartUserGesture();
-        navigatorState.StopUserGesture();
+        navigatorState.DidStartUserGesture();
+        navigatorState.DidStopUserGesture();
 
         Assert.Equal(
             [
@@ -442,12 +442,12 @@ public sealed class NavigationTests
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
         owner.PumpFrame();
 
-        navigatorState!.StartUserGesture();
-        navigatorState.StartUserGesture();
+        navigatorState!.DidStartUserGesture();
+        navigatorState.DidStartUserGesture();
         Assert.True(navigatorState.UserGestureInProgress);
-        navigatorState.StopUserGesture();
+        navigatorState.DidStopUserGesture();
         Assert.True(navigatorState.UserGestureInProgress);
-        navigatorState.StopUserGesture();
+        navigatorState.DidStopUserGesture();
         Assert.False(navigatorState.UserGestureInProgress);
 
         Assert.Equal(

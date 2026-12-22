@@ -1180,7 +1180,8 @@ internal sealed class MasterDetailScaffoldState : State<MasterDetailScaffold>, I
                         (_, value, _) => new AnimatedSwitcher(
                             duration: TimeSpan.FromMilliseconds(500),
                             transitionBuilder: (transitionChild, animation) =>
-                                new FadeUpwardsPageTransitionsBuilder().BuildTransitions(animation, transitionChild),
+                                new FadeUpwardsPageTransitionsBuilder().BuildTransitions(
+                                    null, null, animation, null, transitionChild!),
                             child: new SizedBox(
                                 width: double.PositiveInfinity,
                                 height: double.PositiveInfinity,

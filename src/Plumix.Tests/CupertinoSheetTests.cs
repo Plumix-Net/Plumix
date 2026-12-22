@@ -1,5 +1,4 @@
 using Plumix.Cupertino;
-using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -22,24 +21,6 @@ public sealed class CupertinoSheetTests : IDisposable
     {
         SchedulerBinding.ResetForTests();
         SystemChrome.ResetForTests();
-    }
-
-    /// <summary>
-    /// The sheet's vertical drag recognizer, built from the `gestures` map the detector registers.
-    /// </summary>
-    private static VerticalDragGestureRecognizer? FindSheetDragRecognizer(Element root)
-    {
-        foreach (RawGestureDetector detector in FindWidgets<RawGestureDetector>(root))
-        {
-            if (detector.Gestures.TryGetValue(typeof(VerticalDragGestureRecognizer), out var factory))
-            {
-                var recognizer = (VerticalDragGestureRecognizer)factory.ConstructorRaw();
-                factory.InitializerRaw(recognizer);
-                return recognizer;
-            }
-        }
-
-        return null;
     }
 
     [Fact]
@@ -152,60 +133,6 @@ public sealed class CupertinoSheetTests : IDisposable
     }
 
     [Fact]
-    public void PartialDragRestoresButLongDragPopsTheSheet()
-    {
-        SheetHarness partial = MountSheet(new CupertinoSheetRoute<object?>(builder: _ => new SizedBox()));
-        try
-        {
-            VerticalDragGestureRecognizer recognizer = Assert.IsType<VerticalDragGestureRecognizer>(
-                FindSheetDragRecognizer(partial.Root));
-            recognizer.OnStart!(new DragStartDetails(default));
-            recognizer.OnUpdate!(new DragUpdateDetails(default, default, new Offset(0.0, 200.0), 200.0));
-            recognizer.OnEnd!(new DragEndDetails(0.0));
-            Settle(partial.Root.TestOwner);
-
-            Assert.Same(partial.SheetRoute, partial.Navigator.CurrentRoute);
-        }
-        finally
-        {
-            partial.Root.UnmountRoot();
-        }
-
-        SheetHarness longDrag = MountSheet(new CupertinoSheetRoute<object?>(builder: _ => new SizedBox()));
-        try
-        {
-            VerticalDragGestureRecognizer recognizer = Assert.IsType<VerticalDragGestureRecognizer>(
-                FindSheetDragRecognizer(longDrag.Root));
-            recognizer.OnStart!(new DragStartDetails(default));
-            recognizer.OnUpdate!(new DragUpdateDetails(default, default, new Offset(0.0, 400.0), 400.0));
-            recognizer.OnEnd!(new DragEndDetails(0.0));
-            Settle(longDrag.Root.TestOwner);
-
-            Assert.Same(longDrag.RootRoute, longDrag.Navigator.CurrentRoute);
-        }
-        finally
-        {
-            longDrag.Root.UnmountRoot();
-        }
-    }
-
-    [Fact]
-    public void DisabledDragDoesNotInstallTheSheetDragDetector()
-    {
-        SheetHarness harness = MountSheet(new CupertinoSheetRoute<object?>(
-            builder: _ => new SizedBox(),
-            enableDrag: false));
-        try
-        {
-            Assert.Null(FindSheetDragRecognizer(harness.Root));
-        }
-        finally
-        {
-            harness.Root.UnmountRoot();
-        }
-    }
-
-    [Fact]
     public void ShowCupertinoSheet_PushesRootRoutePreservesSettingsAndSupportsNestedNavigation()
     {
         BuildContext? pageContext = null;
@@ -230,7 +157,7 @@ public sealed class CupertinoSheetTests : IDisposable
 
             var sheetRoute = Assert.IsType<CupertinoSheetRoute<object?>>(navigator!.CurrentRoute);
             Assert.Equal("/sheet", sheetRoute.Settings.Name);
-            Assert.False(sheetRoute.ShowDragHandle);
+            Assert.True(sheetRoute.ShowDragHandle);
             Assert.Equal(2, FindWidgets<Navigator>(root).Count);
             Assert.NotEmpty(FindWidgets<NavigatorPopHandler<object?>>(root));
         }

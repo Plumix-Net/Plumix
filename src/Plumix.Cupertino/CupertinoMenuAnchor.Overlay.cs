@@ -309,9 +309,9 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
         AccessibilityFeatures accessibilityFeatures = View.Of(Context).PlatformDispatcher.AccessibilityFeatures;
         if (accessibilityFeatures is { DisableAnimations: true })
         {
-            _scaleAnimation.Parent = CupertinoMenuAnimations.AlwaysComplete;
-            _fadeAnimation.Parent = CupertinoMenuAnimations.AlwaysComplete;
-            _sizeAnimation.Parent = CupertinoMenuAnimations.AlwaysComplete;
+            _scaleAnimation.Parent = AnimationConstants.KAlwaysCompleteAnimation;
+            _fadeAnimation.Parent = AnimationConstants.KAlwaysCompleteAnimation;
+            _sizeAnimation.Parent = AnimationConstants.KAlwaysCompleteAnimation;
             return;
         }
 
@@ -319,7 +319,7 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
         {
             _scaleAnimation.Parent = _swipeAnimationController.View
                 .Drive(new DoubleTween(begin: 0.8, end: 1.0));
-            _sizeAnimation.Parent = CupertinoMenuAnimations.AlwaysComplete;
+            _sizeAnimation.Parent = AnimationConstants.KAlwaysCompleteAnimation;
             _fadeAnimation.Parent = Current.VisibilityAnimation.Drive(
                 new CurveTween(Curves.EaseIn).Chain(new CupertinoMenuClampTween(0.0, 1.0)));
             return;
@@ -427,16 +427,6 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
 
         _swipeAnimationController.SetValue(1.0 - (_swipeCurrentDistance / maxSwipeDistance));
     }
-}
-
-/// <summary>
-/// Dart's <c>kAlwaysCompleteAnimation</c>, the constant animation the accessibility branches of
-/// <c>_resolveMotion</c> substitute for the real ones.
-/// </summary>
-internal static class CupertinoMenuAnimations
-{
-    internal static Animation<double> AlwaysComplete { get; } =
-        new ConstantAnimation<double>(1.0, AnimationStatus.Completed);
 }
 
 /// <summary>Dart parity source: <c>_ShadowPainter</c>.</summary>

@@ -169,10 +169,12 @@ public sealed class DrawerButtonIcon : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        return new ActionIcon(
-            iconBuilderCallback: theme => theme?.DrawerButtonIconBuilder,
-            getIcon: _ => Icons.Menu,
-            getAndroidSemanticsLabel: localizations => localizations.OpenAppDrawerTooltip);
+        return new Semantics(
+            expanded: Scaffold.DrawerExpandedOf(context),
+            child: new ActionIcon(
+                iconBuilderCallback: theme => theme?.DrawerButtonIconBuilder,
+                getIcon: _ => Icons.Menu,
+                getAndroidSemanticsLabel: localizations => localizations.OpenAppDrawerTooltip));
     }
 }
 
@@ -210,10 +212,12 @@ public sealed class EndDrawerButtonIcon : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        return new ActionIcon(
-            iconBuilderCallback: theme => theme?.EndDrawerButtonIconBuilder,
-            getIcon: _ => Icons.Menu,
-            getAndroidSemanticsLabel: localizations => localizations.OpenAppDrawerTooltip);
+        return new Semantics(
+            expanded: Scaffold.EndDrawerExpandedOf(context),
+            child: new ActionIcon(
+                iconBuilderCallback: theme => theme?.EndDrawerButtonIconBuilder,
+                getIcon: _ => Icons.Menu,
+                getAndroidSemanticsLabel: localizations => localizations.OpenAppDrawerTooltip));
     }
 }
 

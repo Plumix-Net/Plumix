@@ -116,7 +116,8 @@ public sealed class CupertinoRouteTests : IDisposable
         Assert.Equal("Second", route.Title);
         Assert.True(route.MaintainState);
         Assert.False(route.FullscreenDialog);
-        Assert.True(route.AllowSnapshotting);
+        // Dart passes the page's allowSnapshotting to the route constructor only, so it does not follow updates.
+        Assert.False(route.AllowSnapshotting);
         Assert.NotNull(route.DelegatedTransition);
         var semantics = Assert.IsType<Semantics>(route.BuildPage(null!));
         Assert.Same(secondChild, semantics.Child);

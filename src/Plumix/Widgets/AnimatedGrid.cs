@@ -199,7 +199,6 @@ public sealed class SliverAnimatedGrid : StatefulWidget
 public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
 {
     private static readonly TimeSpan DefaultDuration = TimeSpan.FromMilliseconds(300);
-    private static readonly Animation<double> AlwaysCompleteAnimation = new CompleteAnimation();
 
     private readonly List<ActiveItem> _incomingItems = [];
     private readonly List<ActiveItem> _outgoingItems = [];
@@ -349,7 +348,7 @@ public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
         }
 
         ActiveItem? incomingItem = ActiveItemAt(_incomingItems, itemIndex);
-        Animation<double> animation = incomingItem?.Controller ?? AlwaysCompleteAnimation;
+        Animation<double> animation = incomingItem?.Controller ?? AnimationConstants.KAlwaysCompleteAnimation;
         return CurrentWidget.ItemBuilder(context, ItemIndexToIndex(itemIndex), animation);
     }
 
@@ -542,29 +541,6 @@ public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
         public int CompareTo(ActiveItem? other)
         {
             return other is null ? 1 : ItemIndex.CompareTo(other.ItemIndex);
-        }
-    }
-
-    private sealed class CompleteAnimation : Animation<double>
-    {
-        public override double Value => 1.0;
-
-        public override AnimationStatus Status => AnimationStatus.Completed;
-
-        public override void AddListener(Action listener)
-        {
-        }
-
-        public override void RemoveListener(Action listener)
-        {
-        }
-
-        public override void AddStatusListener(Action<AnimationStatus> listener)
-        {
-        }
-
-        public override void RemoveStatusListener(Action<AnimationStatus> listener)
-        {
         }
     }
 }

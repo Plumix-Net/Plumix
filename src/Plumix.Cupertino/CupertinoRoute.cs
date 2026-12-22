@@ -30,8 +30,6 @@ internal static class CupertinoRoutePhysics
 public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRouteTransition
 {
     private static readonly Color PageTransitionBarrierColor = new Color(0x18000000);
-    private readonly bool _allowSnapshotting;
-    private readonly bool _barrierDismissible;
     private ValueNotifier<string?>? _previousTitle;
 
     protected CupertinoRouteTransitionMixin(
@@ -44,11 +42,21 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
         settings,
         fullscreenDialog,
         maintainState,
-        requestFocus: requestFocus)
+        requestFocus: requestFocus,
+        allowSnapshotting: allowSnapshotting,
+        barrierDismissible: barrierDismissible)
     {
-        _allowSnapshotting = allowSnapshotting;
-        _barrierDismissible = barrierDismissible;
     }
+
+    /// <summary>
+    /// Whether this route introduces a route scope in the semantics tree. Defaults to true.
+    /// </summary>
+    /// <remarks>
+    /// When true, screen readers can treat pushes and pops of this route as navigation to a new screen and
+    /// announce the change to users. Set this to false for routes that update only part of the screen, such as
+    /// tab or shell content in a nested navigator.
+    /// </remarks>
+    public virtual bool IncludeRouteSemantics => true;
 
     /// <summary>The title used by Cupertino navigation bars.</summary>
     public abstract string? Title { get; }
@@ -65,10 +73,6 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
     public override Color? BarrierColor => FullscreenDialog ? null : PageTransitionBarrierColor;
 
     public override string? BarrierLabel => null;
-
-    public override bool BarrierDismissible => _barrierDismissible;
-
-    public override bool AllowSnapshotting => _allowSnapshotting;
 
     protected abstract Widget BuildContent(BuildContext context);
 
@@ -88,11 +92,19 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
 
     public override Widget BuildPage(BuildContext context)
     {
-        return new Semantics(
-            scopesRoute: true,
-            explicitChildNodes: true,
-            child: BuildContent(context));
+        Widget child = BuildContent(context);
+        return IncludeRouteSemantics
+            ? new Semantics(scopesRoute: true, explicitChildNodes: true, child: child)
+            : child;
     }
+
+    // Called by CupertinoBackGestureDetector when a native-style back drag gesture starts. The returned controller
+    // handles all of the subsequent drag events.
+    private static CupertinoBackGestureController StartPopGesture(PageRoute route) => new(
+        navigator: route.Navigator!,
+        getIsCurrent: () => route.IsCurrent,
+        getIsActive: () => route.IsActive,
+        controller: route.ProtectedController);
 
     public override Widget BuildTransitions(
         BuildContext context,
@@ -124,7 +136,10 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
             primaryRouteAnimation: animation,
             secondaryRouteAnimation: secondaryAnimation,
             linearTransition: linearTransition,
-            child: new CupertinoBackGestureDetector(route, child));
+            child: new CupertinoBackGestureDetector(
+                enabledCallback: () => route.PopGestureEnabled,
+                onStartPopGesture: () => StartPopGesture(route),
+                child: child));
     }
 
     public override void DidChangePrevious(Route? previousRoute)
@@ -162,6 +177,7 @@ public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
         bool maintainState = true,
         bool fullscreenDialog = false,
         bool allowSnapshotting = true,
+        bool includeRouteSemantics = true,
         bool barrierDismissible = false) : base(
         settings,
         fullscreenDialog,
@@ -172,9 +188,14 @@ public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
     {
         _builder = builder ?? throw new ArgumentNullException(nameof(builder));
         Title = title;
+        IncludeRouteSemantics = includeRouteSemantics;
     }
 
     public override string? Title { get; }
+
+    public override bool IncludeRouteSemantics { get; }
+
+    public override string DebugLabel => $"{base.DebugLabel}({Settings.Name ?? "null"})";
 
     public override DelegatedTransitionBuilder DelegatedTransition =>
         CupertinoPageTransition.DelegatedTransition;
@@ -198,6 +219,7 @@ public sealed record CupertinoPage<T> : Page
         string? title = null,
         bool fullscreenDialog = false,
         bool allowSnapshotting = true,
+        bool includeRouteSemantics = true,
         bool canPop = true,
         PopInvokedWithResultCallback<T>? onPopInvoked = null,
         Key? key = null,
@@ -216,6 +238,7 @@ public sealed record CupertinoPage<T> : Page
         Title = title;
         FullscreenDialog = fullscreenDialog;
         AllowSnapshotting = allowSnapshotting;
+        IncludeRouteSemantics = includeRouteSemantics;
     }
 
     public Widget Child { get; }
@@ -228,37 +251,13 @@ public sealed record CupertinoPage<T> : Page
 
     public bool AllowSnapshotting { get; }
 
+    /// <inheritdoc cref="CupertinoRouteTransitionMixin{T}.IncludeRouteSemantics"/>
+    public bool IncludeRouteSemantics { get; }
+
     public override Route CreateRoute(BuildContext context)
     {
         _ = context;
         return new PageBasedCupertinoPageRoute<T>(this);
-    }
-
-    private static PopInvokedWithResultCallback<object>? AdaptPopCallback(
-        PopInvokedWithResultCallback<T>? callback)
-    {
-        if (callback is null)
-        {
-            return null;
-        }
-
-        return (didPop, result) =>
-        {
-            if (result is null)
-            {
-                callback(didPop, default);
-                return;
-            }
-
-            if (result is T typedResult)
-            {
-                callback(didPop, typedResult);
-                return;
-            }
-
-            throw new InvalidCastException(
-                $"Route result of type {result.GetType().Name} cannot be converted to {typeof(T).Name}.");
-        };
     }
 }
 
@@ -280,7 +279,9 @@ internal sealed class PageBasedCupertinoPageRoute<T> : CupertinoRouteTransitionM
 
     public override bool FullscreenDialog => Page.FullscreenDialog;
 
-    public override bool AllowSnapshotting => Page.AllowSnapshotting;
+    public override bool IncludeRouteSemantics => Page.IncludeRouteSemantics;
+
+    public override string DebugLabel => $"{base.DebugLabel}({Page.Name ?? "null"})";
 
     public override DelegatedTransitionBuilder? DelegatedTransition => FullscreenDialog
         ? null
@@ -539,31 +540,32 @@ public sealed class CupertinoFullscreenDialogTransition : StatefulWidget
     }
 }
 
-/// <summary>Standalone Cupertino transition builder used by Material's platform transition theme.</summary>
-public sealed class CupertinoPageTransitionsBuilder
+/// <summary>
+/// A <see cref="PageTransitionsBuilder"/> that provides an iOS-style page transition animation: the page slides
+/// in from the right and exits in reverse, and shifts to the left in parallax when another page covers it.
+/// </summary>
+public class CupertinoPageTransitionsBuilder : PageTransitionsBuilder
 {
     internal const double BackGestureWidth = 20.0;
     internal const double MinFlingVelocity = 1.0;
     internal static readonly TimeSpan DroppedSwipePageAnimationDuration = TimeSpan.FromMilliseconds(350);
 
-    public TimeSpan TransitionDuration => CupertinoRouteTransitionMixin<object>.CupertinoTransitionDuration;
+    public override TimeSpan TransitionDuration =>
+        CupertinoRouteTransitionMixin<object>.CupertinoTransitionDuration;
 
-    public DelegatedTransitionBuilder DelegatedTransition => CupertinoPageTransition.DelegatedTransition;
+    public override DelegatedTransitionBuilder DelegatedTransition => CupertinoPageTransition.DelegatedTransition;
 
-    public Widget BuildTransitions(
+    public override Widget BuildTransitions(
         PageRoute route,
         BuildContext context,
         Animation<double> animation,
         Animation<double> secondaryAnimation,
-        Widget child)
-    {
-        return CupertinoRouteTransitionMixin<object>.BuildPageTransitions(
-            route,
-            context,
-            animation,
-            secondaryAnimation,
-            child);
-    }
+        Widget child) => CupertinoRouteTransitionMixin<object>.BuildPageTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        child);
 }
 
 /// <summary>A non-opaque iOS popup route that springs up from the bottom edge.</summary>
@@ -825,209 +827,230 @@ internal sealed record CupertinoEdgeShadowDecoration : Decoration
     }
 }
 
+/// <summary>Dart's private <c>_CupertinoBackGestureDetector</c>.</summary>
+/// <remarks>
+/// The recognizer adds a pointer only when <see cref="EnabledCallback"/> allows it, which is why this is not a
+/// <see cref="GestureDetector"/>.
+/// </remarks>
 internal sealed class CupertinoBackGestureDetector : StatefulWidget
 {
-    public CupertinoBackGestureDetector(PageRoute route, Widget child)
+    public CupertinoBackGestureDetector(
+        Func<bool> enabledCallback,
+        Func<CupertinoBackGestureController> onStartPopGesture,
+        Widget child)
     {
-        Route = route ?? throw new ArgumentNullException(nameof(route));
-        Child = child ?? throw new ArgumentNullException(nameof(child));
+        EnabledCallback = enabledCallback;
+        OnStartPopGesture = onStartPopGesture;
+        Child = child;
     }
-
-    public PageRoute Route { get; }
 
     public Widget Child { get; }
 
+    public Func<bool> EnabledCallback { get; }
+
+    public Func<CupertinoBackGestureController> OnStartPopGesture { get; }
+
     public override State CreateState() => new CupertinoBackGestureDetectorState();
+}
 
-    private sealed class CupertinoBackGestureDetectorState : State<CupertinoBackGestureDetector>
+internal sealed class CupertinoBackGestureDetectorState : State<CupertinoBackGestureDetector>
+{
+    private CupertinoBackGestureController? _backGestureController;
+    private HorizontalDragGestureRecognizer _recognizer = null!;
+
+    public override void InitState()
     {
-        private HorizontalDragGestureRecognizer? _recognizer;
-        private bool _gestureStarted;
-        private double _pageWidth;
-        private TextDirection _textDirection;
-
-        private CupertinoBackGestureDetector CurrentWidget =>
-            (CupertinoBackGestureDetector)StateWidget;
-
-        public override void InitState()
+        base.InitState();
+        _recognizer = new HorizontalDragGestureRecognizer
         {
-            base.InitState();
-            _recognizer = new HorizontalDragGestureRecognizer
+            OnStart = HandleDragStart,
+            OnUpdate = HandleDragUpdate,
+            OnEnd = HandleDragEnd,
+            OnCancel = HandleDragCancel,
+        };
+    }
+
+    public override void Dispose()
+    {
+        _recognizer.Dispose();
+
+        // If this is disposed during a drag, call navigator.DidStopUserGesture.
+        if (_backGestureController is not null)
+        {
+            SchedulerBinding.Instance.AddPostFrameCallback(_ =>
             {
-                OnStart = HandleDragStart,
-                OnUpdate = HandleDragUpdate,
-                OnEnd = HandleDragEnd,
-                OnCancel = HandleDragCancel,
-            };
+                if (_backGestureController?.Navigator.Mounted ?? false)
+                {
+                    _backGestureController.Navigator.DidStopUserGesture();
+                }
+
+                _backGestureController = null;
+            });
         }
 
-        public override Widget Build(BuildContext context)
+        base.Dispose();
+    }
+
+    private void HandleDragStart(DragStartDetails details)
+    {
+        _ = details;
+        _backGestureController = Widget.OnStartPopGesture();
+    }
+
+    private void HandleDragUpdate(DragUpdateDetails details) => _backGestureController!.DragUpdate(
+        ConvertToLogical(details.PrimaryDelta!.Value / Context.Size!.Value.Width));
+
+    private void HandleDragEnd(DragEndDetails details)
+    {
+        _backGestureController!.DragEnd(
+            ConvertToLogical(details.Velocity.PixelsPerSecond.Dx / Context.Size!.Value.Width));
+        _backGestureController = null;
+    }
+
+    private void HandleDragCancel()
+    {
+        // This can be called even if start is not called, paired with the "down" event that we don't consider here.
+        _backGestureController?.DragEnd(0.0);
+        _backGestureController = null;
+    }
+
+    private void HandlePointerDown(PointerDownEvent pointerEvent)
+    {
+        if (Widget.EnabledCallback())
         {
-            _textDirection = Directionality.Of(context);
-            _pageWidth = MediaQuery.Of(context).Size.Width;
-            EdgeInsets padding = MediaQuery.MaybePaddingOf(context) ?? default;
-            double inset = _textDirection == TextDirection.Ltr ? padding.Left : padding.Right;
-            double dragAreaWidth = Math.Max(
-                inset,
-                CupertinoPageTransitionsBuilder.BackGestureWidth);
-            Widget stack = new Stack(
-                fit: StackFit.Passthrough,
-                children:
-                [
-                    CurrentWidget.Child,
-                    new PositionedDirectional(
-                        start: 0.0,
-                        width: dragAreaWidth,
-                        top: 0.0,
-                        bottom: 0.0,
-                        child: new Listener(
-                            onPointerDown: HandlePointerDown,
-                            behavior: HitTestBehavior.Translucent)),
-                ]);
-            return new CupertinoPageSizeObserver(size => _pageWidth = size.Width, stack);
+            _recognizer.AddPointer(pointerEvent);
+        }
+    }
+
+    private double ConvertToLogical(double value) =>
+        Directionality.Of(Context) == TextDirection.Rtl ? -value : value;
+
+    public override Widget Build(BuildContext context)
+    {
+        // For devices with notches, the drag area needs to be larger on the side that has the notch.
+        double dragAreaWidth = Directionality.Of(context) == TextDirection.Rtl
+            ? MediaQuery.PaddingOf(context).Right
+            : MediaQuery.PaddingOf(context).Left;
+        return new Stack(
+            fit: StackFit.Passthrough,
+            children:
+            [
+                Widget.Child,
+                new PositionedDirectional(
+                    start: 0.0,
+                    width: Math.Max(dragAreaWidth, CupertinoPageTransitionsBuilder.BackGestureWidth),
+                    top: 0.0,
+                    bottom: 0.0,
+                    child: new Listener(
+                        onPointerDown: HandlePointerDown,
+                        behavior: HitTestBehavior.Translucent)),
+            ]);
+    }
+}
+
+/// <summary>
+/// Dart's private <c>_CupertinoBackGestureController</c>: drives an iOS-style back gesture. It is created when the
+/// drag starts, which is also when it tells the navigator that a user gesture is in progress.
+/// </summary>
+internal sealed class CupertinoBackGestureController
+{
+    public CupertinoBackGestureController(
+        NavigatorState navigator,
+        AnimationController controller,
+        Func<bool> getIsActive,
+        Func<bool> getIsCurrent)
+    {
+        Navigator = navigator;
+        Controller = controller;
+        GetIsActive = getIsActive;
+        GetIsCurrent = getIsCurrent;
+        navigator.DidStartUserGesture();
+    }
+
+    public AnimationController Controller { get; }
+
+    public NavigatorState Navigator { get; }
+
+    public Func<bool> GetIsActive { get; }
+
+    public Func<bool> GetIsCurrent { get; }
+
+    /// <summary>
+    /// The drag gesture has changed by <paramref name="delta"/>. The total range of the drag should be 0.0 to 1.0.
+    /// </summary>
+    public void DragUpdate(double delta) => Controller.SetValue(Controller.Value - delta);
+
+    /// <summary>
+    /// The drag gesture has ended with a horizontal motion of <paramref name="velocity"/> as a fraction of screen
+    /// width per second.
+    /// </summary>
+    public void DragEnd(double velocity)
+    {
+        // Fling in the appropriate direction. This curve has been determined through rigorously eyeballing native
+        // iOS animations.
+        Curve animationCurve = Curves.FastEaseInToSlowEaseOut;
+        bool isCurrent = GetIsCurrent();
+        bool animateForward;
+        if (!isCurrent)
+        {
+            // If the page has already been navigated away from, then the animation direction depends on whether or
+            // not it's still in the navigation stack, regardless of velocity or drag position. For example, if a
+            // route is being slowly dragged back by just a few pixels, but then a programmatic pop occurs, the
+            // route should still be animated off the screen.
+            animateForward = GetIsActive();
+        }
+        else if (Math.Abs(velocity) >= CupertinoPageTransitionsBuilder.MinFlingVelocity)
+        {
+            // If the user releases the page before mid screen with sufficient velocity, or after mid screen, we
+            // should animate the page out. Otherwise, the page should be animated back in.
+            animateForward = velocity <= 0;
+        }
+        else
+        {
+            animateForward = Controller.Value > 0.5;
         }
 
-        public override void Dispose()
+        if (animateForward)
         {
-            if (_gestureStarted && CurrentWidget.Route.PopGestureInProgress)
-            {
-                CurrentWidget.Route.HandleSettleBackGesture(
-                    animateForward: true,
-                    CupertinoPageTransitionsBuilder.DroppedSwipePageAnimationDuration,
-                    Curves.FastEaseInToSlowEaseOut);
-            }
-
-            _recognizer?.Dispose();
-            _recognizer = null;
-            base.Dispose();
-        }
-
-        private void HandlePointerDown(PointerDownEvent pointerEvent)
-        {
-            if (CurrentWidget.Route.PopGestureEnabled)
-            {
-                _recognizer!.AddPointer(pointerEvent);
-            }
-        }
-
-        private void HandleDragStart(DragStartDetails details)
-        {
-            _ = details;
-            if (!CurrentWidget.Route.PopGestureEnabled)
-            {
-                return;
-            }
-
-            _gestureStarted = true;
-            CurrentWidget.Route.HandleStartBackGesture(CurrentWidget.Route.Animation.Value);
-        }
-
-        private void HandleDragUpdate(DragUpdateDetails details)
-        {
-            if (!_gestureStarted || _pageWidth <= 0.0)
-            {
-                return;
-            }
-
-            double delta = (details.PrimaryDelta ?? 0.0) / _pageWidth;
-            if (_textDirection == TextDirection.Rtl)
-            {
-                delta = -delta;
-            }
-
-            CurrentWidget.Route.HandleUpdateBackGestureProgress(
-                CurrentWidget.Route.Animation.Value - delta);
-        }
-
-        private void HandleDragEnd(DragEndDetails details)
-        {
-            double velocity = _pageWidth <= 0.0 ? 0.0 : (details.PrimaryVelocity ?? 0.0) / _pageWidth;
-            if (_textDirection == TextDirection.Rtl)
-            {
-                velocity = -velocity;
-            }
-
-            EndGesture(velocity);
-        }
-
-        private void HandleDragCancel()
-        {
-            EndGesture(0.0);
-        }
-
-        private void EndGesture(double velocity)
-        {
-            if (!_gestureStarted)
-            {
-                return;
-            }
-
-            PageRoute route = CurrentWidget.Route;
-            bool animateForward;
-            if (!route.IsCurrent)
-            {
-                animateForward = route.IsActive;
-            }
-            else if (Math.Abs(velocity) >= CupertinoPageTransitionsBuilder.MinFlingVelocity)
-            {
-                animateForward = velocity <= 0.0;
-            }
-            else
-            {
-                animateForward = route.Animation.Value > 0.5;
-            }
-
-            _gestureStarted = false;
-            route.HandleSettleBackGesture(
-                animateForward,
+            _ = Controller.AnimateTo(
+                1.0,
                 CupertinoPageTransitionsBuilder.DroppedSwipePageAnimationDuration,
-                Curves.FastEaseInToSlowEaseOut);
+                animationCurve);
         }
-    }
-}
-
-internal sealed class CupertinoPageSizeObserver : SingleChildRenderObjectWidget
-{
-    public CupertinoPageSizeObserver(Action<Size> onSizeChanged, Widget child) : base(child)
-    {
-        OnSizeChanged = onSizeChanged ?? throw new ArgumentNullException(nameof(onSizeChanged));
-    }
-
-    public Action<Size> OnSizeChanged { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        _ = context;
-        return new RenderCupertinoPageSizeObserver(OnSizeChanged);
-    }
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        _ = context;
-        ((RenderCupertinoPageSizeObserver)renderObject).OnSizeChanged = OnSizeChanged;
-    }
-}
-
-internal sealed class RenderCupertinoPageSizeObserver : RenderProxyBox
-{
-    private Size _lastSize = new(double.NaN, double.NaN);
-
-    public RenderCupertinoPageSizeObserver(Action<Size> onSizeChanged)
-    {
-        OnSizeChanged = onSizeChanged;
-    }
-
-    public Action<Size> OnSizeChanged { get; set; }
-
-    protected override void PerformLayout()
-    {
-        base.PerformLayout();
-        if (_lastSize == Size)
+        else
         {
+            if (isCurrent)
+            {
+                // This route is destined to pop at this point. Reuse navigator's pop.
+                Navigator.Pop();
+            }
+
+            // The popping may have finished inline if already at the target destination.
+            if (Controller.IsAnimating)
+            {
+                // Otherwise, use a custom popping animation duration and curve.
+                _ = Controller.AnimateBack(
+                    0.0,
+                    CupertinoPageTransitionsBuilder.DroppedSwipePageAnimationDuration,
+                    animationCurve);
+            }
+        }
+
+        if (!Controller.IsAnimating)
+        {
+            Navigator.DidStopUserGesture();
             return;
         }
 
-        _lastSize = Size;
-        OnSizeChanged(Size);
+        // Keep UserGestureInProgress true so we don't change the curve of the page transition mid-flight since
+        // CupertinoPageTransition depends on it.
+        void AnimationStatusCallback(AnimationStatus status)
+        {
+            _ = status;
+            Navigator.DidStopUserGesture();
+            Controller.RemoveStatusListener(AnimationStatusCallback);
+        }
+
+        Controller.AddStatusListener(AnimationStatusCallback);
     }
 }

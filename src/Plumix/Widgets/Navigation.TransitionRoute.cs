@@ -82,7 +82,7 @@ public abstract partial class TransitionRoute
         }
         else
         {
-            SetSecondaryAnimation(AlwaysDismissedAnimation);
+            SetSecondaryAnimation(AnimationConstants.KAlwaysDismissedAnimation);
         }
 
         previousRemover?.Invoke();
@@ -99,7 +99,7 @@ public abstract partial class TransitionRoute
                 await Task.Yield();
                 if (ReferenceEquals(_secondaryAnimation.Parent, animation))
                 {
-                    _secondaryAnimation.Parent = AlwaysDismissedAnimation;
+                    _secondaryAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
                     if (animation is TrainHoppingAnimation hopping)
                     {
                         hopping.Dispose();

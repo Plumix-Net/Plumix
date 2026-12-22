@@ -109,6 +109,36 @@ public abstract record Page : RouteSettings
     /// <see cref="Route.Settings"/>.
     /// </summary>
     public abstract Route CreateRoute(BuildContext context);
+
+    /// <summary>
+    /// C#-only: lets a typed page subclass accept Dart's <c>PopInvokedWithResultCallback&lt;T&gt;</c>.
+    /// </summary>
+    protected static PopInvokedWithResultCallback<object>? AdaptPopCallback<T>(
+        PopInvokedWithResultCallback<T>? callback)
+    {
+        if (callback is null)
+        {
+            return null;
+        }
+
+        return (didPop, result) =>
+        {
+            if (result is null)
+            {
+                callback(didPop, default);
+                return;
+            }
+
+            if (result is T typedResult)
+            {
+                callback(didPop, typedResult);
+                return;
+            }
+
+            throw new InvalidCastException(
+                $"Route result of type {result.GetType().Name} cannot be converted to {typeof(T).Name}.");
+        };
+    }
 }
 
 /// <summary>
@@ -232,7 +262,7 @@ public abstract class TransitionDelegate
 /// Flutter's <c>DefaultTransitionDelegate</c>: entering routes are placed above the exiting routes at the same
 /// location, and only the top-most route animates.
 /// </summary>
-public sealed class DefaultTransitionDelegate : TransitionDelegate
+public class DefaultTransitionDelegate : TransitionDelegate
 {
     public override IEnumerable<RouteTransitionRecord> Resolve(
         IReadOnlyList<RouteTransitionRecord> newPageRouteHistory,
