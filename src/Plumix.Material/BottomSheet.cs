@@ -574,9 +574,6 @@ internal sealed class ModalBottomSheetWidget<T> : StatefulWidget
 
 internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWidget<T>>
 {
-    private static readonly Animation<double> AlwaysDismissedAnimation =
-        new ConstantAnimation<double>(0.0, AnimationStatus.Dismissed);
-
     private CurvedAnimation _curvedSheetAnimation = null!;
     private ProxyAnimation _sheetAnimation = null!;
 
@@ -599,7 +596,7 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
 
     public override void Dispose()
     {
-        _sheetAnimation.Parent = AlwaysDismissedAnimation;
+        _sheetAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
         _curvedSheetAnimation.Dispose();
         _dragEndCurvedAnimation?.Dispose();
         base.Dispose();

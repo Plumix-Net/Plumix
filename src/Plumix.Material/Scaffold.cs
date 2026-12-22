@@ -211,7 +211,7 @@ public sealed class Scaffold : StatefulWidget
     /// </summary>
     public static IValueListenable<ScaffoldGeometry> GeometryOf(BuildContext context)
     {
-        ScaffoldScope? scope = context.DependOnInheritedWidgetOfExactType<ScaffoldScope>();
+        ScaffoldScope? scope = ScaffoldScope.MaybeOf(context, ScaffoldAspect.Geometry);
         if (scope is null)
         {
             throw new FlutterError(
@@ -246,7 +246,7 @@ public sealed class Scaffold : StatefulWidget
     {
         if (registerForUpdates)
         {
-            return context.DependOnInheritedWidgetOfExactType<ScaffoldScope>()?.HasDrawer ?? false;
+            return ScaffoldScope.MaybeOf(context, ScaffoldAspect.HasDrawer)?.HasDrawer ?? false;
         }
 
         return context.FindAncestorStateOfType<ScaffoldState>()?.HasDrawer ?? false;
@@ -254,7 +254,27 @@ public sealed class Scaffold : StatefulWidget
 
     internal static ScaffoldGeometryNotifier? GeometryNotifierMaybeOf(BuildContext context)
     {
-        return context.DependOnInheritedWidgetOfExactType<ScaffoldScope>()?.GeometryNotifier;
+        return ScaffoldScope.MaybeOf(context, ScaffoldAspect.Geometry)?.GeometryNotifier;
+    }
+
+    /// <summary>
+    /// Whether the enclosing <see cref="Scaffold"/>'s start drawer is open, or null if there is no enclosing
+    /// scaffold or it has no <see cref="Drawer"/>; the caller rebuilds when that value changes. Dart's internal
+    /// <c>scaffoldDrawerExpandedOf</c>.
+    /// </summary>
+    internal static bool? DrawerExpandedOf(BuildContext context)
+    {
+        return ScaffoldScope.MaybeOf(context, ScaffoldAspect.DrawerExpanded)?.DrawerExpanded;
+    }
+
+    /// <summary>
+    /// Whether the enclosing <see cref="Scaffold"/>'s end drawer is open, or null if there is no enclosing
+    /// scaffold or it has no <see cref="EndDrawer"/>; the caller rebuilds when that value changes. Dart's
+    /// internal <c>scaffoldEndDrawerExpandedOf</c>.
+    /// </summary>
+    internal static bool? EndDrawerExpandedOf(BuildContext context)
+    {
+        return ScaffoldScope.MaybeOf(context, ScaffoldAspect.EndDrawerExpanded)?.EndDrawerExpanded;
     }
 
     internal const double BottomSheetDominatesPercentage = 0.3;
@@ -314,26 +334,74 @@ internal sealed class DismissDrawerAction : DismissAction
     }
 }
 
-internal sealed class ScaffoldScope : InheritedWidget
+/// <summary>Ports Flutter's private <c>_ScaffoldAspect</c>.</summary>
+internal enum ScaffoldAspect
+{
+    Geometry,
+    HasDrawer,
+    DrawerExpanded,
+    EndDrawerExpanded,
+}
+
+/// <summary>Ports Flutter's private <c>_ScaffoldScope</c>.</summary>
+internal sealed class ScaffoldScope : InheritedModel<ScaffoldAspect>
 {
     public ScaffoldScope(
         bool hasDrawer,
+        bool hasEndDrawer,
+        bool isDrawerOpen,
+        bool isEndDrawerOpen,
         ScaffoldGeometryNotifier geometryNotifier,
-        Widget child,
-        Key? key = null) : base(child, key)
+        Widget child) : base(child)
     {
         HasDrawer = hasDrawer;
+        HasEndDrawer = hasEndDrawer;
+        IsDrawerOpen = isDrawerOpen;
+        IsEndDrawerOpen = isEndDrawerOpen;
         GeometryNotifier = geometryNotifier ?? throw new ArgumentNullException(nameof(geometryNotifier));
     }
 
     public bool HasDrawer { get; }
 
+    public bool HasEndDrawer { get; }
+
+    public bool IsDrawerOpen { get; }
+
+    public bool IsEndDrawerOpen { get; }
+
     public ScaffoldGeometryNotifier GeometryNotifier { get; }
+
+    public bool? DrawerExpanded => HasDrawer ? IsDrawerOpen : null;
+
+    public bool? EndDrawerExpanded => HasEndDrawer ? IsEndDrawerOpen : null;
+
+    public static ScaffoldScope? MaybeOf(BuildContext context, ScaffoldAspect aspect)
+    {
+        return InheritFrom<ScaffoldScope>(context, aspect);
+    }
 
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
         var oldScope = (ScaffoldScope)oldWidget;
-        return HasDrawer != oldScope.HasDrawer;
+        return !ReferenceEquals(GeometryNotifier, oldScope.GeometryNotifier)
+               || HasDrawer != oldScope.HasDrawer
+               || HasEndDrawer != oldScope.HasEndDrawer
+               || IsDrawerOpen != oldScope.IsDrawerOpen
+               || IsEndDrawerOpen != oldScope.IsEndDrawerOpen;
+    }
+
+    protected override bool UpdateShouldNotifyDependent(
+        InheritedModel<ScaffoldAspect> oldWidget,
+        IReadOnlySet<ScaffoldAspect> dependencies)
+    {
+        var oldScope = (ScaffoldScope)oldWidget;
+        return (dependencies.Contains(ScaffoldAspect.Geometry)
+                && !ReferenceEquals(GeometryNotifier, oldScope.GeometryNotifier))
+               || (dependencies.Contains(ScaffoldAspect.HasDrawer) && HasDrawer != oldScope.HasDrawer)
+               || (dependencies.Contains(ScaffoldAspect.DrawerExpanded)
+                   && DrawerExpanded != oldScope.DrawerExpanded)
+               || (dependencies.Contains(ScaffoldAspect.EndDrawerExpanded)
+                   && EndDrawerExpanded != oldScope.EndDrawerExpanded);
     }
 }
 
@@ -1056,7 +1124,9 @@ public sealed class ScaffoldState : RestorationState<Scaffold>, WidgetsBindingOb
             AddIfNonNull(
                 children,
                 mediaQuery,
-                new Stack(alignment: Alignment.BottomCenter, children: sheets),
+                new LayoutBuilder(builder: (_, constraints) => new BottomSheetKeyboardInset(
+                    inset: ((BottomSheetBoxMetrics)constraints.Metadata!).KeyboardInset,
+                    child: new Stack(alignment: Alignment.BottomCenter, children: sheets))),
                 ScaffoldSlot.BottomSheet,
                 removeTopPadding: true,
                 removeBottomPadding: resizeToAvoidBottomInset);
@@ -1204,6 +1274,9 @@ public sealed class ScaffoldState : RestorationState<Scaffold>, WidgetsBindingOb
 
         return new ScaffoldScope(
             hasDrawer: HasDrawer,
+            hasEndDrawer: HasEndDrawer,
+            isDrawerOpen: IsDrawerOpen,
+            isEndDrawerOpen: IsEndDrawerOpen,
             geometryNotifier: _geometryNotifier,
             child: new ScrollNotificationObserver(
                 child: new Material(
@@ -1470,7 +1543,7 @@ public sealed class StandardBottomSheetState : State<StandardBottomSheet>
         }
 
         // If the Scaffold.bottomSheet is non-null we are a persistent bottom sheet.
-        if (notification.Extent == notification.MinExtent
+        if (Math.Abs(notification.Extent - notification.MinExtent) < Constants.PrecisionErrorTolerance
             && !scaffold.HasStaticBottomSheet
             && notification.ShouldCloseOnMinExtent)
         {
@@ -1483,6 +1556,21 @@ public sealed class StandardBottomSheetState : State<StandardBottomSheet>
     public override Widget Build(BuildContext context)
     {
         StandardBottomSheet widget = CurrentWidget;
+
+        // Non-zero only while the keyboard lifts this sheet, see ScaffoldLayout.
+        double keyboardInset = BottomSheetKeyboardInset.Of(context);
+
+        // The constraints describe the content, so they grow by the part of the Material that extends behind
+        // the keyboard. This mirrors BottomSheet's own lookup; its defaults, used when both are null, don't
+        // limit the height.
+        BoxConstraints? constraints = widget.Constraints ?? Theme.Of(context).BottomSheetTheme.Constraints;
+        if (constraints is { } contentConstraints)
+        {
+            constraints = contentConstraints.CopyWith(
+                minHeight: contentConstraints.MinHeight + keyboardInset,
+                maxHeight: contentConstraints.MaxHeight + keyboardInset);
+        }
+
         return new AnimatedBuilder(
             animation: widget.AnimationController,
             builder: (_, child) => new Align(
@@ -1501,12 +1589,16 @@ public sealed class StandardBottomSheetState : State<StandardBottomSheet>
                         onDragStart: HandleDragStart,
                         onDragEnd: HandleDragEnd,
                         onClosing: widget.OnClosing!,
-                        builder: widget.Builder,
+                        // Extends the Material behind the keyboard. Always present, so the content keeps
+                        // its state when the keyboard shows or hides.
+                        builder: sheetContext => new Padding(
+                            EdgeInsets.Only(bottom: keyboardInset),
+                            child: widget.Builder(sheetContext)),
                         backgroundColor: widget.BackgroundColor,
                         elevation: widget.Elevation,
                         shape: widget.Shape,
                         clipBehavior: widget.ClipBehavior,
-                        constraints: widget.Constraints))));
+                        constraints: constraints))));
     }
 }
 

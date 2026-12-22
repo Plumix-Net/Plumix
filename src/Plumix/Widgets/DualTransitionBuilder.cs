@@ -36,13 +36,6 @@ public sealed class DualTransitionBuilder : StatefulWidget
 
     private sealed class DualTransitionBuilderState : State<DualTransitionBuilder>
     {
-        private static readonly Animation<double> AlwaysCompleteAnimation = new ConstantAnimation(
-            value: 1.0,
-            status: AnimationStatus.Completed);
-        private static readonly Animation<double> AlwaysDismissedAnimation = new ConstantAnimation(
-            value: 0.0,
-            status: AnimationStatus.Dismissed);
-
         private readonly ProxyAnimation _forwardAnimation = new();
         private readonly ProxyAnimation _reverseAnimation = new();
         private AnimationStatus _effectiveAnimationStatus;
@@ -121,44 +114,15 @@ public sealed class DualTransitionBuilder : StatefulWidget
                 case AnimationStatus.Dismissed:
                 case AnimationStatus.Forward:
                     _forwardAnimation.Parent = CurrentWidget.Animation;
-                    _reverseAnimation.Parent = AlwaysDismissedAnimation;
+                    _reverseAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
                     break;
                 case AnimationStatus.Reverse:
                 case AnimationStatus.Completed:
-                    _forwardAnimation.Parent = AlwaysCompleteAnimation;
+                    _forwardAnimation.Parent = AnimationConstants.KAlwaysCompleteAnimation;
                     _reverseAnimation.Parent = new ReverseAnimation(CurrentWidget.Animation);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
-            }
-        }
-
-        private sealed class ConstantAnimation : Animation<double>
-        {
-            public ConstantAnimation(double value, AnimationStatus status)
-            {
-                Value = value;
-                Status = status;
-            }
-
-            public override double Value { get; }
-
-            public override AnimationStatus Status { get; }
-
-            public override void AddListener(Action listener)
-            {
-            }
-
-            public override void RemoveListener(Action listener)
-            {
-            }
-
-            public override void AddStatusListener(Action<AnimationStatus> listener)
-            {
-            }
-
-            public override void RemoveStatusListener(Action<AnimationStatus> listener)
-            {
             }
         }
     }

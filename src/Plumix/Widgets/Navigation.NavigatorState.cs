@@ -176,7 +176,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
     {
         ServicesBinding.Instance.AccessibilityFocus.RemoveListener(RecordLastFocus);
         _history.RemoveListener(HandleHistoryChanged);
-        StopUserGesture();
+        DidStopUserGesture();
         UpdateHeroController(null);
         FocusNode.Dispose();
 
@@ -700,14 +700,14 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
 
     private async Task<bool> PopFromUserGestureCore(object? result)
     {
-        StartUserGesture();
+        DidStartUserGesture();
         try
         {
             return await MaybePop(result);
         }
         finally
         {
-            StopUserGesture();
+            DidStopUserGesture();
         }
     }
 
@@ -774,7 +774,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
         });
     }
 
-    public void StartUserGesture()
+    public void DidStartUserGesture()
     {
         RouteEntry? entry = LastRouteEntryWhereOrNull(RouteEntry.WillBePresentPredicate);
         if (entry is null)
@@ -795,7 +795,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
         NotifyObserversStartUserGesture(entry.Route, previousRoute);
     }
 
-    public void StopUserGesture()
+    public void DidStopUserGesture()
     {
         if (_userGestureCount == 0)
         {

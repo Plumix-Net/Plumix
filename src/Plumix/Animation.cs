@@ -112,6 +112,50 @@ public sealed class ConstantAnimation<T> : Animation<T>
     }
 }
 
+/// <summary>The top-level animation constants of Flutter's <c>animations.dart</c>.</summary>
+public static class AnimationConstants
+{
+    /// <summary>
+    /// An animation that is always complete: its value is 1.0 and its status
+    /// <see cref="AnimationStatus.Completed"/>.
+    /// </summary>
+    public static Animation<double> KAlwaysCompleteAnimation { get; } =
+        new AlwaysAnimation(1.0, AnimationStatus.Completed, "kAlwaysCompleteAnimation");
+
+    /// <summary>
+    /// An animation that is always dismissed: its value is 0.0 and its status
+    /// <see cref="AnimationStatus.Dismissed"/>.
+    /// </summary>
+    public static Animation<double> KAlwaysDismissedAnimation { get; } =
+        new AlwaysAnimation(0.0, AnimationStatus.Dismissed, "kAlwaysDismissedAnimation");
+
+    // Dart's private `_AlwaysCompleteAnimation` and `_AlwaysDismissedAnimation`.
+    private sealed class AlwaysAnimation(double value, AnimationStatus status, string name) : Animation<double>
+    {
+        public override double Value => value;
+
+        public override AnimationStatus Status => status;
+
+        public override void AddListener(Action listener)
+        {
+        }
+
+        public override void RemoveListener(Action listener)
+        {
+        }
+
+        public override void AddStatusListener(Action<AnimationStatus> listener)
+        {
+        }
+
+        public override void RemoveStatusListener(Action<AnimationStatus> listener)
+        {
+        }
+
+        public override string ToString() => name;
+    }
+}
+
 public sealed class AlwaysStoppedAnimation<T> : Animation<T>
 {
     public AlwaysStoppedAnimation(T value)

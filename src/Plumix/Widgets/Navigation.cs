@@ -620,24 +620,37 @@ public abstract class OverlayRoute : Route
     }
 }
 
-public abstract partial class TransitionRoute : OverlayRoute
+/// <summary>An interface for a route that supports predictive back gestures (Dart's <c>PredictiveBackRoute</c>).</summary>
+public interface IPredictiveBackRoute
 {
-    private protected static readonly Animation<double> AlwaysDismissedAnimation =
-        new ConstantAnimation<double>(0.0, AnimationStatus.Dismissed);
-    private protected static readonly Animation<double> AlwaysCompleteAnimation =
-        new ConstantAnimation<double>(1.0, AnimationStatus.Completed);
-    private readonly ProxyAnimation _secondaryAnimation = new(AlwaysDismissedAnimation);
+    /// <summary>Whether this route is the top-most route on the navigator.</summary>
+    bool IsCurrent { get; }
+
+    /// <summary>Whether a pop gesture can be started by the user for this route.</summary>
+    bool PopGestureEnabled { get; }
+
+    /// <summary>Handles a predictive back gesture starting, with its progress from 0.0 to 1.0.</summary>
+    void HandleStartBackGesture(double progress = 0.0);
+
+    /// <summary>Handles a predictive back gesture updating as the user drags across the screen.</summary>
+    void HandleUpdateBackGestureProgress(double progress);
+
+    /// <summary>Handles a predictive back gesture ending successfully.</summary>
+    void HandleCommitBackGesture();
+
+    /// <summary>Handles a predictive back gesture ending in cancellation.</summary>
+    void HandleCancelBackGesture();
+}
+
+public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRoute
+{
+    private readonly ProxyAnimation _secondaryAnimation = new(AnimationConstants.KAlwaysDismissedAnimation);
     private AnimationController? _controller;
     private Animation<double>? _animation;
     private PerformanceModeRequestHandle? _performanceModeRequestHandle;
     private object? _result;
     private bool _isPopped;
     private bool _popFinalized;
-    private bool _handlingPopGesture;
-    // Set once a back gesture was released while its settle animation runs (Dart's one-shot listener in
-    // _handleDragEnd): the user gesture stops when that animation ends, not when the dragged value merely
-    // reaches a bound mid-gesture.
-    private bool _popGestureSettling;
 
     protected TransitionRoute(RouteSettings? settings = null, bool? requestFocus = null)
         : base(settings, requestFocus)
@@ -668,6 +681,12 @@ public abstract partial class TransitionRoute : OverlayRoute
     protected AnimationController Controller => _controller
         ?? throw new InvalidOperationException("The route controller is unavailable before the route is installed.");
 
+    /// <summary>
+    /// <see cref="Controller"/> for Cupertino's back gesture, which reads Dart's protected
+    /// <c>TransitionRoute.controller</c> from outside the route.
+    /// </summary>
+    internal AnimationController ProtectedController => Controller;
+
     public override bool FinishedWhenPopped => IsTransitionDismissed && !_popFinalized;
 
     internal bool IsTransitionDismissed => _controller?.Status == AnimationStatus.Dismissed;
@@ -691,7 +710,7 @@ public abstract partial class TransitionRoute : OverlayRoute
     }
 
     /// <summary>The raw controller-backed animations, before <see cref="ModalRoute.Offstage"/> proxies them.</summary>
-    private protected Animation<double> RawAnimation => _animation ?? AlwaysDismissedAnimation;
+    private protected Animation<double> RawAnimation => _animation ?? AnimationConstants.KAlwaysDismissedAnimation;
 
     private protected bool HasController => _controller is not null;
 
@@ -716,7 +735,7 @@ public abstract partial class TransitionRoute : OverlayRoute
             _animation = null;
         }
 
-        _secondaryAnimation.Parent = AlwaysDismissedAnimation;
+        _secondaryAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
         StopPopGestureIfNeeded();
         base.Uninstall();
     }
@@ -814,7 +833,7 @@ public abstract partial class TransitionRoute : OverlayRoute
 
     public override void Dispose()
     {
-        _secondaryAnimation.Parent = AlwaysDismissedAnimation;
+        _secondaryAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
         _trainHoppingListenerRemover?.Invoke();
         _trainHoppingListenerRemover = null;
         _transitionCompleter.TrySetResult(_result);
@@ -837,11 +856,6 @@ public abstract partial class TransitionRoute : OverlayRoute
             _performanceModeRequestHandle = null;
         }
 
-        if (_popGestureSettling && status is AnimationStatus.Completed or AnimationStatus.Dismissed)
-        {
-            StopPopGestureIfNeeded();
-        }
-
         if (status == AnimationStatus.Dismissed && _isPopped)
         {
             _popFinalized = true;
@@ -859,91 +873,72 @@ public abstract partial class TransitionRoute : OverlayRoute
         OverlayEntries[0].Opaque = opaque;
     }
 
-    protected void StartPopGesture(double progress)
+    /// <inheritdoc cref="IPredictiveBackRoute.HandleStartBackGesture"/>
+    public virtual void HandleStartBackGesture(double progress = 0.0)
     {
-        Controller.SetValueForUserGesture(progress);
-        _popGestureSettling = false;
-        if (_handlingPopGesture)
+        _controller?.SetValue(progress);
+        Navigator?.DidStartUserGesture();
+    }
+
+    /// <inheritdoc cref="IPredictiveBackRoute.HandleUpdateBackGestureProgress"/>
+    public virtual void HandleUpdateBackGestureProgress(double progress)
+    {
+        // If some other navigation happened during this gesture, don't mess with the transition anymore.
+        if (!IsCurrent)
         {
             return;
         }
 
-        _handlingPopGesture = true;
-        Navigator?.StartUserGesture();
-        NotifyRouteChanged();
+        _controller?.SetValue(progress);
     }
 
-    protected void UpdatePopGesture(double progress)
+    /// <inheritdoc cref="IPredictiveBackRoute.HandleCancelBackGesture"/>
+    public virtual void HandleCancelBackGesture() => HandleDragEnd(animateForward: true);
+
+    /// <inheritdoc cref="IPredictiveBackRoute.HandleCommitBackGesture"/>
+    public virtual void HandleCommitBackGesture() => HandleDragEnd(animateForward: false);
+
+    private void HandleDragEnd(bool animateForward)
     {
-        if (_handlingPopGesture && IsCurrent)
-        {
-            Controller.SetValue(progress);
-        }
-    }
-
-    // Dart's handleCancelBackGesture: _handleDragEnd(animateForward: true).
-    protected void CancelPopGesture()
-    {
-        if (!_handlingPopGesture)
-        {
-            return;
-        }
-
-        if (IsCurrent && Controller.Status != AnimationStatus.Completed)
-        {
-            Controller.Forward();
-        }
-
-        EndPopGesture();
-    }
-
-    // Dart's handleCommitBackGesture: _handleDragEnd(animateForward: false).
-    protected void CommitPopGesture()
-    {
-        if (!_handlingPopGesture)
-        {
-            return;
-        }
-
         if (IsCurrent)
         {
-            // This route is destined to pop at this point. Reuse navigator's pop.
-            Navigator?.Pop();
-
-            // The popping may have finished inline if already at the target destination.
-            if (Controller.Status.IsAnimating())
+            if (animateForward)
             {
-                Controller.Reverse(from: 1.0);
+                // Typically, HandleUpdateBackGestureProgress will have already completed the animation. If not,
+                // animate to completion.
+                if (!_controller!.IsCompleted)
+                {
+                    _ = _controller.Forward();
+                }
+            }
+            else
+            {
+                // This route is destined to pop at this point. Reuse navigator's pop.
+                Navigator?.Pop();
+
+                // The popping may have finished inline if already at the target destination.
+                if (_controller is { IsAnimating: true } animating)
+                {
+                    _ = animating.Reverse(from: animating.UpperBound);
+                }
             }
         }
 
-        EndPopGesture();
-    }
-
-    // The tail of Dart's _handleDragEnd: the user gesture stays in progress until the settle animation ends.
-    private protected void EndPopGesture()
-    {
-        if (Controller.Status.IsAnimating())
+        if (_controller is not { IsAnimating: true } controller)
         {
-            _popGestureSettling = true;
-        }
-        else
-        {
-            StopPopGestureIfNeeded();
-        }
-    }
-
-    private void StopPopGestureIfNeeded()
-    {
-        if (!_handlingPopGesture)
-        {
+            Navigator?.DidStopUserGesture();
             return;
         }
 
-        _handlingPopGesture = false;
-        _popGestureSettling = false;
-        Navigator?.StopUserGesture();
-        NotifyRouteChanged();
+        // Keep UserGestureInProgress true, since the predictive back transitions depend on it.
+        void AnimationStatusCallback(AnimationStatus status)
+        {
+            _ = status;
+            Navigator?.DidStopUserGesture();
+            controller.RemoveStatusListener(AnimationStatusCallback);
+        }
+
+        controller.AddStatusListener(AnimationStatusCallback);
     }
 
     private static void ValidateDuration(TimeSpan duration, string propertyName)
@@ -964,8 +959,8 @@ public abstract class ModalRoute : TransitionRoute
 #pragma warning restore CS0618
     private readonly GlobalKey<ModalScopeState> _scopeKey;
     private readonly GlobalKey _subtreeKey;
-    private readonly ProxyAnimation _animationProxy = new(AlwaysDismissedAnimation);
-    private readonly ProxyAnimation _secondaryAnimationProxy = new(AlwaysDismissedAnimation);
+    private readonly ProxyAnimation _animationProxy = new(AnimationConstants.KAlwaysDismissedAnimation);
+    private readonly ProxyAnimation _secondaryAnimationProxy = new(AnimationConstants.KAlwaysDismissedAnimation);
     private OverlayEntry? _modalBarrier;
     private OverlayEntry? _modalScope;
     private Widget? _modalScopeCache;
@@ -997,6 +992,22 @@ public abstract class ModalRoute : TransitionRoute
 
     /// <summary>Whether the route keeps its state alive while another route covers it.</summary>
     public virtual bool MaintainState => true;
+
+    /// <summary>True if a back gesture (iOS-style back swipe or Android predictive back) is under way.</summary>
+    public override bool PopGestureInProgress => Navigator?.UserGestureInProgress == true;
+
+    /// <summary>Whether a pop gesture can be started by the user for this route.</summary>
+    /// <remarks>
+    /// Flutter's <c>ModalRoute.popGestureEnabled</c>. This should not be read while a gesture is in progress:
+    /// it then reports <see langword="false"/>.
+    /// </remarks>
+#pragma warning disable CS0618 // Flutter's deprecated scoped will-pop surface.
+    public override bool PopGestureEnabled => !IsFirst
+                                              && !WillHandlePopInternally
+                                              && !HasScopedWillPopCallback
+                                              && PopDisposition != RoutePopDisposition.DoNotPop
+                                              && Animation.Status == AnimationStatus.Completed;
+#pragma warning restore CS0618
 
     /// <summary>
     /// How Tab traversal behaves at the edge of this route's focus scope; <see langword="null"/> falls
@@ -1034,8 +1045,9 @@ public abstract class ModalRoute : TransitionRoute
             }
 
             SetState(() => _offstage = value);
-            _animationProxy.Parent = _offstage ? AlwaysCompleteAnimation : RawAnimation;
-            _secondaryAnimationProxy.Parent = _offstage ? AlwaysDismissedAnimation : RawSecondaryAnimation;
+            _animationProxy.Parent = _offstage ? AnimationConstants.KAlwaysCompleteAnimation : RawAnimation;
+            _secondaryAnimationProxy.Parent =
+                _offstage ? AnimationConstants.KAlwaysDismissedAnimation : RawSecondaryAnimation;
             ChangedInternalState();
         }
     }
@@ -1046,8 +1058,9 @@ public abstract class ModalRoute : TransitionRoute
     protected override void Install()
     {
         base.Install();
-        _animationProxy.Parent = _offstage ? AlwaysCompleteAnimation : RawAnimation;
-        _secondaryAnimationProxy.Parent = _offstage ? AlwaysDismissedAnimation : RawSecondaryAnimation;
+        _animationProxy.Parent = _offstage ? AnimationConstants.KAlwaysCompleteAnimation : RawAnimation;
+        _secondaryAnimationProxy.Parent =
+            _offstage ? AnimationConstants.KAlwaysDismissedAnimation : RawSecondaryAnimation;
     }
 
     protected override IEnumerable<OverlayEntry> CreateOverlayEntries()
@@ -1506,73 +1519,40 @@ public abstract class PageRoute : ModalRoute
         bool fullscreenDialog = false,
         bool maintainState = true,
         ImageFilter? filter = null,
-        bool? requestFocus = null) : base(settings, filter, requestFocus)
+        bool? requestFocus = null,
+        TraversalEdgeBehavior? traversalEdgeBehavior = null,
+        TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null,
+        bool allowSnapshotting = true,
+        bool barrierDismissible = false) : base(settings, filter, requestFocus)
     {
         FullscreenDialog = fullscreenDialog;
         MaintainState = maintainState;
+        TraversalEdgeBehavior = traversalEdgeBehavior;
+        DirectionalTraversalEdgeBehavior = directionalTraversalEdgeBehavior;
+        AllowSnapshotting = allowSnapshotting;
+        BarrierDismissible = barrierDismissible;
     }
 
+    /// <summary>
+    /// Whether this page route is a full-screen dialog: it then has a close button instead of a back button,
+    /// and its iOS transition slides up from the bottom.
+    /// </summary>
     public override bool FullscreenDialog { get; }
 
     public override bool MaintainState { get; }
 
-#pragma warning disable CS0618 // Flutter's deprecated scoped will-pop surface.
-    public override bool PopGestureEnabled => !IsFirst
-                                              && !WillHandlePopInternally
-                                              && !HasScopedWillPopCallback
-                                              && PopDisposition != RoutePopDisposition.DoNotPop
-                                              && Animation.Status == AnimationStatus.Completed;
-#pragma warning restore CS0618
+    public override bool AllowSnapshotting { get; }
 
-    public override bool PopGestureInProgress => Navigator?.UserGestureInProgress == true;
+    public override bool BarrierDismissible { get; }
+
+    public override bool CanTransitionTo(TransitionRoute nextRoute) => nextRoute is PageRoute;
+
+    public override bool CanTransitionFrom(TransitionRoute previousRoute) => previousRoute is PageRoute;
+
+    // Fullscreen dialogs aren't dismissible by back swipe.
+    public override bool PopGestureEnabled => !FullscreenDialog && base.PopGestureEnabled;
 
     public override TimeSpan TransitionDuration => TimeSpan.Zero;
-
-    public void HandleStartBackGesture(double progress = 0.0)
-    {
-        StartPopGesture(progress);
-    }
-
-    public void HandleUpdateBackGestureProgress(double progress)
-    {
-        UpdatePopGesture(progress);
-    }
-
-    public void HandleCancelBackGesture()
-    {
-        CancelPopGesture();
-    }
-
-    public void HandleCommitBackGesture()
-    {
-        CommitPopGesture();
-    }
-
-    internal void HandleSettleBackGesture(bool animateForward, TimeSpan duration, Curve curve)
-    {
-        ArgumentNullException.ThrowIfNull(curve);
-        if (!PopGestureInProgress)
-        {
-            return;
-        }
-
-        if (animateForward)
-        {
-            _ = Controller.AnimateTo(1.0, duration, curve);
-        }
-        else
-        {
-            if (IsCurrent)
-            {
-                Navigator!.Pop();
-            }
-
-            _ = Controller.AnimateBack(0.0, duration, curve);
-        }
-
-        // _CupertinoBackGestureController.dragEnd: the user gesture stops once the settle animation ends.
-        EndPopGesture();
-    }
 }
 
 /// <summary>
@@ -1613,7 +1593,7 @@ public sealed class BuilderPageRoute : PageRoute
     }
 }
 
-public sealed class PageRouteBuilder : PageRoute
+public class PageRouteBuilder : PageRoute
 {
     public PageRouteBuilder(
         RoutePageBuilder pageBuilder,
@@ -1625,7 +1605,16 @@ public sealed class PageRouteBuilder : PageRoute
         bool allowSnapshotting = true,
         bool maintainState = true,
         RouteSettings? settings = null,
-        bool? requestFocus = null) : base(settings, fullscreenDialog, maintainState, requestFocus: requestFocus)
+        bool? requestFocus = null,
+        bool barrierDismissible = false,
+        Color? barrierColor = null,
+        string? barrierLabel = null) : base(
+        settings,
+        fullscreenDialog,
+        maintainState,
+        requestFocus: requestFocus,
+        allowSnapshotting: allowSnapshotting,
+        barrierDismissible: barrierDismissible)
     {
         TimeSpan effectiveTransitionDuration = transitionDuration ?? TimeSpan.FromMilliseconds(300);
         TimeSpan effectiveReverseTransitionDuration =
@@ -1644,7 +1633,8 @@ public sealed class PageRouteBuilder : PageRoute
         TransitionDuration = effectiveTransitionDuration;
         ReverseTransitionDuration = effectiveReverseTransitionDuration;
         Opaque = opaque;
-        AllowSnapshotting = allowSnapshotting;
+        BarrierColor = barrierColor;
+        BarrierLabel = barrierLabel;
     }
 
     public RoutePageBuilder PageBuilder { get; }
@@ -1657,7 +1647,9 @@ public sealed class PageRouteBuilder : PageRoute
 
     public override bool Opaque { get; }
 
-    public override bool AllowSnapshotting { get; }
+    public override Color? BarrierColor { get; }
+
+    public override string? BarrierLabel { get; }
 
     public override Widget BuildPage(BuildContext context)
     {
@@ -2188,16 +2180,6 @@ public sealed partial class Navigator : StatefulWidget
     public static void RemoveRouteBelow(BuildContext context, Route anchorRoute, object? result = null)
     {
         Of(context).RemoveRouteBelow(anchorRoute, result);
-    }
-
-    public static void StartUserGesture(BuildContext context)
-    {
-        Of(context).StartUserGesture();
-    }
-
-    public static void StopUserGesture(BuildContext context)
-    {
-        Of(context).StopUserGesture();
     }
 
     public static Task<bool> MaybePopFromUserGesture(BuildContext context, object? result = null)

@@ -482,21 +482,6 @@ public sealed class AnimationController : Animation<double>, IDisposable
         return $"{more}{paused}{ticker}{label}";
     }
 
-    /// <summary>
-    /// Drives the controller from a user gesture: the value is set without starting a simulation and
-    /// the status is forced to <see cref="AnimationStatus.Reverse"/> so that a dismissing route keeps
-    /// reporting a reversing transition while the pointer owns the animation.
-    /// </summary>
-    internal void SetValueForUserGesture(double value)
-    {
-        Stop();
-        _value = Math.Clamp(value, LowerBound, UpperBound);
-        _direction = AnimationDirection.Reverse;
-        _status = AnimationStatus.Reverse;
-        NotifyListeners();
-        CheckStatusChanged();
-    }
-
     private static bool EnableAnimations(AnimationBehavior behavior)
     {
         return behavior switch
