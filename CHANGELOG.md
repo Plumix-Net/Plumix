@@ -132,7 +132,7 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: removing an `OverlayEntry` after its `Overlay` was unmounted no longer fails (`overlay.dart`).
 - Fixed: the `SetSelection` semantics action accepts untyped base/extent maps (`semantics.dart`).
 - `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
-- Breaking: about 215 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
+- Breaking: about 180 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
 - Breaking: `EdgeInsetsGeometry`/`BorderRadiusGeometry.DirectionalOnly` are now `Directional`, as in Flutter.
 - Breaking: `CustomPainter`, `ShapeBorder`, `BoxBorder` and `BoxPainter` paint on a `Canvas`, not a `PaintingContext`.
 - Breaking: `TextInputActionType` is `TextInputAction`; `BlendMode` members use Dart names (`SrcOver`, `DstIn`…).
