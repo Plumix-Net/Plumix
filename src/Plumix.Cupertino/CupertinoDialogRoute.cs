@@ -19,7 +19,9 @@ public static class CupertinoRouteConstants
 /// <summary>A dialog route with iOS-style spring entrance/exit transitions.</summary>
 public sealed class CupertinoDialogRoute<T> : RawDialogRoute<T>
 {
-    private readonly bool _hasCustomTransitionBuilder;
+    // The curve and initial scale values were mostly eyeballed from iOS, however they reuse the same
+    // animation curve that was modeled after native page transitions.
+    private static readonly Tween<double> DialogScaleTween = new(1.3, 1.0);
 
     public CupertinoDialogRoute(
         WidgetBuilder builder,
@@ -42,12 +44,11 @@ public sealed class CupertinoDialogRoute<T> : RawDialogRoute<T>
         requestFocus: requestFocus,
         anchorPoint: anchorPoint)
     {
-        _hasCustomTransitionBuilder = transitionBuilder is not null;
+        TransitionBuilder = transitionBuilder;
     }
 
-    /// <summary>Dart's `_dialogScaleTween`: the dialog enters scaling down from 1.3.</summary>
-    private static Animation<double> ScaleTweenOf(Animation<double> animation) =>
-        new ScaleTweenAnimation(animation);
+    /// <summary>Custom transition builder.</summary>
+    public RouteTransitionsBuilder? TransitionBuilder { get; set; }
 
     protected internal override Simulation? CreateSimulation(bool forward)
     {
@@ -66,7 +67,7 @@ public sealed class CupertinoDialogRoute<T> : RawDialogRoute<T>
         Animation<double> secondaryAnimation,
         Widget child)
     {
-        if (_hasCustomTransitionBuilder)
+        if (TransitionBuilder is not null)
         {
             return base.BuildTransitions(context, animation, secondaryAnimation, child);
         }
@@ -78,35 +79,7 @@ public sealed class CupertinoDialogRoute<T> : RawDialogRoute<T>
 
         return new FadeTransition(
             opacity: animation,
-            child: new ScaleTransition(scale: ScaleTweenOf(animation), child: child));
-    }
-
-    private sealed class ScaleTweenAnimation : Animation<double>
-    {
-        private readonly Animation<double> _parent;
-
-        public ScaleTweenAnimation(Animation<double> parent)
-        {
-            _parent = parent;
-        }
-
-        public override double Value => 1.3 + ((1.0 - 1.3) * _parent.Value);
-
-        public override AnimationStatus Status => _parent.Status;
-
-        public override void AddListener(Action listener) => _parent.AddListener(listener);
-
-        public override void RemoveListener(Action listener) => _parent.RemoveListener(listener);
-
-        public override void AddStatusListener(Action<AnimationStatus> listener)
-        {
-            _parent.AddStatusListener(listener);
-        }
-
-        public override void RemoveStatusListener(Action<AnimationStatus> listener)
-        {
-            _parent.RemoveStatusListener(listener);
-        }
+            child: new ScaleTransition(scale: animation.Drive(DialogScaleTween), child: child));
     }
 }
 

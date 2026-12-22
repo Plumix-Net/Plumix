@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -40,73 +41,69 @@ public abstract class FloatingActionButtonLocation
     public const double Margin = 16.0;
     public const double MiniButtonOffsetAdjustment = 4.0;
 
-    public static FloatingActionButtonLocation StartTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Top);
-    public static FloatingActionButtonLocation MiniStartTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Top, true);
-    public static FloatingActionButtonLocation CenterTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Top);
-    public static FloatingActionButtonLocation MiniCenterTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Top, true);
-    public static FloatingActionButtonLocation EndTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Top);
-    public static FloatingActionButtonLocation MiniEndTop { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Top, true);
-    public static FloatingActionButtonLocation StartFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Float);
-    public static FloatingActionButtonLocation MiniStartFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Float, true);
-    public static FloatingActionButtonLocation CenterFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Float);
-    public static FloatingActionButtonLocation MiniCenterFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Float, true);
-    public static FloatingActionButtonLocation EndFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Float);
-    public static FloatingActionButtonLocation MiniEndFloat { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Float, true);
-    public static FloatingActionButtonLocation StartDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Docked);
-    public static FloatingActionButtonLocation MiniStartDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Docked, true);
-    public static FloatingActionButtonLocation CenterDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Docked);
-    public static FloatingActionButtonLocation MiniCenterDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Docked, true);
-    public static FloatingActionButtonLocation EndDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Docked);
-    public static FloatingActionButtonLocation MiniEndDocked { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Docked, true);
-    public static FloatingActionButtonLocation EndContained { get; } =
-        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Contained);
+    /// <summary>Start-aligned button at the top, straddling the app bar.</summary>
+    public static FloatingActionButtonLocation StartTop { get; } = new StartTopFabLocation();
 
+    /// <summary>Start-aligned button at the top, straddling the app bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniStartTop { get; } = new MiniStartTopFabLocation();
+
+    /// <summary>Centered button at the top, straddling the app bar.</summary>
+    public static FloatingActionButtonLocation CenterTop { get; } = new CenterTopFabLocation();
+
+    /// <summary>Centered button at the top, straddling the app bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniCenterTop { get; } = new MiniCenterTopFabLocation();
+
+    /// <summary>End-aligned button at the top, straddling the app bar.</summary>
+    public static FloatingActionButtonLocation EndTop { get; } = new EndTopFabLocation();
+
+    /// <summary>End-aligned button at the top, straddling the app bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniEndTop { get; } = new MiniEndTopFabLocation();
+
+    /// <summary>Start-aligned button floating at the bottom of the screen.</summary>
+    public static FloatingActionButtonLocation StartFloat { get; } = new StartFloatFabLocation();
+
+    /// <summary>Start-aligned button floating at the bottom of the screen, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniStartFloat { get; } = new MiniStartFloatFabLocation();
+
+    /// <summary>Centered button floating at the bottom of the screen.</summary>
+    public static FloatingActionButtonLocation CenterFloat { get; } = new CenterFloatFabLocation();
+
+    /// <summary>Centered button floating at the bottom of the screen, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniCenterFloat { get; } = new MiniCenterFloatFabLocation();
+
+    /// <summary>End-aligned button floating at the bottom of the screen.</summary>
+    public static FloatingActionButtonLocation EndFloat { get; } = new EndFloatFabLocation();
+
+    /// <summary>End-aligned button floating at the bottom of the screen, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniEndFloat { get; } = new MiniEndFloatFabLocation();
+
+    /// <summary>Start-aligned button at the bottom, docked on the bottom bar.</summary>
+    public static FloatingActionButtonLocation StartDocked { get; } = new StartDockedFabLocation();
+
+    /// <summary>Start-aligned button at the bottom, docked on the bottom bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniStartDocked { get; } = new MiniStartDockedFabLocation();
+
+    /// <summary>Centered button at the bottom, docked on the bottom bar.</summary>
+    public static FloatingActionButtonLocation CenterDocked { get; } = new CenterDockedFabLocation();
+
+    /// <summary>Centered button at the bottom, docked on the bottom bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniCenterDocked { get; } = new MiniCenterDockedFabLocation();
+
+    /// <summary>End-aligned button at the bottom, docked on the bottom bar.</summary>
+    public static FloatingActionButtonLocation EndDocked { get; } = new EndDockedFabLocation();
+
+    /// <summary>End-aligned button at the bottom, docked on the bottom bar, offset for a mini button.</summary>
+    public static FloatingActionButtonLocation MiniEndDocked { get; } = new MiniEndDockedFabLocation();
+
+    /// <summary>End-aligned button at the bottom, contained in the bottom bar.</summary>
+    public static FloatingActionButtonLocation EndContained { get; } = new EndContainedFabLocation();
+
+    /// <summary>
+    /// Places the <see cref="FloatingActionButton"/> based on the <see cref="Scaffold"/>'s layout.
+    /// </summary>
     public abstract Offset GetOffset(ScaffoldPrelayoutGeometry scaffoldGeometry);
 
-    private enum FabHorizontal { Start, Center, End }
-    private enum FabVertical { Top, Float, Docked, Contained }
-
-    // Dart composes the 19 locations below from mixins; here they are one class with two selectors.
-    private sealed class PredefinedFabLocation(FabHorizontal horizontal, FabVertical vertical, bool mini = false)
-        : StandardFabLocation
-    {
-        protected override bool IsMini() => mini;
-
-        protected override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
-            horizontal switch
-            {
-                FabHorizontal.Start => FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
-                FabHorizontal.Center => FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
-                _ => FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
-            };
-
-        protected override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
-            vertical switch
-            {
-                FabVertical.Top => FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
-                FabVertical.Float => FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
-                FabVertical.Docked => FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
-                _ => FabContainedOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
-            };
-    }
+    public override string ToString() => Diagnostics.ObjectRuntimeType(this, "FloatingActionButtonLocation");
 }
 
 /// <summary>
@@ -117,18 +114,19 @@ public abstract class FloatingActionButtonLocation
 /// Dart mixes the rules in (<c>FabStartOffsetX</c>, <c>FabTopOffsetY</c>, …). C# has no mixins, so each one is a
 /// static class whose method an override calls: <see cref="FabStartOffsetX"/>, <see cref="FabCenterOffsetX"/>,
 /// <see cref="FabEndOffsetX"/>, <see cref="FabTopOffsetY"/>, <see cref="FabFloatOffsetY"/>,
-/// <see cref="FabDockedOffsetY"/> and <see cref="FabContainedOffsetY"/>.
+/// <see cref="FabDockedOffsetY"/>, <see cref="FabContainedOffsetY"/> and
+/// <see cref="FabMiniOffsetAdjustment"/>.
 /// </remarks>
 public abstract class StandardFabLocation : FloatingActionButtonLocation
 {
     /// <summary>The x-offset of the button for the given geometry and mini adjustment.</summary>
-    protected abstract double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
+    public abstract double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
 
     /// <summary>The y-offset of the button for the given geometry and mini adjustment.</summary>
-    protected abstract double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
+    public abstract double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
 
     /// <summary>Whether this location is for mini floating action buttons.</summary>
-    protected virtual bool IsMini() => false;
+    public virtual bool IsMini() => false;
 
     public override Offset GetOffset(ScaffoldPrelayoutGeometry scaffoldGeometry)
     {
@@ -264,6 +262,239 @@ public static class FabContainedOffsetY
     }
 }
 
+/// <summary>Adjusts the location for a mini button. Dart's <c>FabMiniOffsetAdjustment</c> mixin.</summary>
+public static class FabMiniOffsetAdjustment
+{
+    public static bool IsMini() => true;
+}
+
+internal sealed class StartTopFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.startTop";
+}
+
+internal sealed class MiniStartTopFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniStartTop";
+}
+
+internal sealed class CenterTopFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.centerTop";
+}
+
+internal sealed class MiniCenterTopFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniCenterTop";
+}
+
+internal sealed class EndTopFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.endTop";
+}
+
+internal sealed class MiniEndTopFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniEndTop";
+}
+
+internal sealed class StartFloatFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.startFloat";
+}
+
+internal sealed class MiniStartFloatFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniStartFloat";
+}
+
+internal sealed class CenterFloatFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.centerFloat";
+}
+
+internal sealed class MiniCenterFloatFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniCenterFloat";
+}
+
+internal sealed class EndFloatFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.endFloat";
+}
+
+internal sealed class MiniEndFloatFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniEndFloat";
+}
+
+internal sealed class StartDockedFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.startDocked";
+}
+
+internal sealed class MiniStartDockedFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniStartDocked";
+}
+
+internal sealed class CenterDockedFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.centerDocked";
+}
+
+internal sealed class MiniCenterDockedFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniCenterDocked";
+}
+
+internal sealed class EndDockedFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.endDocked";
+}
+
+internal sealed class MiniEndDockedFabLocation : StandardFabLocation
+{
+    public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
+
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.miniEndDocked";
+}
+
+internal sealed class EndContainedFabLocation : StandardFabLocation
+{
+    public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment);
+
+    public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FabContainedOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
+
+    public override string ToString() => "FloatingActionButtonLocation.endContained";
+}
+
 public abstract class FloatingActionButtonAnimator
 {
     public static FloatingActionButtonAnimator Scaling { get; } = new ScalingFabMotionAnimator();
@@ -284,12 +515,13 @@ public abstract class FloatingActionButtonAnimator
     /// </summary>
     public virtual double GetAnimationRestart(double previousValue) => 0.0;
 
+    public override string ToString() => Diagnostics.ObjectRuntimeType(this, "FloatingActionButtonAnimator");
+
     private sealed class ScalingFabMotionAnimator : FloatingActionButtonAnimator
     {
         private static readonly Curve ScaleCurve = new Interval(0.5, 1.0, Curves.Ease);
 
-        // Animate the scale down from 1 to 0 in the first half of the animation, then scale back up from
-        // 0 to 1 in the second half. The `flipped` curve is used so that the animation is symmetric.
+        // Because we only see the last half of the rotation tween, it needs to go twice as far.
         private static readonly Animatable<double> RotationTween = new DoubleTween(
             begin: 1.0 - (FloatingActionButtonConstants.TurnInterval * 2.0),
             end: 1.0);
@@ -301,6 +533,8 @@ public abstract class FloatingActionButtonAnimator
         public override Animation<double> GetScaleAnimation(Animation<double> parent)
         {
             ArgumentNullException.ThrowIfNull(parent);
+            // Animate the scale down from 1 to 0 in the first half of the animation
+            // then from 0 back to 1 in the second half.
             return new AnimationSwap<double>(
                 new ReverseAnimation(parent.Drive(new CurveTween(new FlippedCurve(ScaleCurve)))),
                 parent.Drive(new CurveTween(ScaleCurve)),
@@ -331,10 +565,10 @@ public abstract class FloatingActionButtonAnimator
         public override Offset GetOffset(Offset begin, Offset end, double progress) => end;
 
         public override Animation<double> GetScaleAnimation(Animation<double> parent) =>
-            new ConstantAnimation<double>(1.0);
+            new AlwaysStoppedAnimation<double>(1.0);
 
         public override Animation<double> GetRotationAnimation(Animation<double> parent) =>
-            new ConstantAnimation<double>(1.0);
+            new AlwaysStoppedAnimation<double>(1.0);
     }
 }
 
@@ -390,55 +624,4 @@ internal sealed class TransitionSnapshotFabLocation : FloatingActionButtonLocati
 
     public override string ToString() =>
         $"TransitionSnapshotFabLocation(begin: {_begin}, end: {_end}, progress: {_progress})";
-}
-
-internal sealed class FloatingActionButtonPosition : SingleChildRenderObjectWidget
-{
-    public FloatingActionButtonPosition(
-        ScaffoldPrelayoutGeometry geometry,
-        FloatingActionButtonLocation location,
-        Widget child)
-        : base(child)
-    {
-        Geometry = geometry;
-        Location = location;
-    }
-
-    public ScaffoldPrelayoutGeometry Geometry { get; }
-    public FloatingActionButtonLocation Location { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context) =>
-        new RenderFloatingActionButtonPosition(Geometry, Location);
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var position = (RenderFloatingActionButtonPosition)renderObject;
-        position.Geometry = Geometry;
-        position.Location = Location;
-    }
-}
-
-internal sealed class RenderFloatingActionButtonPosition : RenderShiftedBox
-{
-    private ScaffoldPrelayoutGeometry _geometry;
-    private FloatingActionButtonLocation _location;
-
-    public RenderFloatingActionButtonPosition(ScaffoldPrelayoutGeometry geometry, FloatingActionButtonLocation location)
-        : base(null)
-    {
-        _geometry = geometry;
-        _location = location;
-    }
-
-    public ScaffoldPrelayoutGeometry Geometry { get => _geometry; set { _geometry = value; MarkNeedsLayout(); } }
-    public FloatingActionButtonLocation Location { get => _location; set { _location = value; MarkNeedsLayout(); } }
-
-    protected override void PerformLayout()
-    {
-        Size = Constraints.Biggest;
-        if (Child is null) return;
-        Child.Layout(new BoxConstraints(MaxWidth: Size.Width, MaxHeight: Size.Height), parentUsesSize: true);
-        var geometry = _geometry with { ScaffoldSize = Size, FloatingActionButtonSize = Child.Size };
-        ((BoxParentData)Child.parentData!).offset = _location.GetOffset(geometry);
-    }
 }

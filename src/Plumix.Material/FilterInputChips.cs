@@ -31,8 +31,8 @@ public sealed class FilterChip : StatelessWidget,
         Color? disabledColor = null,
         Color? selectedColor = null,
         string? tooltip = null,
-        WidgetStateProperty<BorderSide?>? side = null,
-        WidgetStateProperty<ShapeBorder?>? shape = null,
+        WidgetStateBorderSide? side = null,
+        OutlinedBorder? shape = null,
         Clip clipBehavior = Clip.None,
         FocusNode? focusNode = null,
         bool autofocus = false,
@@ -78,8 +78,8 @@ public sealed class FilterChip : StatelessWidget,
         Color? disabledColor,
         Color? selectedColor,
         string? tooltip,
-        WidgetStateProperty<BorderSide?>? side,
-        WidgetStateProperty<ShapeBorder?>? shape,
+        WidgetStateBorderSide? side,
+        OutlinedBorder? shape,
         Clip clipBehavior,
         FocusNode? focusNode,
         bool autofocus,
@@ -136,8 +136,7 @@ public sealed class FilterChip : StatelessWidget,
         SelectedShadowColor = selectedShadowColor;
         ShowCheckmark = showCheckmark;
         CheckmarkColor = checkmarkColor;
-        AvatarBorder = avatarBorder ?? new RoundedRectangleBorder(borderRadius:
-            Plumix.Rendering.BorderRadius.Circular(10_000));
+        AvatarBorder = avatarBorder ?? new CircleBorder();
         AvatarBoxConstraints = avatarBoxConstraints;
         DeleteIconBoxConstraints = deleteIconBoxConstraints;
         ChipAnimationStyle = chipAnimationStyle;
@@ -160,8 +159,8 @@ public sealed class FilterChip : StatelessWidget,
         Color? disabledColor = null,
         Color? selectedColor = null,
         string? tooltip = null,
-        WidgetStateProperty<BorderSide?>? side = null,
-        WidgetStateProperty<ShapeBorder?>? shape = null,
+        WidgetStateBorderSide? side = null,
+        OutlinedBorder? shape = null,
         Clip clipBehavior = Clip.None,
         FocusNode? focusNode = null,
         bool autofocus = false,
@@ -207,8 +206,8 @@ public sealed class FilterChip : StatelessWidget,
     public Color? DisabledColor { get; }
     public Color? SelectedColor { get; }
     public string? Tooltip { get; }
-    public WidgetStateProperty<BorderSide?>? Side { get; }
-    public WidgetStateProperty<ShapeBorder?>? Shape { get; }
+    public WidgetStateBorderSide? Side { get; }
+    public OutlinedBorder? Shape { get; }
     public Clip ClipBehavior { get; }
     public FocusNode? FocusNode { get; }
     public bool Autofocus { get; }
@@ -235,14 +234,17 @@ public sealed class FilterChip : StatelessWidget,
 
     public override Widget Build(BuildContext context)
     {
-        var theme = Theme.Of(context);
-        var resolvedDeleteIcon = DeleteIcon ?? (theme.UseMaterial3 ? new Icon(Icons.Clear, size: 18) : null);
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterial(context));
+        ThemeData theme = Theme.Of(context);
+        ChipThemeData? defaults = theme.UseMaterial3
+            ? FilterChipDefaultsM3.Of(context, IsEnabled, Selected, Variant)
+            : null;
+        Widget? resolvedDeleteIcon = DeleteIcon ?? (theme.UseMaterial3 ? new Icon(Icons.Clear, size: 18) : null);
         return new RawChip(
             label: Label,
             avatar: Avatar,
             labelStyle: LabelStyle,
             labelPadding: LabelPadding,
-            onPressed: null,
             onSelected: OnSelected,
             pressElevation: PressElevation,
             selected: Selected,
@@ -271,8 +273,7 @@ public sealed class FilterChip : StatelessWidget,
             avatarBoxConstraints: AvatarBoxConstraints,
             chipAnimationStyle: ChipAnimationStyle,
             mouseCursor: MouseCursor,
-            defaultsKind: ChipDefaultsKind.Filter,
-            variant: Variant,
+            defaultProperties: defaults,
             deleteIcon: resolvedDeleteIcon,
             onDeleted: OnDeleted,
             deleteIconColor: DeleteIconColor,
@@ -314,8 +315,8 @@ public sealed class InputChip : StatelessWidget,
         Color? disabledColor = null,
         Color? selectedColor = null,
         string? tooltip = null,
-        WidgetStateProperty<BorderSide?>? side = null,
-        WidgetStateProperty<ShapeBorder?>? shape = null,
+        WidgetStateBorderSide? side = null,
+        OutlinedBorder? shape = null,
         Clip clipBehavior = Clip.None,
         FocusNode? focusNode = null,
         bool autofocus = false,
@@ -378,8 +379,7 @@ public sealed class InputChip : StatelessWidget,
         SelectedShadowColor = selectedShadowColor;
         ShowCheckmark = showCheckmark;
         CheckmarkColor = checkmarkColor;
-        AvatarBorder = avatarBorder ?? new RoundedRectangleBorder(borderRadius:
-            Plumix.Rendering.BorderRadius.Circular(10_000));
+        AvatarBorder = avatarBorder ?? new CircleBorder();
         AvatarBoxConstraints = avatarBoxConstraints;
         DeleteIconBoxConstraints = deleteIconBoxConstraints;
         ChipAnimationStyle = chipAnimationStyle;
@@ -402,8 +402,8 @@ public sealed class InputChip : StatelessWidget,
     public Color? DisabledColor { get; }
     public Color? SelectedColor { get; }
     public string? Tooltip { get; }
-    public WidgetStateProperty<BorderSide?>? Side { get; }
-    public WidgetStateProperty<ShapeBorder?>? Shape { get; }
+    public WidgetStateBorderSide? Side { get; }
+    public OutlinedBorder? Shape { get; }
     public Clip ClipBehavior { get; }
     public FocusNode? FocusNode { get; }
     public bool Autofocus { get; }
@@ -427,9 +427,13 @@ public sealed class InputChip : StatelessWidget,
 
     public override Widget Build(BuildContext context)
     {
-        var theme = Theme.Of(context);
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterial(context));
+        ThemeData theme = Theme.Of(context);
+        ChipThemeData? defaults = theme.UseMaterial3
+            ? InputChipDefaultsM3.Of(context, IsEnabled, Selected)
+            : null;
         bool enabled = IsEnabled && (OnSelected is not null || OnDeleted is not null || OnPressed is not null);
-        var resolvedDeleteIcon = DeleteIcon ?? (theme.UseMaterial3 ? new Icon(Icons.Clear, size: 18) : null);
+        Widget? resolvedDeleteIcon = DeleteIcon ?? (theme.UseMaterial3 ? new Icon(Icons.Clear, size: 18) : null);
         return new RawChip(
             label: Label,
             avatar: Avatar,
@@ -464,8 +468,7 @@ public sealed class InputChip : StatelessWidget,
             avatarBoxConstraints: AvatarBoxConstraints,
             chipAnimationStyle: ChipAnimationStyle,
             mouseCursor: MouseCursor,
-            defaultsKind: ChipDefaultsKind.Input,
-            variant: ChipVariant.Flat,
+            defaultProperties: defaults,
             deleteIcon: resolvedDeleteIcon,
             onDeleted: OnDeleted,
             deleteIconColor: DeleteIconColor,

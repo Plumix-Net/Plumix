@@ -312,7 +312,7 @@ public sealed class CupertinoSheetDartParityTests
         // it dirty so the drag ends before the next layout.
         tester.RenderObject<RenderObject>(Find.Ancestor(
             of: Find.ByKey(_sheetKey),
-            matching: Find.ByType<CupertinoSheetDragGestureDetector>())).MarkNeedsLayout();
+            matching: Find.ByType<CupertinoDragGestureDetector>())).MarkNeedsLayout();
         gesture.Up();
         tester.PumpAndSettle();
         Assert.Null(tester.TakeException());

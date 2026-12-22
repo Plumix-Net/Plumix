@@ -43,7 +43,7 @@ public sealed class RadioGroupRawRadioTests : IDisposable
     public void RawRadio_RegistersAnimatesAndUnregisters_WithSourceStateSurface()
     {
         var registry = new TestRegistry<string>("a");
-        RawRadioState<string>? capturedState = null;
+        ToggleableState? capturedState = null;
         using (var harness = new WidgetRenderHarness(
                    new RawRadio<string>(
                        value: "a",
@@ -66,8 +66,8 @@ public sealed class RadioGroupRawRadioTests : IDisposable
 
             RawRadioState<string> state = Assert.IsType<RawRadioState<string>>(capturedState);
             Assert.Single(registry.Clients);
-            Assert.True(state.Selected);
-            Assert.Equal(1.0, state.Position);
+            Assert.True(state.Value);
+            Assert.Equal(1.0, state.Position.Value);
             Assert.Contains(WidgetState.Selected, state.States);
 
             registry.SetGroupValue("b");
@@ -77,8 +77,8 @@ public sealed class RadioGroupRawRadioTests : IDisposable
                 TimeSpan.FromSeconds(AnimationPump.CurrentSeconds) + TimeSpan.FromMilliseconds(250));
             harness.Pump(new Size(80, 40));
 
-            Assert.False(state.Selected);
-            Assert.Equal(0.0, state.Position);
+            Assert.False(state.Value);
+            Assert.Equal(0.0, state.Position.Value);
         }
 
         Assert.Empty(registry.Clients);

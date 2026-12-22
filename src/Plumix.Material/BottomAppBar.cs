@@ -23,16 +23,11 @@ public sealed class BottomAppBar : StatefulWidget
         double? height = null,
         Key? key = null) : base(key)
     {
-        ValidateNonNegative(nameof(elevation), elevation);
-        if (!double.IsFinite(notchMargin) || notchMargin < 0)
+        if (elevation < 0.0)
         {
-            throw new ArgumentOutOfRangeException(nameof(notchMargin));
+            throw new ArgumentOutOfRangeException(nameof(elevation));
         }
 
-        if (height.HasValue && (!double.IsFinite(height.Value) || height.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(height));
-        }
         Child = child;
         Color = color;
         Elevation = elevation;
@@ -57,371 +52,136 @@ public sealed class BottomAppBar : StatefulWidget
     public double? Height { get; }
 
     public override State CreateState() => new BottomAppBarState();
-
-    internal double ResolveHeightForScaffold(BuildContext context)
-    {
-        var theme = Theme.Of(context);
-        var barTheme = BottomAppBarTheme.Of(context);
-        double contentHeight = Height ?? barTheme.Height ?? (theme.UseMaterial3 ? 80.0 : 56.0);
-        double bottomPadding = MediaQuery.MaybeOf(context)?.Padding.Bottom ?? 0.0;
-        return contentHeight + bottomPadding;
-    }
-
-    private static void ValidateNonNegative(string name, double? value)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(name);
-        }
-    }
 }
 
 internal sealed class BottomAppBarState : State<BottomAppBar>
 {
-    private BottomAppBar CurrentWidget => (BottomAppBar)StateWidget;
+    private readonly GlobalKey _materialKey = new LabeledGlobalKey<State>(null);
+    private IValueListenable<ScaffoldGeometry> _geometryListenable = null!;
+
+    public override void DidChangeDependencies()
+    {
+        base.DidChangeDependencies();
+        _geometryListenable = Scaffold.GeometryOf(Context);
+    }
 
     public override Widget Build(BuildContext context)
     {
-        var widget = CurrentWidget;
-        var theme = Theme.Of(context);
-        var barTheme = BottomAppBarTheme.Of(context);
-        bool useMaterial3 = theme.UseMaterial3;
-        double elevation = widget.Elevation ?? barTheme.Elevation ?? (useMaterial3 ? 3.0 : 8.0);
-        double? height = widget.Height ?? barTheme.Height ?? (useMaterial3 ? 80.0 : (double?)null);
-        var color = widget.Color
-                    ?? barTheme.Color
-                    ?? (useMaterial3
-                        ? theme.ColorScheme.SurfaceContainer
-                        : theme.Brightness == Brightness.Dark ? new Color(0xFF424242) : Colors.White);
-        var surfaceTint = widget.SurfaceTintColor
-                          ?? barTheme.SurfaceTintColor
-                          ?? (useMaterial3 ? Colors.Transparent : theme.ColorScheme.SurfaceTint);
-        var shadowColor = widget.ShadowColor
-                          ?? barTheme.ShadowColor
-                          ?? (useMaterial3 ? Colors.Transparent : Colors.Black);
-        var shape = widget.Shape
-                    ?? barTheme.Shape
-                    ?? (useMaterial3
-                        ? new AutomaticNotchedShape(new RoundedRectangleBorder(borderRadius:
-                            Plumix.Rendering.BorderRadius.Circular(0)))
-                        : null);
-        var padding = widget.Padding
-                      ?? barTheme.Padding
-                      ?? (useMaterial3 ? EdgeInsets.Symmetric(horizontal: 16, vertical: 12) : default);
+        ThemeData theme = Theme.Of(context);
+        bool isMaterial3 = theme.UseMaterial3;
+        BottomAppBarThemeData babTheme = BottomAppBarTheme.Of(context);
+        BottomAppBarThemeData defaults = isMaterial3 ? DefaultsM3(theme) : DefaultsM2(theme);
 
-        color = useMaterial3
-            ? ElevationOverlay.ApplySurfaceTint(color, surfaceTint, elevation)
+        bool hasFab = Scaffold.Of(context).HasFloatingActionButton;
+        NotchedShape? notchedShape = Widget.Shape ?? babTheme.Shape ?? defaults.Shape;
+        CustomClipper<Path> clipper = notchedShape is not null && hasFab
+            ? new BottomAppBarClipper(
+                geometry: _geometryListenable,
+                shape: notchedShape,
+                materialKey: _materialKey,
+                notchMargin: Widget.NotchMargin)
+            : new ShapeBorderClipper(shape: new RoundedRectangleBorder());
+        double elevation = Widget.Elevation ?? babTheme.Elevation ?? defaults.Elevation!.Value;
+        double? height = Widget.Height ?? babTheme.Height ?? defaults.Height;
+        Color color = Widget.Color ?? babTheme.Color ?? defaults.Color!;
+        Color surfaceTintColor =
+            Widget.SurfaceTintColor ?? babTheme.SurfaceTintColor ?? defaults.SurfaceTintColor!;
+        Color effectiveColor = isMaterial3
+            ? ElevationOverlay.ApplySurfaceTint(color, surfaceTintColor, elevation)
             : ElevationOverlay.ApplyOverlay(theme, color, elevation);
+        Color shadowColor = Widget.ShadowColor ?? babTheme.ShadowColor ?? defaults.ShadowColor!;
 
         Widget child = new SizedBox(
             height: height,
             child: new Padding(
-                padding,
-                widget.Child ?? new SizedBox()));
-        child = new Material(
-            type: MaterialType.Transparency,
-            child: new SafeArea(
-                left: false,
-                top: false,
-                right: false,
-                child: child));
+                insets: Widget.Padding
+                         ?? babTheme.Padding
+                         ?? (isMaterial3
+                             ? EdgeInsets.Symmetric(vertical: 12.0, horizontal: 16.0)
+                             : EdgeInsets.Zero),
+                child: Widget.Child));
 
-        var scaffold = Scaffold.MaybeOf(context);
-        ScaffoldGeometryNotifier? geometryNotifier = Scaffold.GeometryNotifierMaybeOf(context);
-        bool hasFab = scaffold?.HasFloatingActionButton == true;
-        return new BottomAppBarSurface(
-            color: color,
+        var material = new Material(
+            key: _materialKey,
+            type: MaterialType.Transparency,
+            child: new SafeArea(child: child));
+
+        return new PhysicalShape(
+            clipper: clipper,
             elevation: elevation,
             shadowColor: shadowColor,
-            shape: shape,
-            notchMargin: widget.NotchMargin,
-            clipBehavior: widget.ClipBehavior,
-            hasFloatingActionButton: hasFab,
-            geometryNotifier: geometryNotifier,
-            child: child);
+            color: effectiveColor,
+            clipBehavior: Widget.ClipBehavior,
+            child: material);
     }
+
+    private static BottomAppBarThemeData DefaultsM2(ThemeData theme) => new(
+        Elevation: 8.0,
+        Color: theme.Brightness == Brightness.Dark ? Colors.Grey[800]! : Colors.White,
+        SurfaceTintColor: theme.ColorScheme.SurfaceTint,
+        ShadowColor: new Color(0xFF000000));
+
+    private static BottomAppBarThemeData DefaultsM3(ThemeData theme) => new(
+        Elevation: 3.0,
+        Height: 80.0,
+        Shape: new AutomaticNotchedShape(new RoundedRectangleBorder()),
+        Color: theme.ColorScheme.SurfaceContainer,
+        SurfaceTintColor: Colors.Transparent,
+        ShadowColor: Colors.Transparent);
 }
 
-internal sealed class BottomAppBarSurface : SingleChildRenderObjectWidget
+internal sealed class BottomAppBarClipper : CustomClipper<Path>
 {
-    public BottomAppBarSurface(
-        Color color,
-        double elevation,
-        Color shadowColor,
-        NotchedShape? shape,
-        double notchMargin,
-        Clip clipBehavior,
-        bool hasFloatingActionButton,
-        ScaffoldGeometryNotifier? geometryNotifier,
-        Widget child) : base(child)
+    private readonly IValueListenable<ScaffoldGeometry> _geometry;
+    private readonly NotchedShape _shape;
+    private readonly GlobalKey _materialKey;
+    private readonly double _notchMargin;
+
+    public BottomAppBarClipper(
+        IValueListenable<ScaffoldGeometry> geometry,
+        NotchedShape shape,
+        GlobalKey materialKey,
+        double notchMargin) : base(reclip: geometry)
     {
-        Color = color;
-        Elevation = elevation;
-        ShadowColor = shadowColor;
-        Shape = shape;
-        NotchMargin = notchMargin;
-        ClipBehavior = clipBehavior;
-        HasFloatingActionButton = hasFloatingActionButton;
-        GeometryNotifier = geometryNotifier;
-    }
-
-    public Color Color { get; }
-    public double Elevation { get; }
-    public Color ShadowColor { get; }
-    public NotchedShape? Shape { get; }
-    public double NotchMargin { get; }
-    public Clip ClipBehavior { get; }
-    public bool HasFloatingActionButton { get; }
-    public ScaffoldGeometryNotifier? GeometryNotifier { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context) => new RenderBottomAppBarSurface(
-        Color,
-        Elevation,
-        ShadowColor,
-        Shape,
-        NotchMargin,
-        ClipBehavior,
-        HasFloatingActionButton,
-        GeometryNotifier);
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var surface = (RenderBottomAppBarSurface)renderObject;
-        surface.Color = Color;
-        surface.Elevation = Elevation;
-        surface.ShadowColor = ShadowColor;
-        surface.Shape = Shape;
-        surface.NotchMargin = NotchMargin;
-        surface.ClipBehavior = ClipBehavior;
-        surface.HasFloatingActionButton = HasFloatingActionButton;
-        surface.GeometryNotifier = GeometryNotifier;
-    }
-}
-
-internal sealed class RenderBottomAppBarSurface : RenderProxyBox
-{
-    private Color _color;
-    private double _elevation;
-    private Color _shadowColor;
-    private NotchedShape? _shape;
-    private double _notchMargin;
-    private Clip _clipBehavior;
-    private bool _hasFloatingActionButton;
-    private ScaffoldGeometryNotifier? _geometryNotifier;
-
-    public RenderBottomAppBarSurface(
-        Color color,
-        double elevation,
-        Color shadowColor,
-        NotchedShape? shape,
-        double notchMargin,
-        Clip clipBehavior,
-        bool hasFloatingActionButton,
-        ScaffoldGeometryNotifier? geometryNotifier)
-    {
-        _color = color;
-        _elevation = elevation;
-        _shadowColor = shadowColor;
+        _geometry = geometry;
         _shape = shape;
+        _materialKey = materialKey;
         _notchMargin = notchMargin;
-        _clipBehavior = clipBehavior;
-        _hasFloatingActionButton = hasFloatingActionButton;
-        _geometryNotifier = geometryNotifier;
     }
 
-    public Color Color
+    // Returns the top of the BottomAppBar in global coordinates.
+    //
+    // If the Scaffold's bottomNavigationBar was specified, then we can use its
+    // geometry value, otherwise we compute the location based on the AppBar's
+    // Material widget.
+    private double BottomNavigationBarTop
     {
-        get => _color;
-        set
+        get
         {
-            if (_color == value) return;
-            _color = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double Elevation
-    {
-        get => _elevation;
-        set
-        {
-            if (Math.Abs(_elevation - value) <= 0.0001) return;
-            _elevation = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Color ShadowColor
-    {
-        get => _shadowColor;
-        set
-        {
-            if (_shadowColor == value) return;
-            _shadowColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public NotchedShape? Shape
-    {
-        get => _shape;
-        set
-        {
-            if (Equals(_shape, value)) return;
-            _shape = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double NotchMargin
-    {
-        get => _notchMargin;
-        set
-        {
-            if (Math.Abs(_notchMargin - value) <= 0.0001) return;
-            _notchMargin = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Clip ClipBehavior
-    {
-        get => _clipBehavior;
-        set
-        {
-            if (_clipBehavior == value) return;
-            _clipBehavior = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public bool HasFloatingActionButton
-    {
-        get => _hasFloatingActionButton;
-        set
-        {
-            if (_hasFloatingActionButton == value) return;
-            _hasFloatingActionButton = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    /// <summary>
-    /// The live scaffold geometry the notch tracks. Ports the <c>reclip</c> listenable Flutter's
-    /// <c>_BottomAppBarClipper</c> subscribes to, so a moving floating action button repaints the notch
-    /// without rebuilding the bar.
-    /// </summary>
-    public ScaffoldGeometryNotifier? GeometryNotifier
-    {
-        get => _geometryNotifier;
-        set
-        {
-            if (ReferenceEquals(_geometryNotifier, value)) return;
-            if (Attached)
+            if (_geometry.Value.BottomNavigationBarTop is { } bottomNavigationBarTop)
             {
-                _geometryNotifier?.RemoveListener(MarkNeedsPaint);
-                value?.AddListener(MarkNeedsPaint);
+                return bottomNavigationBarTop;
             }
 
-            _geometryNotifier = value;
-            MarkNeedsPaint();
+            var box = _materialKey.CurrentContext?.FindRenderObject() as RenderBox;
+            return box?.LocalToGlobal(Offset.Zero).Dy ?? 0.0;
         }
     }
 
-    protected override void OnAttach()
+    public override Path GetClip(Size size)
     {
-        base.OnAttach();
-        _geometryNotifier?.AddListener(MarkNeedsPaint);
+        // button is the floating action button's bounding rectangle in the
+        // coordinate system whose origin is at the appBar's top left corner,
+        // or null if there is no floating action button.
+        Rect? button = _geometry.Value.FloatingActionButtonArea?.Translate(0.0, BottomNavigationBarTop * -1.0);
+        return _shape.GetOuterPath(Offset.Zero & size, button?.Inflate(_notchMargin));
     }
 
-    protected override void OnDetach()
+    public override bool ShouldReclip(CustomClipper<Path> oldClipper)
     {
-        _geometryNotifier?.RemoveListener(MarkNeedsPaint);
-        base.OnDetach();
-    }
-
-    internal Rect? GuestRect => ResolveGuestRect();
-
-    public override bool HitTest(BoxHitTestResult result, Offset position)
-    {
-        var host = Offset.Zero & Size;
-        if (!ShapeContains(host, ResolveGuestRect(), position))
-        {
-            return false;
-        }
-
-        return base.HitTest(result, position);
-    }
-
-    private bool ShapeContains(Rect host, Rect? guest, Offset position)
-    {
-        if (!host.Contains(position))
-        {
-            return false;
-        }
-
-        if (Shape is null)
-        {
-            return true;
-        }
-
-        return Shape.GetOuterPath(host, guest).Contains(position);
-    }
-
-    public override void Paint(PaintingContext context, Offset offset)
-    {
-        if (Size.Width <= 0 || Size.Height <= 0) return;
-        var host = Offset.Zero & Size;
-        Path path = Shape?.GetOuterPath(host, ResolveGuestRect()) ?? RectPath(host);
-        if (Elevation > 0.0 && ShadowColor.Alpha > 0)
-        {
-            context.Canvas.DrawShadow(
-                path,
-                ShadowColor,
-                Elevation,
-                transparentOccluder: Color.Alpha != byte.MaxValue,
-                geometryOffset: offset);
-        }
-        context.Canvas.DrawPath(path.Shift(offset), new Paint { Color = Color });
-
-        if (Child is null) return;
-        if (ClipBehavior == Clip.None)
-        {
-            context.PaintChild(Child, offset);
-            return;
-        }
-
-        Layer = context.PushClipPath(
-            NeedsCompositing,
-            offset,
-            host,
-            path,
-            (clipped, clippedOffset) => clipped.PaintChild(Child, clippedOffset),
-            ClipBehavior,
-            Layer as ClipPathLayer);
-    }
-
-    private static Path RectPath(Rect rect)
-    {
-        var path = new Path();
-        path.AddRect(rect);
-        return path;
-    }
-
-    private Rect? ResolveGuestRect()
-    {
-        if (!HasFloatingActionButton || Shape is null || _geometryNotifier is null)
-        {
-            return null;
-        }
-
-        ScaffoldGeometry geometry = _geometryNotifier.ValueForLayout;
-        if (geometry.FloatingActionButtonArea is not { } area || geometry.BottomNavigationBarTop is not { } top)
-        {
-            return null;
-        }
-
-        var localArea = Rect.FromLTWH(area.Left, area.Top - top, area.Width, area.Height);
-        return localArea.Inflate(NotchMargin);
+        var old = (BottomAppBarClipper)oldClipper;
+        return !ReferenceEquals(old._geometry, _geometry)
+            || !Equals(old._shape, _shape)
+            || !old._notchMargin.Equals(_notchMargin);
     }
 }

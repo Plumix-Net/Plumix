@@ -220,7 +220,6 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
         Assert.Equal(
             EdgeInsets.FromLTRB(9.5, 0, 14.5, 0),
             TextSelectionToolbarTextButton.GetPadding(0, 3).Resolve(TextDirection.Rtl));
-        Assert.Throws<ArgumentOutOfRangeException>(() => TextSelectionToolbarTextButton.GetPadding(1, 1));
 
         using var harness = CreateHarness(
             ThemeData.Light,
@@ -595,8 +594,8 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
         Assert.Equal(
             new Color(0xFF2196F3),
             Assert.IsType<SolidColorBrush>(delete.Foreground).Color.ToPlumix());
-        Assert.Contains(FindDescendants<RenderColoredBox>(harness.RenderView), value =>
-            value.Color == new Color(0xFF9E9E9E));
+        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView), value =>
+            value.Decoration is BoxDecoration { Border: Border border } && border.Top.Color.Value == 0xFF9E9E9E);
     }
 
     private static RenderConstrainedBox FixedRenderBox(double width, double height)

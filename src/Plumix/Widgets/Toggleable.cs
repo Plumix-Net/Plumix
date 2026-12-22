@@ -7,50 +7,252 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/toggleable.dart
 
+/// <summary>
+/// Dart's <c>ToggleableStateMixin</c>: the animation logic of toggleable controls such as the checkbox and the switch.
+/// </summary>
+/// <remarks>
+/// This base class works with any toggleable: it runs the position, reaction and hover/focus fade animations, and
+/// <see cref="BuildToggleable"/> wires the gestures, focus and semantics around a painter. Derive from
+/// <see cref="ToggleableState{TWidget}"/>, C#'s spelling of a mixin applied to <c>State&lt;T&gt;</c>.
+/// </remarks>
 public abstract class ToggleableState : State
 {
+    // Duration of the animation that moves the toggle from one state to another.
     private static readonly TimeSpan ToggleDuration = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan ReactionDuration = TimeSpan.FromMilliseconds(100);
+
+    // Duration of the fade animation for the reaction when focus and hover occur.
     private static readonly TimeSpan ReactionFadeDuration = TimeSpan.FromMilliseconds(50);
 
-    private AnimationController? _positionController;
-    private AnimationController? _reactionController;
-    private AnimationController? _reactionHoverFadeController;
-    private AnimationController? _reactionFocusFadeController;
-    private CurvedAnimation? _position;
-    private CurvedAnimation? _reaction;
-    private CurvedAnimation? _reactionHoverFade;
-    private CurvedAnimation? _reactionFocusFade;
-    private bool _hovering;
-    private bool _focused;
+    private readonly TimeSpan _reactionAnimationDuration = TimeSpan.FromMilliseconds(100);
+
+    private AnimationController _positionController = null!;
+    private CurvedAnimation _position = null!;
+    private AnimationController _reactionController = null!;
+    private CurvedAnimation _reaction = null!;
+    private CurvedAnimation _reactionHoverFade = null!;
+    private AnimationController _reactionHoverFadeController = null!;
+    private CurvedAnimation _reactionFocusFade = null!;
+    private AnimationController _reactionFocusFadeController = null!;
+    private Dictionary<Type, FlutterAction>? _actionMap;
     private Offset? _downPosition;
-    private Action? _onTap;
+    private bool _focused;
+    private bool _hovering;
 
-    protected abstract bool IsInteractive { get; }
+    /// <summary>
+    /// Used by subclasses to manipulate the visual value of the control.
+    /// </summary>
+    /// <remarks>
+    /// Some controls respond to user input by updating their visual value. For example, the thumb of a switch moves
+    /// from one position to another when dragged. These controls manipulate this animation controller to update their
+    /// <see cref="Position"/> and eventually trigger an <see cref="OnChanged"/> callback when the animation reaches
+    /// either 0.0 or 1.0.
+    /// </remarks>
+    public AnimationController PositionController => _positionController;
 
-    protected abstract bool IsValueSelected { get; }
+    /// <summary>
+    /// The visual value of the control: 0.0 when it is inactive, 1.0 when it is active, and in between while it
+    /// animates from one state to the other.
+    /// </summary>
+    public CurvedAnimation Position => _position;
 
-    protected Animation<double> Position => _position!;
+    /// <summary>
+    /// Used by subclasses to control the radial reaction animation, which some controls have in response to touches.
+    /// </summary>
+    public AnimationController ReactionController => _reactionController;
 
-    protected CurvedAnimation PositionAnimation => _position!;
+    /// <summary>The visual value of the radial reaction animation.</summary>
+    public CurvedAnimation Reaction => _reaction;
 
-    protected AnimationController PositionController => _positionController!;
+    /// <summary>Controls the radial reaction's opacity animation for hover changes.</summary>
+    public CurvedAnimation ReactionHoverFade => _reactionHoverFade;
 
-    protected Animation<double> Reaction => _reaction!;
+    /// <summary>Controls the radial reaction's opacity animation for focus changes.</summary>
+    public CurvedAnimation ReactionFocusFade => _reactionFocusFade;
 
-    protected AnimationController ReactionController => _reactionController!;
+    /// <summary>The amount of time a circular ink response should take to expand to its full size.</summary>
+    public virtual TimeSpan? ReactionAnimationDuration => _reactionAnimationDuration;
 
-    protected Animation<double> ReactionHoverFade => _reactionHoverFade!;
+    /// <summary>
+    /// Whether <see cref="Value"/> of this control can be changed by user interaction: true if
+    /// <see cref="OnChanged"/> is not null.
+    /// </summary>
+    public virtual bool IsInteractive => OnChanged is not null;
 
-    protected Animation<double> ReactionFocusFade => _reactionFocusFade!;
+    /// <summary>
+    /// Called when the control changes value; if null, the control is not interactive.
+    /// </summary>
+    public abstract Action<bool?>? OnChanged { get; }
 
-    protected Offset? DownPosition => _downPosition;
+    /// <summary>
+    /// False if this control is "inactive" (not checked, off, or unselected), true if it is active, and null for the
+    /// indeterminate state of a <see cref="Tristate"/> control.
+    /// </summary>
+    public abstract bool? Value { get; }
 
-    protected bool IsFocused => _focused;
+    /// <summary>If true, <see cref="Value"/> can be true, false, or null, otherwise it must be true or false.</summary>
+    public abstract bool Tristate { get; }
 
-    protected bool IsHovered => _hovering;
+    public override void InitState()
+    {
+        base.InitState();
+        _positionController = new AnimationController(
+            duration: ToggleDuration,
+            value: Value == false ? 0.0 : 1.0,
+            vsync: this);
+        _position = new CurvedAnimation(
+            parent: _positionController,
+            curve: Curves.EaseIn,
+            reverseCurve: Curves.EaseOut);
+        _reactionController = new AnimationController(duration: _reactionAnimationDuration, vsync: this);
+        _reaction = new CurvedAnimation(parent: _reactionController, curve: Curves.FastOutSlowIn);
+        _reactionHoverFadeController = new AnimationController(
+            duration: ReactionFadeDuration,
+            value: _hovering || _focused ? 1.0 : 0.0,
+            vsync: this);
+        _reactionHoverFade = new CurvedAnimation(
+            parent: _reactionHoverFadeController,
+            curve: Curves.FastOutSlowIn);
+        _reactionFocusFadeController = new AnimationController(
+            duration: ReactionFadeDuration,
+            value: _hovering || _focused ? 1.0 : 0.0,
+            vsync: this);
+        _reactionFocusFade = new CurvedAnimation(
+            parent: _reactionFocusFadeController,
+            curve: Curves.FastOutSlowIn);
+    }
 
-    protected IReadOnlySet<WidgetState> CurrentWidgetStates
+    /// <summary>
+    /// Runs the <see cref="Position"/> animation to transition the control to a new <see cref="Value"/>.
+    /// </summary>
+    public void AnimateToValue()
+    {
+        if (Tristate)
+        {
+            if (Value is null)
+            {
+                _positionController.SetValue(0.0);
+            }
+
+            if (Value ?? true)
+            {
+                _positionController.Forward();
+            }
+            else
+            {
+                _positionController.Reverse();
+            }
+        }
+        else
+        {
+            if (Value ?? false)
+            {
+                _positionController.Forward();
+            }
+            else
+            {
+                _positionController.Reverse();
+            }
+        }
+    }
+
+    public override void Dispose()
+    {
+        _positionController.Dispose();
+        _position.Dispose();
+        _reactionController.Dispose();
+        _reaction.Dispose();
+        _reactionHoverFadeController.Dispose();
+        _reactionHoverFade.Dispose();
+        _reactionFocusFadeController.Dispose();
+        _reactionFocusFade.Dispose();
+        base.Dispose();
+    }
+
+    /// <summary>
+    /// The most recent <see cref="Offset"/> at which a pointer touched this control, or null if the control is not
+    /// currently receiving a pointer event.
+    /// </summary>
+    public Offset? DownPosition => _downPosition;
+
+    private void HandleTapDown(TapDownDetails details)
+    {
+        if (IsInteractive)
+        {
+            SetState(() => _downPosition = details.LocalPosition);
+            _reactionController.Forward();
+        }
+    }
+
+    private void HandleTap()
+    {
+        if (!IsInteractive)
+        {
+            return;
+        }
+
+        switch (Value)
+        {
+            case false:
+                OnChanged!(true);
+                break;
+            case true:
+                OnChanged!(Tristate ? null : false);
+                break;
+            case null:
+                OnChanged!(false);
+                break;
+        }
+
+        Context.FindRenderObject()!.SendSemanticsEvent(new TapSemanticEvent());
+    }
+
+    private void HandleTapEnd()
+    {
+        if (_downPosition is not null)
+        {
+            SetState(() => _downPosition = null);
+        }
+
+        _reactionController.Reverse();
+    }
+
+    private void HandleFocusHighlightChanged(bool focused)
+    {
+        if (focused != _focused)
+        {
+            SetState(() => _focused = focused);
+            if (focused)
+            {
+                _reactionFocusFadeController.Forward();
+            }
+            else
+            {
+                _reactionFocusFadeController.Reverse();
+            }
+        }
+    }
+
+    private void HandleHoverChanged(bool hovering)
+    {
+        if (hovering != _hovering)
+        {
+            SetState(() => _hovering = hovering);
+            if (hovering)
+            {
+                _reactionHoverFadeController.Forward();
+            }
+            else
+            {
+                _reactionHoverFadeController.Reverse();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Describes the current <see cref="WidgetState"/> of the control: disabled, hovered, focused and selected.
+    /// </summary>
+    /// <remarks>The getter makes a new set every time, so a caller can edit it in place.</remarks>
+    public HashSet<WidgetState> States
     {
         get
         {
@@ -59,232 +261,61 @@ public abstract class ToggleableState : State
             {
                 states.Add(WidgetState.Disabled);
             }
-            if (IsValueSelected)
-            {
-                states.Add(WidgetState.Selected);
-            }
+
             if (_hovering)
             {
                 states.Add(WidgetState.Hovered);
             }
+
             if (_focused)
             {
                 states.Add(WidgetState.Focused);
             }
+
+            if (Value ?? true)
+            {
+                states.Add(WidgetState.Selected);
+            }
+
             return states;
         }
     }
 
-    public override void InitState()
-    {
-        base.InitState();
-        _positionController = new AnimationController(duration: ToggleDuration, vsync: this);
-        _positionController.SetValue(IsValueSelected ? 1.0 : 0.0);
-        _position = new CurvedAnimation(
-            _positionController,
-            Curves.EaseIn,
-            Curves.EaseOut);
-
-        _reactionController = new AnimationController(duration: ReactionDuration, vsync: this);
-        _reaction = new CurvedAnimation(_reactionController, Curves.FastOutSlowIn);
-
-        _reactionHoverFadeController = new AnimationController(duration: ReactionFadeDuration, vsync: this);
-        _reactionHoverFade = new CurvedAnimation(
-            _reactionHoverFadeController,
-            Curves.FastOutSlowIn);
-
-        _reactionFocusFadeController = new AnimationController(duration: ReactionFadeDuration, vsync: this);
-        _reactionFocusFade = new CurvedAnimation(
-            _reactionFocusFadeController,
-            Curves.FastOutSlowIn);
-    }
-
-    public override void DidUpdateWidget(StatefulWidget oldWidget)
-    {
-        base.DidUpdateWidget(oldWidget);
-        if (IsInteractive)
-        {
-            return;
-        }
-
-        _downPosition = null;
-        _hovering = false;
-        _reactionController?.Reverse();
-        _reactionHoverFadeController?.Reverse();
-    }
-
-    public override void Dispose()
-    {
-        _position?.Dispose();
-        _reaction?.Dispose();
-        _reactionHoverFade?.Dispose();
-        _reactionFocusFade?.Dispose();
-        _positionController?.Dispose();
-        _reactionController?.Dispose();
-        _reactionHoverFadeController?.Dispose();
-        _reactionFocusFadeController?.Dispose();
-        _position = null;
-        _reaction = null;
-        _reactionHoverFade = null;
-        _reactionFocusFade = null;
-        _positionController = null;
-        _reactionController = null;
-        _reactionHoverFadeController = null;
-        _reactionFocusFadeController = null;
-        base.Dispose();
-    }
-
-    protected void AnimateToValue(bool? value, bool tristate)
-    {
-        if (_positionController is null)
-        {
-            return;
-        }
-
-        if (tristate && value is null)
-        {
-            _positionController.SetValue(0.0);
-            _positionController.Forward();
-            return;
-        }
-
-        if (value == true)
-        {
-            _positionController.Forward();
-        }
-        else
-        {
-            _positionController.Reverse();
-        }
-    }
-
-    protected Widget BuildToggleable(
-        CustomPainter painter,
+    /// <summary>
+    /// Typically wraps a <paramref name="painter"/> that draws the actual visuals of the control with logic to toggle
+    /// it.
+    /// </summary>
+    /// <remarks>
+    /// Consider providing a subclass of <see cref="ToggleablePainter"/> as the <paramref name="painter"/>. This is
+    /// best used in a <see cref="State.Build"/> override.
+    /// </remarks>
+    public Widget BuildToggleable(
         Size size,
-        MouseCursor mouseCursor,
-        Action onTap,
-        FocusNode? focusNode,
-        bool autofocus)
-    {
-        Widget result = new CustomPaint(
-            painter: painter,
-            size: size);
-
-        return BuildToggleableChild(
-            child: result,
-            mouseCursor: mouseCursor,
-            onTap: onTap,
-            focusNode: focusNode,
-            autofocus: autofocus);
-    }
-
-    protected Widget BuildToggleable(
         CustomPainter painter,
-        Size size,
-        IWidgetStateProperty<MouseCursor>? mouseCursor,
-        Action onTap,
-        FocusNode? focusNode,
-        Action<bool>? onFocusChange,
-        bool autofocus)
+        FocusNode? focusNode = null,
+        Action<bool>? onFocusChange = null,
+        bool autofocus = false,
+        IWidgetStateProperty<MouseCursor>? mouseCursor = null)
     {
-        Widget result = new CustomPaint(
-            painter: painter,
-            size: size);
-
-        return BuildToggleableChild(
-            child: result,
-            mouseCursor: mouseCursor,
-            onTap: onTap,
+        return BuildToggleableWithChild(
             focusNode: focusNode,
             onFocusChange: onFocusChange,
-            autofocus: autofocus);
-    }
-
-    protected Widget BuildToggleableChild(
-        Widget child,
-        MouseCursor mouseCursor,
-        Action onTap,
-        FocusNode? focusNode,
-        bool autofocus)
-    {
-        _onTap = onTap;
-        Widget result = child;
-
-        if (IsInteractive)
-        {
-            result = new GestureDetector(
-                behavior: HitTestBehavior.Opaque,
-                onTapDown: HandleTapDown,
-                onTap: HandleTap,
-                onTapUp: HandleTapUp,
-                onTapCancel: HandleTapCancel,
-                child: result);
-        }
-
-        var shortcuts = new Dictionary<ShortcutActivator, Intent>
-        {
-            [new SingleActivator(LogicalKeyboardKey.Space)] = new ActivateIntent(),
-        };
-        if (!OperatingSystem.IsBrowser())
-        {
-            shortcuts[new SingleActivator(LogicalKeyboardKey.Enter)] = new ActivateIntent();
-        }
-        var actions = new Dictionary<Type, FlutterAction>
-        {
-            [typeof(ActivateIntent)] = new CallbackAction<ActivateIntent>(_ =>
-            {
-                HandleTap();
-                return null;
-            }),
-        };
-
-        result = new FocusableActionDetector(
-            enabled: IsInteractive,
-            focusNode: focusNode,
             autofocus: autofocus,
-            shortcuts: shortcuts,
-            actions: actions,
-            onShowFocusHighlight: HandleFocusHighlightChanged,
-            onShowHoverHighlight: HandleHoverChanged,
             mouseCursor: mouseCursor,
-            child: result);
-
-        return new Semantics(
-            enabled: IsInteractive ? true : null,
-            onTap: IsInteractive ? HandleTap : null,
-            child: result);
+            child: new CustomPaint(size: size, painter: painter));
     }
 
-    protected Widget BuildToggleableChild(
+    /// <summary>
+    /// Wraps a <paramref name="child"/> with the gestures, focus, mouse cursor and semantics that toggle this control.
+    /// </summary>
+    public Widget BuildToggleableWithChild(
         Widget child,
-        IWidgetStateProperty<MouseCursor>? mouseCursor,
-        Action onTap,
-        FocusNode? focusNode,
-        Action<bool>? onFocusChange,
-        bool autofocus)
+        FocusNode? focusNode = null,
+        Action<bool>? onFocusChange = null,
+        bool autofocus = false,
+        IWidgetStateProperty<MouseCursor>? mouseCursor = null)
     {
-        _onTap = onTap;
-        Widget result = new Semantics(
-            enabled: IsInteractive,
-            child: child);
-        result = new GestureDetector(
-            behavior: HitTestBehavior.Opaque,
-            excludeFromSemantics: !IsInteractive,
-            onTapDown: IsInteractive ? HandleTapDown : null,
-            onTap: IsInteractive ? HandleTap : null,
-            onTapUp: IsInteractive ? HandleTapUp : null,
-            onTapCancel: IsInteractive ? HandleTapCancel : null,
-            child: result);
-
-        var shortcuts = new Dictionary<ShortcutActivator, Intent>
-        {
-            [new SingleActivator(LogicalKeyboardKey.Space)] = new ActivateIntent(),
-        };
-        if (!OperatingSystem.IsBrowser())
-        {
-            shortcuts[new SingleActivator(LogicalKeyboardKey.Enter)] = new ActivateIntent();
-        }
-        var actions = new Dictionary<Type, FlutterAction>
+        _actionMap ??= new Dictionary<Type, FlutterAction>
         {
             [typeof(ActivateIntent)] = new CallbackAction<ActivateIntent>(_ =>
             {
@@ -292,88 +323,22 @@ public abstract class ToggleableState : State
                 return null;
             }),
         };
-        MouseCursor effectiveCursor = mouseCursor?.Resolve(CurrentWidgetStates)
-                                      ?? SystemMouseCursors.Basic;
-
         return new FocusableActionDetector(
-            enabled: IsInteractive,
+            actions: _actionMap,
             focusNode: focusNode,
             autofocus: autofocus,
-            shortcuts: shortcuts,
-            actions: actions,
+            onFocusChange: onFocusChange,
+            enabled: IsInteractive,
             onShowFocusHighlight: HandleFocusHighlightChanged,
             onShowHoverHighlight: HandleHoverChanged,
-            onFocusChange: onFocusChange,
-            mouseCursor: effectiveCursor,
-            child: result);
-    }
-
-    private void HandleTapDown(TapDownDetails details)
-    {
-        SetState(() => _downPosition = details.LocalPosition);
-        _reactionController?.Forward();
-    }
-
-    private void HandleTapUp(TapUpDetails details)
-    {
-        _ = details;
-        SetState(() => _downPosition = null);
-        _reactionController?.Reverse();
-    }
-
-    private void HandleTapCancel()
-    {
-        if (!Mounted)
-        {
-            return;
-        }
-
-        SetState(() => _downPosition = null);
-        _reactionController?.Reverse();
-    }
-
-    private void HandleTap()
-    {
-        if (IsInteractive)
-        {
-            _onTap?.Invoke();
-        }
-    }
-
-    private void HandleHoverChanged(bool value)
-    {
-        if (!Mounted || _hovering == value)
-        {
-            return;
-        }
-
-        SetState(() => _hovering = value);
-        if (value)
-        {
-            _reactionHoverFadeController?.Forward();
-        }
-        else
-        {
-            _reactionHoverFadeController?.Reverse();
-        }
-    }
-
-    private void HandleFocusHighlightChanged(bool value)
-    {
-        if (!Mounted || _focused == value)
-        {
-            return;
-        }
-
-        SetState(() => _focused = value);
-        if (value)
-        {
-            _reactionFocusFadeController?.Forward();
-        }
-        else
-        {
-            _reactionFocusFadeController?.Reverse();
-        }
+            mouseCursor: mouseCursor?.Resolve(States) ?? SystemMouseCursors.Basic,
+            child: new GestureDetector(
+                excludeFromSemantics: !IsInteractive,
+                onTapDown: IsInteractive ? HandleTapDown : null,
+                onTap: IsInteractive ? HandleTap : null,
+                onTapUp: IsInteractive ? _ => HandleTapEnd() : null,
+                onTapCancel: IsInteractive ? HandleTapEnd : null,
+                child: new Semantics(enabled: IsInteractive, child: child)));
     }
 }
 
@@ -398,162 +363,209 @@ public abstract class ToggleableState<TWidget> : ToggleableState where TWidget :
         DebugOverrideIsAsync(nameof(DidUpdateWidget), [typeof(TWidget)]);
 }
 
+/// <summary>
+/// A base class for a <see cref="CustomPainter"/> that may be passed to <see cref="ToggleableState.BuildToggleable"/>
+/// to draw the visual representation of a toggleable.
+/// </summary>
+/// <remarks>
+/// Subclasses must implement <see cref="CustomPainter.Paint"/> and may call <see cref="PaintRadialReaction"/>. Dart's
+/// class extends <c>ChangeNotifier</c> and implements <c>CustomPainter</c>; C# derives from the painter and holds the
+/// notifier.
+/// </remarks>
 public abstract class ToggleablePainter : CustomPainter
 {
-    private readonly MergedListenable _mergedRepaint;
+    private readonly PainterNotifier _notifier = new();
+    private Animation<double>? _position;
+    private Animation<double>? _reaction;
+    private Animation<double>? _reactionFocusFade;
+    private Animation<double>? _reactionHoverFade;
     private Color? _activeColor;
     private Color? _inactiveColor;
     private Color? _inactiveReactionColor;
     private Color? _reactionColor;
     private Color? _hoverColor;
     private Color? _focusColor;
-    private double _splashRadius;
+    private double? _splashRadius;
     private Offset? _downPosition;
-    private bool _isFocused;
-    private bool _isHovered;
-    private bool _isActive;
+    private bool? _isFocused;
+    private bool? _isHovered;
+    private bool? _isActive;
 
-    protected ToggleablePainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade)
-        : this(
-            new MergedListenable(
-                position,
-                reaction,
-                reactionHoverFade,
-                reactionFocusFade),
-            position,
-            reaction,
-            reactionHoverFade,
-            reactionFocusFade)
+    /// <summary>The visual value of the control, usually <see cref="ToggleableState.Position"/>.</summary>
+    public Animation<double> Position
     {
+        get => _position!;
+        set => SetAnimation(ref _position, value);
     }
 
-    private ToggleablePainter(
-        MergedListenable repaint,
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade) : base(repaint)
+    /// <summary>
+    /// The visual value of the radial reaction animation, usually <see cref="ToggleableState.Reaction"/>.
+    /// </summary>
+    public Animation<double> Reaction
     {
-        _mergedRepaint = repaint;
-        Position = position;
-        Reaction = reaction;
-        ReactionHoverFade = reactionHoverFade;
-        ReactionFocusFade = reactionFocusFade;
+        get => _reaction!;
+        set => SetAnimation(ref _reaction, value);
     }
 
-    public Animation<double> Position { get; }
+    /// <summary>
+    /// Controls the radial reaction's opacity animation for focus changes, usually
+    /// <see cref="ToggleableState.ReactionFocusFade"/>.
+    /// </summary>
+    public Animation<double> ReactionFocusFade
+    {
+        get => _reactionFocusFade!;
+        set => SetAnimation(ref _reactionFocusFade, value);
+    }
 
-    public Animation<double> Reaction { get; }
+    /// <summary>
+    /// Controls the radial reaction's opacity animation for hover changes, usually
+    /// <see cref="ToggleableState.ReactionHoverFade"/>.
+    /// </summary>
+    public Animation<double> ReactionHoverFade
+    {
+        get => _reactionHoverFade!;
+        set => SetAnimation(ref _reactionHoverFade, value);
+    }
 
-    public Animation<double> ReactionHoverFade { get; }
-
-    public Animation<double> ReactionFocusFade { get; }
-
+    /// <summary>The color that should be used in the active state, when <see cref="Position"/> is 1.0.</summary>
     public Color ActiveColor
     {
         get => _activeColor!;
         set => SetField(ref _activeColor, value);
     }
 
+    /// <summary>The color that should be used in the inactive state, when <see cref="Position"/> is 0.0.</summary>
     public Color InactiveColor
     {
         get => _inactiveColor!;
         set => SetField(ref _inactiveColor, value);
     }
 
+    /// <summary>The color of the radial reaction when the toggleable is inactive.</summary>
     public Color InactiveReactionColor
     {
         get => _inactiveReactionColor!;
         set => SetField(ref _inactiveReactionColor, value);
     }
 
+    /// <summary>The color of the radial reaction when the toggleable is active.</summary>
     public Color ReactionColor
     {
         get => _reactionColor!;
         set => SetField(ref _reactionColor, value);
     }
 
+    /// <summary>The color of the radial reaction when <see cref="IsHovered"/> is true.</summary>
     public Color HoverColor
     {
         get => _hoverColor!;
         set => SetField(ref _hoverColor, value);
     }
 
+    /// <summary>The color of the radial reaction when <see cref="IsFocused"/> is true.</summary>
     public Color FocusColor
     {
         get => _focusColor!;
         set => SetField(ref _focusColor, value);
     }
 
+    /// <summary>The splash radius for the radial reaction.</summary>
     public double SplashRadius
     {
-        get => _splashRadius;
+        get => _splashRadius!.Value;
         set => SetField(ref _splashRadius, value);
     }
 
+    /// <summary>
+    /// The <see cref="Offset"/> within the toggleable at which a pointer touched it, or null if there is none.
+    /// </summary>
     public Offset? DownPosition
     {
         get => _downPosition;
         set => SetField(ref _downPosition, value);
     }
 
+    /// <summary>True if this toggleable has the input focus.</summary>
     public bool IsFocused
     {
-        get => _isFocused;
+        get => _isFocused!.Value;
         set => SetField(ref _isFocused, value);
     }
 
+    /// <summary>True if this toggleable is being hovered over by a pointer.</summary>
     public bool IsHovered
     {
-        get => _isHovered;
+        get => _isHovered!.Value;
         set => SetField(ref _isHovered, value);
     }
 
+    /// <summary>Determines whether the toggleable shows as active.</summary>
     public bool IsActive
     {
-        get => _isActive;
+        get => _isActive!.Value;
         set => SetField(ref _isActive, value);
     }
 
-    protected void NotifyPainterChanged()
+    /// <summary>
+    /// Used by subclasses to paint the radial ink reaction for this control: a circle centered on
+    /// <paramref name="origin"/> moved by <paramref name="offset"/>.
+    /// </summary>
+    public void PaintRadialReaction(Canvas canvas, Offset origin, Offset offset = default)
     {
-        _mergedRepaint.NotifyConfigurationChanged();
+        if (!Reaction.IsDismissed || !ReactionFocusFade.IsDismissed || !ReactionHoverFade.IsDismissed)
+        {
+            var reactionPaint = new Paint
+            {
+                Color = Color.Lerp(
+                    Color.Lerp(
+                        Color.Lerp(InactiveReactionColor, ReactionColor, Position.Value),
+                        HoverColor,
+                        ReactionHoverFade.Value),
+                    FocusColor,
+                    ReactionFocusFade.Value),
+            };
+            var radialReactionRadiusTween = new Tween<double>(begin: 0.0, end: SplashRadius);
+            double reactionRadius = IsFocused || IsHovered
+                ? SplashRadius
+                : radialReactionRadiusTween.Evaluate(Reaction);
+            if (reactionRadius > 0.0)
+            {
+                canvas.DrawCircle(origin + offset, reactionRadius, reactionPaint);
+            }
+        }
     }
 
-    protected void PaintRadialReaction(
-        Canvas canvas,
-        Offset origin,
-        Offset offset = default)
+    public override void AddListener(Action listener) => _notifier.AddListener(listener);
+
+    public override void RemoveListener(Action listener) => _notifier.RemoveListener(listener);
+
+    /// <summary>Tells the listeners that a property of the painter changed.</summary>
+    protected void NotifyListeners() => _notifier.Notify();
+
+    public override void Dispose()
     {
-        if (Reaction.Status.IsDismissed()
-            && ReactionFocusFade.Status.IsDismissed()
-            && ReactionHoverFade.Status.IsDismissed())
-        {
-            return;
-        }
-
-        Color color = LerpColor(InactiveReactionColor, ReactionColor, Position.Value);
-        color = LerpColor(color, HoverColor, ReactionHoverFade.Value);
-        color = LerpColor(color, FocusColor, ReactionFocusFade.Value);
-        double reactionRadius = IsFocused || IsHovered
-            ? SplashRadius
-            : SplashRadius * Reaction.Value;
-        if (reactionRadius <= 0.0)
-        {
-            return;
-        }
-
-        canvas.DrawCircle(
-            new Offset(origin.Dx + offset.Dx, origin.Dy + offset.Dy),
-            reactionRadius,
-            new Paint { Color = color });
+        _position?.RemoveListener(NotifyListeners);
+        _reaction?.RemoveListener(NotifyListeners);
+        _reactionFocusFade?.RemoveListener(NotifyListeners);
+        _reactionHoverFade?.RemoveListener(NotifyListeners);
+        _notifier.Dispose();
+        base.Dispose();
     }
 
-    private void SetField<T>(ref T field, T value)
+    public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
+
+    public override bool? HitTest(Offset position) => null;
+
+    public override SemanticsBuilderCallback? SemanticsBuilder => null;
+
+    public override bool ShouldRebuildSemantics(CustomPainter oldDelegate) => false;
+
+    public override string ToString() => Diagnostics.DescribeIdentity(this);
+
+    /// <summary>
+    /// The setter of a Dart painter property: stores a changed <paramref name="value"/> and notifies the listeners.
+    /// </summary>
+    private protected void SetField<T>(ref T field, T value)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
         {
@@ -561,40 +573,24 @@ public abstract class ToggleablePainter : CustomPainter
         }
 
         field = value;
-        NotifyPainterChanged();
+        NotifyListeners();
     }
 
-    protected static Color LerpColor(Color from, Color to, double t) => Color.Lerp(from, to, t);
-
-    public override void Dispose()
+    private void SetAnimation(ref Animation<double>? field, Animation<double> value)
     {
-        _mergedRepaint.Dispose();
-        base.Dispose();
+        if (ReferenceEquals(value, field))
+        {
+            return;
+        }
+
+        field?.RemoveListener(NotifyListeners);
+        value.AddListener(NotifyListeners);
+        field = value;
+        NotifyListeners();
     }
 
-    private sealed class MergedListenable(params IListenable[] sources) : ChangeNotifier
+    private sealed class PainterNotifier : ChangeNotifier
     {
-        public override void AddListener(Action listener)
-        {
-            base.AddListener(listener);
-            foreach (IListenable source in sources)
-            {
-                source.AddListener(listener);
-            }
-        }
-
-        public override void RemoveListener(Action listener)
-        {
-            foreach (IListenable source in sources)
-            {
-                source.RemoveListener(listener);
-            }
-            base.RemoveListener(listener);
-        }
-
-        public void NotifyConfigurationChanged()
-        {
-            NotifyListeners();
-        }
+        public void Notify() => NotifyListeners();
     }
 }

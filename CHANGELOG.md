@@ -132,12 +132,33 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: removing an `OverlayEntry` after its `Overlay` was unmounted no longer fails (`overlay.dart`).
 - Fixed: the `SetSelection` semantics action accepts untyped base/extent maps (`semantics.dart`).
 - `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
-- Breaking: about 215 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
+- Breaking: about 180 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
 - Breaking: `EdgeInsetsGeometry`/`BorderRadiusGeometry.DirectionalOnly` are now `Directional`, as in Flutter.
 - Breaking: `CustomPainter`, `ShapeBorder`, `BoxBorder` and `BoxPainter` paint on a `Canvas`, not a `PaintingContext`.
 - Breaking: `TextInputActionType` is `TextInputAction`; `BlendMode` members use Dart names (`SrcOver`, `DstIn`…).
 - Breaking: `Container.PaddingInsets` is `Padding`; `BoxDecoration.BoxShadows` is `BoxShadow`.
 - Breaking: `CustomSingleChildLayout.LayoutDelegate` is `Delegate`; every `TruncatingDivide` is `TruncateDivide`.
+- `BottomAppBarTheme` separate values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
+- Breaking: `BottomAppBar` re-ported 1:1: `PhysicalShape` with a clipper, full `SafeArea`, needs a `Scaffold`.
+- Breaking: `ToggleableState`/`ToggleablePainter` follow Flutter's `ToggleableStateMixin` (`toggleable.dart`).
+- Breaking: `RadioBuilder` is non-generic and gets `ToggleableState`; `RawRadioState` is internal.
+- Breaking: `CheckboxThemeData.Shape` is `OutlinedBorder`; `Checkbox` and `Switch` need a `Material` ancestor.
+- Fixed: checkbox border animation, disabled `Switch` thumb color, Cupertino switch drag thresholds.
+- Fixed: text selection and spell check toolbars follow Flutter (`text_selection_toolbar.dart`).
+- Breaking: `TextSelectionToolbarTextButton.Alignment` is `AlignmentGeometry`.
+- Fixed: `CupertinoSheet` drag handle color and radius animation (`sheet.dart`).
+- Fixed: `SearchAnchor.Bar` no longer dims a disabled bar twice; search state follows Flutter.
+- Breaking: `DropdownMenu.AlignmentOffset` is nullable; `DropdownMenuState` is internal.
+- Breaking: chip `Side` is `WidgetStateBorderSide`, `Shape` is `OutlinedBorder`; chips need a `Material` ancestor.
+- Breaking: `RawChip.CanTapBody`/`CanDelete` are removed; chip layout and animations follow Flutter (`chip.dart`).
+- Fixed: a visible `Tooltip` follows theme changes (`tooltip.dart`).
+- Breaking: `StandardFabLocation` offset members are public; `FabMiniOffsetAdjustment`.
+- Breaking: the `BottomSheetTheme` widget is removed; use `ThemeData.BottomSheetTheme` (`bottom_sheet.dart`).
+- Breaking: `BottomSheet.OnDragStart` is `BottomSheetDragStartHandler`; `EnterDuration`/`ExitDuration` are internal.
+- Fixed: `ExpansionPanelList` checks are debug asserts, as in Flutter (`expansion_panel.dart`).
+- Breaking: `RefreshIndicator` uses `RefreshCallback`/`ScrollNotificationPredicate`; no `Refresh` status report.
+- Fixed: `ReorderableListView` checks for an `Overlay` (`reorderable_list.dart`).
+- Fixed: `SegmentedButton` `StyleFrom`, overlay order, borders and semantics follow Flutter.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

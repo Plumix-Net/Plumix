@@ -167,7 +167,7 @@ public sealed class CupertinoSwitchTests
 
         Assert.True(painter.ShowLabels);
         Assert.Equal(Colors.White, painter.OnLabelColor);
-        Assert.Equal(Colors.White, painter.OffLabelColor);
+        Assert.Equal(new Color(0xFFFFFFFF).Value, painter.OffLabelColor.Value);
     }
 
     [Fact]
