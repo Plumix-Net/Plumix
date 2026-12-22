@@ -246,6 +246,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     private readonly GlobalKey _anchorKey = new GlobalObjectKey<State>(new object());
     private readonly GlobalKey _leadingKey = new GlobalObjectKey<State>(new object());
     private readonly FocusNode _internalFocusNode = new();
+    private bool? _focusNodeCanRequestFocus;
     private List<GlobalKey> _buttonItemKeys = [];
     private MenuController _controller = null!;
     private bool _enableFilter;
@@ -281,6 +282,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
 
     public override void InitState()
     {
+        _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
         _enableSearch = Current.EnableSearch;
         _filteredEntries = Current.DropdownMenuEntries;
         _buttonItemKeys = CreateButtonItemKeys(_filteredEntries.Count);
@@ -355,6 +357,24 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         if (!ReferenceEquals(old.MenuController, Current.MenuController))
         {
             _controller = Current.MenuController ?? new MenuController();
+        }
+
+        if (!ReferenceEquals(Current.FocusNode, old.FocusNode))
+        {
+            _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
+        }
+
+        if (old.Enabled && !Current.Enabled)
+        {
+            _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
+        }
+
+        if (!old.Enabled && Current.Enabled)
+        {
+            if (Current.FocusNode != null && _focusNodeCanRequestFocus != null)
+            {
+                Current.FocusNode.CanRequestFocus = _focusNodeCanRequestFocus.Value;
+            }
         }
     }
 

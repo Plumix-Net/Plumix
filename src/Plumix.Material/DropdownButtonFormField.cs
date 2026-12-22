@@ -9,9 +9,32 @@ namespace Plumix.Material;
 
 public sealed class DropdownButtonFormField<T> : FormField<T>
 {
+    /// <summary>
+    /// Creates a <see cref="DropdownButton{T}"/> widget that is a <see cref="FormField{T}"/>, wrapped in
+    /// an <see cref="InputDecorator"/>.
+    /// </summary>
+    /// <remarks>
+    /// The <paramref name="enabled"/> argument controls whether the user can interact with the field:
+    /// <list type="bullet">
+    /// <item>
+    /// If true, the field is interactive even if <see cref="OnChanged"/> is null. The selected value is
+    /// stored in the <see cref="FormFieldState{T}"/>.
+    /// </item>
+    /// <item>
+    /// If false, the field is not interactive and its own <paramref name="autovalidateMode"/> is ignored,
+    /// even if <see cref="OnChanged"/> is non-null. <see cref="FormState.Validate"/> and the parent
+    /// <see cref="Form"/>'s autovalidate mode still validate it.
+    /// </item>
+    /// <item>
+    /// If null, the field is interactive if and only if <see cref="OnChanged"/> is non-null. In either
+    /// case, it is still validated.
+    /// </item>
+    /// </list>
+    /// The resolved <c>FormField.Enabled</c> is true unless <paramref name="enabled"/> is explicitly false.
+    /// </remarks>
     public DropdownButtonFormField(
         IReadOnlyList<DropdownMenuItem<T>>? items,
-        Action<T?>? onChanged,
+        Action<T?>? onChanged = null,
         DropdownButtonBuilder? selectedItemBuilder = null,
         T? value = default,
         T? initialValue = default,
@@ -45,6 +68,8 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
         bool barrierDismissible = true,
         MouseCursor? mouseCursor = null,
         MouseCursor? dropdownMenuItemMouseCursor = null,
+        bool? enabled = null,
+        bool isVerticallyExpanded = false,
         Key? key = null)
         : base(
             builder: field => BuildField(
@@ -77,12 +102,15 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
                 padding,
                 barrierDismissible,
                 mouseCursor,
-                dropdownMenuItemMouseCursor),
+                dropdownMenuItemMouseCursor,
+                enabled,
+                isVerticallyExpanded),
             onSaved: onSaved,
             forceErrorText: forceErrorText,
             validator: validator,
             errorBuilder: errorBuilder,
             initialValue: ResolveInitialValue(items, value, initialValue, decoration, errorBuilder),
+            enabled: enabled ?? true,
             autovalidateMode: autovalidateMode,
             key: key)
     {
@@ -123,10 +151,18 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
         BarrierDismissible = barrierDismissible;
         MouseCursor = mouseCursor;
         DropdownMenuItemMouseCursor = dropdownMenuItemMouseCursor;
+        IsVerticallyExpanded = isVerticallyExpanded;
     }
 
     public IReadOnlyList<DropdownMenuItem<T>>? Items { get; }
+
+    /// <summary>Called when the user selects an item.</summary>
+    /// <remarks>
+    /// This callback is invoked after the parent <see cref="Form"/>'s <c>OnChanged</c> callback. If the
+    /// constructor's <c>enabled</c> argument is true, the field is interactive even when this is null.
+    /// </remarks>
     public Action<T?>? OnChanged { get; }
+
     public DropdownButtonBuilder? SelectedItemBuilder { get; }
     public T? Value { get; }
     public T? ExplicitInitialValue { get; }
@@ -155,6 +191,12 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
     public bool BarrierDismissible { get; }
     public MouseCursor? MouseCursor { get; }
     public MouseCursor? DropdownMenuItemMouseCursor { get; }
+
+    /// <summary>
+    /// Whether the dropdown's inner contents expand to fill the available vertical space; see
+    /// <see cref="DropdownButton{T}.IsVerticallyExpanded"/>. Defaults to false.
+    /// </summary>
+    public bool IsVerticallyExpanded { get; }
 
     public override State CreateState() => new DropdownButtonFormFieldState<T>();
 
@@ -207,12 +249,14 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
         EdgeInsetsGeometry? padding,
         bool barrierDismissible,
         MouseCursor? mouseCursor,
-        MouseCursor? dropdownMenuItemMouseCursor)
+        MouseCursor? dropdownMenuItemMouseCursor,
+        bool? enabled,
+        bool isVerticallyExpanded)
     {
         InputDecoration effectiveDecoration = decoration.ApplyDefaults(InputDecorationTheme.Of(state.Context));
         bool showSelectedItem = items is not null
                                 && items.Any(item => EqualityComparer<T?>.Default.Equals(item.Value, state.Value));
-        bool isDropdownEnabled = onChanged is not null && items is { Count: > 0 };
+        bool isDropdownEnabled = (enabled ?? onChanged is not null) && items is { Count: > 0 };
         // If [decoration] hintText is provided, use it as the default value for both [hint] and
         // [disabledHint].
         Widget? decorationHint = effectiveDecoration.HintText is null ? null : new Text(effectiveDecoration.HintText);
@@ -241,7 +285,7 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
             child: new DropdownButtonHideUnderline(
                 new DropdownButton<T>(
                     items: items,
-                    onChanged: onChanged is null ? null : state.DidChange,
+                    onChanged: isDropdownEnabled ? state.DidChange : null,
                     selectedItemBuilder: selectedItemBuilder,
                     value: state.Value,
                     hint: effectiveHint,
@@ -270,6 +314,7 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
                     barrierDismissible: barrierDismissible,
                     mouseCursor: mouseCursor,
                     dropdownMenuItemMouseCursor: dropdownMenuItemMouseCursor,
+                    isVerticallyExpanded: isVerticallyExpanded,
                     inputDecoration: effectiveDecoration,
                     isEmpty: isEmpty,
                     valueLabel: "DropdownButtonFormField",

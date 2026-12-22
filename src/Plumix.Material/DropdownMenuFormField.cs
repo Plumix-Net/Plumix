@@ -56,6 +56,7 @@ public sealed class DropdownMenuFormField<T> : FormField<T>
         string? forceErrorText = null,
         FormFieldErrorBuilder? errorBuilder = null,
         AutovalidateMode autovalidateMode = AutovalidateMode.Disabled,
+        EdgeInsets? scrollPadding = null,
         Key? key = null)
         : base(
             builder: field => BuildField(
@@ -95,7 +96,8 @@ public sealed class DropdownMenuFormField<T> : FormField<T>
                     cursorHeight,
                     menuController,
                     restorationId,
-                    errorBuilder)),
+                    errorBuilder,
+                    scrollPadding)),
             onSaved: onSaved,
             forceErrorText: forceErrorText,
             validator: validator,
@@ -179,7 +181,8 @@ public sealed class DropdownMenuFormField<T> : FormField<T>
                 maxLines: config.MaxLines,
                 textInputAction: config.TextInputAction,
                 cursorHeight: config.CursorHeight,
-                menuController: config.MenuController));
+                menuController: config.MenuController,
+                scrollPadding: config.ScrollPadding));
     }
 }
 
@@ -223,7 +226,8 @@ internal sealed record DropdownMenuFormFieldConfiguration<T>(
     double? CursorHeight,
     MenuController? MenuController,
     string? RestorationId,
-    FormFieldErrorBuilder? ErrorBuilder);
+    FormFieldErrorBuilder? ErrorBuilder,
+    EdgeInsets? ScrollPadding);
 
 public sealed class DropdownMenuFormFieldState<T> : FormFieldState<T>
 {

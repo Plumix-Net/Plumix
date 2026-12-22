@@ -903,6 +903,7 @@ public sealed class DropdownButton<T> : StatefulWidget
             barrierDismissible: barrierDismissible,
             mouseCursor: mouseCursor,
             dropdownMenuItemMouseCursor: dropdownMenuItemMouseCursor,
+            isVerticallyExpanded: true,
             inputDecoration: null,
             isEmpty: false,
             valueLabel: "DropdownButton",
@@ -942,6 +943,7 @@ public sealed class DropdownButton<T> : StatefulWidget
         bool barrierDismissible,
         MouseCursor? mouseCursor,
         MouseCursor? dropdownMenuItemMouseCursor,
+        bool isVerticallyExpanded,
         InputDecoration? inputDecoration,
         bool isEmpty,
         string valueLabel,
@@ -985,6 +987,7 @@ public sealed class DropdownButton<T> : StatefulWidget
         BarrierDismissible = barrierDismissible;
         MouseCursor = mouseCursor;
         DropdownMenuItemMouseCursor = dropdownMenuItemMouseCursor;
+        IsVerticallyExpanded = isVerticallyExpanded;
         InputDecoration = inputDecoration;
         IsEmpty = isEmpty;
     }
@@ -1019,6 +1022,24 @@ public sealed class DropdownButton<T> : StatefulWidget
     public bool BarrierDismissible { get; }
     public MouseCursor? MouseCursor { get; }
     public MouseCursor? DropdownMenuItemMouseCursor { get; }
+
+    /// <summary>
+    /// Whether the dropdown's inner contents expand to fill the available vertical space.
+    /// </summary>
+    /// <remarks>
+    /// When true, the inner height of the dropdown is expanded to match its parent container. When
+    /// false, the inner height is determined by the height of the selected item (its intrinsic height).
+    /// <para>
+    /// This is particularly useful when the dropdown is used inside a fixed-height container, ensuring
+    /// that the underline and items align properly within the allocated space.
+    /// </para>
+    /// <para>
+    /// Always true for <see cref="DropdownButton{T}"/>. Defaults to false for
+    /// <see cref="DropdownButtonFormField{T}"/> to ensure the input decorator handles the vertical
+    /// constraints correctly by default.
+    /// </para>
+    /// </remarks>
+    public bool IsVerticallyExpanded { get; }
 
     internal InputDecoration? InputDecoration { get; }
     internal bool IsEmpty { get; }
@@ -1237,28 +1258,39 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         if (widget.InputDecoration is not null)
         {
             InputDecoration effectiveDecoration = BuildFormFieldDecoration(context, widget, effectiveSuffixIcon);
+            result = new Focus(
+                canRequestFocus: Enabled,
+                focusNode: EffectiveFocusNode,
+                autofocus: widget.Autofocus,
+                child: new MouseRegion(
+                    onEnter: _ => HandleHover(true),
+                    onExit: _ => HandleHover(false),
+                    cursor: effectiveMouseCursor,
+                    child: new GestureDetector(
+                        onTap: Enabled ? HandleTap : null,
+                        behavior: HitTestBehavior.Opaque,
+                        child: new InputDecorator(
+                            decoration: effectiveDecoration,
+                            isEmpty: widget.IsEmpty,
+                            isFocused: _hasPrimaryFocus,
+                            isHovering: _isHovering,
+                            expands: widget.IsVerticallyExpanded,
+                            child: WithPadding(widget, result)))));
+
+            // When vertical expansion is disabled, wrap with Align to prevent the widget from stretching
+            // to fill the parent's available height.
+            if (!widget.IsVerticallyExpanded)
+            {
+                result = new Align(
+                    alignment: AlignmentDirectional.TopStart,
+                    heightFactor: 1.0,
+                    child: result);
+            }
+
             return new Semantics(
                 button: ChildHasButtonSemantic(hintIndex) ? null : true,
                 expanded: _isMenuExpanded,
-                child: new Actions(
-                    _actionMap,
-                    new Focus(
-                        canRequestFocus: Enabled,
-                        focusNode: EffectiveFocusNode,
-                        autofocus: widget.Autofocus,
-                        child: new MouseRegion(
-                            onEnter: _ => HandleHover(true),
-                            onExit: _ => HandleHover(false),
-                            cursor: effectiveMouseCursor,
-                            child: new GestureDetector(
-                                onTap: Enabled ? HandleTap : null,
-                                behavior: HitTestBehavior.Opaque,
-                                child: new InputDecorator(
-                                    decoration: effectiveDecoration,
-                                    isEmpty: widget.IsEmpty,
-                                    isFocused: _hasPrimaryFocus,
-                                    isHovering: _isHovering,
-                                    child: WithPadding(widget, result)))))));
+                child: new Actions(_actionMap, result));
         }
 
         return new Semantics(
@@ -1323,6 +1355,9 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         double suffixIconEndMargin = filled || outlined ? 12.0 : 0.0;
         InputDecoration effectiveDecoration = widget.InputDecoration with
         {
+            // The decorator only uses its disabled colors and borders, and ignores hovering, when the
+            // decoration is disabled, as for a disabled TextField.
+            Enabled = Enabled && widget.InputDecoration.Enabled,
             SuffixIconConstraints = new BoxConstraints(
                 MinWidth: widget.IconSize + suffixIconEndMargin,
                 MinHeight: widget.IconSize),
