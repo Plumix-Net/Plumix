@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -51,7 +52,7 @@ public sealed partial record ListTileThemeData(
     VisualDensity? VisualDensity = null,
     ListTileTitleAlignment? TitleAlignment = null,
     ListTileControlAffinity? ControlAffinity = null,
-    bool? IsThreeLine = null)
+    bool? IsThreeLine = null) : IDiagnosticable
 {
     public ListTileThemeData CopyWith(
         bool? dense = null,
@@ -100,6 +101,50 @@ public sealed partial record ListTileThemeData(
             TitleAlignment: titleAlignment ?? TitleAlignment,
             ControlAffinity: controlAffinity ?? ControlAffinity,
             IsThreeLine: isThreeLine ?? IsThreeLine);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<bool?>("dense", Dense, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<ListTileStyle>("style", Style, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedColor", SelectedColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("iconColor", IconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("textColor", TextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "titleTextStyle", TitleTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "subtitleTextStyle", SubtitleTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "leadingAndTrailingTextStyle", LeadingAndTrailingTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "contentPadding", ContentPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("tileColor", TileColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedTileColor", SelectedTileColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "horizontalTitleGap", HorizontalTitleGap, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "minVerticalPadding", MinVerticalPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "minLeadingWidth", MinLeadingWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "minTileHeight", MinTileHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "enableFeedback", EnableFeedback, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<VisualDensity?>(
+            "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ListTileTitleAlignment?>(
+            "titleAlignment", TitleAlignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ListTileControlAffinity?>(
+            "controlAffinity", ControlAffinity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "isThreeLine", IsThreeLine, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -130,7 +132,7 @@ public sealed partial record TextSelectionThemeData
     }
 }
 
-public sealed partial record ToggleButtonsThemeData
+public sealed partial record ToggleButtonsThemeData : IDiagnosticable
 {
     public static ToggleButtonsThemeData? Lerp(
         ToggleButtonsThemeData? a,
@@ -164,6 +166,32 @@ public sealed partial record ToggleButtonsThemeData
                 t),
             BorderRadius: MaterialThemeLerp.BorderRadius(a?.BorderRadius, b?.BorderRadius, t),
             BorderWidth: MaterialThemeLerp.Double(a?.BorderWidth, b?.BorderWidth, t));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "constraints", Constraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedColor", SelectedColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("fillColor", FillColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "highlightColor", HighlightColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("borderColor", BorderColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedBorderColor", SelectedBorderColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledBorderColor", DisabledBorderColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderRadius?>(
+            "borderRadius", BorderRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("borderWidth", BorderWidth, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

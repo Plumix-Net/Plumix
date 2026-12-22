@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -492,5 +493,60 @@ public sealed class ListTile : StatelessWidget
             MinLeadingWidth: 40.0,
             MinVerticalPadding: 4.0,
             Style: style);
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty(
+            "isThreeLine", value: IsThreeLine, ifTrue: "THREE_LINE", ifFalse: "TWO_LINE", showName: true));
+        properties.Add(new FlagProperty("dense", value: Dense, ifTrue: "true", ifFalse: "false", showName: true));
+        properties.Add(new DiagnosticsProperty<VisualDensity?>(
+            "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ListTileStyle?>(
+            "style", Style, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedColor", SelectedColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("iconColor", IconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("textColor", TextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "titleTextStyle", TitleTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "subtitleTextStyle", SubtitleTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "leadingAndTrailingTextStyle", LeadingAndTrailingTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "contentPadding", ContentPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "enabled", value: Enabled, ifTrue: "true", ifFalse: "false", showName: true, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<Action?>(
+            "onTap", OnTap, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Action?>(
+            "onLongPress", OnLongPress, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MouseCursor?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "selected", value: Selected, ifTrue: "true", ifFalse: "false", showName: true, defaultValue: false));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<FocusNode?>(
+            "focusNode", FocusNode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "autofocus", value: Autofocus, ifTrue: "true", ifFalse: "false", showName: true, defaultValue: false));
+        properties.Add(new ColorProperty("tileColor", TileColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedTileColor", SelectedTileColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "enableFeedback", value: EnableFeedback, ifTrue: "true", ifFalse: "false", showName: true));
+        properties.Add(new DoubleProperty(
+            "horizontalTitleGap", HorizontalTitleGap, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "minVerticalPadding", MinVerticalPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "minLeadingWidth", MinLeadingWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ListTileTitleAlignment?>(
+            "titleAlignment", TitleAlignment, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }

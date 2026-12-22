@@ -119,6 +119,7 @@ public class MenuAnchor : StatefulWidget
         EdgeInsetsGeometry? reservedPadding = null,
         LayerLink? layerLink = null,
         Clip clipBehavior = Clip.HardEdge,
+        bool anchorTapClosesMenu = false,
         bool consumeOutsideTap = false,
         Action? onOpen = null,
         Action? onClose = null,
@@ -139,6 +140,7 @@ public class MenuAnchor : StatefulWidget
         ReservedPadding = reservedPadding;
         LayerLink = layerLink;
         ClipBehavior = clipBehavior;
+        AnchorTapClosesMenu = anchorTapClosesMenu;
         ConsumeOutsideTap = consumeOutsideTap;
         OnOpen = onOpen;
         OnClose = onClose;
@@ -154,6 +156,9 @@ public class MenuAnchor : StatefulWidget
 
     /// <summary>The semantic label of the menu. Defaults to null.</summary>
     public string? SemanticLabel { get; }
+
+    /// <summary>Deprecated in Flutter and without effect; use <see cref="ConsumeOutsideTap"/>.</summary>
+    public bool AnchorTapClosesMenu { get; }
 
     public Widget? Child { get; }
     public MenuController? Controller { get; }
@@ -172,6 +177,16 @@ public class MenuAnchor : StatefulWidget
     public Action<AnimationStatus>? OnAnimationStatusChanged { get; }
 
     public override State CreateState() => new MenuAnchorState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("anchorTapClosesMenu", value: AnchorTapClosesMenu, ifTrue: "AUTO-CLOSE"));
+        properties.Add(new DiagnosticsProperty<FocusNode?>("focusNode", ChildFocusNode));
+        properties.Add(new DiagnosticsProperty<MenuStyle?>("style", Style));
+        properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior));
+        properties.Add(new DiagnosticsProperty<Offset?>("alignmentOffset", AlignmentOffset));
+    }
 }
 
 public class MenuAnchorState : State<MenuAnchor>
@@ -1431,6 +1446,67 @@ public sealed class MenuItemButton : StatefulWidget
     public Axis OverflowAxis { get; }
     public bool Enabled => OnPressed is not null;
 
+    /// <summary>
+    /// A static convenience method that constructs a menu item button <see cref="ButtonStyle"/> given simple values, as
+    /// <see cref="TextButton.StyleFrom"/> does.
+    /// </summary>
+    public static ButtonStyle StyleFrom(
+        Color? foregroundColor = null,
+        Color? backgroundColor = null,
+        Color? disabledForegroundColor = null,
+        Color? disabledBackgroundColor = null,
+        Color? shadowColor = null,
+        Color? surfaceTintColor = null,
+        Color? iconColor = null,
+        double? iconSize = null,
+        Color? disabledIconColor = null,
+        TextStyle? textStyle = null,
+        Color? overlayColor = null,
+        double? elevation = null,
+        EdgeInsetsGeometry? padding = null,
+        Size? minimumSize = null,
+        Size? fixedSize = null,
+        Size? maximumSize = null,
+        MouseCursor? enabledMouseCursor = null,
+        MouseCursor? disabledMouseCursor = null,
+        BorderSide? side = null,
+        OutlinedBorder? shape = null,
+        VisualDensity? visualDensity = null,
+        MaterialTapTargetSize? tapTargetSize = null,
+        TimeSpan? animationDuration = null,
+        bool? enableFeedback = null,
+        AlignmentGeometry? alignment = null,
+        InteractiveInkFeatureFactory? splashFactory = null)
+    {
+        return TextButton.StyleFrom(
+            foregroundColor: foregroundColor,
+            backgroundColor: backgroundColor,
+            disabledForegroundColor: disabledForegroundColor,
+            disabledBackgroundColor: disabledBackgroundColor,
+            shadowColor: shadowColor,
+            surfaceTintColor: surfaceTintColor,
+            iconColor: iconColor,
+            iconSize: iconSize,
+            disabledIconColor: disabledIconColor,
+            textStyle: textStyle,
+            overlayColor: overlayColor,
+            elevation: elevation,
+            padding: padding,
+            minimumSize: minimumSize,
+            fixedSize: fixedSize,
+            maximumSize: maximumSize,
+            enabledMouseCursor: enabledMouseCursor,
+            disabledMouseCursor: disabledMouseCursor,
+            side: side,
+            shape: shape,
+            visualDensity: visualDensity,
+            tapTargetSize: tapTargetSize,
+            animationDuration: animationDuration,
+            enableFeedback: enableFeedback,
+            alignment: alignment,
+            splashFactory: splashFactory);
+    }
+
     /// <summary>Flutter's `MenuItemButton.defaultStyleOf`.</summary>
     public ButtonStyle DefaultStyleOf(BuildContext context) => MenuButtonDefaults.M3(context);
 
@@ -1438,6 +1514,21 @@ public sealed class MenuItemButton : StatefulWidget
     public ButtonStyle? ThemeStyleOf(BuildContext context) => MenuButtonTheme.Of(context).Style;
 
     public override State CreateState() => new MenuItemButtonState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("enabled", value: OnPressed != null, ifFalse: "DISABLED"));
+        properties.Add(new DiagnosticsProperty<ButtonStyle?>(
+            "style", Style, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IMenuSerializableShortcut?>(
+            "shortcut", Shortcut, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<FocusNode?>(
+            "focusNode", FocusNode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.None));
+        properties.Add(new DiagnosticsProperty<WidgetStatesController?>(
+            "statesController", StatesController, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class MenuItemButtonState : State<MenuItemButton>
@@ -1797,6 +1888,15 @@ public sealed class MenuBar : StatelessWidget
         controller: Controller,
         clipBehavior: ClipBehavior,
         style: Style);
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<MenuStyle?>(
+            "style", Style, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Clip?>(
+            "clipBehavior", ClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 /// <summary>The anchor a <see cref="MenuBar"/> builds; its panel is the bar itself.</summary>
@@ -1931,6 +2031,67 @@ public sealed class SubmenuButton : StatefulWidget
     public Action<AnimationStatus>? OnAnimationStatusChanged { get; }
     public bool Enabled => MenuChildren.Count > 0;
 
+    /// <summary>
+    /// A static convenience method that constructs a submenu button <see cref="ButtonStyle"/> given simple values, as
+    /// <see cref="TextButton.StyleFrom"/> does.
+    /// </summary>
+    public static ButtonStyle StyleFrom(
+        Color? foregroundColor = null,
+        Color? backgroundColor = null,
+        Color? disabledForegroundColor = null,
+        Color? disabledBackgroundColor = null,
+        Color? shadowColor = null,
+        Color? surfaceTintColor = null,
+        Color? iconColor = null,
+        double? iconSize = null,
+        Color? disabledIconColor = null,
+        TextStyle? textStyle = null,
+        Color? overlayColor = null,
+        double? elevation = null,
+        EdgeInsetsGeometry? padding = null,
+        Size? minimumSize = null,
+        Size? fixedSize = null,
+        Size? maximumSize = null,
+        MouseCursor? enabledMouseCursor = null,
+        MouseCursor? disabledMouseCursor = null,
+        BorderSide? side = null,
+        OutlinedBorder? shape = null,
+        VisualDensity? visualDensity = null,
+        MaterialTapTargetSize? tapTargetSize = null,
+        TimeSpan? animationDuration = null,
+        bool? enableFeedback = null,
+        AlignmentGeometry? alignment = null,
+        InteractiveInkFeatureFactory? splashFactory = null)
+    {
+        return TextButton.StyleFrom(
+            foregroundColor: foregroundColor,
+            backgroundColor: backgroundColor,
+            disabledForegroundColor: disabledForegroundColor,
+            disabledBackgroundColor: disabledBackgroundColor,
+            shadowColor: shadowColor,
+            surfaceTintColor: surfaceTintColor,
+            iconColor: iconColor,
+            iconSize: iconSize,
+            disabledIconColor: disabledIconColor,
+            textStyle: textStyle,
+            overlayColor: overlayColor,
+            elevation: elevation,
+            padding: padding,
+            minimumSize: minimumSize,
+            fixedSize: fixedSize,
+            maximumSize: maximumSize,
+            enabledMouseCursor: enabledMouseCursor,
+            disabledMouseCursor: disabledMouseCursor,
+            side: side,
+            shape: shape,
+            visualDensity: visualDensity,
+            tapTargetSize: tapTargetSize,
+            animationDuration: animationDuration,
+            enableFeedback: enableFeedback,
+            alignment: alignment,
+            splashFactory: splashFactory);
+    }
+
     /// <summary>Flutter's `SubmenuButton.defaultStyleOf`.</summary>
     public ButtonStyle DefaultStyleOf(BuildContext context) => MenuButtonDefaults.M3(context);
 
@@ -1938,6 +2099,16 @@ public sealed class SubmenuButton : StatefulWidget
     public ButtonStyle? ThemeStyleOf(BuildContext context) => MenuButtonTheme.Of(context).Style;
 
     public override State CreateState() => new SubmenuButtonState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusNode?>("focusNode", FocusNode));
+        properties.Add(new DiagnosticsProperty<MenuStyle?>(
+            "menuStyle", MenuStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Offset?>("alignmentOffset", AlignmentOffset));
+        properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior));
+    }
 }
 
 public sealed class SubmenuButtonState : State<SubmenuButton>

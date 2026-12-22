@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -19,7 +20,7 @@ public enum ButtonBarLayoutBehavior
     Constrained,
 }
 
-public sealed record ButtonThemeData
+public sealed record ButtonThemeData : IDiagnosticable
 {
     private EdgeInsetsGeometry? _padding;
 
@@ -29,7 +30,7 @@ public sealed record ButtonThemeData
         double MinWidth = 88.0,
         double Height = 36.0,
         EdgeInsetsGeometry? Padding = null,
-        BorderRadius? Shape = null,
+        ShapeBorder? Shape = null,
         ButtonBarLayoutBehavior LayoutBehavior = ButtonBarLayoutBehavior.Padded,
         Color? ButtonColor = null,
         Color? DisabledColor = null,
@@ -68,7 +69,12 @@ public sealed record ButtonThemeData
         get => _padding ?? DefaultPadding(TextTheme);
         init => _padding = value;
     }
-    public BorderRadius? Shape { get; init; }
+
+    /// <summary>
+    /// The shape and outline of the button's material. Dart's getter falls back to a rounded rectangle, which is
+    /// <see cref="EffectiveShape"/> here.
+    /// </summary>
+    public ShapeBorder? Shape { get; init; }
     public ButtonBarLayoutBehavior LayoutBehavior { get; init; }
     public Color? ButtonColor { get; init; }
     public Color? DisabledColor { get; init; }
@@ -90,8 +96,8 @@ public sealed record ButtonThemeData
 
     public EdgeInsetsGeometry EffectivePadding => Padding;
 
-    public BorderRadius EffectiveShape => Shape ?? BorderRadius.Circular(
-        TextTheme == ButtonTextTheme.Primary ? 4 : 2);
+    public ShapeBorder EffectiveShape => Shape ?? new RoundedRectangleBorder(
+        borderRadius: BorderRadius.Circular(TextTheme == ButtonTextTheme.Primary ? 4 : 2));
 
     /// <summary>The button's overall brightness: its <see cref="MaterialButton.ColorBrightness"/>
     /// if set, the <see cref="ColorScheme"/>'s brightness otherwise.</summary>
@@ -210,7 +216,7 @@ public sealed record ButtonThemeData
         return button.Padding ?? _padding ?? DefaultPadding(button.TextTheme ?? TextTheme);
     }
 
-    public BorderRadius GetShape(MaterialButton button) => button.Shape ?? EffectiveShape;
+    public ShapeBorder GetShape(MaterialButton button) => button.Shape ?? EffectiveShape;
 
     public TimeSpan GetAnimationDuration(MaterialButton button) =>
         button.AnimationDuration ?? TimeSpan.FromMilliseconds(200);
@@ -236,9 +242,73 @@ public sealed record ButtonThemeData
             ? EdgeInsetsGeometry.Symmetric(horizontal: 24)
             : EdgeInsetsGeometry.Symmetric(horizontal: 16);
     }
+
+    public ButtonThemeData CopyWith(
+        bool? alignedDropdown = null,
+        ButtonTextTheme? textTheme = null,
+        double? minWidth = null,
+        double? height = null,
+        EdgeInsetsGeometry? padding = null,
+        ShapeBorder? shape = null,
+        ButtonBarLayoutBehavior? layoutBehavior = null,
+        Color? buttonColor = null,
+        Color? disabledColor = null,
+        Color? focusColor = null,
+        Color? hoverColor = null,
+        Color? highlightColor = null,
+        Color? splashColor = null,
+        ColorScheme? colorScheme = null,
+        MaterialTapTargetSize? materialTapTargetSize = null) => this with
+    {
+        AlignedDropdown = alignedDropdown ?? AlignedDropdown,
+        TextTheme = textTheme ?? TextTheme,
+        MinWidth = minWidth ?? MinWidth,
+        Height = height ?? Height,
+        _padding = padding ?? _padding,
+        Shape = shape ?? Shape,
+        LayoutBehavior = layoutBehavior ?? LayoutBehavior,
+        ButtonColor = buttonColor ?? ButtonColor,
+        DisabledColor = disabledColor ?? DisabledColor,
+        FocusColor = focusColor ?? FocusColor,
+        HoverColor = hoverColor ?? HoverColor,
+        HighlightColor = highlightColor ?? HighlightColor,
+        SplashColor = splashColor ?? SplashColor,
+        ColorScheme = colorScheme ?? ColorScheme,
+        MaterialTapTargetSize = materialTapTargetSize ?? MaterialTapTargetSize,
+    };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        var defaultTheme = new ButtonThemeData();
+        properties.Add(new EnumProperty<ButtonTextTheme>(
+            "textTheme", TextTheme, defaultValue: defaultTheme.TextTheme));
+        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: defaultTheme.MinWidth));
+        properties.Add(new DoubleProperty("height", Height, defaultValue: defaultTheme.Height));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: defaultTheme.Padding));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>("shape", Shape, defaultValue: defaultTheme.Shape));
+        properties.Add(new FlagProperty(
+            "alignedDropdown",
+            value: AlignedDropdown,
+            defaultValue: defaultTheme.AlignedDropdown,
+            ifTrue: "dropdown width matches button"));
+        properties.Add(new ColorProperty("buttonColor", ButtonColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "highlightColor", HighlightColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ColorScheme?>(
+            "colorScheme", ColorScheme, defaultValue: defaultTheme.ColorScheme));
+        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+            "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
-public sealed class ButtonTheme : InheritedWidget
+public sealed class ButtonTheme : InheritedTheme
 {
     public ButtonTheme(
         Widget child,
@@ -247,7 +317,7 @@ public sealed class ButtonTheme : InheritedWidget
         double minWidth = 88,
         double height = 36,
         EdgeInsetsGeometry? padding = null,
-        BorderRadius? shape = null,
+        ShapeBorder? shape = null,
         bool alignedDropdown = false,
         Color? buttonColor = null,
         Color? disabledColor = null,
@@ -284,7 +354,14 @@ public sealed class ButtonTheme : InheritedWidget
         Data = data ?? throw new ArgumentNullException(nameof(data));
     }
 
+    /// <summary>Dart's <c>ButtonTheme.fromButtonThemeData</c>: the constructor that takes the data.</summary>
+    public static ButtonTheme FromButtonThemeData(ButtonThemeData data, Widget child, Key? key = null) =>
+        new(data, child, key);
+
     public ButtonThemeData Data { get; }
+
+    public override Widget Wrap(BuildContext context, Widget child) => new ButtonTheme(Data, child);
+
     public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
         !Equals(((ButtonTheme)oldWidget).Data, Data);
 

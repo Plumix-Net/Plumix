@@ -190,6 +190,9 @@ public sealed class RadioListTile<T> : StatefulWidget
 
     public T Value { get; }
     public T? GroupValue { get; }
+
+    /// <summary>Whether this radio button is checked according to <see cref="GroupValue"/>.</summary>
+    public bool Checked => EqualityComparer<T?>.Default.Equals(Value, GroupValue);
     public Action<T?>? OnChanged { get; }
     public MouseCursor? MouseCursor { get; }
     public bool Toggleable { get; }

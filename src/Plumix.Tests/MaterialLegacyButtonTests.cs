@@ -201,7 +201,7 @@ public sealed class MaterialLegacyButtonTests
             MinWidth: 104,
             Height: 44,
             Padding: EdgeInsets.Symmetric(horizontal: 19, vertical: 3),
-            Shape: BorderRadius.Circular(9),
+            Shape: new RoundedRectangleBorder(borderRadius: BorderRadius.Circular(9)),
             FocusColor: Colors.DarkOrange,
             HoverColor: Colors.DarkCyan);
 

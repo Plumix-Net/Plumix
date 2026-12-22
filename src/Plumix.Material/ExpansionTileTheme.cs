@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -19,7 +20,7 @@ public sealed partial record ExpansionTileThemeData(
     ShapeBorder? Shape = null,
     ShapeBorder? CollapsedShape = null,
     Clip? ClipBehavior = null,
-    AnimationStyle? ExpansionAnimationStyle = null)
+    AnimationStyle? ExpansionAnimationStyle = null) : IDiagnosticable
 {
     public ExpansionTileThemeData CopyWith(
         Color? backgroundColor = null,
@@ -50,6 +51,35 @@ public sealed partial record ExpansionTileThemeData(
             CollapsedShape: collapsedShape ?? CollapsedShape,
             ClipBehavior: clipBehavior ?? ClipBehavior,
             ExpansionAnimationStyle: expansionAnimationStyle ?? ExpansionAnimationStyle);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "collapsedBackgroundColor", CollapsedBackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "tilePadding", TilePadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>(
+            "expandedAlignment", ExpandedAlignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "childrenPadding", ChildrenPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("iconColor", IconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "collapsedIconColor", CollapsedIconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("textColor", TextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "collapsedTextColor", CollapsedTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "collapsedShape", CollapsedShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Clip?>(
+            "clipBehavior", ClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AnimationStyle?>(
+            "expansionAnimationStyle", ExpansionAnimationStyle, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

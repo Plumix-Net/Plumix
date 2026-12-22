@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -12,7 +13,7 @@ public sealed partial record DividerThemeData(
     double? Thickness = null,
     double? Indent = null,
     double? EndIndent = null,
-    BorderRadiusGeometry? Radius = null)
+    BorderRadiusGeometry? Radius = null) : IDiagnosticable
 {
     public DividerThemeData CopyWith(
         Color? color = null,
@@ -29,6 +30,18 @@ public sealed partial record DividerThemeData(
             Indent: indent ?? Indent,
             EndIndent: endIndent ?? EndIndent,
             Radius: radius ?? Radius);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("space", Space, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("thickness", Thickness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("indent", Indent, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("endIndent", EndIndent, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderRadiusGeometry?>(
+            "radius", Radius, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

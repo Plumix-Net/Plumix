@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -14,7 +15,7 @@ public sealed record BadgeThemeData(
     TextStyle? TextStyle = null,
     EdgeInsetsGeometry? Padding = null,
     AlignmentGeometry? Alignment = null,
-    Offset? Offset = null)
+    Offset? Offset = null) : IDiagnosticable
 {
     public BadgeThemeData CopyWith(
         Color? backgroundColor = null,
@@ -57,7 +58,6 @@ public sealed record BadgeThemeData(
 
     private static Color? LerpColor(Color? a, Color? b, double t) => Color.Lerp(a, b, t);
 
-
     private static double? LerpDouble(double? a, double? b, double t)
     {
         if (!a.HasValue && !b.HasValue)
@@ -80,7 +80,6 @@ public sealed record BadgeThemeData(
         return TextStyle.Lerp(a ?? new TextStyle(), b ?? new TextStyle(), t);
     }
 
-
     private static Offset? LerpVector(Offset? a, Offset? b, double t)
     {
         if (!a.HasValue && !b.HasValue)
@@ -93,6 +92,24 @@ public sealed record BadgeThemeData(
         return new Offset(
             from.Dx + ((to.Dx - from.Dx) * t),
             from.Dy + ((to.Dy - from.Dy) * t));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("textColor", TextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("smallSize", SmallSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("largeSize", LargeSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "textStyle", TextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>(
+            "alignment", Alignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Offset?>(
+            "offset", Offset, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

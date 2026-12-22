@@ -31,11 +31,14 @@ internal enum ChipDefaultsKind
     Input,
 }
 
-public sealed class ActionChip : StatelessWidget
+public sealed class ActionChip : StatelessWidget,
+    IChipAttributes,
+    ITappableChipAttributes,
+    IDisabledChipAttributes
 {
     public ActionChip(
         Widget label,
-        Action? onPressed,
+        Action? onPressed = null,
         Widget? avatar = null,
         TextStyle? labelStyle = null,
         EdgeInsetsGeometry? labelPadding = null,
@@ -128,7 +131,7 @@ public sealed class ActionChip : StatelessWidget
 
     public static ActionChip Elevated(
         Widget label,
-        Action? onPressed,
+        Action? onPressed = null,
         Widget? avatar = null,
         TextStyle? labelStyle = null,
         EdgeInsetsGeometry? labelPadding = null,
@@ -239,12 +242,16 @@ public sealed class ActionChip : StatelessWidget
     }
 }
 
-public sealed class ChoiceChip : StatelessWidget
+public sealed class ChoiceChip : StatelessWidget,
+    IChipAttributes,
+    ISelectableChipAttributes,
+    ICheckmarkableChipAttributes,
+    IDisabledChipAttributes
 {
     public ChoiceChip(
         Widget label,
         bool selected,
-        Action<bool>? onSelected,
+        Action<bool>? onSelected = null,
         Widget? avatar = null,
         TextStyle? labelStyle = null,
         EdgeInsetsGeometry? labelPadding = null,
@@ -365,7 +372,7 @@ public sealed class ChoiceChip : StatelessWidget
     public static ChoiceChip Elevated(
         Widget label,
         bool selected,
-        Action<bool>? onSelected,
+        Action<bool>? onSelected = null,
         Widget? avatar = null,
         TextStyle? labelStyle = null,
         EdgeInsetsGeometry? labelPadding = null,
@@ -482,7 +489,13 @@ public sealed class ChoiceChip : StatelessWidget
     }
 }
 
-public sealed class RawChip : StatefulWidget
+public sealed class RawChip : StatefulWidget,
+    IChipAttributes,
+    IDeletableChipAttributes,
+    ICheckmarkableChipAttributes,
+    ISelectableChipAttributes,
+    IDisabledChipAttributes,
+    ITappableChipAttributes
 {
     public RawChip(
         Widget label,
@@ -524,6 +537,7 @@ public sealed class RawChip : StatefulWidget
         Color? deleteIconColor = null,
         string? deleteButtonTooltipMessage = null,
         BoxConstraints? deleteIconBoxConstraints = null,
+        ChipThemeData? defaultProperties = null,
         Key? key = null) : this(
             label, avatar, labelStyle, labelPadding, onPressed, onSelected, pressElevation, selected,
             showCheckmark, checkmarkColor, tooltip, side, shape, clipBehavior, focusNode, autofocus,
@@ -534,6 +548,7 @@ public sealed class RawChip : StatefulWidget
             deleteIcon, onDeleted, deleteIconColor, deleteButtonTooltipMessage,
             deleteIconBoxConstraints, tapEnabled, key)
     {
+        DefaultProperties = defaultProperties;
     }
 
     internal RawChip(
@@ -676,6 +691,13 @@ public sealed class RawChip : StatefulWidget
     public ChipAnimationStyle? ChipAnimationStyle { get; }
     public MouseCursor? MouseCursor { get; }
     public bool TapEnabled { get; }
+
+    /// <summary>
+    /// The defaults of the chip's properties, used for each one that neither the chip nor the ambient
+    /// <see cref="ChipTheme"/> sets. If null, they come from the ambient <see cref="Theme"/>.
+    /// </summary>
+    public ChipThemeData? DefaultProperties { get; }
+
     internal ChipDefaultsKind DefaultsKind { get; }
     internal ChipVariant Variant { get; }
 
@@ -803,7 +825,7 @@ public sealed class RawChip : StatefulWidget
             var widget = CurrentWidget;
             var theme = Theme.Of(context);
             var chipTheme = ChipTheme.Of(context);
-            var defaults = ResolveDefaults(context, theme, widget);
+            var defaults = widget.DefaultProperties ?? ResolveDefaults(context, theme, widget);
             var padding = widget.Padding ?? chipTheme.Padding ?? defaults.Padding ?? EdgeInsets.All(4);
             var baseLabelStyle = chipTheme.LabelStyle ?? defaults.LabelStyle ?? theme.TextTheme.BodyLarge;
             var labelStyle = baseLabelStyle.Merge(widget.LabelStyle);

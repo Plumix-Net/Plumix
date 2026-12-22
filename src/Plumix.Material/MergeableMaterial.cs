@@ -557,6 +557,13 @@ public sealed class MergeableMaterial : StatefulWidget
             SetState(() => { });
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<Axis>("mainAxis", MainAxis));
+        properties.Add(new DoubleProperty("elevation", Elevation));
+    }
 }
 
 internal sealed class MergeableMaterialSliceKey(LocalKey value) : GlobalKey

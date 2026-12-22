@@ -30,6 +30,24 @@ public static class Durations
 /// <summary>The set of easing curves in the Material specification.</summary>
 public static class Easing
 {
+    /// <summary>
+    /// Flutter's deprecated top-level <c>standardEasing</c>: use <see cref="Legacy"/> (Material 2) or
+    /// <see cref="Standard"/> (Material 3).
+    /// </summary>
+    public static readonly Curve StandardEasing = Curves.FastOutSlowIn;
+
+    /// <summary>
+    /// Flutter's deprecated top-level <c>accelerateEasing</c>: use <see cref="LegacyAccelerate"/> (Material 2) or
+    /// <see cref="StandardAccelerate"/> (Material 3).
+    /// </summary>
+    public static readonly Curve AccelerateEasing = new Cubic(0.4, 0.0, 1.0, 1.0);
+
+    /// <summary>
+    /// Flutter's deprecated top-level <c>decelerateEasing</c>: use <see cref="LegacyDecelerate"/> (Material 2) or
+    /// <see cref="StandardDecelerate"/> (Material 3).
+    /// </summary>
+    public static readonly Curve DecelerateEasing = new Cubic(0.0, 0.0, 0.2, 1.0);
+
     /// <summary>The emphasizedAccelerate easing curve in the Material specification.</summary>
     public static readonly Curve EmphasizedAccelerate = new Cubic(0.3, 0.0, 0.8, 0.15);
 

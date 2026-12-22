@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 public sealed partial record SegmentedButtonThemeData(
     ButtonStyle? Style = null,
-    Widget? SelectedIcon = null)
+    Widget? SelectedIcon = null) : IDiagnosticable
 {
     public SegmentedButtonThemeData CopyWith(
         ButtonStyle? style = null,
@@ -16,6 +16,13 @@ public sealed partial record SegmentedButtonThemeData(
         return new SegmentedButtonThemeData(
             Style: style ?? Style,
             SelectedIcon: selectedIcon ?? SelectedIcon);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<ButtonStyle?>(
+            "style", Style, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

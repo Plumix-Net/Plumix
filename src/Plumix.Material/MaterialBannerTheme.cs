@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -6,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/banner_theme.dart
 
-public sealed partial record MaterialBannerThemeData
+public sealed partial record MaterialBannerThemeData : IDiagnosticable
 {
     public MaterialBannerThemeData(
         Color? BackgroundColor = null,
@@ -60,6 +61,24 @@ public sealed partial record MaterialBannerThemeData
             elevation ?? Elevation,
             padding ?? Padding,
             leadingPadding ?? LeadingPadding);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("dividerColor", DividerColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "contentTextStyle", ContentTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "leadingPadding", LeadingPadding, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

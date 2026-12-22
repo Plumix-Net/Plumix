@@ -5,7 +5,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/scrollbar_theme.dart
 
-public sealed partial record ScrollbarThemeData
+public sealed partial record ScrollbarThemeData : IDiagnosticable
 {
     public ScrollbarThemeData(
         WidgetStateProperty<bool?>? thumbVisibility = null,
@@ -82,6 +82,33 @@ public sealed partial record ScrollbarThemeData
         {
             throw new ArgumentOutOfRangeException(name);
         }
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<bool?>?>(
+            "thumbVisibility", ThumbVisibility, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<double?>?>(
+            "thickness", Thickness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<bool?>?>(
+            "trackVisibility", TrackVisibility, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "interactive", Interactive, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "radius", Radius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "thumbColor", ThumbColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "trackColor", TrackColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "trackBorderColor", TrackBorderColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "crossAxisMargin", CrossAxisMargin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "mainAxisMargin", MainAxisMargin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "minThumbLength", MinThumbLength, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

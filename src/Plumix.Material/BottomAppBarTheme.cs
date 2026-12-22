@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -13,7 +14,7 @@ public sealed record BottomAppBarThemeData(
     double? Height = null,
     Color? SurfaceTintColor = null,
     Color? ShadowColor = null,
-    EdgeInsetsGeometry? Padding = null)
+    EdgeInsetsGeometry? Padding = null) : IDiagnosticable
 {
     public BottomAppBarThemeData CopyWith(
         Color? color = null,
@@ -54,16 +55,99 @@ public sealed record BottomAppBarThemeData(
             ShadowColor: MaterialThemeLerp.Color(a?.ShadowColor, b?.ShadowColor, clampedT),
             Padding: MaterialThemeLerp.EdgeInsets(a?.Padding, b?.Padding, clampedT));
     }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<NotchedShape?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("height", Height, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class BottomAppBarTheme : InheritedTheme
 {
-    public BottomAppBarTheme(BottomAppBarThemeData data, Widget child, Key? key = null) : base(child, key)
+    public BottomAppBarTheme(
+        BottomAppBarThemeData? data = null,
+        Widget? child = null,
+        Color? color = null,
+        double? elevation = null,
+        NotchedShape? shape = null,
+        double? height = null,
+        Color? surfaceTintColor = null,
+        Color? shadowColor = null,
+        EdgeInsetsGeometry? padding = null,
+        Key? key = null) : base(child ?? SizedBox.Shrink(), key)
     {
-        Data = data ?? throw new ArgumentNullException(nameof(data));
+        if (data is not null
+            && (color is not null
+                || elevation is not null
+                || shape is not null
+                || height is not null
+                || surfaceTintColor is not null
+                || shadowColor is not null
+                || padding is not null))
+        {
+            throw new ArgumentException(
+                "data cannot be combined with individual BottomAppBarTheme properties.",
+                nameof(data));
+        }
+
+        Data = data ?? new BottomAppBarThemeData(
+            Color: color,
+            Elevation: elevation,
+            Shape: shape,
+            Height: height,
+            SurfaceTintColor: surfaceTintColor,
+            ShadowColor: shadowColor,
+            Padding: padding);
     }
 
     public BottomAppBarThemeData Data { get; }
+
+    public Color? Color => Data.Color;
+
+    public double? Elevation => Data.Elevation;
+
+    public NotchedShape? Shape => Data.Shape;
+
+    public double? Height => Data.Height;
+
+    public Color? SurfaceTintColor => Data.SurfaceTintColor;
+
+    public Color? ShadowColor => Data.ShadowColor;
+
+    public EdgeInsetsGeometry? Padding => Data.Padding;
+
+    /// <summary>Creates a copy of this theme with the given values replaced. The copy has no child.</summary>
+    public BottomAppBarTheme CopyWith(
+        Color? color = null,
+        double? elevation = null,
+        NotchedShape? shape = null,
+        double? height = null,
+        Color? surfaceTintColor = null,
+        Color? shadowColor = null,
+        EdgeInsetsGeometry? padding = null)
+    {
+        return new BottomAppBarTheme(
+            data: Data.CopyWith(color, elevation, shape, height,
+                surfaceTintColor, shadowColor, padding));
+    }
+
+    /// <summary>Linearly interpolates between two bottom app bar themes. The result has no child.</summary>
+    public static BottomAppBarTheme Lerp(BottomAppBarTheme? a, BottomAppBarTheme? b, double t)
+    {
+        return ReferenceEquals(a, b) && a is not null
+            ? a
+            : new BottomAppBarTheme(data: BottomAppBarThemeData.Lerp(a?.Data, b?.Data, t));
+    }
 
     public override Widget Wrap(BuildContext context, Widget child)
     {

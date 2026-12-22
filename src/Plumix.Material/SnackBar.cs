@@ -252,6 +252,19 @@ public sealed class SnackBar : StatefulWidget
     /// The transition duration a `ScaffoldMessenger` drives a snack bar with.
     public static TimeSpan TransitionDuration => SnackBarConstants.TransitionDuration;
 
+    /// <summary>Creates an animation controller useful for driving a snack bar's entrance and exit.</summary>
+    public static AnimationController CreateAnimationController(
+        ITickerProvider vsync,
+        TimeSpan? duration = null,
+        TimeSpan? reverseDuration = null)
+    {
+        return new AnimationController(
+            duration: duration ?? SnackBarConstants.TransitionDuration,
+            reverseDuration: reverseDuration,
+            debugLabel: "SnackBar",
+            vsync: vsync);
+    }
+
     /// The default `duration` — how long the bar stays up once it is fully shown.
     public static TimeSpan DefaultDuration => SnackBarConstants.DisplayDuration;
 

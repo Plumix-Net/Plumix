@@ -19,7 +19,7 @@ public sealed partial record CarouselViewThemeData(
     IWidgetStateProperty<Color?>? OverlayColor = null,
     ShapeBorder? Shape = null,
     EdgeInsets? Padding = null,
-    Clip? ItemClipBehavior = null)
+    Clip? ItemClipBehavior = null) : IDiagnosticable
 {
     public CarouselViewThemeData CopyWith(
         double? elevation = null,
@@ -36,6 +36,22 @@ public sealed partial record CarouselViewThemeData(
             Shape: shape ?? Shape,
             Padding: padding ?? Padding,
             ItemClipBehavior: itemClipBehavior ?? ItemClipBehavior);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsets?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<Clip>(
+            "itemClipBehavior", ItemClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

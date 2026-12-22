@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -19,7 +20,7 @@ public sealed record NavigationRailThemeData(
     Color? IndicatorColor = null,
     ShapeBorder? IndicatorShape = null,
     double? MinWidth = null,
-    double? MinExtendedWidth = null)
+    double? MinExtendedWidth = null) : IDiagnosticable
 {
     public NavigationRailThemeData CopyWith(
         Color? backgroundColor = null,
@@ -101,6 +102,37 @@ public sealed record NavigationRailThemeData(
                 a?.MinExtendedWidth,
                 b?.MinExtendedWidth,
                 clampedT));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        var defaultData = new NavigationRailThemeData();
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: defaultData.BackgroundColor));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: defaultData.Elevation));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "unselectedLabelTextStyle",
+            UnselectedLabelTextStyle,
+            defaultValue: defaultData.UnselectedLabelTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "selectedLabelTextStyle", SelectedLabelTextStyle, defaultValue: defaultData.SelectedLabelTextStyle));
+        properties.Add(new DiagnosticsProperty<IconThemeData?>(
+            "unselectedIconTheme", UnselectedIconTheme, defaultValue: defaultData.UnselectedIconTheme));
+        properties.Add(new DiagnosticsProperty<IconThemeData?>(
+            "selectedIconTheme", SelectedIconTheme, defaultValue: defaultData.SelectedIconTheme));
+        properties.Add(new DoubleProperty(
+            "groupAlignment", GroupAlignment, defaultValue: defaultData.GroupAlignment));
+        properties.Add(new DiagnosticsProperty<NavigationRailLabelType?>(
+            "labelType", LabelType, defaultValue: defaultData.LabelType));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "useIndicator", UseIndicator, defaultValue: defaultData.UseIndicator));
+        properties.Add(new ColorProperty("indicatorColor", IndicatorColor, defaultValue: defaultData.IndicatorColor));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "indicatorShape", IndicatorShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: defaultData.MinWidth));
+        properties.Add(new DoubleProperty(
+            "minExtendedWidth", MinExtendedWidth, defaultValue: defaultData.MinExtendedWidth));
     }
 }
 

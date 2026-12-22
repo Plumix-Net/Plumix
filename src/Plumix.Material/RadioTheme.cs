@@ -16,7 +16,7 @@ public sealed partial record RadioThemeData(
     VisualDensity? VisualDensity = null,
     IWidgetStateProperty<Color?>? BackgroundColor = null,
     WidgetStateBorderSide? Side = null,
-    WidgetStateProperty<double?>? InnerRadius = null)
+    WidgetStateProperty<double?>? InnerRadius = null) : IDiagnosticable
 {
     public RadioThemeData CopyWith(
         IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
@@ -39,6 +39,28 @@ public sealed partial record RadioThemeData(
             BackgroundColor: backgroundColor ?? BackgroundColor,
             Side: side ?? Side,
             InnerRadius: innerRadius ?? InnerRadius);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "fillColor", FillColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("splashRadius", SplashRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+            "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<VisualDensity?>(
+            "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateBorderSide?>(
+            "side", Side, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<double?>?>(
+            "innerRadius", InnerRadius, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

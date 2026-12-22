@@ -52,7 +52,7 @@ public sealed class MaterialScaffoldDartParityTests
         Assert.IsType<DiagnosticsProperty<Element>>(error.Diagnostics[4]);
         Assert.Equal("The context used was", error.Diagnostics[4].Name);
         Assert.Null(Scaffold.MaybeOf(context!));
-        Assert.False(Scaffold.HasDrawerOf(context!));
+        Assert.False(Scaffold.HasDrawer(context!));
     }
 
     [DebugOnlyFact]

@@ -18,7 +18,7 @@ namespace Plumix.Material;
 /// <param name="ascending">Whether the sort order is ascending.</param>
 public delegate Widget DataTableSortIconBuilder(BuildContext context, bool visible, bool ascending);
 
-public sealed partial record DataTableThemeData
+public sealed partial record DataTableThemeData : IDiagnosticable
 {
     public DataTableThemeData(
         Decoration? decoration = null,
@@ -131,6 +131,41 @@ public sealed partial record DataTableThemeData
             dataRowCursor: dataRowCursor ?? DataRowCursor,
             headingRowAlignment: headingRowAlignment ?? HeadingRowAlignment,
             sortIconBuilder: sortIconBuilder ?? SortIconBuilder);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Decoration?>(
+            "decoration", Decoration, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "dataRowColor", DataRowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "dataRowMinHeight", DataRowMinHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "dataRowMaxHeight", DataRowMaxHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "dataTextStyle", DataTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "headingRowColor", HeadingRowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "headingRowHeight", HeadingRowHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "headingTextStyle", HeadingTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "horizontalMargin", HorizontalMargin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "columnSpacing", ColumnSpacing, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "dividerThickness", DividerThickness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "checkboxHorizontalMargin", CheckboxHorizontalMargin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "headingCellCursor", HeadingCellCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "dataRowCursor", DataRowCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<MainAxisAlignment>(
+            "headingRowAlignment", HeadingRowAlignment, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

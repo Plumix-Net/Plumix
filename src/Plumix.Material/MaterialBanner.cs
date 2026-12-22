@@ -86,9 +86,9 @@ public sealed class MaterialBanner : StatefulWidget
 
     public static AnimationController CreateAnimationController() => new(duration: TransitionDuration);
 
-    public MaterialBanner WithAnimation(Animation<double> animation, Key? fallbackKey = null)
+    public MaterialBanner WithAnimation(Animation<double> newAnimation, Key? fallbackKey = null)
     {
-        ArgumentNullException.ThrowIfNull(animation);
+        ArgumentNullException.ThrowIfNull(newAnimation);
         return new MaterialBanner(
             content: Content,
             contentTextStyle: ContentTextStyle,
@@ -105,7 +105,7 @@ public sealed class MaterialBanner : StatefulWidget
             leadingPadding: LeadingPadding,
             forceActionsBelow: ForceActionsBelow,
             overflowAlignment: OverflowAlignment,
-            animation: animation,
+            animation: newAnimation,
             onVisible: OnVisible,
             key: Key ?? fallbackKey);
     }

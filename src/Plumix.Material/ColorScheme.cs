@@ -1,6 +1,9 @@
 using MaterialTheming;
 using Plumix.Foundation;
+using Plumix.Painting;
+using Plumix.Rendering;
 using Plumix.UI;
+using Plumix.Widgets;
 
 namespace Plumix.Material;
 
@@ -20,7 +23,7 @@ public enum DynamicSchemeVariant
     FruitSalad,
 }
 
-public sealed record ColorScheme
+public sealed record ColorScheme : IDiagnosticable
 {
     public ColorScheme(
         Brightness brightness,
@@ -542,14 +545,7 @@ public sealed record ColorScheme
         Color? onBackground = null,
         Color? surfaceVariant = null)
     {
-        if (!double.IsFinite(contrastLevel)
-            || contrastLevel + Constants.PrecisionErrorTolerance < -1.0
-            || contrastLevel - Constants.PrecisionErrorTolerance > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(contrastLevel),
-                "Contrast level must be finite and between -1.0 and 1.0.");
-        }
+        ValidateContrastLevel(contrastLevel);
 
         var builder = ThemeBuilder
             .CreateFromSourceColor(RgbColor.FromRgb((byte)seedColor.Red, (byte)seedColor.Green, (byte)seedColor.Blue))
@@ -857,6 +853,201 @@ public sealed record ColorScheme
             surfaceVariant: LerpColor(a.SurfaceVariant, b.SurfaceVariant, clampedT));
     }
 
+    /// <summary>
+    /// Generates a <see cref="ColorScheme"/> from the dominant color of an image. The generated colors are the same
+    /// as <see cref="FromSeed"/> gives for that color; a color given here replaces the generated one.
+    /// </summary>
+    /// <remarks>
+    /// The task fails with an <see cref="InvalidOperationException"/> when the image cannot be rendered, and with a
+    /// <see cref="TimeoutException"/> when it has not loaded in five seconds.
+    /// </remarks>
+    public static async Task<ColorScheme> FromImageProvider(
+        ImageProvider provider,
+        Brightness brightness = Brightness.Light,
+        DynamicSchemeVariant dynamicSchemeVariant = DynamicSchemeVariant.TonalSpot,
+        double contrastLevel = 0.0,
+        Color? primary = null,
+        Color? onPrimary = null,
+        Color? primaryContainer = null,
+        Color? onPrimaryContainer = null,
+        Color? primaryFixed = null,
+        Color? primaryFixedDim = null,
+        Color? onPrimaryFixed = null,
+        Color? onPrimaryFixedVariant = null,
+        Color? secondary = null,
+        Color? onSecondary = null,
+        Color? secondaryContainer = null,
+        Color? onSecondaryContainer = null,
+        Color? secondaryFixed = null,
+        Color? secondaryFixedDim = null,
+        Color? onSecondaryFixed = null,
+        Color? onSecondaryFixedVariant = null,
+        Color? tertiary = null,
+        Color? onTertiary = null,
+        Color? tertiaryContainer = null,
+        Color? onTertiaryContainer = null,
+        Color? tertiaryFixed = null,
+        Color? tertiaryFixedDim = null,
+        Color? onTertiaryFixed = null,
+        Color? onTertiaryFixedVariant = null,
+        Color? error = null,
+        Color? onError = null,
+        Color? errorContainer = null,
+        Color? onErrorContainer = null,
+        Color? outline = null,
+        Color? outlineVariant = null,
+        Color? surface = null,
+        Color? onSurface = null,
+        Color? surfaceDim = null,
+        Color? surfaceBright = null,
+        Color? surfaceContainerLowest = null,
+        Color? surfaceContainerLow = null,
+        Color? surfaceContainer = null,
+        Color? surfaceContainerHigh = null,
+        Color? surfaceContainerHighest = null,
+        Color? onSurfaceVariant = null,
+        Color? inverseSurface = null,
+        Color? onInverseSurface = null,
+        Color? inversePrimary = null,
+        Color? shadow = null,
+        Color? scrim = null,
+        Color? surfaceTint = null,
+        Color? background = null,
+        Color? onBackground = null,
+        Color? surfaceVariant = null)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ValidateContrastLevel(contrastLevel);
+
+        // Extract dominant colors from image.
+        OrderedDictionary<long, int> quantized = await ExtractColorsFromImageProvider(provider);
+        OrderedDictionary<long, int> colorToCount = [];
+        foreach ((long abgr, int count) in quantized)
+        {
+            colorToCount[GetArgbFromAbgr(abgr)] = count;
+        }
+
+        // Score colors for color scheme suitability.
+        List<long> scoredResults = ColorScore.Score(colorToCount, desired: 1);
+        return FromSeed(
+            new Color(unchecked((uint)scoredResults[0])),
+            brightness,
+            dynamicSchemeVariant,
+            contrastLevel,
+            primary, onPrimary, primaryContainer, onPrimaryContainer, primaryFixed, primaryFixedDim,
+            onPrimaryFixed, onPrimaryFixedVariant, secondary, onSecondary, secondaryContainer,
+            onSecondaryContainer, secondaryFixed, secondaryFixedDim, onSecondaryFixed, onSecondaryFixedVariant,
+            tertiary, onTertiary, tertiaryContainer, onTertiaryContainer, tertiaryFixed, tertiaryFixedDim,
+            onTertiaryFixed, onTertiaryFixedVariant, error, onError, errorContainer, onErrorContainer, outline,
+            outlineVariant, surface, onSurface, surfaceDim, surfaceBright, surfaceContainerLowest,
+            surfaceContainerLow, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, onSurfaceVariant,
+            inverseSurface, onInverseSurface, inversePrimary, shadow, scrim, surfaceTint, background, onBackground,
+            surfaceVariant);
+    }
+
+    // Extracts bytes from an ImageProvider and returns the most dominant colors.
+    private static async Task<OrderedDictionary<long, int>> ExtractColorsFromImageProvider(
+        ImageProvider imageProvider)
+    {
+        using RasterImage scaledImage = await ImageProviderToScaled(imageProvider);
+        ByteData imageBytes = (await scaledImage.ToByteData())!;
+        long[] pixels = new long[imageBytes.LengthInBytes / 4];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = imageBytes.GetUint32(i * 4, Endian.Little);
+        }
+
+        return QuantizerCelebi.Quantize(pixels, 128);
+    }
+
+    // Scale image size down to reduce computation time of color extraction.
+    private static async Task<RasterImage> ImageProviderToScaled(ImageProvider imageProvider)
+    {
+        const double maxDimension = 112.0;
+        ImageStream stream = imageProvider.Resolve(
+            new ImageConfiguration(Size: new Size(maxDimension, maxDimension)));
+        var imageCompleter = new TaskCompletionSource<RasterImage>();
+        Timer? loadFailureTimeout = null;
+        ImageStreamListener? listener = null;
+        listener = new ImageStreamListener(
+            OnImage: async (info, _) =>
+            {
+                loadFailureTimeout?.Cancel();
+                stream.RemoveListener(listener!);
+                try
+                {
+                    imageCompleter.TrySetResult(await Scale(info.Image));
+                }
+                catch (Exception exception)
+                {
+                    imageCompleter.TrySetException(exception);
+                }
+                finally
+                {
+                    info.Dispose();
+                }
+            },
+            OnError: (exception, _) =>
+            {
+                loadFailureTimeout?.Cancel();
+                stream.RemoveListener(listener!);
+                imageCompleter.TrySetException(
+                    new InvalidOperationException($"Failed to render image: {exception}", exception));
+            });
+
+        loadFailureTimeout = new Timer(TimeSpan.FromSeconds(5), () =>
+        {
+            stream.RemoveListener(listener);
+            imageCompleter.TrySetException(new TimeoutException("Timeout occurred trying to load image"));
+        });
+
+        stream.AddListener(listener);
+        return await imageCompleter.Task;
+
+        static Task<RasterImage> Scale(RasterImage image)
+        {
+            int width = image.Width;
+            int height = image.Height;
+            double paintWidth = width;
+            double paintHeight = height;
+            DebugAssertions.Assert(width > 0 && height > 0);
+
+            if (width > maxDimension || height > maxDimension)
+            {
+                paintWidth = width > height ? maxDimension : maxDimension / height * width;
+                paintHeight = height > width ? maxDimension : maxDimension / width * height;
+            }
+
+            var pictureRecorder = new PictureRecorder();
+            var canvas = new Canvas(pictureRecorder);
+            ImagePainting.PaintImage(
+                canvas,
+                Rect.FromLTRB(0, 0, paintWidth, paintHeight),
+                image,
+                filterQuality: FilterQuality.None);
+            return pictureRecorder.EndRecording().ToImage((int)paintWidth, (int)paintHeight);
+        }
+    }
+
+    // Converts AABBGGRR color int to AARRGGBB format.
+    private static long GetArgbFromAbgr(long abgr) =>
+        (abgr & 0xFF00FF00) | (abgr & 0xFF) << 16 | (abgr >> 16 & 0xFF);
+
+    /// <summary>The color scheme of the ambient <see cref="Theme"/>.</summary>
+    public static ColorScheme Of(BuildContext context) => Theme.Of(context).ColorScheme;
+
+    private static void ValidateContrastLevel(double contrastLevel)
+    {
+        if (!double.IsFinite(contrastLevel)
+            || contrastLevel + Constants.PrecisionErrorTolerance < -1.0
+            || contrastLevel - Constants.PrecisionErrorTolerance > 1.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(contrastLevel),
+                "Contrast level must be finite and between -1.0 and 1.0.");
+        }
+    }
+
     private static Variant ToMaterialVariant(DynamicSchemeVariant variant) => variant switch
     {
         DynamicSchemeVariant.TonalSpot => Variant.TonalSpot,
@@ -875,4 +1066,89 @@ public sealed record ColorScheme
 
     private static Color LerpColor(Color a, Color b, double t) => Color.Lerp(a, b, t)!;
 
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        ColorScheme defaultScheme = Light();
+        properties.Add(new DiagnosticsProperty<Brightness?>(
+            "brightness", Brightness, defaultValue: defaultScheme.Brightness));
+        properties.Add(new ColorProperty("primary", Primary, defaultValue: defaultScheme.Primary));
+        properties.Add(new ColorProperty("onPrimary", OnPrimary, defaultValue: defaultScheme.OnPrimary));
+        properties.Add(new ColorProperty(
+            "primaryContainer", PrimaryContainer, defaultValue: defaultScheme.PrimaryContainer));
+        properties.Add(new ColorProperty(
+            "onPrimaryContainer", OnPrimaryContainer, defaultValue: defaultScheme.OnPrimaryContainer));
+        properties.Add(new ColorProperty("primaryFixed", PrimaryFixed, defaultValue: defaultScheme.PrimaryFixed));
+        properties.Add(new ColorProperty(
+            "primaryFixedDim", PrimaryFixedDim, defaultValue: defaultScheme.PrimaryFixedDim));
+        properties.Add(new ColorProperty(
+            "onPrimaryFixed", OnPrimaryFixed, defaultValue: defaultScheme.OnPrimaryFixed));
+        properties.Add(new ColorProperty(
+            "onPrimaryFixedVariant", OnPrimaryFixedVariant, defaultValue: defaultScheme.OnPrimaryFixedVariant));
+        properties.Add(new ColorProperty("secondary", Secondary, defaultValue: defaultScheme.Secondary));
+        properties.Add(new ColorProperty("onSecondary", OnSecondary, defaultValue: defaultScheme.OnSecondary));
+        properties.Add(new ColorProperty(
+            "secondaryContainer", SecondaryContainer, defaultValue: defaultScheme.SecondaryContainer));
+        properties.Add(new ColorProperty(
+            "onSecondaryContainer", OnSecondaryContainer, defaultValue: defaultScheme.OnSecondaryContainer));
+        properties.Add(new ColorProperty(
+            "secondaryFixed", SecondaryFixed, defaultValue: defaultScheme.SecondaryFixed));
+        properties.Add(new ColorProperty(
+            "secondaryFixedDim", SecondaryFixedDim, defaultValue: defaultScheme.SecondaryFixedDim));
+        properties.Add(new ColorProperty(
+            "onSecondaryFixed", OnSecondaryFixed, defaultValue: defaultScheme.OnSecondaryFixed));
+        properties.Add(new ColorProperty(
+            "onSecondaryFixedVariant", OnSecondaryFixedVariant, defaultValue: defaultScheme.OnSecondaryFixedVariant));
+        properties.Add(new ColorProperty("tertiary", Tertiary, defaultValue: defaultScheme.Tertiary));
+        properties.Add(new ColorProperty("onTertiary", OnTertiary, defaultValue: defaultScheme.OnTertiary));
+        properties.Add(new ColorProperty(
+            "tertiaryContainer", TertiaryContainer, defaultValue: defaultScheme.TertiaryContainer));
+        properties.Add(new ColorProperty(
+            "onTertiaryContainer", OnTertiaryContainer, defaultValue: defaultScheme.OnTertiaryContainer));
+        properties.Add(new ColorProperty("tertiaryFixed", TertiaryFixed, defaultValue: defaultScheme.TertiaryFixed));
+        properties.Add(new ColorProperty(
+            "tertiaryFixedDim", TertiaryFixedDim, defaultValue: defaultScheme.TertiaryFixedDim));
+        properties.Add(new ColorProperty(
+            "onTertiaryFixed", OnTertiaryFixed, defaultValue: defaultScheme.OnTertiaryFixed));
+        properties.Add(new ColorProperty(
+            "onTertiaryFixedVariant", OnTertiaryFixedVariant, defaultValue: defaultScheme.OnTertiaryFixedVariant));
+        properties.Add(new ColorProperty("error", Error, defaultValue: defaultScheme.Error));
+        properties.Add(new ColorProperty("onError", OnError, defaultValue: defaultScheme.OnError));
+        properties.Add(new ColorProperty(
+            "errorContainer", ErrorContainer, defaultValue: defaultScheme.ErrorContainer));
+        properties.Add(new ColorProperty(
+            "onErrorContainer", OnErrorContainer, defaultValue: defaultScheme.OnErrorContainer));
+        properties.Add(new ColorProperty("surface", Surface, defaultValue: defaultScheme.Surface));
+        properties.Add(new ColorProperty("onSurface", OnSurface, defaultValue: defaultScheme.OnSurface));
+        properties.Add(new ColorProperty("surfaceDim", SurfaceDim, defaultValue: defaultScheme.SurfaceDim));
+        properties.Add(new ColorProperty("surfaceBright", SurfaceBright, defaultValue: defaultScheme.SurfaceBright));
+        properties.Add(new ColorProperty(
+            "surfaceContainerLowest", SurfaceContainerLowest, defaultValue: defaultScheme.SurfaceContainerLowest));
+        properties.Add(new ColorProperty(
+            "surfaceContainerLow", SurfaceContainerLow, defaultValue: defaultScheme.SurfaceContainerLow));
+        properties.Add(new ColorProperty(
+            "surfaceContainer", SurfaceContainer, defaultValue: defaultScheme.SurfaceContainer));
+        properties.Add(new ColorProperty(
+            "surfaceContainerHigh", SurfaceContainerHigh, defaultValue: defaultScheme.SurfaceContainerHigh));
+        properties.Add(new ColorProperty(
+            "surfaceContainerHighest", SurfaceContainerHighest, defaultValue: defaultScheme.SurfaceContainerHighest));
+        properties.Add(new ColorProperty(
+            "onSurfaceVariant", OnSurfaceVariant, defaultValue: defaultScheme.OnSurfaceVariant));
+        properties.Add(new ColorProperty("outline", Outline, defaultValue: defaultScheme.Outline));
+        properties.Add(new ColorProperty(
+            "outlineVariant", OutlineVariant, defaultValue: defaultScheme.OutlineVariant));
+        properties.Add(new ColorProperty("shadow", Shadow, defaultValue: defaultScheme.Shadow));
+        properties.Add(new ColorProperty("scrim", Scrim, defaultValue: defaultScheme.Scrim));
+        properties.Add(new ColorProperty(
+            "inverseSurface", InverseSurface, defaultValue: defaultScheme.InverseSurface));
+        properties.Add(new ColorProperty(
+            "onInverseSurface", OnInverseSurface, defaultValue: defaultScheme.OnInverseSurface));
+        properties.Add(new ColorProperty(
+            "inversePrimary", InversePrimary, defaultValue: defaultScheme.InversePrimary));
+        properties.Add(new ColorProperty("surfaceTint", SurfaceTint, defaultValue: defaultScheme.SurfaceTint));
+        properties.Add(new ColorProperty("background", Background, defaultValue: defaultScheme.Background));
+        properties.Add(new ColorProperty("onBackground", OnBackground, defaultValue: defaultScheme.OnBackground));
+        properties.Add(new ColorProperty(
+            "surfaceVariant", SurfaceVariant, defaultValue: defaultScheme.SurfaceVariant));
+    }
 }

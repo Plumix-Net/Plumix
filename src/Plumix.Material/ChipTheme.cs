@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -29,7 +30,7 @@ public sealed partial record ChipThemeData(
     double? PressElevation = null,
     IconThemeData? IconTheme = null,
     BoxConstraints? AvatarBoxConstraints = null,
-    BoxConstraints? DeleteIconBoxConstraints = null)
+    BoxConstraints? DeleteIconBoxConstraints = null) : IDiagnosticable
 {
     public ChipThemeData() : this(Color: null)
     {
@@ -122,6 +123,55 @@ public sealed partial record ChipThemeData(
     }
 
     private static Color WithAlpha(Color color, int alpha) => color.WithAlpha(alpha);
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "deleteIconColor", DeleteIconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedColor", SelectedColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "secondarySelectedColor", SecondarySelectedColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "selectedShadowColor", SelectedShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "showCheckmark", ShowCheckmark, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "checkMarkColor", CheckmarkColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "labelPadding", LabelPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderSide?>(
+            "side", Side, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "labelStyle", LabelStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "secondaryLabelStyle", SecondaryLabelStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<Brightness>(
+            "brightness", Brightness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "pressElevation", PressElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IconThemeData?>(
+            "iconTheme", IconTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "avatarBoxConstraints", AvatarBoxConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "deleteIconBoxConstraints", DeleteIconBoxConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class ChipTheme : InheritedTheme

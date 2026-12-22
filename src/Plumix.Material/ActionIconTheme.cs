@@ -9,7 +9,7 @@ public sealed partial record ActionIconThemeData(
     Func<BuildContext, Widget>? BackButtonIconBuilder = null,
     Func<BuildContext, Widget>? CloseButtonIconBuilder = null,
     Func<BuildContext, Widget>? DrawerButtonIconBuilder = null,
-    Func<BuildContext, Widget>? EndDrawerButtonIconBuilder = null)
+    Func<BuildContext, Widget>? EndDrawerButtonIconBuilder = null) : IDiagnosticable
 {
     public ActionIconThemeData CopyWith(
         Func<BuildContext, Widget>? backButtonIconBuilder = null,
@@ -23,9 +23,22 @@ public sealed partial record ActionIconThemeData(
             DrawerButtonIconBuilder: drawerButtonIconBuilder ?? DrawerButtonIconBuilder,
             EndDrawerButtonIconBuilder: endDrawerButtonIconBuilder ?? EndDrawerButtonIconBuilder);
     }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Func<BuildContext, Widget>?>(
+            "backButtonIconBuilder", BackButtonIconBuilder, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Func<BuildContext, Widget>?>(
+            "closeButtonIconBuilder", CloseButtonIconBuilder, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Func<BuildContext, Widget>?>(
+            "drawerButtonIconBuilder", DrawerButtonIconBuilder, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Func<BuildContext, Widget>?>(
+            "endDrawerButtonIconBuilder", EndDrawerButtonIconBuilder, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
-public sealed class ActionIconTheme : InheritedWidget
+public sealed class ActionIconTheme : InheritedTheme
 {
     public ActionIconTheme(
         ActionIconThemeData data,
@@ -36,6 +49,8 @@ public sealed class ActionIconTheme : InheritedWidget
     }
 
     public ActionIconThemeData Data { get; }
+
+    public override Widget Wrap(BuildContext context, Widget child) => new ActionIconTheme(Data, child);
 
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {

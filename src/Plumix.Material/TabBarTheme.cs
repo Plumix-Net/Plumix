@@ -12,7 +12,7 @@ namespace Plumix.Material;
 /// Defines a theme for <see cref="TabBar"/> widgets. Every member is nullable; a null member means
 /// the <see cref="TabBar"/> falls through to its own defaults.
 /// </summary>
-public sealed partial record TabBarThemeData
+public sealed partial record TabBarThemeData : IDiagnosticable
 {
     public TabBarThemeData(
         Decoration? Indicator = null,
@@ -129,6 +129,45 @@ public sealed partial record TabBarThemeData
             TextScaler: textScaler ?? TextScaler,
             IndicatorAnimation: indicatorAnimation ?? IndicatorAnimation,
             SplashBorderRadius: splashBorderRadius ?? SplashBorderRadius);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Decoration?>(
+            "indicator", Indicator, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Color?>(
+            "indicatorColor", IndicatorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TabBarIndicatorSize?>(
+            "indicatorSize", IndicatorSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Color?>(
+            "dividerColor", DividerColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "dividerHeight", DividerHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Color?>(
+            "labelColor", LabelColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "labelPadding", LabelPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "labelStyle", LabelStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Color?>(
+            "unselectedLabelColor", UnselectedLabelColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "unselectedLabelStyle", UnselectedLabelStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<InteractiveInkFeatureFactory?>(
+            "splashFactory", SplashFactory, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TabAlignment?>(
+            "tabAlignment", TabAlignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextScaler?>(
+            "textScaler", TextScaler, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TabIndicatorAnimation?>(
+            "indicatorAnimation", IndicatorAnimation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderRadius?>(
+            "splashBorderRadius", SplashBorderRadius, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -286,6 +325,14 @@ public sealed class TabBarTheme : InheritedTheme
     /// </summary>
     public static TabBarThemeData Of(BuildContext context) =>
         context.DependOnInheritedWidgetOfExactType<TabBarTheme>()?.Data ?? Theme.Of(context).TabBarTheme;
+
+    /// <summary>Linearly interpolates between two tab bar themes. The result has no child.</summary>
+    public static TabBarTheme Lerp(TabBarTheme a, TabBarTheme b, double t)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(b);
+        return ReferenceEquals(a, b) ? a : new TabBarTheme(data: TabBarThemeData.Lerp(a.Data, b.Data, t));
+    }
 
     /// <summary>Dart parity: <c>TabBarTheme.copyWith</c>, which drops the key, child and data.</summary>
     public TabBarTheme CopyWith(

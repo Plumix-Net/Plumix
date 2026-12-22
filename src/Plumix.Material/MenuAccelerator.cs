@@ -169,6 +169,12 @@ public sealed class MenuAcceleratorLabel : StatefulWidget
 
         return result;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty("label", Label));
+    }
 }
 
 internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>

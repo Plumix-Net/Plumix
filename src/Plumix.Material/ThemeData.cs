@@ -58,7 +58,7 @@ public static class ContrastLevel
 /// components. Density values must lie between <see cref="MinimumDensity"/> and
 /// <see cref="MaximumDensity"/>, inclusive.
 /// </remarks>
-public readonly record struct VisualDensity
+public readonly record struct VisualDensity : IDiagnosticable
 {
     /// <summary>The minimum allowed density.</summary>
     public const double MinimumDensity = -4.0;
@@ -171,6 +171,13 @@ public readonly record struct VisualDensity
     public override string ToString() =>
         $"{Diagnostics.DescribeIdentity(this)}(h: {DoubleProperty.FormatDouble(Horizontal)}, " +
         $"v: {DoubleProperty.FormatDouble(Vertical)})";
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DoubleProperty("horizontal", Horizontal, defaultValue: 0.0));
+        properties.Add(new DoubleProperty("vertical", Vertical, defaultValue: 0.0));
+    }
 }
 
 public sealed record AppBarThemeData(
@@ -190,7 +197,7 @@ public sealed record AppBarThemeData(
     double? ScrolledUnderElevation = null,
     Color? ShadowColor = null,
     Color? SurfaceTintColor = null,
-    ShapeBorder? Shape = null)
+    ShapeBorder? Shape = null) : IDiagnosticable
 {
     public AppBarThemeData CopyWith(
         Color? color = null,
@@ -292,6 +299,7 @@ public sealed record AppBarThemeData(
         var to = b ?? Color.FromARGB(0, a!.Red, a!.Green, a!.Blue);
         return Color.Lerp(from, to, t)!;
     }
+
     private static IconThemeData? LerpIconTheme(IconThemeData? a, IconThemeData? b, double t)
     {
         if (a is null && b is null)
@@ -315,6 +323,67 @@ public sealed record AppBarThemeData(
         return TextStyle.Lerp(a ?? new TextStyle(), b ?? new TextStyle(), t);
     }
 
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "foregroundColor", ForegroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "scrolledUnderElevation", ScrolledUnderElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IconThemeData?>(
+            "iconTheme", IconTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IconThemeData?>(
+            "actionsIconTheme", ActionsIconTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "centerTitle", CenterTitle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("titleSpacing", TitleSpacing, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("leadingWidth", LeadingWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "toolbarHeight", ToolbarHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "toolbarTextStyle", ToolbarTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "titleTextStyle", TitleTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<SystemUiOverlayStyle?>(
+            "systemOverlayStyle",
+            SystemOverlayStyle,
+            defaultValue: DiagnosticsDefaults.NullValue,
+            description: DescribeOverlayStyle(SystemOverlayStyle)));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "actionsPadding", ActionsPadding, defaultValue: DiagnosticsDefaults.NullValue));
+    }
+
+    private static string? DescribeOverlayStyle(SystemUiOverlayStyle? style)
+    {
+        if (style is null)
+        {
+            return null;
+        }
+
+        (string Name, object? Value)[] values =
+        [
+            ("systemNavigationBarColor", style.SystemNavigationBarColor),
+            ("systemNavigationBarDividerColor", style.SystemNavigationBarDividerColor),
+            ("systemNavigationBarIconBrightness", style.SystemNavigationBarIconBrightness),
+            ("statusBarColor", style.StatusBarColor),
+            ("statusBarBrightness", style.StatusBarBrightness),
+            ("statusBarIconBrightness", style.StatusBarIconBrightness),
+            ("systemStatusBarContrastEnforced", style.SystemStatusBarContrastEnforced),
+            ("systemNavigationBarContrastEnforced", style.SystemNavigationBarContrastEnforced),
+        ];
+        IEnumerable<string> set = values
+            .Where(static entry => entry.Value is not null)
+            .Select(static entry => $"{entry.Name}: {entry.Value}");
+        return $"SystemUiOverlayStyle({string.Join(", ", set)})";
+    }
 }
 
 public sealed record ThemeData : IDiagnosticable
@@ -327,7 +396,6 @@ public sealed record ThemeData : IDiagnosticable
     private const int LocalizedThemeDataCacheSize = 5;
     private static readonly FifoCache<IdentityThemeDataCacheKey, ThemeData> LocalizedThemeCache =
         new(LocalizedThemeDataCacheSize);
-
 
     /// <summary>Creates a theme, computing a default for every value that is not given.</summary>
     /// <param name="contrastLevel">
@@ -718,13 +786,11 @@ public sealed record ThemeData : IDiagnosticable
 
     public IconThemeData PrimaryIconTheme { get; init; }
 
-
     public bool UseMaterial3 { get; init; }
 
     public AppBarThemeData AppBarTheme { get; init; }
 
     public Color ShadowColor { get; init; }
-
 
     public Color DividerColor { get; init; }
 
@@ -737,7 +803,6 @@ public sealed record ThemeData : IDiagnosticable
     public Color IndicatorColor { get; init; }
 
     public Color CardColor { get; init; }
-
 
     public Color DisabledColor { get; init; }
 
@@ -760,7 +825,6 @@ public sealed record ThemeData : IDiagnosticable
     public VisualDensity VisualDensity { get; init; }
 
     public DataTableThemeData DataTableTheme { get; init; }
-
 
     public TextButtonThemeData TextButtonTheme { get; init; }
 

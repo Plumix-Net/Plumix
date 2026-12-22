@@ -376,6 +376,13 @@ public sealed class Switch : StatelessWidget
                 switchConfig.SwitchWidth + horizontal,
                 switchConfig.SwitchHeightCollapsed + vertical);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("value", value: Value, ifTrue: "on", ifFalse: "off", showName: true));
+        properties.Add(new ObjectFlagProperty<Action<bool>>("onChanged", OnChanged, ifNull: "disabled"));
+    }
 }
 
 /// Dart's `_SwitchThemeAdaptation`: on Apple platforms `Switch.adaptive` ignores the ambient

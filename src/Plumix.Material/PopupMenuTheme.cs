@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 using Plumix.UI;
@@ -13,7 +14,7 @@ public enum PopupMenuPosition
     Under,
 }
 
-public sealed partial record PopupMenuThemeData
+public sealed partial record PopupMenuThemeData : IDiagnosticable
 {
     public PopupMenuThemeData(
         Color? Color = null,
@@ -88,6 +89,32 @@ public sealed partial record PopupMenuThemeData
             Position: position ?? Position,
             IconColor: iconColor ?? IconColor,
             IconSize: iconSize ?? IconSize);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "menuPadding", MenuPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "text style", TextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "labelTextStyle", LabelTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "enableFeedback", EnableFeedback, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<PopupMenuPosition>(
+            "position", Position, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("iconColor", IconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("iconSize", IconSize, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

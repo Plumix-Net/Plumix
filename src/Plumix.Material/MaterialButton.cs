@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -34,7 +35,7 @@ public sealed class MaterialButton : StatelessWidget
         double? disabledElevation = null,
         EdgeInsetsGeometry? padding = null,
         VisualDensity? visualDensity = null,
-        BorderRadius? shape = null,
+        ShapeBorder? shape = null,
         Clip clipBehavior = Clip.None,
         FocusNode? focusNode = null,
         bool autofocus = false,
@@ -107,7 +108,7 @@ public sealed class MaterialButton : StatelessWidget
     public double? DisabledElevation { get; }
     public EdgeInsetsGeometry? Padding { get; }
     public VisualDensity? VisualDensity { get; }
-    public BorderRadius? Shape { get; }
+    public ShapeBorder? Shape { get; }
     public Clip ClipBehavior { get; }
     public FocusNode? FocusNode { get; }
     public bool Autofocus { get; }
@@ -150,7 +151,7 @@ public sealed class MaterialButton : StatelessWidget
             padding: buttonTheme.GetPadding(this),
             visualDensity: VisualDensity ?? theme.VisualDensity,
             constraints: constraints,
-            shape: new RoundedRectangleBorder(borderRadius: buttonTheme.GetShape(this)),
+            shape: buttonTheme.GetShape(this),
             animationDuration: buttonTheme.GetAnimationDuration(this),
             clipBehavior: ClipBehavior,
             focusNode: FocusNode,
@@ -173,6 +174,37 @@ public sealed class MaterialButton : StatelessWidget
         {
             throw new ArgumentOutOfRangeException(name);
         }
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("enabled", value: Enabled, ifFalse: "disabled"));
+        properties.Add(new DiagnosticsProperty<ButtonTextTheme?>(
+            "textTheme", TextTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("textColor", TextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledTextColor", DisabledTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "highlightColor", HighlightColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Brightness?>(
+            "colorBrightness", ColorBrightness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<VisualDensity?>(
+            "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<FocusNode?>(
+            "focusNode", FocusNode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+            "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

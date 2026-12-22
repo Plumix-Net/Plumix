@@ -31,7 +31,8 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
 - Read First:
   - `src/Plumix.Material/ThemeData.cs`
   - `src/Plumix.Material/Theme.cs`
-  - `src/Plumix.Material/ColorScheme.cs`
+  - `src/Plumix.Material/ColorScheme.cs`, `ColorSchemeDefaults.cs` (contrast baselines), `ColorQuantizer.cs`
+    (`FromImageProvider`)
   - `src/Plumix.Material/Typography.cs`
   - `src/Plumix.Material/ElevationOverlay.cs`
   - `src/Plumix.Material/App.cs`

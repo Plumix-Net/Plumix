@@ -150,6 +150,12 @@ public sealed class Tab : StatelessWidget, IPreferredSizeWidget
 
     private Widget BuildLabelText() =>
         Child ?? new Text(Text!, softWrap: false, overflow: TextOverflow.Fade);
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty("text", Text, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 // Dart parity source: material_ui/lib/src/tabs.dart (_TabStyle)

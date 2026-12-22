@@ -242,7 +242,7 @@ public sealed class Scaffold : StatefulWidget
     /// <paramref name="registerForUpdates"/> is <see langword="true"/> the caller rebuilds whenever the
     /// answer changes.
     /// </summary>
-    public static bool HasDrawerOf(BuildContext context, bool registerForUpdates = true)
+    public static bool HasDrawer(BuildContext context, bool registerForUpdates = true)
     {
         if (registerForUpdates)
         {

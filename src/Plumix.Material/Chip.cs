@@ -7,7 +7,9 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/chip.dart
 
-public sealed class Chip : StatelessWidget
+public sealed class Chip : StatelessWidget,
+    IChipAttributes,
+    IDeletableChipAttributes
 {
     public Chip(
         Widget label,

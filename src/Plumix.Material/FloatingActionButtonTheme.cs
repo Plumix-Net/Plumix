@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 using Plumix.UI;
@@ -28,7 +29,7 @@ public sealed record FloatingActionButtonThemeData(
     double? ExtendedIconLabelSpacing = null,
     EdgeInsetsGeometry? ExtendedPadding = null,
     TextStyle? ExtendedTextStyle = null,
-    IWidgetStateProperty<MouseCursor?>? MouseCursor = null)
+    IWidgetStateProperty<MouseCursor?>? MouseCursor = null) : IDiagnosticable
 {
     public FloatingActionButtonThemeData CopyWith(
         Color? foregroundColor = null,
@@ -131,6 +132,48 @@ public sealed record FloatingActionButtonThemeData(
                 b?.ExtendedTextStyle,
                 clampedT),
             MouseCursor: clampedT < 0.5 ? a?.MouseCursor : b?.MouseCursor);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "foregroundColor", ForegroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "focusElevation", FocusElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "hoverElevation", HoverElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "disabledElevation", DisabledElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "highlightElevation", HighlightElevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "enableFeedback", EnableFeedback, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("iconSize", IconSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "sizeConstraints", SizeConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "smallSizeConstraints", SmallSizeConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "largeSizeConstraints", LargeSizeConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "extendedSizeConstraints", ExtendedSizeConstraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "extendedIconLabelSpacing", ExtendedIconLabelSpacing, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "extendedPadding", ExtendedPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "extendedTextStyle", ExtendedTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

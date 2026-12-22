@@ -685,16 +685,12 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
     public const double DefaultScrollControlDisabledMaxHeightRatio = 9.0 / 16.0;
 
     private readonly ValueNotifier<EdgeInsets> _clipDetailsNotifier = new(default);
-    private readonly CapturedThemes _capturedThemes;
-    private readonly BottomSheetThemeData _capturedBottomSheetTheme;
-    private readonly AnimationController? _transitionAnimationController;
-    private readonly AnimationStyle? _sheetAnimationStyle;
     private AnimationController? _animationController;
 
     public ModalBottomSheetRoute(
-        BuildContext context,
         WidgetBuilder builder,
         bool isScrollControlled,
+        CapturedThemes? capturedThemes = null,
         double scrollControlDisabledMaxHeightRatio = DefaultScrollControlDisabledMaxHeightRatio,
         string? barrierLabel = null,
         string? barrierOnTapHint = null,
@@ -711,7 +707,8 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
         Offset? anchorPoint = null,
         RouteSettings? settings = null,
         AnimationController? transitionAnimationController = null,
-        AnimationStyle? sheetAnimationStyle = null) : base(settings)
+        AnimationStyle? sheetAnimationStyle = null,
+        bool? requestFocus = null) : base(settings, requestFocus: requestFocus)
     {
         ArgumentNullException.ThrowIfNull(builder);
         if (!double.IsFinite(scrollControlDisabledMaxHeightRatio) || scrollControlDisabledMaxHeightRatio <= 0)
@@ -732,13 +729,11 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
         ShowDragHandle = showDragHandle;
         UseSafeArea = useSafeArea;
         AnchorPoint = anchorPoint;
-        var localizations = MaterialLocalizations.Of(context);
-        BarrierLabel = barrierLabel ?? localizations.ScrimLabel;
-        BarrierOnTapHint = barrierOnTapHint ?? localizations.ScrimOnTapHint(localizations.BottomSheetLabel);
-        _capturedBottomSheetTheme = BottomSheetTheme.Of(context);
-        _capturedThemes = InheritedTheme.Capture(context, Widgets.Navigator.Of(context).Context);
-        _transitionAnimationController = transitionAnimationController;
-        _sheetAnimationStyle = sheetAnimationStyle;
+        BarrierLabel = barrierLabel;
+        BarrierOnTapHint = barrierOnTapHint;
+        CapturedThemes = capturedThemes;
+        TransitionAnimationController = transitionAnimationController;
+        SheetAnimationStyle = sheetAnimationStyle;
     }
 
     public WidgetBuilder Builder { get; }
@@ -756,7 +751,22 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
     public bool UseSafeArea { get; }
     public Offset? AnchorPoint { get; }
     public override string? BarrierLabel { get; }
-    public string BarrierOnTapHint { get; }
+    public string? BarrierOnTapHint { get; }
+
+    /// <summary>
+    /// The inherited themes captured where the sheet was requested, which wrap its content; null when the content
+    /// uses the themes of the navigator that shows it.
+    /// </summary>
+    public CapturedThemes? CapturedThemes { get; }
+
+    /// <summary>
+    /// The controller of the sheet's entrance and exit. The route does not dispose it.
+    /// </summary>
+    public AnimationController? TransitionAnimationController { get; }
+
+    /// <summary>Overrides the duration and the curve of the sheet's entrance and exit.</summary>
+    public AnimationStyle? SheetAnimationStyle { get; }
+
     private Task<T?>? _typedCompleted;
     private Task<T?>? _typedPopped;
 
@@ -767,16 +777,15 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
     public override bool BarrierDismissible => IsDismissible;
 
     public override Color? BarrierColor => ModalBarrierColor
-                                           ?? _capturedBottomSheetTheme.ModalBarrierColor
                                            ?? Color.FromARGB(0x8A, 0, 0, 0);
 
-    public override TimeSpan TransitionDuration => _transitionAnimationController?.Duration
-                                                   ?? _sheetAnimationStyle?.Duration
+    public override TimeSpan TransitionDuration => TransitionAnimationController?.Duration
+                                                   ?? SheetAnimationStyle?.Duration
                                                    ?? BottomSheet.EnterDuration;
 
-    public override TimeSpan ReverseTransitionDuration => _transitionAnimationController?.ReverseDuration
-                                                          ?? _transitionAnimationController?.Duration
-                                                          ?? _sheetAnimationStyle?.ReverseDuration
+    public override TimeSpan ReverseTransitionDuration => TransitionAnimationController?.ReverseDuration
+                                                          ?? TransitionAnimationController?.Duration
+                                                          ?? SheetAnimationStyle?.ReverseDuration
                                                           ?? BottomSheet.ExitDuration;
 
     internal AnimationController SheetAnimationController => _animationController
@@ -784,13 +793,13 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
 
     protected override AnimationController CreateAnimationController()
     {
-        if (_transitionAnimationController is not null)
+        if (TransitionAnimationController is not null)
         {
             WillDisposeAnimationController = false;
         }
 
-        _animationController = _transitionAnimationController
-                               ?? BottomSheet.CreateAnimationController(Navigator, _sheetAnimationStyle);
+        _animationController = TransitionAnimationController
+                               ?? BottomSheet.CreateAnimationController(Navigator, SheetAnimationStyle);
         return _animationController;
     }
 
@@ -819,7 +828,7 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
                     scrollControlDisabledMaxHeightRatio: ScrollControlDisabledMaxHeightRatio,
                     enableDrag: EnableDrag,
                     showDragHandle: ShowDragHandle ?? (EnableDrag && (sheetTheme.ShowDragHandle ?? false)),
-                    animationStyle: _sheetAnimationStyle);
+                    animationStyle: SheetAnimationStyle);
             }));
 
         Widget bottomSheet = UseSafeArea
@@ -829,7 +838,7 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
         // Prevent clicks inside the bottom sheet from passing through to the barrier.
         bottomSheet = new Semantics(hitTestBehavior: SemanticsHitTestBehavior.Opaque, child: bottomSheet);
 
-        return _capturedThemes.Wrap(bottomSheet);
+        return CapturedThemes?.Wrap(bottomSheet) ?? bottomSheet;
     }
 
     public override void Dispose()
@@ -888,31 +897,35 @@ public static class MaterialBottomSheets
         Offset? anchorPoint = null,
         RouteSettings? routeSettings = null,
         AnimationController? transitionAnimationController = null,
-        AnimationStyle? sheetAnimationStyle = null)
+        AnimationStyle? sheetAnimationStyle = null,
+        bool? requestFocus = null)
     {
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        NavigatorState navigator = Navigator.Of(context, rootNavigator: useRootNavigator);
+        MaterialLocalizations localizations = MaterialLocalizations.Of(context);
         var route = new ModalBottomSheetRoute<T>(
-            context,
-            builder,
-            isScrollControlled,
-            scrollControlDisabledMaxHeightRatio,
-            barrierLabel,
-            barrierOnTapHint: null,
-            backgroundColor,
-            elevation,
-            shape,
-            clipBehavior,
-            constraints,
-            barrierColor ?? Theme.Of(context).BottomSheetTheme.ModalBarrierColor,
-            isDismissible,
-            enableDrag,
-            showDragHandle,
-            useSafeArea,
-            anchorPoint,
-            routeSettings,
-            transitionAnimationController,
-            sheetAnimationStyle);
-        Navigator.Of(context, rootNavigator: useRootNavigator).Push(route);
+            builder: builder,
+            capturedThemes: InheritedTheme.Capture(from: context, to: navigator.Context),
+            isScrollControlled: isScrollControlled,
+            scrollControlDisabledMaxHeightRatio: scrollControlDisabledMaxHeightRatio,
+            barrierLabel: barrierLabel ?? localizations.ScrimLabel,
+            barrierOnTapHint: localizations.ScrimOnTapHint(localizations.BottomSheetLabel),
+            backgroundColor: backgroundColor,
+            elevation: elevation,
+            shape: shape,
+            clipBehavior: clipBehavior,
+            constraints: constraints,
+            isDismissible: isDismissible,
+            modalBarrierColor: barrierColor ?? BottomSheetTheme.Of(context).ModalBarrierColor,
+            enableDrag: enableDrag,
+            showDragHandle: showDragHandle,
+            settings: routeSettings,
+            transitionAnimationController: transitionAnimationController,
+            anchorPoint: anchorPoint,
+            useSafeArea: useSafeArea,
+            sheetAnimationStyle: sheetAnimationStyle,
+            requestFocus: requestFocus);
+        navigator.Push(route);
         return route.Popped;
     }
 

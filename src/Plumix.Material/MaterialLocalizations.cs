@@ -364,6 +364,13 @@ public class DefaultMaterialLocalizations : MaterialLocalizations
     public static DefaultMaterialLocalizations Instance { get; } = new();
 
     /// <summary>
+    /// Creates an object that provides US English resource values for the Material library widgets, whatever the
+    /// <paramref name="locale"/>. Usually called by a <see cref="LocalizationsDelegate{T}"/>.
+    /// </summary>
+    public static Task<MaterialLocalizations> Load(Locale locale) =>
+        Task.FromResult<MaterialLocalizations>(Instance);
+
+    /// <summary>
     /// A <see cref="LocalizationsDelegate{T}"/> that uses <see cref="DefaultMaterialLocalizations"/>
     /// for the <c>en</c> locale.
     /// </summary>

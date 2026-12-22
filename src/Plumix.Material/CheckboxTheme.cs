@@ -17,7 +17,7 @@ public sealed partial record CheckboxThemeData(
     VisualDensity? VisualDensity = null,
     ShapeBorder? Shape = null,
     WidgetStateBorderSide? Side = null,
-    EdgeInsets? MarkInsets = null)
+    EdgeInsets? MarkInsets = null) : IDiagnosticable
 {
     public CheckboxThemeData CopyWith(
         IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
@@ -42,6 +42,30 @@ public sealed partial record CheckboxThemeData(
             Shape: shape ?? Shape,
             Side: side ?? Side,
             MarkInsets: markInsets ?? MarkInsets);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "fillColor", FillColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "checkColor", CheckColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("splashRadius", SplashRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+            "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<VisualDensity?>(
+            "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateBorderSide?>(
+            "side", Side, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsets?>(
+            "markInsets", MarkInsets, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

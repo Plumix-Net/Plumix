@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -67,7 +68,7 @@ public sealed record StepStyle(
     BoxBorder? Border = null,
     BoxShadow? BoxShadow = null,
     Gradient? Gradient = null,
-    TextStyle? IndexStyle = null)
+    TextStyle? IndexStyle = null) : IDiagnosticable
 {
     public StepStyle CopyWith(
         Color? color = null,
@@ -98,6 +99,27 @@ public sealed record StepStyle(
         boxShadow: style.BoxShadow,
         gradient: style.Gradient,
         indexStyle: style.IndexStyle);
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        ThemeData theme = ThemeData.Fallback;
+        TextTheme defaultTextTheme = theme.TextTheme;
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("errorColor", ErrorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "connectorColor", ConnectorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "connectorThickness", ConnectorThickness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxBorder?>(
+            "border", Border, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxShadow?>(
+            "boxShadow", BoxShadow, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Gradient?>(
+            "gradient", Gradient, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "indexStyle", IndexStyle, defaultValue: defaultTextTheme.BodyLarge));
+    }
 }
 
 public sealed record Step

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -7,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/card_theme.dart
 
-public sealed record CardThemeData
+public sealed record CardThemeData : IDiagnosticable
 {
     public CardThemeData(
         Clip? ClipBehavior = null,
@@ -89,6 +90,23 @@ public sealed record CardThemeData
             Elevation: MaterialThemeLerp.Double(a?.Elevation, b?.Elevation, clampedT),
             Margin: MaterialThemeLerp.EdgeInsets(a?.Margin, b?.Margin, clampedT),
             Shape: MaterialThemeLerp.Shape(a?.Shape, b?.Shape, clampedT));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Clip?>(
+            "clipBehavior", ClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<double?>(
+            "elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "margin", Margin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

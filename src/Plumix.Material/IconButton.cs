@@ -924,6 +924,28 @@ public class IconButton : StatelessWidget
             ? SystemMouseCursors.Click
             : SystemMouseCursors.Basic;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty(
+            "tooltip", Tooltip, defaultValue: DiagnosticsDefaults.NullValue, quoted: false));
+        properties.Add(new ObjectFlagProperty<Action>("onPressed", OnPressed, ifNull: "disabled"));
+        properties.Add(new ObjectFlagProperty<Action<bool>>("onHover", OnHover, ifNull: "disabled"));
+        properties.Add(new ObjectFlagProperty<Action>("onLongPress", OnLongPress, ifNull: "disabled"));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "highlightColor", HighlightColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<FocusNode?>(
+            "focusNode", FocusNode, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 /// <summary>

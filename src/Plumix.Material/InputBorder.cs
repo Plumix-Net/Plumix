@@ -527,6 +527,34 @@ public interface IStateInputBorder
     InputBorder Resolve(IReadOnlySet<WidgetState> states);
 }
 
+/// <summary>
+/// An <see cref="InputBorder"/> that is also a <see cref="WidgetStateProperty{T}"/>: a decorator resolves it with its
+/// current states. Dart's <c>WidgetStateInputBorder</c>.
+/// </summary>
+/// <remarks>
+/// Used where no state can be resolved, it draws as a default <see cref="OutlineInputBorder"/>, as Dart's
+/// <c>resolveWith</c> does.
+/// </remarks>
+public abstract record WidgetStateInputBorder : OutlineInputBorder, IStateInputBorder
+{
+    public abstract InputBorder Resolve(IReadOnlySet<WidgetState> states);
+
+    /// <summary>Creates a border from a function of the states.</summary>
+    public static WidgetStateInputBorder ResolveWith(Func<IReadOnlySet<WidgetState>, InputBorder> callback) =>
+        new ResolvedWidgetStateInputBorder(WidgetStateProperty<InputBorder>.ResolveWith(callback));
+
+    /// <summary>Creates a border from a map: the first entry that the states satisfy is used.</summary>
+    public static WidgetStateInputBorder FromMap(
+        IReadOnlyList<KeyValuePair<WidgetStatesConstraint, InputBorder>> map) =>
+        new ResolvedWidgetStateInputBorder(WidgetStateProperty<InputBorder>.FromMap(map));
+
+    private sealed record ResolvedWidgetStateInputBorder(WidgetStateProperty<InputBorder> Property)
+        : WidgetStateInputBorder
+    {
+        public override InputBorder Resolve(IReadOnlySet<WidgetState> states) => Property.Resolve(states);
+    }
+}
+
 public abstract record MaterialStateOutlineInputBorder : OutlineInputBorder, IStateInputBorder
 {
     protected MaterialStateOutlineInputBorder(

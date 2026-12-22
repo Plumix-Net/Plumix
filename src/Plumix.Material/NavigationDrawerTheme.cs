@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -16,7 +17,7 @@ public sealed record NavigationDrawerThemeData(
     ShapeBorder? IndicatorShape = null,
     Size? IndicatorSize = null,
     IWidgetStateProperty<TextStyle?>? LabelTextStyle = null,
-    WidgetStateProperty<IconThemeData?>? IconTheme = null)
+    WidgetStateProperty<IconThemeData?>? IconTheme = null) : IDiagnosticable
 {
     public NavigationDrawerThemeData CopyWith(
         double? tileHeight = null,
@@ -86,6 +87,28 @@ public sealed record NavigationDrawerThemeData(
                 b?.IconTheme,
                 clampedT,
                 MaterialThemeLerp.IconTheme));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DoubleProperty("tileHeight", TileHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "indicatorColor", IndicatorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "indicatorShape", IndicatorShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Size?>(
+            "indicatorSize", IndicatorSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "labelTextStyle", LabelTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<IconThemeData?>?>(
+            "iconTheme", IconTheme, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

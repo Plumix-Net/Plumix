@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -30,7 +31,7 @@ public sealed partial record TimePickerThemeData(
     EdgeInsetsGeometry? Padding = null,
     ShapeBorder? Shape = null,
     IWidgetStateProperty<Color?>? TimeSelectorSeparatorColor = null,
-    IWidgetStateProperty<TextStyle?>? TimeSelectorSeparatorTextStyle = null)
+    IWidgetStateProperty<TextStyle?>? TimeSelectorSeparatorTextStyle = null) : IDiagnosticable
 {
     private readonly Color? _dayPeriodColor = DayPeriodColor;
 
@@ -51,6 +52,112 @@ public sealed partial record TimePickerThemeData(
                 states => states.Contains(WidgetState.Selected) ? constant : Colors.Transparent);
         }
         init => _dayPeriodColor = value;
+    }
+
+    public TimePickerThemeData CopyWith(
+        Color? backgroundColor = null,
+        ButtonStyle? cancelButtonStyle = null,
+        ButtonStyle? confirmButtonStyle = null,
+        BorderSide? dayPeriodBorderSide = null,
+        Color? dayPeriodColor = null,
+        OutlinedBorder? dayPeriodShape = null,
+        Color? dayPeriodTextColor = null,
+        TextStyle? dayPeriodTextStyle = null,
+        Color? dialBackgroundColor = null,
+        Color? dialHandColor = null,
+        Color? dialTextColor = null,
+        TextStyle? dialTextStyle = null,
+        double? elevation = null,
+        Color? entryModeIconColor = null,
+        TextStyle? helpTextStyle = null,
+        Color? hourMinuteColor = null,
+        ShapeBorder? hourMinuteShape = null,
+        Color? hourMinuteTextColor = null,
+        TextStyle? hourMinuteTextStyle = null,
+        InputDecorationThemeData? inputDecorationTheme = null,
+        EdgeInsetsGeometry? padding = null,
+        ShapeBorder? shape = null,
+        IWidgetStateProperty<Color?>? timeSelectorSeparatorColor = null,
+        IWidgetStateProperty<TextStyle?>? timeSelectorSeparatorTextStyle = null) => this with
+    {
+        BackgroundColor = backgroundColor ?? BackgroundColor,
+        CancelButtonStyle = cancelButtonStyle ?? CancelButtonStyle,
+        ConfirmButtonStyle = confirmButtonStyle ?? ConfirmButtonStyle,
+        DayPeriodBorderSide = dayPeriodBorderSide ?? DayPeriodBorderSide,
+        DayPeriodColor = dayPeriodColor ?? _dayPeriodColor,
+        DayPeriodShape = dayPeriodShape ?? DayPeriodShape,
+        DayPeriodTextColor = dayPeriodTextColor ?? DayPeriodTextColor,
+        DayPeriodTextStyle = dayPeriodTextStyle ?? DayPeriodTextStyle,
+        DialBackgroundColor = dialBackgroundColor ?? DialBackgroundColor,
+        DialHandColor = dialHandColor ?? DialHandColor,
+        DialTextColor = dialTextColor ?? DialTextColor,
+        DialTextStyle = dialTextStyle ?? DialTextStyle,
+        Elevation = elevation ?? Elevation,
+        EntryModeIconColor = entryModeIconColor ?? EntryModeIconColor,
+        HelpTextStyle = helpTextStyle ?? HelpTextStyle,
+        HourMinuteColor = hourMinuteColor ?? HourMinuteColor,
+        HourMinuteShape = hourMinuteShape ?? HourMinuteShape,
+        HourMinuteTextColor = hourMinuteTextColor ?? HourMinuteTextColor,
+        HourMinuteTextStyle = hourMinuteTextStyle ?? HourMinuteTextStyle,
+        InputDecorationTheme = inputDecorationTheme ?? InputDecorationTheme,
+        Padding = padding ?? Padding,
+        Shape = shape ?? Shape,
+        TimeSelectorSeparatorColor = timeSelectorSeparatorColor ?? TimeSelectorSeparatorColor,
+        TimeSelectorSeparatorTextStyle = timeSelectorSeparatorTextStyle ?? TimeSelectorSeparatorTextStyle,
+    };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ButtonStyle?>(
+            "cancelButtonStyle", CancelButtonStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ButtonStyle?>(
+            "confirmButtonStyle", ConfirmButtonStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderSide?>(
+            "dayPeriodBorderSide", DayPeriodBorderSide, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "dayPeriodColor", DayPeriodColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "dayPeriodShape", DayPeriodShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "dayPeriodTextColor", DayPeriodTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "dayPeriodTextStyle", DayPeriodTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "dialBackgroundColor", DialBackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "dialHandColor", DialHandColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "dialTextColor", DialTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "dialTextStyle", DialTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "entryModeIconColor", EntryModeIconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "helpTextStyle", HelpTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "hourMinuteColor", HourMinuteColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "hourMinuteShape", HourMinuteShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "hourMinuteTextColor", HourMinuteTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "hourMinuteTextStyle", HourMinuteTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<InputDecorationThemeData?>(
+            "inputDecorationTheme", InputDecorationTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "timeSelectorSeparatorColor", TimeSelectorSeparatorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "timeSelectorSeparatorTextStyle",
+            TimeSelectorSeparatorTextStyle,
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

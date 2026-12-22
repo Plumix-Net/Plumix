@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -23,7 +24,7 @@ public sealed partial record ProgressIndicatorThemeData(
     double? TrackGap = null,
     EdgeInsetsGeometry? CircularTrackPadding = null,
     bool? Year2023 = null,
-    AnimationController? Controller = null)
+    AnimationController? Controller = null) : IDiagnosticable
 {
     public ProgressIndicatorThemeData CopyWith(
         Color? color = null,
@@ -60,6 +61,39 @@ public sealed partial record ProgressIndicatorThemeData(
             CircularTrackPadding: circularTrackPadding ?? CircularTrackPadding,
             Year2023: year2023 ?? Year2023,
             Controller: controller ?? Controller);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "linearTrackColor", LinearTrackColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "linearMinHeight", LinearMinHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "circularTrackColor", CircularTrackColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "refreshBackgroundColor", RefreshBackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BorderRadiusGeometry?>(
+            "borderRadius", BorderRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "stopIndicatorColor", StopIndicatorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "stopIndicatorRadius", StopIndicatorRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("strokeWidth", StrokeWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("strokeAlign", StrokeAlign, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<StrokeCap?>(
+            "strokeCap", StrokeCap, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "constraints", Constraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("trackGap", TrackGap, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "circularTrackPadding", CircularTrackPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "year2023", Year2023, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AnimationController?>(
+            "controller", Controller, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

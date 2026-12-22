@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/tooltip_theme.dart
 
-public sealed partial record TooltipThemeData
+public sealed partial record TooltipThemeData : IDiagnosticable
 {
     public TooltipThemeData(
         double? Height = null,

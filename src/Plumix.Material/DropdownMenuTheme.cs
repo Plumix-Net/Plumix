@@ -13,7 +13,33 @@ public sealed partial record DropdownMenuThemeData(
     TextStyle? TextStyle = null,
     InputDecorationThemeData? InputDecorationTheme = null,
     MenuStyle? MenuStyle = null,
-    Color? DisabledColor = null);
+    Color? DisabledColor = null) : IDiagnosticable
+{
+    public DropdownMenuThemeData CopyWith(
+        TextStyle? textStyle = null,
+        InputDecorationThemeData? inputDecorationTheme = null,
+        MenuStyle? menuStyle = null,
+        Color? disabledColor = null) => this with
+    {
+        TextStyle = textStyle ?? TextStyle,
+        InputDecorationTheme = inputDecorationTheme ?? InputDecorationTheme,
+        MenuStyle = menuStyle ?? MenuStyle,
+        DisabledColor = disabledColor ?? DisabledColor,
+    };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "textStyle", TextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<InputDecorationThemeData?>(
+            "inputDecorationThemeData", InputDecorationTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MenuStyle?>(
+            "menuStyle", MenuStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
+    }
+}
 
 /// <summary>
 /// An <see cref="InheritedTheme"/> that overrides the default properties of the

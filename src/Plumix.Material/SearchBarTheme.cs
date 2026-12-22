@@ -19,7 +19,65 @@ public sealed partial record SearchBarThemeData(
     IWidgetStateProperty<TextStyle?>? TextStyle = null,
     IWidgetStateProperty<TextStyle?>? HintStyle = null,
     BoxConstraints? Constraints = null,
-    TextCapitalization? TextCapitalization = null);
+    TextCapitalization? TextCapitalization = null) : IDiagnosticable
+{
+    public SearchBarThemeData CopyWith(
+        WidgetStateProperty<double?>? elevation = null,
+        IWidgetStateProperty<Color?>? backgroundColor = null,
+        IWidgetStateProperty<Color?>? shadowColor = null,
+        IWidgetStateProperty<Color?>? surfaceTintColor = null,
+        IWidgetStateProperty<Color?>? overlayColor = null,
+        WidgetStateProperty<BorderSide?>? side = null,
+        WidgetStateProperty<OutlinedBorder?>? shape = null,
+        WidgetStateProperty<EdgeInsetsGeometry?>? padding = null,
+        IWidgetStateProperty<TextStyle?>? textStyle = null,
+        IWidgetStateProperty<TextStyle?>? hintStyle = null,
+        BoxConstraints? constraints = null,
+        TextCapitalization? textCapitalization = null) => this with
+    {
+        Elevation = elevation ?? Elevation,
+        BackgroundColor = backgroundColor ?? BackgroundColor,
+        ShadowColor = shadowColor ?? ShadowColor,
+        SurfaceTintColor = surfaceTintColor ?? SurfaceTintColor,
+        OverlayColor = overlayColor ?? OverlayColor,
+        Side = side ?? Side,
+        Shape = shape ?? Shape,
+        Padding = padding ?? Padding,
+        TextStyle = textStyle ?? TextStyle,
+        HintStyle = hintStyle ?? HintStyle,
+        Constraints = constraints ?? Constraints,
+        TextCapitalization = textCapitalization ?? TextCapitalization,
+    };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<double?>?>(
+            "elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<BorderSide?>?>(
+            "side", Side, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<OutlinedBorder?>?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<EdgeInsetsGeometry?>?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "textStyle", TextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "hintStyle", HintStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>(
+            "constraints", Constraints, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextCapitalization?>(
+            "textCapitalization", TextCapitalization, defaultValue: DiagnosticsDefaults.NullValue));
+    }
+}
 
 public sealed class SearchBarTheme : InheritedWidget
 {

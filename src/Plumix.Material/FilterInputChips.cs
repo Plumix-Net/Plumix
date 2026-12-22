@@ -9,7 +9,12 @@ namespace Plumix.Material;
 // material_ui/lib/src/filter_chip.dart
 // material_ui/lib/src/input_chip.dart
 
-public sealed class FilterChip : StatelessWidget
+public sealed class FilterChip : StatelessWidget,
+    IChipAttributes,
+    IDeletableChipAttributes,
+    ICheckmarkableChipAttributes,
+    ISelectableChipAttributes,
+    IDisabledChipAttributes
 {
     public FilterChip(
         Widget label,
@@ -284,7 +289,13 @@ public sealed class FilterChip : StatelessWidget
     }
 }
 
-public sealed class InputChip : StatelessWidget
+public sealed class InputChip : StatelessWidget,
+    IChipAttributes,
+    IDeletableChipAttributes,
+    ICheckmarkableChipAttributes,
+    ISelectableChipAttributes,
+    IDisabledChipAttributes,
+    ITappableChipAttributes
 {
     public InputChip(
         Widget label,

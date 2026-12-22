@@ -17,7 +17,56 @@ public sealed partial record SwitchThemeData(
     IWidgetStateProperty<Color?>? OverlayColor = null,
     double? SplashRadius = null,
     WidgetStateProperty<Icon?>? ThumbIcon = null,
-    EdgeInsetsGeometry? Padding = null);
+    EdgeInsetsGeometry? Padding = null) : IDiagnosticable
+{
+    public SwitchThemeData CopyWith(
+        IWidgetStateProperty<Color?>? thumbColor = null,
+        IWidgetStateProperty<Color?>? trackColor = null,
+        IWidgetStateProperty<Color?>? trackOutlineColor = null,
+        WidgetStateProperty<double?>? trackOutlineWidth = null,
+        MaterialTapTargetSize? materialTapTargetSize = null,
+        IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
+        IWidgetStateProperty<Color?>? overlayColor = null,
+        double? splashRadius = null,
+        WidgetStateProperty<Icon?>? thumbIcon = null,
+        EdgeInsetsGeometry? padding = null) => this with
+    {
+        ThumbColor = thumbColor ?? ThumbColor,
+        TrackColor = trackColor ?? TrackColor,
+        TrackOutlineColor = trackOutlineColor ?? TrackOutlineColor,
+        TrackOutlineWidth = trackOutlineWidth ?? TrackOutlineWidth,
+        MaterialTapTargetSize = materialTapTargetSize ?? MaterialTapTargetSize,
+        MouseCursor = mouseCursor ?? MouseCursor,
+        OverlayColor = overlayColor ?? OverlayColor,
+        SplashRadius = splashRadius ?? SplashRadius,
+        ThumbIcon = thumbIcon ?? ThumbIcon,
+        Padding = padding ?? Padding,
+    };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "thumbColor", ThumbColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "trackColor", TrackColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "trackOutlineColor", TrackOutlineColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<double?>?>(
+            "trackOutlineWidth", TrackOutlineWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+            "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
+            "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("splashRadius", SplashRadius, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<Icon?>?>(
+            "thumbIcon", ThumbIcon, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+    }
+}
 
 public sealed class SwitchTheme : InheritedWidget
 {

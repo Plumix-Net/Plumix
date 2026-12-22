@@ -16,6 +16,11 @@ public static class FloatingActionButtonConstants
     /// when it is appearing or disappearing.
     /// </summary>
     public const double TurnInterval = 0.125;
+
+    /// <summary>
+    /// Flutter's <c>kFloatingActionButtonMargin</c>: the margin between a FAB and the edges of the scaffold.
+    /// </summary>
+    public const double Margin = FloatingActionButtonLocation.Margin;
 }
 
 public sealed record ScaffoldPrelayoutGeometry(
@@ -36,153 +41,226 @@ public abstract class FloatingActionButtonLocation
     public const double MiniButtonOffsetAdjustment = 4.0;
 
     public static FloatingActionButtonLocation StartTop { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Top);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Top);
     public static FloatingActionButtonLocation MiniStartTop { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Top, true);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Top, true);
     public static FloatingActionButtonLocation CenterTop { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Top);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Top);
     public static FloatingActionButtonLocation MiniCenterTop { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Top, true);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Top, true);
     public static FloatingActionButtonLocation EndTop { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Top);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Top);
     public static FloatingActionButtonLocation MiniEndTop { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Top, true);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Top, true);
     public static FloatingActionButtonLocation StartFloat { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Float);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Float);
     public static FloatingActionButtonLocation MiniStartFloat { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Float, true);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Float, true);
     public static FloatingActionButtonLocation CenterFloat { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Float);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Float);
     public static FloatingActionButtonLocation MiniCenterFloat { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Float, true);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Float, true);
     public static FloatingActionButtonLocation EndFloat { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Float);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Float);
     public static FloatingActionButtonLocation MiniEndFloat { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Float, true);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Float, true);
     public static FloatingActionButtonLocation StartDocked { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Docked);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Docked);
     public static FloatingActionButtonLocation MiniStartDocked { get; } =
-        new StandardFabLocation(FabHorizontal.Start, FabVertical.Docked, true);
+        new PredefinedFabLocation(FabHorizontal.Start, FabVertical.Docked, true);
     public static FloatingActionButtonLocation CenterDocked { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Docked);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Docked);
     public static FloatingActionButtonLocation MiniCenterDocked { get; } =
-        new StandardFabLocation(FabHorizontal.Center, FabVertical.Docked, true);
+        new PredefinedFabLocation(FabHorizontal.Center, FabVertical.Docked, true);
     public static FloatingActionButtonLocation EndDocked { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Docked);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Docked);
     public static FloatingActionButtonLocation MiniEndDocked { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Docked, true);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Docked, true);
     public static FloatingActionButtonLocation EndContained { get; } =
-        new StandardFabLocation(FabHorizontal.End, FabVertical.Contained);
+        new PredefinedFabLocation(FabHorizontal.End, FabVertical.Contained);
 
     public abstract Offset GetOffset(ScaffoldPrelayoutGeometry scaffoldGeometry);
 
     private enum FabHorizontal { Start, Center, End }
     private enum FabVertical { Top, Float, Docked, Contained }
 
-    private sealed class StandardFabLocation(FabHorizontal horizontal, FabVertical vertical, bool mini = false)
-        : FloatingActionButtonLocation
+    // Dart composes the 19 locations below from mixins; here they are one class with two selectors.
+    private sealed class PredefinedFabLocation(FabHorizontal horizontal, FabVertical vertical, bool mini = false)
+        : StandardFabLocation
     {
-        public override Offset GetOffset(ScaffoldPrelayoutGeometry geometry)
-        {
-            double adjustment = mini ? MiniButtonOffsetAdjustment : 0.0;
-            double x = horizontal switch
+        protected override bool IsMini() => mini;
+
+        protected override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+            horizontal switch
             {
-                FabHorizontal.Center => (geometry.ScaffoldSize.Width - geometry.FloatingActionButtonSize.Width) / 2.0,
-                FabHorizontal.Start when geometry.TextDirection == TextDirection.Rtl => Right(geometry, adjustment),
-                FabHorizontal.End when geometry.TextDirection == TextDirection.Rtl => Left(geometry, adjustment),
-                FabHorizontal.Start => Left(geometry, adjustment),
-                _ => Right(geometry, adjustment),
+                FabHorizontal.Start => FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
+                FabHorizontal.Center => FabCenterOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
+                _ => FabEndOffsetX.GetOffsetX(scaffoldGeometry, adjustment),
             };
-            double y = vertical switch
+
+        protected override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+            vertical switch
             {
-                FabVertical.Top => Top(geometry),
-                FabVertical.Float => Float(geometry, adjustment),
-                FabVertical.Docked => Docked(geometry),
-                _ => Contained(geometry),
+                FabVertical.Top => FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
+                FabVertical.Float => FabFloatOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
+                FabVertical.Docked => FabDockedOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
+                _ => FabContainedOffsetY.GetOffsetY(scaffoldGeometry, adjustment),
             };
-            return new Offset(x, y);
-        }
+    }
+}
 
-        private static double Left(ScaffoldPrelayoutGeometry geometry, double adjustment) =>
-            Margin + geometry.MinInsets.Left - adjustment;
+/// <summary>
+/// A <see cref="FloatingActionButtonLocation"/> that positions the button with separate horizontal and vertical
+/// rules. Dart's <c>StandardFabLocation</c>.
+/// </summary>
+/// <remarks>
+/// Dart mixes the rules in (<c>FabStartOffsetX</c>, <c>FabTopOffsetY</c>, …). C# has no mixins, so each one is a
+/// static class whose method an override calls: <see cref="FabStartOffsetX"/>, <see cref="FabCenterOffsetX"/>,
+/// <see cref="FabEndOffsetX"/>, <see cref="FabTopOffsetY"/>, <see cref="FabFloatOffsetY"/>,
+/// <see cref="FabDockedOffsetY"/> and <see cref="FabContainedOffsetY"/>.
+/// </remarks>
+public abstract class StandardFabLocation : FloatingActionButtonLocation
+{
+    /// <summary>The x-offset of the button for the given geometry and mini adjustment.</summary>
+    protected abstract double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
 
-        private static double Right(ScaffoldPrelayoutGeometry geometry, double adjustment) =>
-            geometry.ScaffoldSize.Width
-            - Margin
-            - geometry.MinInsets.Right
-            - geometry.FloatingActionButtonSize.Width
-            + adjustment;
+    /// <summary>The y-offset of the button for the given geometry and mini adjustment.</summary>
+    protected abstract double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment);
 
-        private static double Top(ScaffoldPrelayoutGeometry geometry)
+    /// <summary>Whether this location is for mini floating action buttons.</summary>
+    protected virtual bool IsMini() => false;
+
+    public override Offset GetOffset(ScaffoldPrelayoutGeometry scaffoldGeometry)
+    {
+        double adjustment = IsMini() ? MiniButtonOffsetAdjustment : 0.0;
+        return new Offset(GetOffsetX(scaffoldGeometry, adjustment), GetOffsetY(scaffoldGeometry, adjustment));
+    }
+
+    internal static double LeftOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        FloatingActionButtonLocation.Margin + scaffoldGeometry.MinInsets.Left - adjustment;
+
+    internal static double RightOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        scaffoldGeometry.ScaffoldSize.Width
+        - FloatingActionButtonLocation.Margin
+        - scaffoldGeometry.MinInsets.Right
+        - scaffoldGeometry.FloatingActionButtonSize.Width
+        + adjustment;
+}
+
+/// <summary>Places the button at the start edge. Dart's <c>FabStartOffsetX</c> mixin.</summary>
+public static class FabStartOffsetX
+{
+    public static double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        scaffoldGeometry.TextDirection == TextDirection.Rtl
+            ? StandardFabLocation.RightOffsetX(scaffoldGeometry, adjustment)
+            : StandardFabLocation.LeftOffsetX(scaffoldGeometry, adjustment);
+}
+
+/// <summary>Centers the button horizontally. Dart's <c>FabCenterOffsetX</c> mixin.</summary>
+public static class FabCenterOffsetX
+{
+    public static double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        (scaffoldGeometry.ScaffoldSize.Width - scaffoldGeometry.FloatingActionButtonSize.Width) / 2.0;
+}
+
+/// <summary>Places the button at the end edge. Dart's <c>FabEndOffsetX</c> mixin.</summary>
+public static class FabEndOffsetX
+{
+    public static double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        scaffoldGeometry.TextDirection == TextDirection.Rtl
+            ? StandardFabLocation.LeftOffsetX(scaffoldGeometry, adjustment)
+            : StandardFabLocation.RightOffsetX(scaffoldGeometry, adjustment);
+}
+
+/// <summary>Straddles the top of the content. Dart's <c>FabTopOffsetY</c> mixin.</summary>
+public static class FabTopOffsetY
+{
+    public static double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment)
+    {
+        return scaffoldGeometry.ContentTop > scaffoldGeometry.MinViewPadding.Top
+            ? scaffoldGeometry.ContentTop - scaffoldGeometry.FloatingActionButtonSize.Height / 2.0
+            : scaffoldGeometry.MinViewPadding.Top;
+    }
+}
+
+/// <summary>Floats the button above the bottom of the content. Dart's <c>FabFloatOffsetY</c> mixin.</summary>
+public static class FabFloatOffsetY
+{
+    public static double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment)
+    {
+        double bottomContentHeight = scaffoldGeometry.ScaffoldSize.Height - scaffoldGeometry.ContentBottom;
+        double safeMargin = Math.Max(
+            FloatingActionButtonLocation.Margin,
+            scaffoldGeometry.MinViewPadding.Bottom - bottomContentHeight + FloatingActionButtonLocation.Margin);
+        double y = scaffoldGeometry.ContentBottom - scaffoldGeometry.FloatingActionButtonSize.Height - safeMargin;
+        if (scaffoldGeometry.SnackBarSize.Height > 0)
         {
-            return geometry.ContentTop > geometry.MinViewPadding.Top
-                ? geometry.ContentTop - geometry.FloatingActionButtonSize.Height / 2.0
-                : geometry.MinViewPadding.Top;
+            y = Math.Min(
+                y,
+                scaffoldGeometry.ContentBottom
+                - scaffoldGeometry.SnackBarSize.Height
+                - scaffoldGeometry.FloatingActionButtonSize.Height
+                - FloatingActionButtonLocation.Margin);
         }
-
-        private static double Float(ScaffoldPrelayoutGeometry geometry, double adjustment)
+        if (scaffoldGeometry.BottomSheetSize.Height > 0)
         {
-            double bottomContentHeight = geometry.ScaffoldSize.Height - geometry.ContentBottom;
-            double safeMargin = Math.Max(Margin, geometry.MinViewPadding.Bottom - bottomContentHeight + Margin);
-            double y = geometry.ContentBottom - geometry.FloatingActionButtonSize.Height - safeMargin;
-            if (geometry.SnackBarSize.Height > 0)
-            {
-                y = Math.Min(
-                    y,
-                    geometry.ContentBottom
-                    - geometry.SnackBarSize.Height
-                    - geometry.FloatingActionButtonSize.Height
-                    - Margin);
-            }
-            if (geometry.BottomSheetSize.Height > 0)
-            {
-                y = Math.Min(
-                    y,
-                    geometry.ContentBottom
-                    - geometry.BottomSheetSize.Height
-                    - geometry.FloatingActionButtonSize.Height / 2.0);
-            }
-            return y + adjustment;
+            y = Math.Min(
+                y,
+                scaffoldGeometry.ContentBottom
+                - scaffoldGeometry.BottomSheetSize.Height
+                - scaffoldGeometry.FloatingActionButtonSize.Height / 2.0);
         }
+        return y + adjustment;
+    }
+}
 
-        private static double Docked(ScaffoldPrelayoutGeometry geometry)
+/// <summary>Docks the button on the bottom navigation bar. Dart's <c>FabDockedOffsetY</c> mixin.</summary>
+public static class FabDockedOffsetY
+{
+    public static double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment)
+    {
+        double contentMargin = scaffoldGeometry.ScaffoldSize.Height - scaffoldGeometry.ContentBottom;
+        double halfHeight = scaffoldGeometry.FloatingActionButtonSize.Height / 2.0;
+        double safeMargin = contentMargin > scaffoldGeometry.MinInsets.Bottom + halfHeight
+            ? 0.0
+            : scaffoldGeometry.MinInsets.Bottom == 0.0
+                ? scaffoldGeometry.MinViewPadding.Bottom
+                : halfHeight + FloatingActionButtonLocation.Margin;
+        double y = scaffoldGeometry.ContentBottom - halfHeight - safeMargin;
+        if (scaffoldGeometry.SnackBarSize.Height > 0)
         {
-            double contentMargin = geometry.ScaffoldSize.Height - geometry.ContentBottom;
-            double halfHeight = geometry.FloatingActionButtonSize.Height / 2.0;
-            double safeMargin = contentMargin > geometry.MinInsets.Bottom + halfHeight
-                ? 0.0
-                : geometry.MinInsets.Bottom == 0.0
-                    ? geometry.MinViewPadding.Bottom
-                    : halfHeight + Margin;
-            double y = geometry.ContentBottom - halfHeight - safeMargin;
-            if (geometry.SnackBarSize.Height > 0)
-            {
-                y = Math.Min(
-                    y,
-                    geometry.ContentBottom
-                    - geometry.SnackBarSize.Height
-                    - geometry.FloatingActionButtonSize.Height
-                    - Margin);
-            }
-            if (geometry.BottomSheetSize.Height > 0)
-            {
-                y = Math.Min(y, geometry.ContentBottom - geometry.BottomSheetSize.Height - halfHeight);
-            }
-            double maximum = geometry.ScaffoldSize.Height - geometry.FloatingActionButtonSize.Height - safeMargin;
-            return Math.Min(maximum, y);
+            y = Math.Min(
+                y,
+                scaffoldGeometry.ContentBottom
+                - scaffoldGeometry.SnackBarSize.Height
+                - scaffoldGeometry.FloatingActionButtonSize.Height
+                - FloatingActionButtonLocation.Margin);
         }
+        if (scaffoldGeometry.BottomSheetSize.Height > 0)
+        {
+            y = Math.Min(y, scaffoldGeometry.ContentBottom - scaffoldGeometry.BottomSheetSize.Height - halfHeight);
+        }
+        double maximum = scaffoldGeometry.ScaffoldSize.Height
+                         - scaffoldGeometry.FloatingActionButtonSize.Height
+                         - safeMargin;
+        return Math.Min(maximum, y);
+    }
+}
 
-        private static double Contained(ScaffoldPrelayoutGeometry geometry)
-        {
-            double contentMargin = geometry.ScaffoldSize.Height - geometry.ContentBottom;
-            double height = geometry.FloatingActionButtonSize.Height;
-            double safeMargin = contentMargin > geometry.MinViewPadding.Bottom + height
-                ? 0.0
-                : geometry.MinViewPadding.Bottom;
-            double y = geometry.ContentBottom + (contentMargin - geometry.MinViewPadding.Bottom - height) / 2.0;
-            double maximum = geometry.ScaffoldSize.Height - height - safeMargin;
-            return Math.Min(maximum, y);
-        }
+/// <summary>Centers the button inside the bottom app bar. Dart's <c>FabContainedOffsetY</c> mixin.</summary>
+public static class FabContainedOffsetY
+{
+    public static double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment)
+    {
+        double contentMargin = scaffoldGeometry.ScaffoldSize.Height - scaffoldGeometry.ContentBottom;
+        double height = scaffoldGeometry.FloatingActionButtonSize.Height;
+        double safeMargin = contentMargin > scaffoldGeometry.MinViewPadding.Bottom + height
+            ? 0.0
+            : scaffoldGeometry.MinViewPadding.Bottom;
+        double y = scaffoldGeometry.ContentBottom
+                   + (contentMargin - scaffoldGeometry.MinViewPadding.Bottom - height) / 2.0;
+        double maximum = scaffoldGeometry.ScaffoldSize.Height - height - safeMargin;
+        return Math.Min(maximum, y);
     }
 }
 

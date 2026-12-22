@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -23,7 +24,7 @@ public enum SnackBarBehavior
 /// Flutter declares this as an ordinary class so `_SnackbarDefaultsM2`/`_SnackbarDefaultsM3` can
 /// extend it and override individual getters; Plumix keeps that shape, which is why the members are
 /// `virtual` rather than record properties.
-public partial class SnackBarThemeData
+public partial class SnackBarThemeData : IDiagnosticable
 {
     public SnackBarThemeData(
         Color? backgroundColor = null,
@@ -194,6 +195,41 @@ public partial class SnackBarThemeData
         hash.Add(DisabledActionBackgroundColor);
         hash.Add(DismissDirection);
         return hash.ToHashCode();
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "actionTextColor", ActionTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledActionTextColor", DisabledActionTextColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TextStyle?>(
+            "contentTextStyle", ContentTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<SnackBarBehavior?>(
+            "behavior", Behavior, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("width", Width, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsets?>(
+            "insetPadding", InsetPadding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "showCloseIcon", ShowCloseIcon, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "closeIconColor", CloseIconColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "actionOverflowThreshold", ActionOverflowThreshold, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "actionBackgroundColor", ActionBackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "disabledActionBackgroundColor",
+            DisabledActionBackgroundColor,
+            defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<DismissDirection?>(
+            "dismissDirection", DismissDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

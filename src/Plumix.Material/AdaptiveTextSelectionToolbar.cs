@@ -57,6 +57,26 @@ public sealed class AdaptiveTextSelectionToolbar : StatelessWidget
             key);
     }
 
+    /// <summary>Dart's <c>AdaptiveTextSelectionToolbar.selectable</c>.</summary>
+    public static AdaptiveTextSelectionToolbar Selectable(
+        Action onCopy,
+        Action onSelectAll,
+        Action? onShare,
+        SelectionGeometry selectionGeometry,
+        TextSelectionToolbarAnchors anchors,
+        Key? key = null)
+    {
+        return new AdaptiveTextSelectionToolbar(
+            null,
+            Widgets.SelectableRegion.GetSelectableButtonItems(
+                selectionGeometry: selectionGeometry,
+                onCopy: onCopy,
+                onSelectAll: onSelectAll,
+                onShare: onShare),
+            anchors,
+            key);
+    }
+
     public static AdaptiveTextSelectionToolbar SelectableRegion(
         SelectableRegionState selectableRegionState,
         Key? key = null)

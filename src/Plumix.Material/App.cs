@@ -15,6 +15,22 @@ public enum ThemeMode
     Dark,
 }
 
+/// <summary>The getters of Dart's <c>ThemeMode</c>.</summary>
+public static class ThemeModeExtensions
+{
+    extension(ThemeMode mode)
+    {
+        /// <summary>Whether this is <see cref="ThemeMode.System"/>.</summary>
+        public bool IsSystem => mode == ThemeMode.System;
+
+        /// <summary>Whether this is <see cref="ThemeMode.Light"/>.</summary>
+        public bool IsLight => mode == ThemeMode.Light;
+
+        /// <summary>Whether this is <see cref="ThemeMode.Dark"/>.</summary>
+        public bool IsDark => mode == ThemeMode.Dark;
+    }
+}
+
 public sealed class MaterialApp : StatefulWidget
 {
     private static readonly IReadOnlyList<Locale> DefaultSupportedLocalesValue =

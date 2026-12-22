@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -18,7 +19,7 @@ public sealed record NavigationBarThemeData(
     WidgetStateProperty<IconThemeData?>? IconTheme = null,
     NavigationDestinationLabelBehavior? LabelBehavior = null,
     IWidgetStateProperty<Color?>? OverlayColor = null,
-    EdgeInsetsGeometry? LabelPadding = null)
+    EdgeInsetsGeometry? LabelPadding = null) : IDiagnosticable
 {
     public NavigationBarThemeData CopyWith(
         double? height = null,
@@ -87,6 +88,32 @@ public sealed record NavigationBarThemeData(
                 b?.OverlayColor,
                 clampedT),
             LabelPadding: MaterialThemeLerp.EdgeInsets(a?.LabelPadding, b?.LabelPadding, clampedT));
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DoubleProperty("height", Height, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "indicatorColor", IndicatorColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "indicatorShape", IndicatorShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<TextStyle?>?>(
+            "labelTextStyle", LabelTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<WidgetStateProperty<IconThemeData?>?>(
+            "iconTheme", IconTheme, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<NavigationDestinationLabelBehavior?>(
+            "labelBehavior", LabelBehavior, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
+            "overlayColor", OverlayColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "labelPadding", LabelPadding, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -16,7 +17,7 @@ public sealed partial record DrawerThemeData(
     ShapeBorder? Shape = null,
     ShapeBorder? EndShape = null,
     double? Width = null,
-    Clip? ClipBehavior = null)
+    Clip? ClipBehavior = null) : IDiagnosticable
 {
     public DrawerThemeData CopyWith(
         Color? backgroundColor = null,
@@ -39,6 +40,25 @@ public sealed partial record DrawerThemeData(
             EndShape: endShape ?? EndShape,
             Width: width ?? Width,
             ClipBehavior: clipBehavior ?? ClipBehavior);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ColorProperty(
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("scrimColor", ScrimColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "surfaceTintColor", SurfaceTintColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+            "endShape", EndShape, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("width", Width, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Clip?>(
+            "clipBehavior", ClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

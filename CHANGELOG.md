@@ -56,6 +56,16 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `SearchAnchor.Bar` uses the theme padding; the `SearchBar` ink well takes no focus (`search_anchor.dart`).
 - Fixed: semantics nodes built off screen stayed `IsHidden` after a page transition or a scroll (`object.dart`).
 - Fixed: a paint clip between two semantics nodes no longer drops the parent's semantics clip (`object.dart`).
+- `ColorScheme.FromImageProvider` and `ColorScheme.Of` (`color_scheme.dart`, `material_color_utilities`).
+- `DebugFillProperties` on every Material theme-data type and on the remaining widgets.
+- Chip attribute interfaces, `RawChip.DefaultProperties`, optional chip callbacks (`chip.dart`).
+- `StandardFabLocation` and the `Fab*OffsetX`/`Fab*OffsetY` rules (`floating_action_button_location.dart`).
+- `WidgetStateInputBorder` (`material_state.dart`), `MenuItemButton`/`SubmenuButton.StyleFrom` (`menu_anchor.dart`).
+- `CopyWith` on the button, dropdown menu, search bar/view, switch and time picker theme data.
+- Breaking: `ButtonThemeData.Shape` and `MaterialButton.Shape` take a `ShapeBorder` (`button_theme.dart`).
+- Breaking: `ModalBottomSheetRoute` takes `capturedThemes` instead of a context; `requestFocus` (`bottom_sheet.dart`).
+- Breaking: `Scaffold.HasDrawerOf` is `Scaffold.HasDrawer`; `MaterialBanner.WithAnimation(newAnimation)`.
+- `BottomAppBarTheme` separate values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks
