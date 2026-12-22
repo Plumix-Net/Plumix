@@ -78,7 +78,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
     {
         using var light = new CupertinoThemeTestHarness(Wrap(Control(groupValue: "one")));
         light.Pump(ViewSize);
-        RenderCupertinoSlidingSegmentedControl<string> lightRender = FindRender(light);
+        RenderSlidingSegmentedControl<string> lightRender = FindRender(light);
         Assert.Equal(0xFFFFFFFFu, lightRender.ThumbColor.ToARGB32());
         Assert.Equal(0x1E767680u, BackgroundColor(light).ToARGB32());
 
@@ -110,7 +110,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
             groupValue: "one")));
         harness.Pump(ViewSize);
 
-        RenderCupertinoSlidingSegmentedControl<string> equal = FindRender(harness);
+        RenderSlidingSegmentedControl<string> equal = FindRender(harness);
         Assert.Equal(new Size(662.0, 400.0), equal.Size);
         Assert.Equal([220.0, 220.0, 220.0], SegmentChildren(equal).Select(child => child.Size.Width));
 
@@ -121,7 +121,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
             proportionalWidth: true)));
         harness.Pump(ViewSize);
 
-        RenderCupertinoSlidingSegmentedControl<string> proportional = FindRender(harness);
+        RenderSlidingSegmentedControl<string> proportional = FindRender(harness);
         Assert.Equal([70.0, 120.0, 220.0], SegmentChildren(proportional).Select(child => child.Size.Width));
         Assert.Equal(412.0, proportional.Size.Width);
         Assert.Equal(400.0, proportional.Size.Height);
@@ -186,7 +186,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
     {
         using var harness = new CupertinoThemeTestHarness(Wrap(Control(groupValue: null)));
         harness.Pump(ViewSize);
-        RenderCupertinoSlidingSegmentedControl<string> render = FindRender(harness);
+        RenderSlidingSegmentedControl<string> render = FindRender(harness);
         Size unselectedSize = render.Size;
         Size drySize = render.GetDryLayout(new BoxConstraints(
             MaxWidth: double.PositiveInfinity,
@@ -203,7 +203,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
             Control(groupValue: "one", onValueChanged: value => rtlReport = value),
             direction: TextDirection.Rtl));
         rtl.Pump(ViewSize);
-        RenderCupertinoSlidingSegmentedControl<string> rtlRender = FindRender(rtl);
+        RenderSlidingSegmentedControl<string> rtlRender = FindRender(rtl);
         Assert.Equal(1, rtlRender.HighlightedIndex);
         Assert.True(
             ParentData(SegmentChildren(rtlRender)[0]).offset.Dx
@@ -292,7 +292,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
             groupValue: "one",
             onValueChanged: value => reported = value)));
         harness.Pump(ViewSize);
-        RenderCupertinoSlidingSegmentedControl<string> render = FindRender(harness);
+        RenderSlidingSegmentedControl<string> render = FindRender(harness);
         Rect initial = Assert.IsType<Rect>(render.CurrentThumbRect);
 
         PointerDown(harness.RenderView, new Offset(30.0, 14.0), pointer: 40);
@@ -307,14 +307,14 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
         Assert.Null(reported);
         Move(harness.RenderView, new Offset(110.0, 200.0), pointer: 40);
         harness.Pump(ViewSize);
-        Assert.Equal("two", render.ControlState.Pressed);
+        Assert.Equal("two", render.State.Pressed);
 
         PumpAnimation(harness, 500.0);
         Rect shrunken = Assert.IsType<Rect>(render.CurrentThumbRect);
         Assert.True(
             shrunken.Center.Dx > initial.Center.Dx,
             $"Thumb stayed at {shrunken} from {initial}; animation value was "
-            + $"{render.ControlState.ThumbController.Value}.");
+            + $"{render.State.ThumbController.Value}.");
 
         PointerUp(harness.RenderView, new Offset(110.0, 14.0), pointer: 40);
         harness.Pump(ViewSize);
@@ -367,7 +367,7 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
             groupValue: "three",
             proportionalWidth: true)));
         PumpAnimation(harness, 1000.0);
-        RenderCupertinoSlidingSegmentedControl<string> render = FindRender(harness);
+        RenderSlidingSegmentedControl<string> render = FindRender(harness);
         Rect settled = Assert.IsType<Rect>(render.CurrentThumbRect);
         Assert.True(settled.Left >= -1.0);
         Assert.True(
@@ -486,21 +486,21 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
                     new Align(alignment: Alignment.TopLeft, child: child))));
     }
 
-    private static RenderCupertinoSlidingSegmentedControl<string> FindRender(
+    private static RenderSlidingSegmentedControl<string> FindRender(
         CupertinoThemeTestHarness harness)
     {
-        return Assert.Single(FindAll<RenderCupertinoSlidingSegmentedControl<string>>(harness.RenderView));
+        return Assert.Single(FindAll<RenderSlidingSegmentedControl<string>>(harness.RenderView));
     }
 
-    private static IReadOnlyList<RenderBox> SegmentChildren(RenderCupertinoSlidingSegmentedControl<string> render)
+    private static IReadOnlyList<RenderBox> SegmentChildren(RenderSlidingSegmentedControl<string> render)
     {
         var all = new List<RenderBox>();
         render.VisitChildren(child => all.Add((RenderBox)child));
         return all.Where((_, index) => index % 2 == 0).ToList();
     }
 
-    private static CupertinoSlidingSegmentedControlParentData ParentData(RenderBox child) =>
-        Assert.IsType<CupertinoSlidingSegmentedControlParentData>(child.parentData);
+    private static SlidingSegmentedControlContainerBoxParentData ParentData(RenderBox child) =>
+        Assert.IsType<SlidingSegmentedControlContainerBoxParentData>(child.parentData);
 
     private static Color BackgroundColor(CupertinoThemeTestHarness harness)
     {
