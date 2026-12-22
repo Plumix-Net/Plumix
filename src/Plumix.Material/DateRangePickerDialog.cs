@@ -2358,7 +2358,8 @@ internal sealed class InputDateRangePickerState : State<InputDateRangePicker>
                             errorText: _startErrorText),
                         keyboardType: Widget.KeyboardType,
                         onChanged: HandleStartChanged,
-                        autofocus: Widget.Autofocus)),
+                        autofocus: Widget.Autofocus,
+                        inputFormatters: Widget.CalendarDelegate.KeyboardInputFormatters(localizations))),
                 new SizedBox(width: 8),
                 new Expanded(
                     child: new TextField(
@@ -2370,7 +2371,8 @@ internal sealed class InputDateRangePickerState : State<InputDateRangePicker>
                             labelText: Widget.FieldEndLabelText ?? localizations.DateRangeEndLabel,
                             errorText: _endErrorText),
                         keyboardType: Widget.KeyboardType,
-                        onChanged: HandleEndChanged)),
+                        onChanged: HandleEndChanged,
+                        inputFormatters: Widget.CalendarDelegate.KeyboardInputFormatters(localizations))),
             ]);
     }
 }

@@ -30,6 +30,18 @@ public static partial class MaterialDatePickers
     /// like <see cref="Theme"/>.
     /// </para>
     /// <para>
+    /// The <paramref name="dayBuilder"/> and <paramref name="weekdayBuilder"/> can be used to customize
+    /// the days and weekday headers in the calendar's day grid. They are only used when the picker is
+    /// displaying the day selection interface.
+    /// </para>
+    /// <para>
+    /// Use a custom <see cref="CalendarDelegate{T}.KeyboardInputFormatters"/> to customize how dates are
+    /// entered and formatted in <see cref="DatePickerEntryMode.Input"/>. A custom delegate can define
+    /// specific date input conventions, such as ordering, separators, or formatting rules (for example,
+    /// <c>dd.MM.yyyy</c>), and is responsible for keeping text input parsing and calendar selection
+    /// synchronized.
+    /// </para>
+    /// <para>
     /// Using this method will not enable state restoration for the date picker. In order to enable state
     /// restoration for a date picker, use <see cref="Navigator.RestorablePush"/> with
     /// <see cref="DatePickerDialog"/> (under a <c>MaterialApp(restorationScopeId: ...)</c>), for example
@@ -67,7 +79,9 @@ public static partial class MaterialDatePickers
         Action<DatePickerEntryMode>? onDatePickerModeChange = null,
         Icon? switchToInputEntryModeIcon = null,
         Icon? switchToCalendarEntryModeIcon = null,
-        CalendarDelegate<DateTime>? calendarDelegate = null)
+        CalendarDelegate<DateTime>? calendarDelegate = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null)
     {
         CalendarDelegate<DateTime> effectiveCalendarDelegate = calendarDelegate ?? GregorianCalendarDelegate.Instance;
         try
@@ -111,7 +125,9 @@ public static partial class MaterialDatePickers
                 onDatePickerModeChange: onDatePickerModeChange,
                 switchToInputEntryModeIcon: switchToInputEntryModeIcon,
                 switchToCalendarEntryModeIcon: switchToCalendarEntryModeIcon,
-                calendarDelegate: effectiveCalendarDelegate);
+                calendarDelegate: effectiveCalendarDelegate,
+                dayBuilder: dayBuilder,
+                weekdayBuilder: weekdayBuilder);
 
             if (textDirection != null)
             {
@@ -184,6 +200,8 @@ public class DatePickerDialog : StatefulWidget
         Icon? switchToCalendarEntryModeIcon = null,
         EdgeInsets? insetPadding = null,
         CalendarDelegate<DateTime>? calendarDelegate = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null,
         Key? key = null) : base(key)
     {
         InitialEntryMode = initialEntryMode;
@@ -203,6 +221,8 @@ public class DatePickerDialog : StatefulWidget
         SwitchToCalendarEntryModeIcon = switchToCalendarEntryModeIcon;
         InsetPadding = insetPadding ?? EdgeInsets.Symmetric(horizontal: 16.0, vertical: 24.0);
         CalendarDelegate = calendarDelegate ?? GregorianCalendarDelegate.Instance;
+        DayBuilder = dayBuilder;
+        WeekdayBuilder = weekdayBuilder;
         InitialDate = initialDate == null ? null : CalendarDelegate.DateOnly(initialDate.Value);
         FirstDate = CalendarDelegate.DateOnly(firstDate);
         LastDate = CalendarDelegate.DateOnly(lastDate);
@@ -324,6 +344,18 @@ public class DatePickerDialog : StatefulWidget
     /// </summary>
     /// <remarks>Defaults to <c>EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0)</c>.</remarks>
     public EdgeInsets InsetPadding { get; }
+
+    /// <summary>An optional builder for the individual days in the calendar's day grid.</summary>
+    /// <remarks>
+    /// The builder is only used when the picker is displaying the day selection interface.
+    /// </remarks>
+    public CalendarDatePickerDayBuilder? DayBuilder { get; }
+
+    /// <summary>An optional builder for the weekday headers in the calendar's day grid.</summary>
+    /// <remarks>
+    /// The builder is only used when the picker is displaying the day selection interface.
+    /// </remarks>
+    public CalendarDatePickerWeekdayBuilder? WeekdayBuilder { get; }
 
     /// <summary>The calendar system the dialog interprets, navigates and formats dates with.</summary>
     public CalendarDelegate<DateTime> CalendarDelegate { get; }
@@ -527,7 +559,9 @@ internal sealed class DatePickerDialogState : RestorationState<DatePickerDialog>
                 currentDate: Widget.CurrentDate,
                 onDateChanged: HandleDateChanged,
                 selectableDayPredicate: Widget.SelectableDayPredicate,
-                initialCalendarMode: Widget.InitialCalendarMode);
+                initialCalendarMode: Widget.InitialCalendarMode,
+                dayBuilder: Widget.DayBuilder,
+                weekdayBuilder: Widget.WeekdayBuilder);
         }
 
         Form InputDatePicker()

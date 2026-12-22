@@ -56,9 +56,15 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
         SelectableDayPredicate? selectableDayPredicate = null,
         TextDirection textDirection = TextDirection.Ltr,
         ThemeData? theme = null,
-        bool? useMaterial3 = null)
+        bool? useMaterial3 = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null,
+        Locale? locale = null)
     {
         return new MaterialApp(
+            locale: locale,
+            supportedLocales: [locale ?? new Locale("en", "US")],
+            localizationsDelegates: locale == null ? null : GlobalMaterialLocalizations.Delegates,
             theme: theme ?? new ThemeData(useMaterial3: useMaterial3),
             home: new MaterialWidget(
                 child: new Directionality(
@@ -72,7 +78,9 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
                         onDateChanged: onDateChanged ?? (_ => { }),
                         onDisplayedMonthChanged: onDisplayedMonthChanged,
                         initialCalendarMode: initialCalendarMode,
-                        selectableDayPredicate: selectableDayPredicate))));
+                        selectableDayPredicate: selectableDayPredicate,
+                        dayBuilder: dayBuilder,
+                        weekdayBuilder: weekdayBuilder))));
     }
 
     private static Widget YearPickerApp(
@@ -83,9 +91,11 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
         DateTime? lastDate = null,
         DateTime? currentDate = null,
         Action<DateTime>? onChanged = null,
-        TextDirection textDirection = TextDirection.Ltr)
+        TextDirection textDirection = TextDirection.Ltr,
+        ThemeData? theme = null)
     {
         return new MaterialApp(
+            theme: theme,
             home: new MaterialWidget(
                 child: new Directionality(
                     textDirection: textDirection,
@@ -642,6 +652,207 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
                 strokeWidth: 1.0));
     }
 
+    // Flutter: 'CalendarDatePicker: dayBuilder customizes days and preserves tap handling and semantics'
+    [Fact]
+    public void DayBuilderCustomizesDaysAndPreservesTapHandlingAndSemantics()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle semantics = tester.EnsureSemantics();
+        var selectedDates = new List<DateTime>();
+
+        tester.PumpWidget(CalendarDatePickerApp(
+            initialDate: new DateTime(2016, 1, 15),
+            onDateChanged: selectedDates.Add,
+            dayBuilder: (_, details) => details.Day.Day switch
+            {
+                1 => new Text("Custom day 1"),
+                12 => new Semantics(label: "Custom semantics", child: details.Child),
+                _ => details.Child,
+            }));
+
+        Finds.OneWidget(Find.Text("Custom day 1"));
+        ExpectSemantics(
+            tester.GetSemantics(Find.Text("Custom day 1")),
+            MatchesSemantics(
+                label: "1, Friday, January 1, 2016\nCustom day 1",
+                isButton: true,
+                hasEnabledState: true,
+                isEnabled: true,
+                hasSelectedState: true,
+                hasTapAction: true,
+                hasFocusAction: true,
+                isFocusable: true));
+        Assert.Equal(
+            "12, Tuesday, January 12, 2016\nCustom semantics",
+            tester.GetSemantics(Find.Text("12")).Label);
+
+        // Notify a date change only when the custom day is tapped.
+        Assert.Empty(selectedDates);
+        tester.Tap(Find.Text("Custom day 1"));
+        tester.PumpAndSettle();
+        Assert.Equal([new DateTime(2016, 1, 1)], selectedDates);
+
+        semantics.Dispose();
+    }
+
+    // Flutter: 'CalendarDatePicker: dayBuilder receives day states'
+    [Fact]
+    public void DayBuilderReceivesDayStates()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var statesForDay = new Dictionary<DateTime, IReadOnlySet<WidgetState>>();
+
+        tester.PumpWidget(CalendarDatePickerApp(
+            initialDate: new DateTime(2016, 1, 15),
+            selectableDayPredicate: date => date.Day != 10,
+            dayBuilder: (_, details) =>
+            {
+                statesForDay[details.Day] = details.States;
+                return details.Child;
+            }));
+
+        Assert.Contains(WidgetState.Disabled, statesForDay[new DateTime(2016, 1, 10)]);
+        Assert.Contains(WidgetState.Selected, statesForDay[new DateTime(2016, 1, 15)]);
+
+        TestGesture gesture = tester.CreateGesture(PointerDeviceKind.Mouse);
+        gesture.AddPointer(Offset.Zero);
+        gesture.MoveTo(tester.GetCenter(Find.Text("12")));
+        tester.Pump();
+        Assert.Contains(WidgetState.Hovered, statesForDay[new DateTime(2016, 1, 12)]);
+
+        tester.Tap(Find.Text("12"));
+        tester.PumpAndSettle();
+        Assert.Contains(WidgetState.Selected, statesForDay[new DateTime(2016, 1, 12)]);
+        Assert.DoesNotContain(WidgetState.Selected, statesForDay[new DateTime(2016, 1, 15)]);
+        gesture.RemovePointer();
+    }
+
+    // Flutter: 'CalendarDatePicker: dayBuilder preserves $state when rebuilt'
+    [Theory]
+    [InlineData(WidgetState.Hovered)]
+    [InlineData(WidgetState.Focused)]
+    [InlineData(WidgetState.Pressed)]
+    public void DayBuilderPreservesStateWhenRebuilt(WidgetState state)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var targetDate = new DateTime(2016, 1, 12);
+        var statesForDay = new Dictionary<DateTime, IReadOnlySet<WidgetState>>();
+        Widget BuildPicker(bool disabled = false)
+        {
+            return CalendarDatePickerApp(
+                initialDate: new DateTime(2016, 1, 15),
+                selectableDayPredicate: date => !disabled || date != targetDate,
+                dayBuilder: (_, details) =>
+                {
+                    statesForDay[details.Day] = details.States;
+                    return details.Child;
+                });
+        }
+
+        tester.PumpWidget(BuildPicker());
+        Finder dayFinder = Find.Text("12");
+        TestGesture? gesture = null;
+        switch (state)
+        {
+            case WidgetState.Hovered:
+                gesture = tester.CreateGesture(PointerDeviceKind.Mouse);
+                gesture.AddPointer(Offset.Zero);
+                gesture.MoveTo(tester.GetCenter(dayFinder));
+                break;
+
+            case WidgetState.Focused:
+                InkResponse selectedInkResponse = tester.Widget<InkResponse>(
+                    Find.Ancestor(of: Find.Text("15"), matching: Find.ByType<InkResponse>()));
+                selectedInkResponse.FocusNode!.RequestFocus();
+                tester.PumpAndSettle();
+
+                for (int i = 0; i < 3; i++)
+                {
+                    tester.SendKeyEvent(LogicalKeyboardKey.ArrowLeft);
+                    tester.PumpAndSettle();
+                }
+
+                break;
+
+            case WidgetState.Pressed:
+                gesture = tester.StartGesture(tester.GetCenter(dayFinder), PointerDeviceKind.Touch);
+                break;
+
+            default:
+                throw new InvalidOperationException($"Unexpected state: {state}");
+        }
+
+        tester.PumpAndSettle();
+        Assert.Contains(state, statesForDay[targetDate]);
+
+        // Verify that interactive states reported by InkResponse survive a rebuild.
+        statesForDay.Clear();
+        tester.PumpWidget(BuildPicker());
+        Assert.Contains(state, statesForDay[targetDate]);
+
+        // Disabling the day should replace transient interactive states with disabled.
+        tester.PumpWidget(BuildPicker(disabled: true));
+        tester.PumpAndSettle();
+        Assert.Equal([WidgetState.Disabled], statesForDay[targetDate]);
+
+        if (gesture != null)
+        {
+            if (state == WidgetState.Pressed)
+            {
+                gesture.Cancel();
+            }
+
+            gesture.RemovePointer();
+        }
+    }
+
+    // Flutter: 'CalendarDatePicker: weekdayBuilder customizes headers and uses DateTime weekday values'
+    [Fact]
+    public void WeekdayBuilderCustomizesHeadersAndUsesDateTimeWeekdayValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(CalendarDatePickerApp(
+            weekdayBuilder: (_, details) => details.Weekday == 7 ? new Text("Custom Sunday") : details.Child));
+
+        Finds.OneWidget(Find.Text("Custom Sunday"));
+    }
+
+    // Flutter: 'CalendarDatePicker: weekdayBuilder preserves custom semantics'
+    [Fact]
+    public void WeekdayBuilderPreservesCustomSemantics()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle semantics = tester.EnsureSemantics();
+
+        tester.PumpWidget(CalendarDatePickerApp(
+            weekdayBuilder: (_, details) => details.Weekday == 7
+                ? new Semantics(label: "Custom Sunday", child: details.Child)
+                : details.Child));
+
+        Finds.OneWidget(Find.BySemanticsLabel("Custom Sunday"));
+        semantics.Dispose();
+    }
+
+    // Flutter: 'CalendarDatePicker: weekdayBuilder receives weekdays in locale order for $locale'
+    [Theory]
+    [InlineData("US", new[] { 7, 1, 2, 3, 4, 5, 6 })]
+    [InlineData("GB", new[] { 1, 2, 3, 4, 5, 6, 7 })]
+    public void WeekdayBuilderReceivesWeekdaysInLocaleOrder(string countryCode, int[] expectedWeekdays)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var weekdays = new List<int>();
+
+        tester.PumpWidget(CalendarDatePickerApp(
+            locale: new Locale("en", countryCode),
+            weekdayBuilder: (_, details) =>
+            {
+                weekdays.Add(details.Weekday);
+                return details.Child;
+            }));
+
+        Assert.Equal(expectedWeekdays, weekdays);
+    }
+
     // Flutter: 'CalendarDatePicker: Selecting date does not switch picker to year selection'
     [Fact]
     public void SelectingDateDoesNotSwitchPickerToYearSelection()
@@ -1027,6 +1238,7 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
             MatchesSemantics(
                 label: "Select year\nJanuary 2016",
                 isButton: true,
+                hasExpandedState: true,
                 hasTapAction: true,
                 hasFocusAction: true,
                 isFocusable: true));
@@ -1137,6 +1349,8 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
             MatchesSemantics(
                 label: "Select year\nJanuary 2016",
                 isButton: true,
+                hasExpandedState: true,
+                isExpanded: true,
                 hasTapAction: true,
                 hasFocusAction: true,
                 isFocusable: true));
@@ -1661,6 +1875,72 @@ public sealed class CalendarDatePickerDartParityTests : IDisposable
                         firstDate: new DateTime(2024, 1, 1),
                         lastDate: new DateTime(2026, 1, 1),
                         onChanged: _ => { })))));
+    }
+
+    private static ShapeDecoration? FindYearDecoration(FrameworkDartTester tester, string year)
+    {
+        Container container = tester.FirstWidget<Container>(
+            Find.Ancestor(of: Find.Text(year), matching: Find.ByType<Container>()));
+        return container.Decoration as ShapeDecoration;
+    }
+
+    // Flutter: 'YearPicker: Non-null todayBorder color should be respected over todayForegroundColor'
+    // Regression test for https://github.com/flutter/flutter/issues/189298
+    [Fact]
+    public void YearPickerNonNullTodayBorderColorShouldBeRespectedOverTodayForegroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color customBorderColor = MaterialColors.Red;
+        tester.PumpWidget(YearPickerApp(
+            theme: new ThemeData(
+                datePickerTheme: new DatePickerThemeData(
+                    todayBorder: new BorderSide(color: customBorderColor),
+                    todayForegroundColor: WidgetStateProperty<Color?>.All(MaterialColors.Blue)))));
+
+        // The current year should be painted with custom border color.
+        ShapeDecoration? decoration = FindYearDecoration(tester, "2016");
+        Assert.Equal(customBorderColor, ((OutlinedBorder)decoration!.Shape).Side.Color);
+    }
+
+    // Flutter: 'YearPicker: Non-null todayBorder color is used even when disabled'
+    // Regression test for https://github.com/flutter/flutter/issues/189298.
+    [Fact]
+    public void YearPickerNonNullTodayBorderColorIsUsedEvenWhenDisabled()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color customBorderColor = MaterialColors.Red;
+        tester.PumpWidget(YearPickerApp(
+            firstDate: new DateTime(2018, 6, 9),
+            lastDate: new DateTime(2030, 12, 15),
+            selectedDate: new DateTime(2020, 1, 1),
+            currentDate: new DateTime(2016, 1, 1), // Not between first and last date.
+            theme: new ThemeData(
+                datePickerTheme: new DatePickerThemeData(
+                    todayBorder: new BorderSide(color: customBorderColor),
+                    todayForegroundColor: WidgetStateProperty<Color?>.All(MaterialColors.Blue)))));
+
+        // The current year should be painted with the custom border color,
+        // not with foreground color opacity applied, even if it's disabled.
+        ShapeDecoration? decoration = FindYearDecoration(tester, "2016");
+        Assert.Equal(customBorderColor, ((OutlinedBorder)decoration!.Shape).Side.Color);
+    }
+
+    // Flutter: 'YearPicker: Transparent todayBorder should fall back to foreground color'
+    // Regression test for https://github.com/flutter/flutter/issues/189298.
+    [Fact]
+    public void YearPickerTransparentTodayBorderShouldFallBackToForegroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color customForegroundColor = MaterialColors.Green;
+        tester.PumpWidget(YearPickerApp(
+            theme: new ThemeData(
+                datePickerTheme: new DatePickerThemeData(
+                    todayBorder: new BorderSide(color: new Color(0x00000000)),
+                    todayForegroundColor: WidgetStateProperty<Color?>.All(customForegroundColor)))));
+
+        // The current year should use the foreground color since todayBorder color is transparent.
+        ShapeDecoration? decoration = FindYearDecoration(tester, "2016");
+        Assert.Equal(customForegroundColor, ((OutlinedBorder)decoration!.Shape).Side.Color);
     }
 
     // Regression test for https://github.com/flutter/flutter/issues/155198.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Plumix.UI;
 using Plumix.Widgets;
 
 namespace Plumix.Material;
@@ -154,6 +155,20 @@ public abstract class CalendarDelegate<T> where T : struct, IComparable<T>
     /// the date format being asked for.
     /// </summary>
     public abstract string DateHelpText(MaterialLocalizations localizations);
+
+    /// <summary>
+    /// Optional list of <see cref="TextInputFormatter"/>s applied to the date input field.
+    /// </summary>
+    /// <remarks>
+    /// These formatters control and restrict how the user enters text, such as enforcing a specific date
+    /// mask.
+    /// <para>
+    /// The functionality of date input and validation relies on consistency between these formatters and
+    /// the <see cref="ParseCompactDate"/> method.
+    /// </para>
+    /// </remarks>
+    public virtual IReadOnlyList<TextInputFormatter>? KeyboardInputFormatters(MaterialLocalizations localizations) =>
+        null;
 
     // Dart's `T extends DateTime` makes every `T` a `DateTime`; see the class remarks.
     private static DateTime? AsDateTime(T? date) => date is { } value ? (DateTime)(object)value : null;

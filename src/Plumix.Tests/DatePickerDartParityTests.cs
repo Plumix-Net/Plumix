@@ -82,7 +82,9 @@ public sealed class DatePickerDartParityTests : IDisposable
         TextDirection textDirection = TextDirection.Ltr,
         bool useMaterial3 = false,
         ThemeData? theme = null,
-        TextScaler? textScaler = null)
+        TextScaler? textScaler = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null)
     {
         BuildContext? buttonContext = null;
         tester.PumpWidget(new MaterialApp(
@@ -115,10 +117,103 @@ public sealed class DatePickerDartParityTests : IDisposable
             helpText: _helpText,
             keyboardType: _keyboardType,
             onDatePickerModeChange: value => _currentMode = value,
+            dayBuilder: dayBuilder,
+            weekdayBuilder: weekdayBuilder,
             builder: (_, child) => new Directionality(textDirection, child ?? new SizedBox()));
 
         tester.PumpAndSettle(TimeSpan.FromSeconds(1));
         callback(date);
+    }
+
+    // Flutter: 'forwards dayBuilder and weekdayBuilder to the calendar'
+    [Fact]
+    public void ForwardsDayBuilderAndWeekdayBuilderToTheCalendar()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        PrepareDatePicker(
+            tester,
+            _ =>
+            {
+                Finds.OneWidget(Find.Text("Custom day 1"));
+                Finds.OneWidget(Find.Text("Custom Sunday"));
+            },
+            dayBuilder: (_, details) => details.Day.Day == 1 ? new Text("Custom day 1") : details.Child,
+            weekdayBuilder: (_, details) => details.Weekday == 7 ? new Text("Custom Sunday") : details.Child);
+    }
+
+    private Func<Task<DateTime?>?> OpenFormattedInputPicker(FrameworkDartTester tester)
+    {
+        Task<DateTime?>? result = null;
+        tester.PumpWidget(new MaterialApp(
+            home: new Scaffold(body: new Center(child: new Builder(context => new ElevatedButton(
+                onPressed: () => result = MaterialDatePickers.ShowDatePicker(
+                    context: context,
+                    initialDate: _initialDate,
+                    firstDate: _firstDate,
+                    lastDate: _lastDate,
+                    initialEntryMode: DatePickerEntryMode.Input,
+                    calendarDelegate: new TestDateInputDelegate()),
+                child: new Text("Open")))))));
+        tester.Tap(Find.Text("Open"));
+        tester.PumpAndSettle();
+        return () => result;
+    }
+
+    // Flutter: 'Date TextInputFormatter applies inputFormatters and allows text entry parsing'
+    [Fact]
+    public void DateTextInputFormatterAppliesInputFormattersAndAllowsTextEntryParsing()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Func<Task<DateTime?>?> result = OpenFormattedInputPicker(tester);
+
+        tester.EnterText(Find.ByType<TextField>(), "20240620");
+        tester.Pump();
+        tester.Tap(Find.Text("OK"));
+        tester.PumpAndSettle();
+
+        Assert.Equal(new DateTime(2024, 6, 20), Await(result()!));
+    }
+
+    // Flutter: 'Date TextInputFormatter filters non-digit input via inputFormatters'
+    // Flutter: 'Date TextInputFormatter rejects alphabetic characters via inputFormatters'
+    [Theory]
+    [InlineData("2024-06-20")]
+    [InlineData("20ab24cd0620")]
+    public void DateTextInputFormatterFiltersNonDigitInput(string text)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        OpenFormattedInputPicker(tester);
+
+        tester.EnterText(Find.ByType<TextField>(), text);
+        tester.Pump();
+
+        Assert.Equal("20240620", TextField(tester).Controller!.Text);
+    }
+
+    // Dart's `_TestDateInputDelegate`.
+    private sealed class TestDateInputDelegate : GregorianCalendarDelegate
+    {
+        public override string DateHelpText(MaterialLocalizations localizations) => "yyyymmdd";
+
+        public override string FormatCompactDate(DateTime date, MaterialLocalizations localizations) =>
+            date.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+
+        public override DateTime? ParseCompactDate(string? inputString, MaterialLocalizations localizations) =>
+            DateTime.TryParseExact(
+                inputString,
+                "yyyyMMdd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime date)
+                ? date
+                : null;
+
+        public override IReadOnlyList<TextInputFormatter>? KeyboardInputFormatters(
+            MaterialLocalizations localizations) =>
+        [
+            FilteringTextInputFormatter.DigitsOnly,
+            new LengthLimitingTextInputFormatter(8),
+        ];
     }
 
     // Dart's `await date`: the dialog future completes when the route pops.

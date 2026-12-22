@@ -325,6 +325,7 @@ internal sealed class InputDatePickerFormFieldState : State<InputDatePickerFormF
                 onFieldSubmitted: HandleSubmitted,
                 autofocus: Widget.Autofocus,
                 controller: _controller,
-                focusNode: Widget.FocusNode));
+                focusNode: Widget.FocusNode,
+                inputFormatters: Widget.CalendarDelegate.KeyboardInputFormatters(localizations)));
     }
 }

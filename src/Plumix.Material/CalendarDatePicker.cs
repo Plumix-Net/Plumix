@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Painting;
@@ -59,8 +60,9 @@ file static class Consts
     // 14 is a common font size used to compute the effective text scale.
     public const double FontSizeToScale = 14.0;
 
-    // Dart's `DateTime.daysPerWeek` and `DateTime.january`.
+    // Dart's `DateTime.daysPerWeek`, `DateTime.sunday` and `DateTime.january`.
     public const int DaysPerWeek = 7;
+    public const int Sunday = 7;
     public const int January = 1;
 
     // Dart's top-level `_reportAnnouncementError`, attached to the announcement future as `.catchError`.
@@ -82,6 +84,75 @@ file static class Consts
                 context: new ErrorDescription("while sending semantics announcement")));
         }
     }
+}
+
+/// <summary>
+/// The signature of a function that builds a widget for a day in a <see cref="CalendarDatePicker"/>.
+/// </summary>
+/// <remarks>
+/// The <paramref name="details"/> contain the date, its current <see cref="WidgetState"/>s, and the
+/// default widget built by the date picker.
+/// <para>
+/// The date picker's semantics, focus, and tap handling are applied to the widget returned by this
+/// function.
+/// </para>
+/// </remarks>
+public delegate Widget CalendarDatePickerDayBuilder(BuildContext context, CalendarDatePickerDayDetails details);
+
+/// <summary>Details for building a day in a <see cref="CalendarDatePickerDayBuilder"/>.</summary>
+public sealed class CalendarDatePickerDayDetails
+{
+    internal CalendarDatePickerDayDetails(DateTime day, IReadOnlySet<WidgetState> states, Widget child)
+    {
+        Day = day;
+        States = states;
+        Child = child;
+    }
+
+    /// <summary>The date represented by the widget.</summary>
+    public DateTime Day { get; }
+
+    /// <summary>
+    /// An unmodifiable snapshot of the current states of the day, such as
+    /// <see cref="WidgetState.Disabled"/>, <see cref="WidgetState.Selected"/>, or
+    /// <see cref="WidgetState.Hovered"/>.
+    /// </summary>
+    public IReadOnlySet<WidgetState> States { get; }
+
+    /// <summary>The default widget built by the date picker.</summary>
+    public Widget Child { get; }
+}
+
+/// <summary>
+/// The signature of a function that builds a weekday header in a <see cref="CalendarDatePicker"/>.
+/// </summary>
+/// <remarks>
+/// The <paramref name="details"/> contain the weekday and the default localized weekday header built
+/// by the date picker.
+/// </remarks>
+public delegate Widget CalendarDatePickerWeekdayBuilder(
+    BuildContext context,
+    CalendarDatePickerWeekdayDetails details);
+
+/// <summary>
+/// Details for building a weekday header in a <see cref="CalendarDatePickerWeekdayBuilder"/>.
+/// </summary>
+public sealed class CalendarDatePickerWeekdayDetails
+{
+    internal CalendarDatePickerWeekdayDetails(int weekday, Widget child)
+    {
+        Weekday = weekday;
+        Child = child;
+    }
+
+    /// <summary>
+    /// The weekday, using the numbering of Dart's <c>DateTime.weekday</c>: 1 for Monday through 7 for
+    /// Sunday.
+    /// </summary>
+    public int Weekday { get; }
+
+    /// <summary>The default localized weekday header built by the date picker.</summary>
+    public Widget Child { get; }
 }
 
 /// <summary>
@@ -111,6 +182,11 @@ public class CalendarDatePicker : StatefulWidget
     /// must return <c>true</c> for the <paramref name="initialDate"/>.
     /// </para>
     /// <para>
+    /// The <paramref name="dayBuilder"/> and <paramref name="weekdayBuilder"/> can be used to customize
+    /// the days and weekday headers in the calendar's day grid. They are only used when the picker is
+    /// displaying the day selection interface.
+    /// </para>
+    /// <para>
     /// The <paramref name="calendarDelegate"/> controls date interpretation, formatting, and navigation
     /// within the picker. Defaults to <see cref="GregorianCalendarDelegate"/>.
     /// </para>
@@ -125,6 +201,8 @@ public class CalendarDatePicker : StatefulWidget
         DatePickerMode initialCalendarMode = DatePickerMode.Day,
         SelectableDayPredicate? selectableDayPredicate = null,
         CalendarDelegate<DateTime>? calendarDelegate = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null,
         Key? key = null) : base(key)
     {
         CalendarDelegate = calendarDelegate ?? GregorianCalendarDelegate.Instance;
@@ -136,6 +214,8 @@ public class CalendarDatePicker : StatefulWidget
         OnDisplayedMonthChanged = onDisplayedMonthChanged;
         InitialCalendarMode = initialCalendarMode;
         SelectableDayPredicate = selectableDayPredicate;
+        DayBuilder = dayBuilder;
+        WeekdayBuilder = weekdayBuilder;
 
         DebugAssertions.Assert(
             !(LastDate < FirstDate),
@@ -191,6 +271,18 @@ public class CalendarDatePicker : StatefulWidget
 
     /// <summary>Function to provide full control over which dates in the calendar can be selected.</summary>
     public SelectableDayPredicate? SelectableDayPredicate { get; }
+
+    /// <summary>An optional builder for the individual days in the calendar's day grid.</summary>
+    /// <remarks>
+    /// The builder is only used when the picker is displaying the day selection interface.
+    /// </remarks>
+    public CalendarDatePickerDayBuilder? DayBuilder { get; }
+
+    /// <summary>An optional builder for the weekday headers in the calendar's day grid.</summary>
+    /// <remarks>
+    /// The builder is only used when the picker is displaying the day selection interface.
+    /// </remarks>
+    public CalendarDatePickerWeekdayBuilder? WeekdayBuilder { get; }
 
     /// <summary>
     /// The calendar system the picker interprets, formats, and navigates dates with. Defaults to
@@ -393,7 +485,9 @@ internal sealed class CalendarDatePickerState : State<CalendarDatePicker>
                     selectedDate: _selectedDate,
                     onChanged: HandleDayChanged,
                     onDisplayedMonthChanged: HandleMonthChanged,
-                    selectableDayPredicate: Widget.SelectableDayPredicate);
+                    selectableDayPredicate: Widget.SelectableDayPredicate,
+                    dayBuilder: Widget.DayBuilder,
+                    weekdayBuilder: Widget.WeekdayBuilder);
             case DatePickerMode.Year:
                 return new Padding(
                     EdgeInsets.Only(top: Consts.SubHeaderHeight),
@@ -552,6 +646,7 @@ internal sealed class DatePickerModeToggleButtonState : State<DatePickerModeTogg
                         new Flexible(
                             child: new Semantics(
                                 label: MaterialLocalizations.Of(context).SelectYearSemanticsLabel,
+                                expanded: Widget.Mode == DatePickerMode.Year,
                                 button: true,
                                 container: true,
                                 child: new SizedBox(
@@ -602,6 +697,8 @@ internal sealed class MonthPicker : StatefulWidget
         Action<DateTime> onDisplayedMonthChanged,
         CalendarDelegate<DateTime> calendarDelegate,
         SelectableDayPredicate? selectableDayPredicate = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null,
         Key? key = null) : base(key)
     {
         DebugAssertions.Assert(!(firstDate > lastDate));
@@ -616,6 +713,8 @@ internal sealed class MonthPicker : StatefulWidget
         OnDisplayedMonthChanged = onDisplayedMonthChanged;
         CalendarDelegate = calendarDelegate;
         SelectableDayPredicate = selectableDayPredicate;
+        DayBuilder = dayBuilder;
+        WeekdayBuilder = weekdayBuilder;
     }
 
     /// <summary>The initial month to display.</summary>
@@ -650,6 +749,12 @@ internal sealed class MonthPicker : StatefulWidget
 
     /// <summary>Optional user supplied predicate function to customize selectable days.</summary>
     public SelectableDayPredicate? SelectableDayPredicate { get; }
+
+    /// <summary>An optional builder for the individual days in the calendar's day grid.</summary>
+    public CalendarDatePickerDayBuilder? DayBuilder { get; }
+
+    /// <summary>An optional builder for the weekday headers in the calendar's day grid.</summary>
+    public CalendarDatePickerWeekdayBuilder? WeekdayBuilder { get; }
 
     /// <summary>The calendar system the picker interprets, formats, and navigates dates with.</summary>
     public CalendarDelegate<DateTime> CalendarDelegate { get; }
@@ -964,7 +1069,9 @@ internal sealed class MonthPickerState : State<MonthPicker>
             firstDate: Widget.FirstDate,
             lastDate: Widget.LastDate,
             displayedMonth: month,
-            selectableDayPredicate: Widget.SelectableDayPredicate);
+            selectableDayPredicate: Widget.SelectableDayPredicate,
+            dayBuilder: Widget.DayBuilder,
+            weekdayBuilder: Widget.WeekdayBuilder);
     }
 
     public override Widget Build(BuildContext context)
@@ -1086,6 +1193,8 @@ internal sealed class DayPicker : StatefulWidget
         Action<DateTime> onChanged,
         CalendarDelegate<DateTime> calendarDelegate,
         SelectableDayPredicate? selectableDayPredicate = null,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
+        CalendarDatePickerWeekdayBuilder? weekdayBuilder = null,
         Key? key = null) : base(key)
     {
         DebugAssertions.Assert(!(firstDate > lastDate));
@@ -1099,6 +1208,8 @@ internal sealed class DayPicker : StatefulWidget
         OnChanged = onChanged;
         CalendarDelegate = calendarDelegate;
         SelectableDayPredicate = selectableDayPredicate;
+        DayBuilder = dayBuilder;
+        WeekdayBuilder = weekdayBuilder;
     }
 
     /// <summary>The currently selected date.</summary>
@@ -1124,6 +1235,12 @@ internal sealed class DayPicker : StatefulWidget
 
     /// <summary>Optional user supplied predicate function to customize selectable days.</summary>
     public SelectableDayPredicate? SelectableDayPredicate { get; }
+
+    /// <summary>An optional builder for the individual days in the calendar's day grid.</summary>
+    public CalendarDatePickerDayBuilder? DayBuilder { get; }
+
+    /// <summary>An optional builder for the weekday headers in the calendar's day grid.</summary>
+    public CalendarDatePickerWeekdayBuilder? WeekdayBuilder { get; }
 
     /// <summary>The calendar system the picker interprets, formats, and navigates dates with.</summary>
     public CalendarDelegate<DateTime> CalendarDelegate { get; }
@@ -1189,7 +1306,10 @@ internal sealed class DayPickerState : State<DayPicker>
     ///     4 5 6 7 8 9 10
     /// </code>
     /// </remarks>
-    private static List<Widget> DayHeaders(TextStyle? headerStyle, MaterialLocalizations localizations)
+    private List<Widget> DayHeaders(
+        BuildContext context,
+        TextStyle? headerStyle,
+        MaterialLocalizations localizations)
     {
         var result = new List<Widget>();
         for (int i = localizations.FirstDayOfWeekIndex;
@@ -1197,8 +1317,23 @@ internal sealed class DayPickerState : State<DayPicker>
              i = (i + 1) % Consts.DaysPerWeek)
         {
             string weekday = localizations.NarrowWeekdays[i];
-            result.Add(new ExcludeSemantics(
-                child: new Center(child: new Text(weekday, style: headerStyle))));
+            if (Widget.WeekdayBuilder != null)
+            {
+                int dateTimeWeekday = i == 0 ? Consts.Sunday : i;
+                Widget weekdayWidget = Widget.WeekdayBuilder(
+                    context,
+                    new CalendarDatePickerWeekdayDetails(
+                        weekday: dateTimeWeekday,
+                        child: new ExcludeSemantics(child: new Text(weekday))));
+                result.Add(DefaultTextStyle.Merge(
+                    style: headerStyle,
+                    child: new Center(child: weekdayWidget)));
+            }
+            else
+            {
+                result.Add(new ExcludeSemantics(
+                    child: new Center(child: new Text(weekday, style: headerStyle))));
+            }
         }
 
         return result;
@@ -1220,7 +1355,7 @@ internal sealed class DayPickerState : State<DayPicker>
         int daysInMonth = Widget.CalendarDelegate.GetDaysInMonth(year, month);
         int dayOffset = Widget.CalendarDelegate.FirstDayOffset(year, month, localizations);
 
-        List<Widget> dayItems = DayHeaders(weekdayStyle, localizations);
+        List<Widget> dayItems = DayHeaders(context, weekdayStyle, localizations);
         // 1-based day of month, e.g. 1-31 for January, and 1-29 for February on
         // a leap year.
         int day = -dayOffset;
@@ -1248,7 +1383,8 @@ internal sealed class DayPickerState : State<DayPicker>
                     isToday: isToday,
                     onChanged: Widget.OnChanged,
                     focusNode: _dayFocusNodes[day - 1],
-                    calendarDelegate: Widget.CalendarDelegate));
+                    calendarDelegate: Widget.CalendarDelegate,
+                    dayBuilder: Widget.DayBuilder));
             }
         }
 
@@ -1279,6 +1415,7 @@ internal sealed class Day : StatefulWidget
         Action<DateTime> onChanged,
         FocusNode focusNode,
         CalendarDelegate<DateTime> calendarDelegate,
+        CalendarDatePickerDayBuilder? dayBuilder = null,
         Key? key = null) : base(key)
     {
         DayValue = day;
@@ -1288,6 +1425,7 @@ internal sealed class Day : StatefulWidget
         OnChanged = onChanged;
         FocusNode = focusNode;
         CalendarDelegate = calendarDelegate;
+        DayBuilder = dayBuilder;
     }
 
     /// <summary>Dart's <c>day</c>; C# members may not repeat their declaring type's name.</summary>
@@ -1304,6 +1442,8 @@ internal sealed class Day : StatefulWidget
     public FocusNode FocusNode { get; }
 
     public CalendarDelegate<DateTime> CalendarDelegate { get; }
+
+    public CalendarDatePickerDayBuilder? DayBuilder { get; }
 
     public override State CreateState() => new DayState();
 }
@@ -1344,7 +1484,15 @@ internal sealed class DayState : State<Day>
             states.Add(WidgetState.Selected);
         }
 
-        _statesController.Value = states;
+        // Preserve interaction states managed by InkResponse across rebuilds.
+        var controllerStates = new HashSet<WidgetState>(states);
+        if (!Widget.IsDisabled)
+        {
+            controllerStates.UnionWith(
+                _statesController.Value.Where(state => state is not (WidgetState.Disabled or WidgetState.Selected)));
+        }
+
+        _statesController.Value = controllerStates;
 
         Color? dayForegroundColor = Resolve(
             theme => Widget.IsToday ? theme?.TodayForegroundColor : theme?.DayForegroundColor,
@@ -1364,12 +1512,37 @@ internal sealed class DayState : State<Day>
             ? new ShapeDecoration(Color: dayBackgroundColor, Shape: dayShape.CopyWith(side: todayBorderSide))
             : new ShapeDecoration(Color: dayBackgroundColor, Shape: dayShape);
 
-        Widget dayWidget = new Ink(
-            decoration: decoration,
-            child: new Center(
-                child: new Text(
-                    localizations.FormatDecimal(Widget.DayValue.Day),
-                    style: dayStyle?.Apply(color: dayForegroundColor))));
+        Widget dayWidget;
+        if (Widget.DayBuilder != null)
+        {
+            dayWidget = new Ink(
+                decoration: decoration,
+                child: new Center(
+                    child: new ExcludeSemantics(
+                        child: new Text(localizations.FormatDecimal(Widget.DayValue.Day)))));
+            dayWidget = new ListenableBuilder(
+                listenable: _statesController,
+                builder: (builderContext, child) => Widget.DayBuilder(
+                    builderContext,
+                    new CalendarDatePickerDayDetails(
+                        day: Widget.DayValue,
+                        states: _statesController.Value.ToFrozenSet(),
+                        child: child!)),
+                child: dayWidget);
+            dayWidget = DefaultTextStyle.Merge(
+                style: dayStyle?.Apply(color: dayForegroundColor),
+                child: dayWidget);
+        }
+        else
+        {
+            dayWidget = new Ink(
+                decoration: decoration,
+                child: new Center(
+                    child: new ExcludeSemantics(
+                        child: new Text(
+                            localizations.FormatDecimal(Widget.DayValue.Day),
+                            style: dayStyle?.Apply(color: dayForegroundColor)))));
+        }
 
         // Adds padding as per M3 guidelines for portrait mode. Not applied in landscape
         // mode currently due to unclear specifications.
@@ -1392,7 +1565,6 @@ internal sealed class DayState : State<Day>
             button: true,
             selected: Widget.IsSelectedDay,
             enabled: !Widget.IsDisabled,
-            excludeSemantics: true,
             child: dayWidget);
 
         if (!Widget.IsDisabled)
@@ -1618,11 +1790,11 @@ internal sealed class YearPickerState : State<YearPicker>
         BorderSide? borderSide = null;
         if (isCurrentYear)
         {
-            borderSide = datePickerTheme.TodayBorder ?? defaults.TodayBorder;
-            if (borderSide != null)
-            {
-                borderSide = borderSide.Value.CopyWith(color: textColor);
-            }
+            bool hasCustomBorderColor = datePickerTheme.TodayBorder != null
+                && datePickerTheme.TodayBorder.Value.Color.Opacity != 0.0;
+            borderSide = hasCustomBorderColor
+                ? datePickerTheme.TodayBorder
+                : (datePickerTheme.TodayBorder ?? defaults.TodayBorder)?.CopyWith(color: textColor);
         }
 
         var decoration = new ShapeDecoration(Color: background, Shape: yearShape.CopyWith(side: borderSide));
