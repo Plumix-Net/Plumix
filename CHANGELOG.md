@@ -65,7 +65,61 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `ButtonThemeData.Shape` and `MaterialButton.Shape` take a `ShapeBorder` (`button_theme.dart`).
 - Breaking: `ModalBottomSheetRoute` takes `capturedThemes` instead of a context; `requestFocus` (`bottom_sheet.dart`).
 - Breaking: `Scaffold.HasDrawerOf` is `Scaffold.HasDrawer`; `MaterialBanner.WithAnimation(newAnimation)`.
-- `BottomAppBarTheme` separate values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
+- `BottomAppBarTheme` values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
+- Breaking: `NavigationIndicator` takes an `Animation<double>`, paints with `Ink`, fades in 100 ms (`navigation_bar`).
+- Breaking: `NavigationRail.ExtendedAnimation(context)` replaces `ExtendedAnimationValueOf` (`navigation_rail.dart`).
+- Breaking: `NavigationBar` has no default overlay color, clamps label scaling to 1.3 and respects side safe areas.
+- Breaking: `NavigationRail`, `NavigationBar`, `NavigationDrawer` re-ported 1:1; argument checks are debug asserts.
+- Breaking: `BottomNavigationBar` requires an `Overlay` (debug check); argument checks are debug asserts.
+- Breaking: popup menus re-ported 1:1 on `PopupRoute`; `PopupMenuItemState<T, W>` (`popup_menu.dart`).
+- Fixed: `PopupMenuButton` callbacks run after the pop completes, so `onSelected` may push a route.
+- Breaking: progress indicators re-ported 1:1; `valueColor` is an `Animation<Color?>` (`progress_indicator.dart`).
+- Breaking: `ToggleButtons` re-ported 1:1: path borders, merged semantics, overlay colors (`toggle_buttons.dart`).
+- Breaking: `Badge` re-ported 1:1: intrinsic stadium layout, dry layout and baseline (`badge.dart`).
+- Breaking: `SliverAppBar` loses `titleText`; medium and large titles use the scroll-under space (`app_bar.dart`).
+- Fixed: `IconButton` honors an explicit white or black87 icon color from the app bar's icon theme.
+- Breaking: `FloatingActionButton` takes `onPressed` first, `child` is optional (`floating_action_button.dart`).
+- Breaking: `Radio` requires a `Material` ancestor (debug check); `Radio<T>.Width` removed (`radio.dart`).
+- Fixed: `Radio` paints a custom side with its stroke alignment (`radio.dart`).
+- Breaking: `CupertinoContextMenu` constants are `KOpenBorderRadius`, `KEndBoxShadow` and `KBackgroundColor`.
+- Breaking: `CupertinoTextField.IsBorderless` removed; `ScrollPadding` is `EdgeInsets` (`text_field.dart`).
+- Breaking: `CupertinoDatePicker` ignores later `initialDateTime` changes; min/max checks follow Flutter per mode.
+- Breaking: `CupertinoDatePicker` date mode ignores `selectableDayPredicate` (`date_picker.dart`).
+- Breaking: `CupertinoNavigationBarBackButton` throws `AssertionError` in a route that cannot be popped.
+- `CupertinoSegmentedControl`, `CupertinoSlidingSegmentedControl` re-ported 1:1 (`segmented_control`, `sliding_…`).
+- `CupertinoContextMenu`, `CupertinoTextField`, `CupertinoDatePicker`, `CupertinoTimerPicker` re-ported 1:1.
+- `CupertinoMenuAnchor`: display features, overlay placement and swipe distance match Flutter (`menu_anchor.dart`).
+- `CupertinoTabScaffold`, `CupertinoSlider` and `CupertinoRadio` aligned with Flutter.
+- `CupertinoNavigationBar`: back label keeps its opacity mid-transition; horizontal scroll resets the background.
+- `CupertinoSliverNavigationBar` accepts a custom `heroTag` with `transitionBetweenRoutes` (`nav_bar.dart`).
+- Fixed: `CupertinoSliverNavigationBar.Search` scheduled frames endlessly (`nav_bar.dart`).
+- `RawRadio` exposes one semantics node and reports every tap (`raw_radio.dart`).
+- Breaking: `BorderRadius` corners are `Radius` values, with directional ellipses and operators (`border_radius.dart`).
+- `DebugFillProperties` on the core value types; `ShortcutMapProperty` (`shortcuts.dart`).
+- `CustomPainter`: `SemanticsBuilder`, `ShouldRebuildSemantics`, `isComplex`, `willChange` (`custom_paint.dart`).
+- Breaking: `RelativeRect.Lerp` is nullable; `AnimationController.AnimationBehavior` (was `Behavior`).
+- `FractionalOffset`, `FractionalOffsetTween`, `GravitySimulation`; missing `EdgeInsets` and `Animation` members.
+- Breaking: a missing text direction throws a `FlutterError` in debug builds (`painting/debug.dart`).
+- `DebugPaintFocusBoxes`, `PrintHitTestResults`, `PrintMouseHoverEvents` (`debug.dart`).
+- Breaking: `LayoutBuilder` rejects intrinsic sizing, shows builder errors as `ErrorWidget` (`layout_builder.dart`).
+- `AbstractLayoutBuilder`, `ConstrainedLayoutBuilder`, `DeviceOrientationBuilder` (`layout_builder`, `orientation_…`).
+- `Image` waits for a fast scroll to slow down before it loads: `ScrollAwareImageProvider` (`scroll_aware_…`).
+- `TrackingScrollController`, `KeyedSubtree.Wrap`/`EnsureUniqueKeysForList`, `KeyEventResults.Combine`.
+- Breaking: `ScrollController.AnimateTo` returns a `Task`; `Attach`/`Detach` are public (`scroll_controller.dart`).
+- Breaking: `EdgeDraggingAutoScroller.Scrolling` (was `IsAutoScrolling`), `OnScrollViewScrolled`.
+- Breaking: `TooltipSemanticsEvent` (was `TooltipSemanticEvent`); `SemanticsLabelBuilder`, `SemanticsNode.SendEvent`.
+- Breaking: `OrdinalSortKey` takes `name` (was `GroupName`); `SemanticsSortKey` subclasses override `DoCompare`.
+- `SemanticsDebugger`, shown by `showSemanticsDebugger` on the apps (`semantics_debugger.dart`).
+- `FlutterLogo`, `FlutterLogoDecoration` (`flutter_logo.dart`).
+- `PrecacheImage`, `ResizeImagePolicy`, `ImageDecoding.DecodeImageFromList` (`image.dart`, `image_provider.dart`).
+- `CachingAssetBundle`, `NetworkAssetBundle`, `LoadStringAsync`, `LoadStructured…DataAsync` (`asset_bundle.dart`).
+- `GradientShader` (Dart's `ui.Gradient`) is public.
+- `WidgetStateOutlinedBorder`; `FromMap` on `WidgetStateBorderSide` and `WidgetStateMouseCursor` (`widget_state`).
+- `Navigator.DefaultGenerateInitialRoutes`, `ModalRoute.WithName`; reusing a disposed route asserts (`routes.dart`).
+- Decorations print as in Flutter, `BoxDecoration(color: …)` (`decoration.dart`).
+- Breaking: `AdaptiveTextSelectionToolbar.Editable` takes `clipboardStatus`; `Selectable` on the Cupertino one.
+- `CupertinoDebug.DebugCheckHasCupertinoLocalizations`, `Builder` on the Cupertino routes (`debug`, `route`).
+- `PaintingDebug.DebugNetworkImageHttpClientProvider` (`painting/debug.dart`).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

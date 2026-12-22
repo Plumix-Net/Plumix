@@ -580,7 +580,8 @@ public class ScrollController : ChangeNotifier
         Physics = physics ?? new ClampingScrollPhysics();
     }
 
-    public double InitialScrollOffset { get; }
+    /// <summary>The initial value to use for <see cref="Offset"/>.</summary>
+    public virtual double InitialScrollOffset { get; }
 
     public bool KeepScrollOffset { get; }
 
@@ -637,7 +638,8 @@ public class ScrollController : ChangeNotifier
             debugLabel: DebugLabel);
     }
 
-    internal virtual void Attach(ScrollPosition position)
+    /// <summary>Register the given position with this controller.</summary>
+    public virtual void Attach(ScrollPosition position)
     {
         if (_positions.Contains(position))
         {
@@ -649,7 +651,8 @@ public class ScrollController : ChangeNotifier
         OnAttach?.Invoke(position);
     }
 
-    internal virtual void Detach(ScrollPosition position)
+    /// <summary>Unregister the given position with this controller.</summary>
+    public virtual void Detach(ScrollPosition position)
     {
         if (!_positions.Contains(position))
         {
@@ -669,12 +672,14 @@ public class ScrollController : ChangeNotifier
         }
     }
 
-    public void AnimateTo(double value, TimeSpan duration, Curve? curve = null)
+    /// <summary>
+    /// Animates the position from its current value to the given value. The returned task completes when the
+    /// animation ends, whether it completed successfully or whether it was interrupted prematurely.
+    /// </summary>
+    public Task AnimateTo(double offset, TimeSpan duration, Curve? curve = null)
     {
-        foreach (var position in _positions.ToArray())
-        {
-            position.AnimateTo(value, duration, curve);
-        }
+        ScrollPosition[] positions = _positions.ToArray();
+        return Task.WhenAll(positions.Select(position => position.AnimateTo(offset, duration, curve)));
     }
 
     public override void Dispose()
@@ -723,6 +728,97 @@ public class ScrollController : ChangeNotifier
         {
             description.Add($"{_positions.Count} clients");
         }
+    }
+}
+
+/// <summary>
+/// A <see cref="ScrollController"/> whose <see cref="InitialScrollOffset"/> tracks its most recently updated
+/// <see cref="ScrollPosition"/>.
+/// </summary>
+/// <remarks>
+/// This class can be used to synchronize the scroll offset of two or more lazily created scroll views that share
+/// a single TrackingScrollController. It tracks the most recently updated scroll position and reports it as its
+/// initial scroll offset.
+/// </remarks>
+public class TrackingScrollController : ScrollController
+{
+    private readonly Dictionary<ScrollPosition, Action> _positionToListener = [];
+    private ScrollPosition? _lastUpdated;
+    private double? _lastUpdatedOffset;
+
+    /// <summary>
+    /// Creates a scroll controller that continually updates its <see cref="InitialScrollOffset"/> to match the
+    /// last scroll notification it received.
+    /// </summary>
+    public TrackingScrollController(
+        double initialScrollOffset = 0.0,
+        bool keepScrollOffset = true,
+        string? debugLabel = null,
+        Action<ScrollPosition>? onAttach = null,
+        Action<ScrollPosition>? onDetach = null)
+        : base(
+            initialScrollOffset,
+            keepScrollOffset: keepScrollOffset,
+            debugLabel: debugLabel,
+            onAttach: onAttach,
+            onDetach: onDetach)
+    {
+    }
+
+    /// <summary>
+    /// The last <see cref="ScrollPosition"/> to change. Null if there aren't any attached scroll positions or
+    /// there hasn't been any scrolling yet, or the last one to change has since been removed.
+    /// </summary>
+    public ScrollPosition? MostRecentlyUpdatedPosition => _lastUpdated;
+
+    /// <summary>
+    /// Returns the scroll offset of the <see cref="MostRecentlyUpdatedPosition"/> or, if that is null, the initial
+    /// scroll offset provided to the constructor.
+    /// </summary>
+    public override double InitialScrollOffset => _lastUpdatedOffset ?? base.InitialScrollOffset;
+
+    public override void Attach(ScrollPosition position)
+    {
+        base.Attach(position);
+        DebugAssertions.Assert(!_positionToListener.ContainsKey(position));
+        Action listener = () =>
+        {
+            _lastUpdated = position;
+            _lastUpdatedOffset = position.Pixels;
+        };
+        _positionToListener[position] = listener;
+        position.AddListener(listener);
+    }
+
+    public override void Detach(ScrollPosition position)
+    {
+        base.Detach(position);
+        DebugAssertions.Assert(_positionToListener.ContainsKey(position));
+        if (_positionToListener.Remove(position, out Action? listener))
+        {
+            position.RemoveListener(listener);
+        }
+
+        if (ReferenceEquals(_lastUpdated, position))
+        {
+            _lastUpdated = null;
+        }
+
+        if (_positionToListener.Count == 0)
+        {
+            _lastUpdatedOffset = null;
+        }
+    }
+
+    public override void Dispose()
+    {
+        foreach (ScrollPosition position in Positions)
+        {
+            DebugAssertions.Assert(_positionToListener.ContainsKey(position));
+            position.RemoveListener(_positionToListener[position]);
+        }
+
+        base.Dispose();
     }
 }
 

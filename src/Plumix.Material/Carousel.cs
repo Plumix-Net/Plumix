@@ -1773,7 +1773,7 @@ public sealed class CarouselController : ScrollController
             oldPosition: oldPosition);
     }
 
-    internal override void Attach(ScrollPosition position)
+    public override void Attach(ScrollPosition position)
     {
         base.Attach(position);
         if (position is not CarouselScrollPosition carouselPosition || _carouselState is null)

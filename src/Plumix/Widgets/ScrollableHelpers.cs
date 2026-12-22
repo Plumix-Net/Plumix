@@ -170,7 +170,6 @@ public sealed class EdgeDraggingAutoScroller
     private const double OverDragMax = 20.0;
 
     private readonly ScrollableState _scrollable;
-    private readonly Action? _onScrollViewScrolled;
     private Rect _dragTargetRelatedToScrollOrigin;
     private bool _scrolling;
 
@@ -186,7 +185,7 @@ public sealed class EdgeDraggingAutoScroller
         }
 
         VelocityScalar = velocityScalar;
-        _onScrollViewScrolled = onScrollViewScrolled;
+        OnScrollViewScrolled = onScrollViewScrolled;
     }
 
     /// <summary>The <see cref="Widgets.Scrollable"/> this auto scroller drives.</summary>
@@ -195,8 +194,15 @@ public sealed class EdgeDraggingAutoScroller
     /// <summary>The velocity scalar per pixel over scroll, in logical pixels per second.</summary>
     public double VelocityScalar { get; }
 
-    /// <summary>Whether the auto scroll is in progress. Dart's <c>scrolling</c>.</summary>
-    public bool IsAutoScrolling => _scrolling;
+    /// <summary>Called when a scroll view is scrolled.</summary>
+    /// <remarks>
+    /// The scroll view may be scrolled multiple times in a row until the drag target no longer triggers the auto
+    /// scroll. This callback will be called in between each scroll.
+    /// </remarks>
+    public Action? OnScrollViewScrolled { get; }
+
+    /// <summary>Whether the auto scroll is in progress.</summary>
+    public bool Scrolling => _scrolling;
 
     /// Starts the auto scroll if `dragTarget` is close to the edge.
     ///
@@ -307,7 +313,7 @@ public sealed class EdgeDraggingAutoScroller
 
         var duration = TimeSpan.FromMilliseconds(Math.Round(1000.0 / VelocityScalar));
         await position.AnimateTo(target, duration, Curves.Linear);
-        _onScrollViewScrolled?.Invoke();
+        OnScrollViewScrolled?.Invoke();
         if (_scrolling)
         {
             await Scroll();

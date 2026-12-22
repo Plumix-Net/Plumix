@@ -16,7 +16,7 @@ namespace Plumix.Widgets;
 /// for it. A plain side converts implicitly and keeps Flutter's backwards-compatible rule of only
 /// rendering when the widget is not selected; <see cref="IsStateful"/> mirrors Dart's
 /// `side is WidgetStateBorderSide` check.
-public abstract class WidgetStateBorderSide
+public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
 {
     public abstract BorderSide? Resolve(IReadOnlySet<WidgetState> states);
 
@@ -32,6 +32,11 @@ public abstract class WidgetStateBorderSide
         ArgumentNullException.ThrowIfNull(resolver);
         return new StatefulBorderSide(resolver);
     }
+
+    /// <summary>Creates a side from an ordered map of state constraints; no match means no side.</summary>
+    public static WidgetStateBorderSide FromMap(
+        IReadOnlyList<KeyValuePair<WidgetStatesConstraint, BorderSide?>> map) =>
+        new StatefulBorderSide(new WidgetStateMapper<BorderSide?>(map).Resolve);
 
     public static implicit operator WidgetStateBorderSide(BorderSide side)
     {
@@ -125,6 +130,22 @@ public abstract class WidgetStateMouseCursor : MouseCursor, IWidgetStateProperty
     {
         ArgumentNullException.ThrowIfNull(resolver);
         return new ResolverWidgetStateMouseCursor(resolver, debugDescription);
+    }
+
+    /// <summary>
+    /// Creates a cursor from an ordered map of state constraints. One of the keys has to match, so end the map
+    /// with <see cref="WidgetStatesConstraint.Any"/>.
+    /// </summary>
+    public static WidgetStateMouseCursor FromMap(
+        IReadOnlyList<KeyValuePair<WidgetStatesConstraint, MouseCursor>> map)
+    {
+        var mapper = new WidgetStateMapper<MouseCursor>(map);
+        return new ResolverWidgetStateMouseCursor(
+            states => mapper.Resolve(states) ?? throw new ArgumentException(
+                $"The current set of widget states is {{{string.Join(", ", states)}}}.\n"
+                + "None of the provided map keys matched this set, and the type \"MouseCursor\" is non-nullable.\n"
+                + "Consider adding the \"WidgetState.any\" key to this map."),
+            "WidgetStateMouseCursor(fromMap)");
     }
 
     /// <summary>

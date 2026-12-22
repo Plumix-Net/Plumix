@@ -121,6 +121,18 @@ public static class ImageDecoding
         await InstantiateImageCodecFromBuffer(
             await ImmutableBuffer.FromUint8List(bytes), targetWidth, targetHeight, allowUpscaling);
 
+    /// <summary>
+    /// Creates an image from a list of bytes. This function attempts to interpret the given bytes an image; if
+    /// successful, the returned task resolves to the decoded (first) frame.
+    /// </summary>
+    /// <remarks>Dart's top-level <c>decodeImageFromList</c> (painting/image_decoder.dart).</remarks>
+    public static async Task<RasterImage> DecodeImageFromList(byte[] bytes)
+    {
+        ImmutableBuffer buffer = await ImmutableBuffer.FromUint8List(bytes);
+        using Codec codec = await Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize(buffer, null);
+        return (await codec.GetNextFrame()).Image;
+    }
+
     public static Task<Codec> InstantiateImageCodecFromBuffer(
         ImmutableBuffer buffer,
         int? targetWidth = null,

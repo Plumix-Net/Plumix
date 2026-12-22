@@ -167,7 +167,6 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
 /// <summary>A page route with the native iOS push, pop, and leading-edge swipe transitions.</summary>
 public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
 {
-    private readonly WidgetBuilder _builder;
 
     public CupertinoPageRoute(
         WidgetBuilder builder,
@@ -186,10 +185,13 @@ public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
         barrierDismissible,
         requestFocus)
     {
-        _builder = builder ?? throw new ArgumentNullException(nameof(builder));
+        Builder = builder ?? throw new ArgumentNullException(nameof(builder));
         Title = title;
         IncludeRouteSemantics = includeRouteSemantics;
     }
+
+    /// <summary>Builds the primary contents of the route.</summary>
+    public WidgetBuilder Builder { get; }
 
     public override string? Title { get; }
 
@@ -207,7 +209,7 @@ public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
     public new Task<T?> Completed => _typedCompleted ??= ResultAs<T>(base.Completed);
     public new Task<T?> Popped => _typedPopped ??= ResultAs<T>(base.Popped);
 
-    protected override Widget BuildContent(BuildContext context) => _builder(context);
+    protected override Widget BuildContent(BuildContext context) => Builder(context);
 }
 
 /// <summary>An immutable Navigator page that creates a <see cref="CupertinoPageRoute{T}"/>.</summary>
@@ -575,7 +577,6 @@ public sealed class CupertinoModalPopupRoute<T> : PopupRoute
         begin: new Offset(0.0, 1.0),
         end: new Offset(0.0, 0.0));
 
-    private readonly WidgetBuilder _builder;
     private readonly bool _barrierDismissible;
     private readonly Color? _barrierColor;
     private readonly bool _usesDefaultBarrierColor;
@@ -593,7 +594,7 @@ public sealed class CupertinoModalPopupRoute<T> : PopupRoute
         bool? requestFocus = null,
         Offset? anchorPoint = null) : base(settings, filter, requestFocus)
     {
-        _builder = builder ?? throw new ArgumentNullException(nameof(builder));
+        Builder = builder ?? throw new ArgumentNullException(nameof(builder));
         _barrierLabel = barrierLabel ?? throw new ArgumentNullException(nameof(barrierLabel));
         _barrierColor = barrierColor;
         _usesDefaultBarrierColor = barrierColor is null;
@@ -601,6 +602,9 @@ public sealed class CupertinoModalPopupRoute<T> : PopupRoute
         _semanticsDismissible = semanticsDismissible;
         AnchorPoint = anchorPoint;
     }
+
+    /// <summary>A builder that builds the widget tree for the <see cref="CupertinoModalPopupRoute{T}"/>.</summary>
+    public WidgetBuilder Builder { get; }
 
     public override string BarrierLabel => _barrierLabel;
 
@@ -643,7 +647,7 @@ public sealed class CupertinoModalPopupRoute<T> : PopupRoute
             data: CupertinoUserInterfaceLevelData.Elevated,
             child: new DisplayFeatureSubScreen(
                 anchorPoint: AnchorPoint,
-                child: new Builder(_builder)));
+                child: new Builder(Builder)));
     }
 
     public override Widget BuildTransitions(

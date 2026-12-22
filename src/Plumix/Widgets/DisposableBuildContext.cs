@@ -5,7 +5,15 @@ namespace Plumix.Widgets;
 // Dart parity source:
 // flutter/packages/flutter/lib/src/widgets/disposable_build_context.dart
 
-public sealed class DisposableBuildContext<T> : IDisposable where T : State
+/// <summary>The type-independent view of a <see cref="DisposableBuildContext{T}"/>.</summary>
+/// <remarks>Dart's raw <c>DisposableBuildContext</c>, which its covariant generics allow.</remarks>
+public interface IDisposableBuildContext
+{
+    /// <summary>The context, or null once the holder is disposed.</summary>
+    BuildContext? Context { get; }
+}
+
+public class DisposableBuildContext<T> : IDisposableBuildContext, IDisposable where T : State
 {
     private T? _state;
 

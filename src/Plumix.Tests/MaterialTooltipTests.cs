@@ -237,15 +237,15 @@ public sealed class MaterialTooltipTests
     }
 
     [Fact]
-    public void Tooltip_ShowEmitsTooltipSemanticEventAndSourceDiagnostics()
+    public void Tooltip_ShowEmitsTooltipSemanticsEventAndSourceDiagnostics()
     {
         SemanticsService.ResetForTests();
         try
         {
-            TooltipSemanticEvent? received = null;
+            TooltipSemanticsEvent? received = null;
             SemanticsService.SemanticsEventRequested += semanticsEvent =>
             {
-                received = semanticsEvent as TooltipSemanticEvent;
+                received = semanticsEvent as TooltipSemanticsEvent;
             };
             var tooltip = new Tooltip(message: "Semantic event", child: new SizedBox(width: 24, height: 24));
 
@@ -276,7 +276,7 @@ public sealed class MaterialTooltipTests
             using var harness = new WidgetRenderHarness(new Theme(ThemeData.Light, tooltip));
             harness.Pump(new Size(160, 80));
             Assert.True(harness.FindState<TooltipState>().EnsureTooltipVisible());
-            Assert.Equal("Semantic event", Assert.IsType<TooltipSemanticEvent>(received).Message);
+            Assert.Equal("Semantic event", Assert.IsType<TooltipSemanticsEvent>(received).Message);
         }
         finally
         {

@@ -37,6 +37,11 @@ public abstract record Decoration : IDiagnosticable
     public virtual string ToStringShort() => Diagnostics.ObjectRuntimeType(this, "Decoration");
 
     /// <inheritdoc />
+    public sealed override string ToString() => Constants.KDebugMode
+        ? ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
+        : ToStringShort();
+
+    /// <inheritdoc />
     public virtual DiagnosticsNode ToDiagnosticsNode(string? name = null, DiagnosticsTreeStyle? style = null)
         => new DiagnosticableNode<IDiagnosticable>(name, this, style);
 

@@ -745,6 +745,11 @@ public sealed class WidgetsApp : StatefulWidget
                     ]);
             }
 
+            if (CurrentWidget.ShowSemanticsDebugger)
+            {
+                result = new SemanticsDebugger(child: result);
+            }
+
             if (Constants.KDebugMode && !WidgetsBinding.Instance.DebugExcludeRootWidgetInspector)
             {
                 result = new ValueListenableBuilder<bool>(

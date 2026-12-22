@@ -827,8 +827,8 @@ public sealed class MaterialInputDecoratorTests
             .ToList();
         Assert.Equal(3, keys.Count);
         Assert.Equal([0.0, 1.0, 2.0], keys.Select(static key => key.Order).Order());
-        Assert.Single(keys.Select(static key => key.GroupName).Distinct());
-        Assert.All(keys, static key => Assert.False(string.IsNullOrEmpty(key.GroupName)));
+        Assert.Single(keys.Select(static key => key.Name).Distinct());
+        Assert.All(keys, static key => Assert.False(string.IsNullOrEmpty(key.Name)));
 
         // With no affix at all the decorator does not need a traversal order.
         using var plain = new DecoratorHarness(Decorator(

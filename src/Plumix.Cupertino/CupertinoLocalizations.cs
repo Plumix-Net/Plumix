@@ -115,6 +115,7 @@ public abstract class CupertinoLocalizations
 
     public static CupertinoLocalizations Of(BuildContext context)
     {
+        DebugAssertions.Assert(CupertinoDebug.DebugCheckHasCupertinoLocalizations(context));
         return Localizations.MaybeOf<CupertinoLocalizations>(context)
                ?? throw new InvalidOperationException("No CupertinoLocalizations found.");
     }

@@ -1674,45 +1674,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
             return generated;
         }
 
-        if (!routeName.StartsWith('/') || routeName == Navigator.DefaultRouteName)
-        {
-            Route? directRoute = RouteNamed(routeName, arguments: null, allowNull: true);
-            return directRoute != null
-                ? [directRoute]
-                : [ResolveDefaultInitialRoute()];
-        }
-
-        var routeNames = new List<string> { Navigator.DefaultRouteName };
-        string[] segments = routeName.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        string currentPath = string.Empty;
-        foreach (string segment in segments)
-        {
-            currentPath += "/" + segment;
-            routeNames.Add(currentPath);
-        }
-
-        var routes = new List<Route>(routeNames.Count);
-        foreach (string candidateName in routeNames)
-        {
-            Route? candidate = RouteNamed(candidateName, arguments: null, allowNull: true);
-            if (candidate != null)
-            {
-                routes.Add(candidate);
-                continue;
-            }
-
-            if (string.Equals(candidateName, routeName, StringComparison.Ordinal))
-            {
-                foreach (Route generatedRoute in routes)
-                {
-                    generatedRoute.Dispose();
-                }
-
-                return [ResolveDefaultInitialRoute()];
-            }
-        }
-
-        return routes.Count > 0 ? routes : [ResolveDefaultInitialRoute()];
+        return Navigator.DefaultGenerateInitialRoutes(this, routeName);
     }
 
     /// <summary>Flutter's <c>NavigatorState._routeNamed</c>.</summary>
@@ -1737,12 +1699,6 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
         }
 
         return route;
-    }
-
-    private Route ResolveDefaultInitialRoute()
-    {
-        return RouteNamed(Navigator.DefaultRouteName, arguments: null, allowNull: true)
-               ?? RouteNamed(Navigator.DefaultRouteName, arguments: null, allowNull: false)!;
     }
 
     private Route ResolveRouteData(RouteData routeData) =>

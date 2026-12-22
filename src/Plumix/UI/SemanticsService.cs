@@ -79,7 +79,7 @@ public sealed record LongPressSemanticsEvent(int? NodeId = null) : SemanticsEven
 /// </remarks>
 public sealed record FocusSemanticEvent(int? NodeId = null) : SemanticsEvent("focus", NodeId);
 
-public sealed record TooltipSemanticEvent(string Message) : SemanticsEvent("tooltip", NodeId: null)
+public sealed record TooltipSemanticsEvent(string Message) : SemanticsEvent("tooltip", NodeId: null)
 {
     public override IReadOnlyDictionary<string, object?> GetDataMap() =>
         new Dictionary<string, object?> { ["message"] = Message };
@@ -113,10 +113,30 @@ public sealed class SemanticsService
         _ = SystemChannels.Accessibility.Send(semanticsEvent.ToMap());
     }
 
-    public static void Tooltip(string message)
+    /// <summary>Sends a semantic announcement of a tooltip.</summary>
+    /// <remarks>Currently only honored on Android. The contents of message will be read by TalkBack.</remarks>
+    public static async Task Tooltip(string message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        SendEvent(new TooltipSemanticEvent(message));
+        var semanticsEvent = new TooltipSemanticsEvent(message);
+        _semanticsEventRequested?.Invoke(semanticsEvent);
+        await SystemChannels.Accessibility.Send(semanticsEvent.ToMap());
+    }
+
+    /// <summary>Sends a semantic announcement to the implicit view.</summary>
+    [Obsolete("Use SendAnnouncement instead. This API is incompatible with multiple windows. "
+        + "Mirrors Flutter's deprecation after v3.35.0-0.1.pre.")]
+    public static Task Announce(
+        string message,
+        TextDirection textDirection,
+        Assertiveness assertiveness = Assertiveness.Polite)
+    {
+        FlutterView? view = PlatformDispatcher.Instance.ImplicitView;
+        DebugAssertions.Assert(
+            view is not null,
+            "SemanticsService.Announce is incompatible with multiple windows. "
+            + "Use SemanticsService.SendAnnouncement instead.");
+        return SendAnnouncement(view!, message, textDirection, assertiveness);
     }
 
     /// <summary>

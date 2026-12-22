@@ -107,9 +107,63 @@ public abstract class AssetBundle
         return buffer.ToArray();
     }
 
-    // Dart's base AssetBundle has no cache; caching bundles override these hooks.
+    /// <summary>
+    /// Retrieve a string from the asset bundle, decoded as UTF-8.
+    /// </summary>
+    /// <param name="key">The asset key.</param>
+    /// <param name="cache">
+    /// Whether a caching bundle may keep the result: set it to false if the data is used only once, or is
+    /// kept elsewhere in a parsed form.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <remarks>Dart's <c>loadString</c>.</remarks>
+    public virtual async Task<string> LoadStringAsync(
+        string key,
+        bool cache = true,
+        CancellationToken cancellationToken = default)
+    {
+        ReadOnlyMemory<byte> data = await LoadBytesAsync(key, cancellationToken);
+        return DecodeUtf8(data.Span);
+    }
+
+    // Dart's `utf8.decode` drops a leading byte order mark.
+    private protected static string DecodeUtf8(ReadOnlySpan<byte> data) =>
+        System.Text.Encoding.UTF8.GetString(data.StartsWith(System.Text.Encoding.UTF8.Preamble) ? data[3..] : data);
+
+    /// <summary>
+    /// Retrieve a string from the asset bundle, parse it with the given function, and return that function's
+    /// result.
+    /// </summary>
+    /// <remarks>
+    /// Dart's <c>loadStructuredData</c>. A caching bundle returns the first result for the key again, so the
+    /// parser must be the same for each key.
+    /// </remarks>
+    public virtual async Task<T> LoadStructuredDataAsync<T>(string key, Func<string, Task<T>> parser)
+    {
+        ArgumentNullException.ThrowIfNull(parser);
+        return await parser(await LoadStringAsync(key));
+    }
+
+    /// <summary>
+    /// Retrieve bytes from the asset bundle, parse them with the given function, and return that function's
+    /// result.
+    /// </summary>
+    /// <remarks>Dart's <c>loadStructuredBinaryData</c>; see <see cref="LoadStructuredDataAsync"/>.</remarks>
+    public virtual async Task<T> LoadStructuredBinaryDataAsync<T>(
+        string key,
+        Func<ReadOnlyMemory<byte>, Task<T>> parser)
+    {
+        ArgumentNullException.ThrowIfNull(parser);
+        return await parser(await LoadBytesAsync(key));
+    }
+
+    /// <summary>
+    /// If this is a caching asset bundle, and the given key describes a cached asset, then evict the asset from
+    /// the cache so that the next time it is loaded, the cache will be reread from the asset bundle.
+    /// </summary>
     public virtual void Evict(string key) { }
 
+    /// <summary>If this is a caching asset bundle, clear all cached data.</summary>
     public virtual void Clear() { }
 
     public virtual Task<IReadOnlyList<string>> ListAssetsAsync(
@@ -120,7 +174,143 @@ public abstract class AssetBundle
     }
 }
 
-public sealed class PlatformAssetBundle : AssetBundle
+/// <summary>
+/// An <see cref="AssetBundle"/> that permanently caches string and structured resources that have been fetched.
+/// </summary>
+/// <remarks>
+/// Strings and parsed data are kept until they are evicted. A load or a parse that fails is not cached, so the
+/// next attempt tries again.
+/// </remarks>
+public abstract class CachingAssetBundle : AssetBundle
+{
+    private readonly Dictionary<string, Task<string>> _stringCache = [];
+    private readonly Dictionary<string, Task> _structuredDataCache = [];
+    private readonly Dictionary<string, Task> _structuredBinaryDataCache = [];
+
+    public override Task<string> LoadStringAsync(
+        string key,
+        bool cache = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (!cache)
+        {
+            return base.LoadStringAsync(key, cache, cancellationToken);
+        }
+
+        if (!_stringCache.TryGetValue(key, out Task<string>? result))
+        {
+            result = base.LoadStringAsync(key, cache, cancellationToken);
+            _stringCache[key] = result;
+        }
+
+        return result;
+    }
+
+    public override Task<T> LoadStructuredDataAsync<T>(string key, Func<string, Task<T>> parser)
+    {
+        ArgumentNullException.ThrowIfNull(parser);
+        return Cached(
+            _structuredDataCache,
+            key,
+            async () => await parser(await LoadStringAsync(key, cache: false)));
+    }
+
+    public override Task<T> LoadStructuredBinaryDataAsync<T>(string key, Func<ReadOnlyMemory<byte>, Task<T>> parser)
+    {
+        ArgumentNullException.ThrowIfNull(parser);
+        return Cached(_structuredBinaryDataCache, key, async () => await parser(await LoadBytesAsync(key)));
+    }
+
+    // Everyone who asks while the load is pending waits for the same task; a failure reaches them all, then
+    // the key is forgotten because future attempts should try again.
+    private static Task<T> Cached<T>(Dictionary<string, Task> cache, string key, Func<Task<T>> load)
+    {
+        if (cache.TryGetValue(key, out Task? cached))
+        {
+            return (Task<T>)cached;
+        }
+
+        bool failed = false;
+        Task<T> result = Run();
+        if (!failed)
+        {
+            cache[key] = result;
+        }
+
+        return result;
+
+        async Task<T> Run()
+        {
+            try
+            {
+                return await load();
+            }
+            catch
+            {
+                failed = true;
+                cache.Remove(key);
+                throw;
+            }
+        }
+    }
+
+    public override void Evict(string key)
+    {
+        _stringCache.Remove(key);
+        _structuredDataCache.Remove(key);
+        _structuredBinaryDataCache.Remove(key);
+    }
+
+    public override void Clear()
+    {
+        _stringCache.Clear();
+        _structuredDataCache.Clear();
+        _structuredBinaryDataCache.Clear();
+    }
+}
+
+/// <summary>An <see cref="AssetBundle"/> that loads resources over the network.</summary>
+/// <remarks>This asset bundle does not cache any resources, though the underlying network stack may.</remarks>
+public class NetworkAssetBundle : AssetBundle
+{
+    private readonly Uri _baseUrl;
+    private readonly HttpClient _httpClient = new();
+
+    /// <summary>
+    /// Creates a network asset bundle that resolves asset keys as URLs relative to the given base URL.
+    /// </summary>
+    public NetworkAssetBundle(Uri baseUrl)
+    {
+        _baseUrl = baseUrl ?? throw new ArgumentNullException(nameof(baseUrl));
+    }
+
+    public override async Task<Stream> LoadAsync(string key, CancellationToken cancellationToken = default)
+    {
+        ReadOnlyMemory<byte> bytes = await LoadBytesAsync(key, cancellationToken);
+        return new MemoryStream(bytes.ToArray(), writable: false);
+    }
+
+    public override async Task<ReadOnlyMemory<byte>> LoadBytesAsync(
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await _httpClient.GetAsync(new Uri(_baseUrl, key), cancellationToken);
+        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+        {
+            throw new Foundation.FlutterError(
+            [
+                new Foundation.ErrorSummary($"Unable to load asset: \"{key}\"."),
+                new Foundation.IntProperty("HTTP status code", (int)response.StatusCode),
+            ]);
+        }
+
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
+    public override string ToString() => $"{Plumix.Foundation.Diagnostics.DescribeIdentity(this)}({_baseUrl})";
+}
+
+public sealed class PlatformAssetBundle : CachingAssetBundle
 {
     public PlatformAssetBundle(Uri? baseUri = null)
     {
@@ -217,6 +407,14 @@ public abstract class ImageProvider
     internal virtual ImageStreamCompleter LoadImageWithDecoder(object key, ImageDecoderCallback decode) =>
         throw new NotSupportedException("This image provider does not support decoder callbacks.");
 
+    /// <summary><c>ResolveStreamForKey</c> for a caller that only knows the key as an object.</summary>
+    internal virtual void ResolveStreamForKeyObject(
+        ImageConfiguration configuration,
+        ImageStream stream,
+        object key,
+        ImageErrorListener handleError) =>
+        throw new NotSupportedException("This image provider does not resolve streams by key.");
+
     public abstract ImageStream Resolve(ImageConfiguration configuration);
     public abstract ValueTask<object> ObtainKeyObject(ImageConfiguration configuration);
     public abstract Task<bool> Evict(
@@ -256,10 +454,20 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
         return stream;
     }
 
-    public sealed override async ValueTask<object> ObtainKeyObject(ImageConfiguration configuration)
+    // A key available synchronously stays synchronous, so a wrapping provider resolves in the same turn.
+    public sealed override ValueTask<object> ObtainKeyObject(ImageConfiguration configuration)
     {
-        return await ObtainKey(configuration).ConfigureAwait(false);
+        ValueTask<T> key = ObtainKey(configuration);
+        return key.IsCompletedSuccessfully ? ValueTask.FromResult<object>(key.Result) : Box(key);
+
+        static async ValueTask<object> Box(ValueTask<T> pending) => await pending.ConfigureAwait(false);
     }
+
+    internal sealed override void ResolveStreamForKeyObject(
+        ImageConfiguration configuration,
+        ImageStream stream,
+        object key,
+        ImageErrorListener handleError) => ResolveStreamForKey(configuration, stream, (T)key, handleError);
 
     public sealed override async Task<bool> Evict(
         ImageCache? cache = null,
@@ -485,6 +693,12 @@ public sealed class NetworkImage : ImageProvider<NetworkImage>, IEquatable<Netwo
 {
     private static readonly HttpClient SharedClient = new();
 
+    // We set the client in debug builds only, so that production code never pays for the check.
+    private static HttpClient Client => Foundation.Constants.KDebugMode
+        && Painting.PaintingDebug.DebugNetworkImageHttpClientProvider is { } provider
+        ? provider()
+        : SharedClient;
+
     public NetworkImage(string url, double scale = 1.0, IReadOnlyDictionary<string, string>? headers = null)
     {
         if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("URL is required.", nameof(url));
@@ -532,7 +746,7 @@ public sealed class NetworkImage : ImageProvider<NetworkImage>, IEquatable<Netwo
                 }
             }
 
-            using var response = await SharedClient.SendAsync(
+            using var response = await Client.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK)
@@ -749,10 +963,27 @@ public sealed class AssetImage : AssetBundleImageProvider, IEquatable<AssetImage
     public override int GetHashCode() => HashCode.Combine(KeyName, Bundle);
 }
 
+/// <summary>Configures the behavior for <see cref="ResizeImage"/>.</summary>
+public enum ResizeImagePolicy
+{
+    /// <summary>
+    /// Sizes the image to the exact width and height specified by <see cref="ResizeImage.Width"/> and
+    /// <see cref="ResizeImage.Height"/>, which may change its aspect ratio.
+    /// </summary>
+    Exact,
+
+    /// <summary>
+    /// Scales the image as necessary to ensure that it fits within the bounding box specified by
+    /// <see cref="ResizeImage.Width"/> and <see cref="ResizeImage.Height"/> while maintaining its aspect ratio.
+    /// </summary>
+    Fit,
+}
+
 public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
 {
-    public ResizeImageKey(
+    internal ResizeImageKey(
         object providerCacheKey,
+        ResizeImagePolicy policy,
         int? width,
         int? height,
         bool allowUpscaling,
@@ -760,6 +991,7 @@ public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
         ImageConfiguration configuration)
     {
         ProviderCacheKey = providerCacheKey;
+        Policy = policy;
         Width = width;
         Height = height;
         AllowUpscaling = allowUpscaling;
@@ -768,6 +1000,7 @@ public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
     }
 
     public object ProviderCacheKey { get; }
+    internal ResizeImagePolicy Policy { get; }
     public int? Width { get; }
     public int? Height { get; }
     public bool AllowUpscaling { get; }
@@ -778,13 +1011,14 @@ public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
     {
         return other is not null
                && Equals(ProviderCacheKey, other.ProviderCacheKey)
+               && Policy == other.Policy
                && Width == other.Width
                && Height == other.Height
                && AllowUpscaling == other.AllowUpscaling;
     }
 
     public override bool Equals(object? obj) => Equals(obj as ResizeImageKey);
-    public override int GetHashCode() => HashCode.Combine(ProviderCacheKey, Width, Height, AllowUpscaling);
+    public override int GetHashCode() => HashCode.Combine(ProviderCacheKey, Policy, Width, Height, AllowUpscaling);
 }
 
 public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage>
@@ -793,6 +1027,7 @@ public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<Resi
         ImageProvider imageProvider,
         int? width = null,
         int? height = null,
+        ResizeImagePolicy policy = ResizeImagePolicy.Exact,
         bool allowUpscaling = false)
     {
         if (width is <= 0) throw new ArgumentOutOfRangeException(nameof(width));
@@ -805,12 +1040,17 @@ public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<Resi
         ImageProvider = imageProvider ?? throw new ArgumentNullException(nameof(imageProvider));
         Width = width;
         Height = height;
+        Policy = policy;
         AllowUpscaling = allowUpscaling;
     }
 
     public ImageProvider ImageProvider { get; }
     public int? Width { get; }
     public int? Height { get; }
+
+    /// <summary>The policy that determines how <see cref="Width"/> and <see cref="Height"/> are interpreted.</summary>
+    public ResizeImagePolicy Policy { get; }
+
     public bool AllowUpscaling { get; }
 
     public static ImageProvider ResizeIfNeeded(int? cacheWidth, int? cacheHeight, ImageProvider provider)
@@ -824,6 +1064,7 @@ public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<Resi
     {
         return new ResizeImageKey(
             providerCacheKey: await ImageProvider.ObtainKeyObject(configuration).ConfigureAwait(false),
+            policy: Policy,
             width: Width,
             height: Height,
             allowUpscaling: AllowUpscaling,
@@ -844,18 +1085,7 @@ public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<Resi
                     "ResizeImage cannot be composed with another ImageProvider that applies getTargetSize.");
             }
 
-            return decode(buffer, (intrinsicWidth, intrinsicHeight) =>
-            {
-                int? targetWidth = Width;
-                int? targetHeight = Height;
-                if (!AllowUpscaling)
-                {
-                    if (targetWidth > intrinsicWidth) targetWidth = intrinsicWidth;
-                    if (targetHeight > intrinsicHeight) targetHeight = intrinsicHeight;
-                }
-
-                return new TargetImageSize(targetWidth, targetHeight);
-            });
+            return decode(buffer, GetTargetSize);
         }
 
         ImageStreamCompleter completer = key.Provider.LoadImageWithDecoder(key.ProviderCacheKey, DecodeResize);
@@ -869,15 +1099,80 @@ public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<Resi
         return completer;
     }
 
+    private TargetImageSize GetTargetSize(int intrinsicWidth, int intrinsicHeight)
+    {
+        if (Policy == ResizeImagePolicy.Exact)
+        {
+            int? exactWidth = Width;
+            int? exactHeight = Height;
+            if (!AllowUpscaling)
+            {
+                if (exactWidth > intrinsicWidth)
+                {
+                    exactWidth = intrinsicWidth;
+                }
+
+                if (exactHeight > intrinsicHeight)
+                {
+                    exactHeight = intrinsicHeight;
+                }
+            }
+
+            return new TargetImageSize(exactWidth, exactHeight);
+        }
+
+        double aspectRatio = (double)intrinsicWidth / intrinsicHeight;
+        int maxWidth = Width ?? intrinsicWidth;
+        int maxHeight = Height ?? intrinsicHeight;
+        int targetWidth = intrinsicWidth;
+        int targetHeight = intrinsicHeight;
+
+        if (targetWidth > maxWidth)
+        {
+            targetWidth = maxWidth;
+            targetHeight = (int)(targetWidth / aspectRatio);
+        }
+
+        if (targetHeight > maxHeight)
+        {
+            targetHeight = maxHeight;
+            targetWidth = (int)Math.Floor(targetHeight * aspectRatio);
+        }
+
+        if (AllowUpscaling)
+        {
+            if (Width is not { } width)
+            {
+                targetHeight = Height!.Value;
+                targetWidth = (int)Math.Floor(targetHeight * aspectRatio);
+            }
+            else if (Height is null)
+            {
+                targetWidth = width;
+                targetHeight = (int)(targetWidth / aspectRatio);
+            }
+            else
+            {
+                int derivedMaxWidth = (int)Math.Floor(maxHeight * aspectRatio);
+                int derivedMaxHeight = (int)(maxWidth / aspectRatio);
+                targetWidth = Math.Min(maxWidth, derivedMaxWidth);
+                targetHeight = Math.Min(maxHeight, derivedMaxHeight);
+            }
+        }
+
+        return new TargetImageSize(targetWidth, targetHeight);
+    }
+
     public bool Equals(ResizeImage? other)
     {
         return other is not null
                && Equals(ImageProvider, other.ImageProvider)
                && Width == other.Width
                && Height == other.Height
+               && Policy == other.Policy
                && AllowUpscaling == other.AllowUpscaling;
     }
 
     public override bool Equals(object? obj) => Equals(obj as ResizeImage);
-    public override int GetHashCode() => HashCode.Combine(ImageProvider, Width, Height, AllowUpscaling);
+    public override int GetHashCode() => HashCode.Combine(ImageProvider, Width, Height, Policy, AllowUpscaling);
 }

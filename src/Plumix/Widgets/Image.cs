@@ -327,8 +327,15 @@ public sealed class Image : StatefulWidget
         private bool _isListeningToStream;
         private bool _isPaused;
         private ImageStreamCompleterHandle? _completerHandle;
+        private DisposableBuildContext<State<Image>>? _scrollAwareContext;
 
         private Image CurrentWidget => (Image)StateWidget;
+
+        public override void InitState()
+        {
+            base.InitState();
+            _scrollAwareContext = new DisposableBuildContext<State<Image>>(this);
+        }
 
         public override void DidChangeDependencies()
         {
@@ -424,6 +431,7 @@ public sealed class Image : StatefulWidget
             StopListeningToStream();
             _completerHandle?.Dispose();
             _completerHandle = null;
+            _scrollAwareContext!.Dispose();
             ReplaceImage(null);
 
             base.Dispose();
@@ -436,7 +444,8 @@ public sealed class Image : StatefulWidget
                 CurrentWidget.Width.HasValue && CurrentWidget.Height.HasValue
                     ? new Size(CurrentWidget.Width.Value, CurrentWidget.Height.Value)
                     : null);
-            UpdateSourceStream(CurrentWidget.ImageProvider.Resolve(configuration));
+            var provider = new ScrollAwareImageProvider(_scrollAwareContext!, CurrentWidget.ImageProvider);
+            UpdateSourceStream(provider.Resolve(configuration));
         }
 
         private ImageStreamListener GetListener()

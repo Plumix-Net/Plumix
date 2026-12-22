@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Rendering;
 using Plumix.Widgets;
 
 namespace Plumix.Cupertino;
@@ -64,7 +65,10 @@ public sealed class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
             key);
     }
 
+    /// <summary>Dart's <c>CupertinoAdaptiveTextSelectionToolbar.editable</c>.</summary>
+    /// <remarks>The default buttons for an editable field.</remarks>
     public static CupertinoAdaptiveTextSelectionToolbar Editable(
+        ClipboardStatus? clipboardStatus,
         Action? onCopy,
         Action? onCut,
         Action? onPaste,
@@ -76,16 +80,39 @@ public sealed class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
         TextSelectionToolbarAnchors anchors,
         Key? key = null)
     {
-        var items = new List<ContextMenuButtonItem>();
-        AddItem(items, onCut, ContextMenuButtonType.Cut);
-        AddItem(items, onCopy, ContextMenuButtonType.Copy);
-        AddItem(items, onPaste, ContextMenuButtonType.Paste);
-        AddItem(items, onSelectAll, ContextMenuButtonType.SelectAll);
-        AddItem(items, onLookUp, ContextMenuButtonType.LookUp);
-        AddItem(items, onSearchWeb, ContextMenuButtonType.SearchWeb);
-        AddItem(items, onShare, ContextMenuButtonType.Share);
-        AddItem(items, onLiveTextInput, ContextMenuButtonType.LiveTextInput);
-        return new CupertinoAdaptiveTextSelectionToolbar(null, items, anchors, key);
+        return new CupertinoAdaptiveTextSelectionToolbar(
+            null,
+            Widgets.EditableText.GetEditableButtonItems(
+                clipboardStatus: clipboardStatus,
+                onCopy: onCopy,
+                onCut: onCut,
+                onPaste: onPaste,
+                onSelectAll: onSelectAll,
+                onLookUp: onLookUp,
+                onSearchWeb: onSearchWeb,
+                onShare: onShare,
+                onLiveTextInput: onLiveTextInput),
+            anchors,
+            key);
+    }
+
+    /// <summary>Dart's <c>CupertinoAdaptiveTextSelectionToolbar.selectable</c>.</summary>
+    public static CupertinoAdaptiveTextSelectionToolbar Selectable(
+        Action onCopy,
+        Action onSelectAll,
+        SelectionGeometry selectionGeometry,
+        TextSelectionToolbarAnchors anchors,
+        Key? key = null)
+    {
+        return new CupertinoAdaptiveTextSelectionToolbar(
+            null,
+            Widgets.SelectableRegion.GetSelectableButtonItems(
+                selectionGeometry: selectionGeometry,
+                onCopy: onCopy,
+                onSelectAll: onSelectAll,
+                onShare: null), // See https://github.com/flutter/flutter/issues/141775.
+            anchors,
+            key);
     }
 
     public static IReadOnlyList<Widget> GetAdaptiveButtons(
@@ -122,16 +149,5 @@ public sealed class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
         return new CupertinoDesktopTextSelectionToolbar(
             anchor: Anchors.PrimaryAnchor,
             children: children);
-    }
-
-    private static void AddItem(
-        ICollection<ContextMenuButtonItem> items,
-        Action? callback,
-        ContextMenuButtonType type)
-    {
-        if (callback is not null)
-        {
-            items.Add(new ContextMenuButtonItem(callback, type));
-        }
     }
 }

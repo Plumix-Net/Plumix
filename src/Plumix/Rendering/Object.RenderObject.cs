@@ -176,7 +176,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         SemanticsNode? node = _semantics.CachedSemanticsNode;
         if (node is not null && !node.IsMergedIntoParent)
         {
-            SemanticsService.SendEvent(semanticsEvent with { NodeId = node.Id });
+            node.SendEvent(semanticsEvent);
         }
         else
         {

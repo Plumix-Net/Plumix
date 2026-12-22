@@ -29,3 +29,20 @@ public sealed class OrientationBuilder : StatelessWidget
         });
     }
 }
+
+/// <summary>
+/// Builds a widget tree that can depend on the orientation of the device, independently of the size of the
+/// parent (<see cref="OrientationBuilder"/> uses the parent's constraints).
+/// </summary>
+public class DeviceOrientationBuilder : StatelessWidget
+{
+    public DeviceOrientationBuilder(OrientationWidgetBuilder builder, Key? key = null) : base(key)
+    {
+        Builder = builder ?? throw new ArgumentNullException(nameof(builder));
+    }
+
+    /// <summary>Builds the widgets below this widget given the orientation of the device.</summary>
+    public OrientationWidgetBuilder Builder { get; }
+
+    public override Widget Build(BuildContext context) => Builder(context, MediaQuery.OrientationOf(context));
+}

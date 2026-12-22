@@ -105,6 +105,13 @@ public static class PaintingDebug
     /// <remarks>Dart's <c>debugImageOverheadAllowance</c>; defaults to 128KiB.</remarks>
     public static int DebugImageOverheadAllowance { get; set; } = ImageOverheadAllowanceDefault;
 
+    /// <summary>
+    /// Provider from which <see cref="NetworkImage"/> gets its <see cref="HttpClient"/> in debug builds, for
+    /// tests; null uses the shared client.
+    /// </summary>
+    /// <remarks>Dart's <c>debugNetworkImageHttpClientProvider</c>.</remarks>
+    public static Func<HttpClient>? DebugNetworkImageHttpClientProvider { get; set; }
+
     public static ShaderWarmUpPictureCallback DebugCaptureShaderWarmUpPicture { get; set; } = _ => true;
 
     public static ShaderWarmUpImageCallback DebugCaptureShaderWarmUpImage { get; set; } = _ => true;
@@ -142,12 +149,13 @@ public static class PaintingDebug
     /// <summary>Returns true if none of the painting library debug variables have been changed.</summary>
     /// <remarks>
     /// Dart's <c>debugAssertAllPaintingVarsUnset</c>. <c>debugDisableShadows</c> is
-    /// <see cref="RenderingDebug.DisableShadows"/>; Plumix has no <c>debugNetworkImageHttpClientProvider</c>.
+    /// <see cref="RenderingDebug.DisableShadows"/>.
     /// </remarks>
     public static bool DebugAssertAllPaintingVarsUnset(string reason, bool debugDisableShadowsOverride = false)
     {
         if (Constants.KDebugMode
             && (RenderingDebug.DisableShadows != debugDisableShadowsOverride
+                || DebugNetworkImageHttpClientProvider is not null
                 || DebugOnPaintImage is not null
                 || DebugInvertOversizedImages
                 || DebugImageOverheadAllowance != ImageOverheadAllowanceDefault))

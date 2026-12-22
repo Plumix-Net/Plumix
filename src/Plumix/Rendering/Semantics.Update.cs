@@ -92,6 +92,20 @@ public sealed class SemanticsUpdateBuilder
 
 public sealed partial class SemanticsNode
 {
+    /// <summary>Sends a <see cref="SemanticsEvent"/> associated with this node; nothing if it is detached.</summary>
+    /// <remarks>
+    /// Semantics events should be sent to inform interested parties (like the accessibility system of the
+    /// operating system) about changes to the UI.
+    /// </remarks>
+    public void SendEvent(SemanticsEvent semanticsEvent)
+    {
+        ArgumentNullException.ThrowIfNull(semanticsEvent);
+        if (Attached)
+        {
+            SemanticsService.SendEvent(semanticsEvent with { NodeId = Id });
+        }
+    }
+
     private static readonly IReadOnlyList<int> EmptyChildList = [];
 
     /// <summary>Serializes this node into <paramref name="builder"/> and clears its dirty flag.</summary>

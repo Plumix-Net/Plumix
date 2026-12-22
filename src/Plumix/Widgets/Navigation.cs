@@ -693,8 +693,36 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     internal bool EffectiveOpaque => Opaque && _controller?.Status == AnimationStatus.Completed;
 
+    /// <summary>
+    /// Whether the transition of this route is over because the route was disposed: always false in release builds.
+    /// </summary>
+    /// <remarks>Dart's <c>debugTransitionCompleted</c>, for assertions that guard against reusing a route.</remarks>
+    protected bool DebugTransitionCompleted() => Constants.KDebugMode && _transitionCompleter.Task.IsCompleted;
+
+    private void DebugAssertNotDisposed(string action)
+    {
+        if (DebugTransitionCompleted())
+        {
+            DebugAssertions.Assert(
+                false,
+                $"Cannot {action} a {Diagnostics.ObjectRuntimeType(this, "TransitionRoute")} after disposing it.");
+        }
+    }
+
+    private void DebugAssertInstalled(string method)
+    {
+        if (Constants.KDebugMode && _controller is null)
+        {
+            DebugAssertions.Assert(
+                false,
+                $"{Diagnostics.ObjectRuntimeType(this, "TransitionRoute")}.{method} called before calling install() "
+                + "or after calling dispose().");
+        }
+    }
+
     protected override void Install()
     {
+        DebugAssertNotDisposed("install");
         ValidateDuration(TransitionDuration, nameof(TransitionDuration));
         ValidateDuration(ReverseTransitionDuration, nameof(ReverseTransitionDuration));
         _isPopped = false;
@@ -741,15 +769,19 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     protected virtual AnimationController CreateAnimationController()
     {
+        DebugAssertNotDisposed("reuse");
         return new AnimationController(
             duration: TransitionDuration,
             reverseDuration: ReverseTransitionDuration,
             debugLabel: DebugLabel,
             vsync: Navigator);
-
     }
 
-    protected virtual Animation<double> CreateAnimation() => Controller.View;
+    protected virtual Animation<double> CreateAnimation()
+    {
+        DebugAssertNotDisposed("reuse");
+        return Controller.View;
+    }
 
     public virtual bool CanTransitionTo(TransitionRoute nextRoute) => true;
 
@@ -772,6 +804,8 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     public override TickerFuture DidPush()
     {
+        DebugAssertInstalled("didPush");
+        DebugAssertNotDisposed("reuse");
         base.DidPush();
         _isPopped = false;
         return CreateSimulation(forward: true) is { } simulation
@@ -781,6 +815,8 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     public override void DidAdd()
     {
+        DebugAssertInstalled("didPush");
+        DebugAssertNotDisposed("reuse");
         base.DidAdd();
         _isPopped = false;
         Controller.SetValue(Controller.UpperBound);
@@ -788,6 +824,8 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     public override void DidReplace(Route? oldRoute)
     {
+        DebugAssertInstalled("didReplace");
+        DebugAssertNotDisposed("reuse");
         _isPopped = false;
         if (oldRoute is TransitionRoute previousTransitionRoute)
         {
@@ -820,12 +858,16 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     public override void DidPopNext(Route nextRoute)
     {
+        DebugAssertInstalled("didPopNext");
+        DebugAssertNotDisposed("reuse");
         UpdateSecondaryAnimation(nextRoute);
         base.DidPopNext(nextRoute);
     }
 
     public override void DidChangeNext(Route? nextRoute)
     {
+        DebugAssertInstalled("didChangeNext");
+        DebugAssertNotDisposed("reuse");
         UpdateSecondaryAnimation(nextRoute);
         base.DidChangeNext(nextRoute);
     }
@@ -975,6 +1017,14 @@ public abstract class ModalRoute : TransitionRoute
         _subtreeKey = new GlobalObjectKey<State>(this);
         Filter = filter;
     }
+
+    /// <summary>
+    /// Returns a predicate that's true if the route has the specified name and if popping the route will not yield
+    /// the same route, i.e. if the route's <see cref="Route.WillHandlePopInternally"/> property is false.
+    /// </summary>
+    /// <remarks>This function is typically used with <see cref="Navigator.PopUntil"/>.</remarks>
+    public static RoutePredicate WithName(string name) =>
+        route => !route.WillHandlePopInternally && route is ModalRoute && route.Settings.Name == name;
 
     internal PageStorageBucket StorageBucket => _storageBucket;
 
@@ -1722,6 +1772,12 @@ public interface RouteAware
 public class RouteObserver<TRoute> : NavigatorObserver where TRoute : Route
 {
     private readonly Dictionary<TRoute, HashSet<RouteAware>> _listeners = [];
+
+    /// <summary>
+    /// Whether this observer is managing changes for the specified route. In release builds this always returns
+    /// false.
+    /// </summary>
+    public bool DebugObservingRoute(TRoute route) => Constants.KDebugMode && _listeners.ContainsKey(route);
 
     public void Subscribe(RouteAware routeAware, TRoute route)
     {

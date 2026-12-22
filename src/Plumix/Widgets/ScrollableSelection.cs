@@ -130,7 +130,7 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
 
     public ScrollableState State { get; }
 
-    internal bool IsAutoScrollingForTests => _autoScroller.IsAutoScrolling;
+    internal bool IsAutoScrollingForTests => _autoScroller.Scrolling;
 
     public ScrollPosition Position
     {
@@ -236,7 +236,7 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
         if (_selectionStartsInScrollable)
         {
             _autoScroller.StartAutoScrollIfNecessary(DragTargetFromEvent(@event));
-            if (_autoScroller.IsAutoScrolling)
+            if (_autoScroller.Scrolling)
             {
                 return SelectionResult.Pending;
             }

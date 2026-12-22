@@ -884,7 +884,7 @@ internal sealed class DraggableScrollableSheetScrollController : ScrollControlle
         Extent.UpdateSize(Extent.InitialSize, Position.Context.NotificationContext);
     }
 
-    internal override void Detach(ScrollPosition position)
+    public override void Detach(ScrollPosition position)
     {
         OnPositionDetached?.Invoke();
         base.Detach(position);

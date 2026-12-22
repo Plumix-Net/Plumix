@@ -996,7 +996,7 @@ internal sealed class NestedScrollController : ScrollController
             DebugLabel);
     }
 
-    internal override void Attach(ScrollPosition position)
+    public override void Attach(ScrollPosition position)
     {
         base.Attach(position);
         _coordinator.UpdateParent();
@@ -1005,7 +1005,7 @@ internal sealed class NestedScrollController : ScrollController
         ScheduleUpdateShadow();
     }
 
-    internal override void Detach(ScrollPosition position)
+    public override void Detach(ScrollPosition position)
     {
         ((NestedScrollPosition)position).SetParent(null);
         position.RemoveListener(ScheduleUpdateShadow);

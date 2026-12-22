@@ -131,7 +131,7 @@ public class PageController : ScrollController
             oldPosition: oldPosition);
     }
 
-    internal override void Attach(ScrollPosition position)
+    public override void Attach(ScrollPosition position)
     {
         base.Attach(position);
         ((PagePosition)position).ViewportFraction = ViewportFraction;

@@ -436,7 +436,7 @@ public sealed class TransitionsTests : IDisposable
             end: new RelativeRect(40, 30, 10, 0));
         Assert.Equal(new RelativeRect(10, 15, 17.5, 22.5), tween.Transform(0.25));
         Assert.Equal(new RelativeRect(60, 40, 5, -15), tween.Transform(1.5));
-        Assert.Equal(RelativeRect.Fill, new RelativeRectTween().Transform(0.5));
+        Assert.ThrowsAny<Exception>(() => new RelativeRectTween().Transform(0.5));
 
         Assert.Throws<ArgumentNullException>(() => new PositionedTransition(null!, child));
         Assert.Throws<ArgumentNullException>(() => new PositionedTransition(relativeRectAnimation, null!));

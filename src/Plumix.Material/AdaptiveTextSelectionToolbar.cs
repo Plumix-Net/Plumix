@@ -88,7 +88,10 @@ public sealed class AdaptiveTextSelectionToolbar : StatelessWidget
             key);
     }
 
+    /// <summary>Dart's <c>AdaptiveTextSelectionToolbar.editable</c>.</summary>
+    /// <remarks>The default buttons for an editable field.</remarks>
     public static AdaptiveTextSelectionToolbar Editable(
+        ClipboardStatus? clipboardStatus,
         Action? onCopy,
         Action? onCut,
         Action? onPaste,
@@ -100,16 +103,20 @@ public sealed class AdaptiveTextSelectionToolbar : StatelessWidget
         TextSelectionToolbarAnchors anchors,
         Key? key = null)
     {
-        var items = new List<ContextMenuButtonItem>();
-        AddItem(items, onCut, ContextMenuButtonType.Cut);
-        AddItem(items, onCopy, ContextMenuButtonType.Copy);
-        AddItem(items, onPaste, ContextMenuButtonType.Paste);
-        AddItem(items, onSelectAll, ContextMenuButtonType.SelectAll);
-        AddItem(items, onLookUp, ContextMenuButtonType.LookUp);
-        AddItem(items, onSearchWeb, ContextMenuButtonType.SearchWeb);
-        AddItem(items, onShare, ContextMenuButtonType.Share);
-        AddItem(items, onLiveTextInput, ContextMenuButtonType.LiveTextInput);
-        return new AdaptiveTextSelectionToolbar(null, items, anchors, key);
+        return new AdaptiveTextSelectionToolbar(
+            null,
+            Widgets.EditableText.GetEditableButtonItems(
+                clipboardStatus: clipboardStatus,
+                onCopy: onCopy,
+                onCut: onCut,
+                onPaste: onPaste,
+                onSelectAll: onSelectAll,
+                onLookUp: onLookUp,
+                onSearchWeb: onSearchWeb,
+                onShare: onShare,
+                onLiveTextInput: onLiveTextInput),
+            anchors,
+            key);
     }
 
     public static string GetButtonLabel(BuildContext context, ContextMenuButtonItem buttonItem)
@@ -226,16 +233,5 @@ public sealed class AdaptiveTextSelectionToolbar : StatelessWidget
             anchorAbove: Anchors.PrimaryAnchor,
             anchorBelow: anchorBelow,
             children: children);
-    }
-
-    private static void AddItem(
-        ICollection<ContextMenuButtonItem> items,
-        Action? callback,
-        ContextMenuButtonType type)
-    {
-        if (callback is not null)
-        {
-            items.Add(new ContextMenuButtonItem(callback, type));
-        }
     }
 }

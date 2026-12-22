@@ -405,6 +405,7 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
     {
         var anchors = new TextSelectionToolbarAnchors(new Offset(50, 50));
         AdaptiveTextSelectionToolbar toolbar = AdaptiveTextSelectionToolbar.Editable(
+            clipboardStatus: ClipboardStatus.NotPasteable,
             onCopy: () => { },
             onCut: null,
             onPaste: null,

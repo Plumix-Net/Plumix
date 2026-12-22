@@ -17,7 +17,7 @@ public sealed class LayoutBuilderTests
         SliverLayoutWidgetBuilder builder = (_, _) => new SliverToBoxAdapter();
         var widget = new SliverLayoutBuilder(builder);
 
-        Assert.Same(builder, widget.Builder);
+        Assert.Same(builder, widget.Builder.Target);
         Assert.Throws<ArgumentNullException>(() => new SliverLayoutBuilder(null!));
     }
 
@@ -171,7 +171,7 @@ public sealed class LayoutBuilderTests
         LayoutWidgetBuilder builder = (_, _) => new SizedBox();
         var widget = new LayoutBuilder(builder);
 
-        Assert.Same(builder, widget.Builder);
+        Assert.Same(builder, widget.Builder.Target);
         Assert.Throws<ArgumentNullException>(() => new LayoutBuilder(null!));
     }
 
@@ -277,7 +277,7 @@ public sealed class LayoutBuilderTests
 
         Element? layoutBuilderChild = null;
         root.ChildElement!.VisitChildren(child => layoutBuilderChild = child);
-        var element = Assert.IsType<LayoutBuilderElement>(layoutBuilderChild);
+        var element = Assert.IsType<LayoutBuilderElement<BoxConstraints>>(layoutBuilderChild);
         var renderObject = Assert.IsType<RenderLayoutBuilder>(element.RenderObject);
         var constraints = new BoxConstraints(MaxWidth: 100, MaxHeight: 100);
         renderObject.Layout(constraints);
@@ -387,7 +387,7 @@ public sealed class LayoutBuilderTests
         // Flutter's `RenderObjectWithLayoutCallbackMixin.scheduleLayoutCallback` registers the node with
         // the pipeline owner itself, so the callback still runs when the ancestor declines to lay this
         // subtree out - which is what keeps global keys in the deferred subtree unique.
-        FindElement<LayoutBuilderElement>(root).MarkNeedsBuild();
+        FindElement<LayoutBuilderElement<BoxConstraints>>(root).MarkNeedsBuild();
         owner.PumpFrame(() =>
         {
             pipeline.FlushLayout(new Size(200, 100));
@@ -420,7 +420,7 @@ public sealed class LayoutBuilderTests
         Assert.Equal(1, builds);
 
         host.SkipChildLayout = true;
-        FindElement<SliverLayoutBuilderElement>(root).MarkNeedsBuild();
+        FindElement<LayoutBuilderElement<SliverConstraints>>(root).MarkNeedsBuild();
         owner.PumpFrame(() =>
         {
             pipeline.FlushLayout(new Size(200, 100));
@@ -444,7 +444,7 @@ public sealed class LayoutBuilderTests
         renderObject.Layout(BoxConstraints.Loose(new Size(200, 100)));
         Assert.Equal(1, builds);
 
-        LayoutBuilderElement element = FindElement<LayoutBuilderElement>(root);
+        LayoutBuilderElement<BoxConstraints> element = FindElement<LayoutBuilderElement<BoxConstraints>>(root);
         element.MarkNeedsBuild();
         element.MarkNeedsBuild();
         element.MarkNeedsBuild();

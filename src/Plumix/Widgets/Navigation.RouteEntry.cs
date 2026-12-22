@@ -167,6 +167,11 @@ public abstract class RouteTransitionRecord
 
     /// <summary>Leave without a transition.</summary>
     public abstract void MarkForComplete(object? result = null);
+
+    /// <summary>Leave without a transition.</summary>
+    [Obsolete("Call MarkForComplete instead. This will let route associated future to complete when route is "
+        + "removed. Mirrors Flutter's deprecation after v3.27.0-1.0.pre.")]
+    public void MarkForRemove() => MarkForComplete();
 }
 
 /// <summary>

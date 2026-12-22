@@ -10,7 +10,29 @@ namespace Plumix.Rendering;
 
 public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSortKey>, IDiagnosticable
 {
-    public abstract int CompareTo(SemanticsSortKey? other);
+    /// <summary>
+    /// Compares the names first (keys without a name come before those with one), then defers to
+    /// <see cref="DoCompare"/>. Only keys of the same type can be compared.
+    /// </summary>
+    public int CompareTo(SemanticsSortKey? other)
+    {
+        if (other is null)
+        {
+            return -1;
+        }
+
+        DebugAssertions.Assert(
+            GetType() == other.GetType(),
+            "Semantics sort keys can only be compared to other sort keys of the same type.");
+
+        // Defer to the subclass implementation for ordering only if the names are identical (or both null).
+        return Name == other.Name ? DoCompare(other) : string.CompareOrdinal(Name, other.Name);
+    }
+
+    /// <summary>
+    /// The implementation of the subclass's ordering: called when the names are the same.
+    /// </summary>
+    protected abstract int DoCompare(SemanticsSortKey other);
 
     /// <summary>
     /// Dart's <c>Diagnosticable.toString</c> for a sort key: the identity, then the properties that
@@ -45,24 +67,23 @@ public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSor
     }
 }
 
-public sealed record OrdinalSortKey(double Order, string? GroupName = null)
-    : SemanticsSortKey(GroupName)
+public record OrdinalSortKey : SemanticsSortKey
 {
-    public override int CompareTo(SemanticsSortKey? other)
+    /// <summary>Creates a sort key that sorts by <paramref name="order"/> within its <paramref name="name"/>.</summary>
+    public OrdinalSortKey(double order, string? name = null) : base(name)
     {
-        if (other is null)
-        {
-            return -1;
-        }
-
-        if (other is not OrdinalSortKey ordinal)
-        {
-            return string.Compare(GetType().FullName, other.GetType().FullName, StringComparison.Ordinal);
-        }
-
-        int nameComparison = string.Compare(Name, ordinal.Name, StringComparison.Ordinal);
-        return nameComparison != 0 ? nameComparison : Order.CompareTo(ordinal.Order);
+        DebugAssertions.Assert(order > double.NegativeInfinity);
+        DebugAssertions.Assert(order < double.PositiveInfinity);
+        Order = order;
     }
+
+    /// <summary>
+    /// Determines the placement of this key in a sequence of keys that defines the order in which this node is
+    /// traversed by the platform's accessibility services.
+    /// </summary>
+    public double Order { get; }
+
+    protected override int DoCompare(SemanticsSortKey other) => Order.CompareTo(((OrdinalSortKey)other).Order);
 
     /// <inheritdoc />
     /// <remarks>Flutter's <c>OrdinalSortKey.debugFillProperties</c>: <c>order</c>, default <c>null</c>.</remarks>

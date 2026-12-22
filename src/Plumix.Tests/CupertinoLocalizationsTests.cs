@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Cupertino;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -131,8 +132,11 @@ public sealed class CupertinoLocalizationsTests : IDisposable
 
         MountAndFlush(missingRoot, missingOwner);
 
-        var invalidOperation = Assert.IsType<InvalidOperationException>(missingException);
-        Assert.Contains("No CupertinoLocalizations found", invalidOperation.Message);
+        // Debug builds throw debugCheckHasCupertinoLocalizations' error.
+        Assert.IsType(
+            Plumix.Foundation.Constants.KDebugMode ? typeof(FlutterError) : typeof(InvalidOperationException),
+            missingException);
+        Assert.Contains("No CupertinoLocalizations found", missingException.ToString());
         missingRoot.UnmountRoot();
 
         CupertinoLocalizations? resolved = null;

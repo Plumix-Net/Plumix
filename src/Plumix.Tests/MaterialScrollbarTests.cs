@@ -979,7 +979,7 @@ public sealed class MaterialScrollbarTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsets.All(-1)));
-        Assert.Throws<ArgumentNullException>(() => new ScrollbarPainter(
+        Assert.Throws<FlutterError>(() => new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsetsGeometry.DirectionalOnly(start: 1)));
         using var painter = new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), shape: new CircleBorder());

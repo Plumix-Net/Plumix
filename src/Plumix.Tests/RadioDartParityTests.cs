@@ -15,9 +15,6 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class RadioDartParityTests : IDisposable
 {
-    // The core RawRadio (Plumix/Widgets/RawRadio.cs) calls the BuildToggleableChild overload that adds Semantics of its
-    // own, instead of the port of buildToggleableWithChild: a disabled radio has no enabled state and the focusable flag
-    // is on another node. Radio itself adds no semantics, as in Flutter.
     private static readonly Color Orange = new(0xFFFF9800);
     private static readonly Color Clear = new(0x00000000);
     private static readonly Finder TheRadio = Find.ByType<Radio<int>>();
