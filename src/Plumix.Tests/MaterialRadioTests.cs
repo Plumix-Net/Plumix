@@ -687,7 +687,7 @@ public sealed class MaterialRadioTests
     {
         private Element? _child;
 
-        public TestRootElement(Widget widget) : base(widget)
+        public TestRootElement(Widget widget) : base(new Material.Material(child: widget))
         {
         }
 
@@ -761,6 +761,7 @@ public sealed class MaterialRadioTests
 
         public WidgetRenderHarness(Widget rootWidget)
         {
+            rootWidget = new Material.Material(child: rootWidget);
             RenderView = new RenderView(new FlutterView(new Size(800, 600)));
             _pipeline = new PipelineOwner(RenderView);
             _pipeline.Attach(RenderView);

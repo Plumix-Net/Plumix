@@ -6,20 +6,23 @@ using Plumix.Widgets;
 
 namespace Plumix.Material;
 
-// Dart parity source: material_ui/lib/src/radio.dart
+// Dart parity source: material_ui/lib/src/radio.dart (and generated/radio_defaults_m3.g.dart)
 
-public sealed class Radio<T> : StatefulWidget
+/// <summary>Dart's private <c>_RadioType</c>.</summary>
+internal enum RadioType
 {
-    private readonly RadioType _radioType;
+    Material,
+    Adaptive,
+}
 
-    private enum RadioType
-    {
-        Material,
-        Adaptive
-    }
-
-    public const double Width = 16.0;
-
+/// <summary>
+/// A Material Design radio button, used to select between a number of mutually exclusive values. Radios of one group
+/// usually share a <see cref="RadioGroup{T}"/> ancestor, which holds the selected value.
+/// </summary>
+/// <remarks>Requires one of its ancestors to be a <see cref="Material"/> widget.</remarks>
+public class Radio<T> : StatefulWidget
+{
+    /// <summary>Creates a Material Design radio button.</summary>
     public Radio(
         T value,
         T? groupValue = default,
@@ -40,9 +43,9 @@ public sealed class Radio<T> : StatefulWidget
         RadioGroupRegistry<T>? groupRegistry = null,
         IWidgetStateProperty<Color?>? backgroundColor = null,
         WidgetStateBorderSide? side = null,
-        WidgetStateProperty<double?>? innerRadius = null,
-        Key? key = null)
-        : this(
+        IWidgetStateProperty<double?>? innerRadius = null,
+        Key? key = null) : this(
+            radioType: RadioType.Material,
             value: value,
             groupValue: groupValue,
             onChanged: onChanged,
@@ -58,18 +61,18 @@ public sealed class Radio<T> : StatefulWidget
             visualDensity: visualDensity,
             focusNode: focusNode,
             autofocus: autofocus,
+            useCupertinoCheckmarkStyle: false,
             enabled: enabled,
             groupRegistry: groupRegistry,
             backgroundColor: backgroundColor,
             side: side,
             innerRadius: innerRadius,
-            useCupertinoCheckmarkStyle: false,
-            radioType: RadioType.Material,
             key: key)
     {
     }
 
     private Radio(
+        RadioType radioType,
         T value,
         T? groupValue,
         Action<T?>? onChanged,
@@ -85,15 +88,15 @@ public sealed class Radio<T> : StatefulWidget
         VisualDensity? visualDensity,
         FocusNode? focusNode,
         bool autofocus,
+        bool useCupertinoCheckmarkStyle,
         bool? enabled,
         RadioGroupRegistry<T>? groupRegistry,
         IWidgetStateProperty<Color?>? backgroundColor,
         WidgetStateBorderSide? side,
-        WidgetStateProperty<double?>? innerRadius,
-        bool useCupertinoCheckmarkStyle,
-        RadioType radioType,
+        IWidgetStateProperty<double?>? innerRadius,
         Key? key) : base(key)
     {
+        RadioType = radioType;
         Value = value;
         GroupValue = groupValue;
         OnChanged = onChanged;
@@ -109,14 +112,64 @@ public sealed class Radio<T> : StatefulWidget
         VisualDensity = visualDensity;
         FocusNode = focusNode;
         Autofocus = autofocus;
+        UseCupertinoCheckmarkStyle = useCupertinoCheckmarkStyle;
         Enabled = enabled;
         GroupRegistry = groupRegistry;
         BackgroundColor = backgroundColor;
         Side = side;
         InnerRadius = innerRadius;
-        UseCupertinoCheckmarkStyle = useCupertinoCheckmarkStyle;
-        _radioType = radioType;
     }
+
+    /// <summary>
+    /// Creates an adaptive radio button: a <see cref="CupertinoRadio{T}"/> on iOS and macOS, a Material one elsewhere.
+    /// Dart's <c>Radio.adaptive</c>.
+    /// </summary>
+    public static Radio<T> Adaptive(
+        T value,
+        T? groupValue = default,
+        Action<T?>? onChanged = null,
+        MouseCursor? mouseCursor = null,
+        bool toggleable = false,
+        Color? activeColor = null,
+        IWidgetStateProperty<Color?>? fillColor = null,
+        Color? focusColor = null,
+        Color? hoverColor = null,
+        IWidgetStateProperty<Color?>? overlayColor = null,
+        double? splashRadius = null,
+        MaterialTapTargetSize? materialTapTargetSize = null,
+        VisualDensity? visualDensity = null,
+        FocusNode? focusNode = null,
+        bool autofocus = false,
+        bool useCupertinoCheckmarkStyle = false,
+        bool? enabled = null,
+        RadioGroupRegistry<T>? groupRegistry = null,
+        IWidgetStateProperty<Color?>? backgroundColor = null,
+        WidgetStateBorderSide? side = null,
+        IWidgetStateProperty<double?>? innerRadius = null,
+        Key? key = null) => new(
+        radioType: RadioType.Adaptive,
+        value: value,
+        groupValue: groupValue,
+        onChanged: onChanged,
+        mouseCursor: mouseCursor,
+        toggleable: toggleable,
+        activeColor: activeColor,
+        fillColor: fillColor,
+        focusColor: focusColor,
+        hoverColor: hoverColor,
+        overlayColor: overlayColor,
+        splashRadius: splashRadius,
+        materialTapTargetSize: materialTapTargetSize,
+        visualDensity: visualDensity,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        useCupertinoCheckmarkStyle: useCupertinoCheckmarkStyle,
+        enabled: enabled,
+        groupRegistry: groupRegistry,
+        backgroundColor: backgroundColor,
+        side: side,
+        innerRadius: innerRadius,
+        key: key);
 
     public T Value { get; }
 
@@ -148,6 +201,8 @@ public sealed class Radio<T> : StatefulWidget
 
     public bool Autofocus { get; }
 
+    public bool UseCupertinoCheckmarkStyle { get; }
+
     public bool? Enabled { get; }
 
     public RadioGroupRegistry<T>? GroupRegistry { get; }
@@ -156,587 +211,476 @@ public sealed class Radio<T> : StatefulWidget
 
     public WidgetStateBorderSide? Side { get; }
 
-    public WidgetStateProperty<double?>? InnerRadius { get; }
+    public IWidgetStateProperty<double?>? InnerRadius { get; }
 
-    public bool UseCupertinoCheckmarkStyle { get; }
+    internal RadioType RadioType { get; }
 
-    public static Radio<T> Adaptive(
-        T value,
-        T? groupValue = default,
-        Action<T?>? onChanged = null,
-        MouseCursor? mouseCursor = null,
-        bool toggleable = false,
-        Color? activeColor = null,
-        IWidgetStateProperty<Color?>? fillColor = null,
-        Color? focusColor = null,
-        Color? hoverColor = null,
-        IWidgetStateProperty<Color?>? overlayColor = null,
-        double? splashRadius = null,
-        MaterialTapTargetSize? materialTapTargetSize = null,
-        VisualDensity? visualDensity = null,
-        FocusNode? focusNode = null,
-        bool autofocus = false,
-        bool useCupertinoCheckmarkStyle = false,
-        bool? enabled = null,
-        RadioGroupRegistry<T>? groupRegistry = null,
-        IWidgetStateProperty<Color?>? backgroundColor = null,
-        WidgetStateBorderSide? side = null,
-        WidgetStateProperty<double?>? innerRadius = null,
-        Key? key = null)
+    public override State CreateState() => new RadioState<T>();
+}
+
+/// <summary>Dart's private <c>_RadioState</c>.</summary>
+internal sealed class RadioState<T> : State<Radio<T>>
+{
+    private FocusNode? _internalFocusNode;
+    private RadioRegistry<T>? _internalRadioRegistry;
+
+    private FocusNode FocusNode => Widget.FocusNode ?? (_internalFocusNode ??= new FocusNode());
+
+    private bool Enabled => Widget.Enabled
+                            ?? (Widget.OnChanged is not null
+                                || Widget.GroupRegistry is not null
+                                || RadioGroup<T>.MaybeOf(Context) is not null);
+
+    private RadioGroupRegistry<T> EffectiveRegistry => Widget.GroupRegistry
+                                                       ?? RadioGroup<T>.MaybeOf(Context)
+                                                       ?? (_internalRadioRegistry ??= new RadioRegistry<T>(this));
+
+    public override void Dispose()
     {
-        return new Radio<T>(
-            value: value,
-            groupValue: groupValue,
-            onChanged: onChanged,
-            mouseCursor: mouseCursor,
-            toggleable: toggleable,
-            activeColor: activeColor,
-            fillColor: fillColor,
-            focusColor: focusColor,
-            hoverColor: hoverColor,
-            overlayColor: overlayColor,
-            splashRadius: splashRadius,
-            materialTapTargetSize: materialTapTargetSize,
-            visualDensity: visualDensity,
-            focusNode: focusNode,
-            autofocus: autofocus,
-            enabled: enabled,
-            groupRegistry: groupRegistry,
-            backgroundColor: backgroundColor,
-            side: side,
-            innerRadius: innerRadius,
-            useCupertinoCheckmarkStyle: useCupertinoCheckmarkStyle,
-            radioType: RadioType.Adaptive,
-            key: key);
+        _internalFocusNode?.Dispose();
+        base.Dispose();
     }
 
-    public override State CreateState() => new RadioState();
-
-    private sealed class RadioState : State<Radio<T>>
+    public override Widget Build(BuildContext context)
     {
-        private const double DefaultInnerRadius = 4.5;
-        private const double DefaultSplashRadius = 20.0;
-        private const byte RadialReactionAlpha = 0x1F;
-
-        private FocusNode? _focusNode;
-        private bool _ownsFocusNode;
-        private LegacyRadioRegistry? _legacyRegistry;
-        private RadioPainter? _painter;
-
-        private Radio<T> CurrentWidget => (Radio<T>)StateWidget;
-
-        public override void InitState()
+        DebugAssertions.Assert(
+            !(Widget.Enabled ?? false)
+            || Widget.OnChanged is not null
+            || Widget.GroupRegistry is not null
+            || RadioGroup<T>.MaybeOf(context) is not null,
+            "Radio is enabled but has no Radio.onChange or registry above");
+        MaterialDebug.DebugCheckHasMaterial(context);
+        if (Widget.RadioType == RadioType.Adaptive
+            && Theme.Of(context).Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
         {
-            AttachFocusNode(CurrentWidget.FocusNode);
+            return new CupertinoRadio<T>(
+                value: Widget.Value,
+                groupValue: Widget.GroupValue,
+                onChanged: Widget.OnChanged,
+                mouseCursor: Widget.MouseCursor,
+                toggleable: Widget.Toggleable,
+                activeColor: Widget.ActiveColor,
+                focusColor: Widget.FocusColor,
+                focusNode: FocusNode,
+                autofocus: Widget.Autofocus,
+                useCheckmarkStyle: Widget.UseCupertinoCheckmarkStyle,
+                groupRegistry: EffectiveRegistry,
+                enabled: Enabled);
         }
 
-        public override void DidUpdateWidget(Radio<T> oldWidget)
-        {
-            var oldRadio = (Radio<T>)oldWidget;
-            if (!ReferenceEquals(oldRadio.FocusNode, CurrentWidget.FocusNode))
-            {
-                DetachFocusNode(disposeOwned: true);
-                AttachFocusNode(CurrentWidget.FocusNode);
-            }
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            ThemeData theme = Theme.Of(context);
-            RadioGroupRegistry<T>? inheritedRegistry = CurrentWidget.GroupRegistry ?? RadioGroup<T>.MaybeOf(context);
-            bool enabled = CurrentWidget.Enabled
-                           ?? (CurrentWidget.OnChanged is not null || inheritedRegistry is not null);
-            if (CurrentWidget.Enabled == true
-                && CurrentWidget.OnChanged is null
-                && inheritedRegistry is null)
-            {
-                throw new InvalidOperationException(
-                    "An enabled Radio requires onChanged or a group registry.");
-            }
-
-            _legacyRegistry ??= new LegacyRadioRegistry(this);
-            RadioGroupRegistry<T> effectiveRegistry = inheritedRegistry ?? _legacyRegistry;
-
-            if (IsAdaptiveCupertino(theme))
-            {
-                return new CupertinoRadio<T>(
-                    value: CurrentWidget.Value,
-                    groupValue: CurrentWidget.GroupValue,
-                    onChanged: CurrentWidget.OnChanged,
-                    mouseCursor: CurrentWidget.MouseCursor,
-                    toggleable: CurrentWidget.Toggleable,
-                    activeColor: CurrentWidget.ActiveColor,
-                    focusColor: CurrentWidget.FocusColor,
-                    focusNode: _focusNode,
-                    autofocus: CurrentWidget.Autofocus,
-                    useCheckmarkStyle: CurrentWidget.UseCupertinoCheckmarkStyle,
-                    enabled: enabled,
-                    groupRegistry: effectiveRegistry);
-            }
-
-            RadioThemeData radioTheme = RadioTheme.Of(context);
-            WidgetStateProperty<MouseCursor> mouseCursor = WidgetStateProperty<MouseCursor>.ResolveWith(
-                states => ResolveMouseCursor(radioTheme, states));
-            return new RawRadio<T>(
-                value: CurrentWidget.Value,
-                mouseCursor: mouseCursor,
-                toggleable: CurrentWidget.Toggleable,
-                focusNode: _focusNode!,
-                autofocus: CurrentWidget.Autofocus,
-                groupRegistry: effectiveRegistry,
-                enabled: enabled,
-                builder: (_, state) => BuildRadioPaint(theme, radioTheme, state));
-        }
-
-        public override void Dispose()
-        {
-            _painter?.Dispose();
-            _painter = null;
-            DetachFocusNode(disposeOwned: true);
-
-            base.Dispose();
-        }
-
-        private Widget BuildRadioPaint(
-            ThemeData theme,
-            RadioThemeData radioTheme,
-            RawRadioState<T> state)
-        {
-            _painter ??= new RadioPainter(
-                state.PositionAnimation,
-                state.ReactionAnimation,
-                state.ReactionHoverFadeAnimation,
-                state.ReactionFocusFadeAnimation);
-
-            IReadOnlySet<WidgetState> states = state.States;
-            IReadOnlySet<WidgetState> activeStates = WithSelected(states, selected: true);
-            IReadOnlySet<WidgetState> inactiveStates = WithSelected(states, selected: false);
-            Color? nonDefaultActiveColor = ResolveNonDefaultFillColor(radioTheme, activeStates);
-            Color? nonDefaultInactiveColor = ResolveNonDefaultFillColor(radioTheme, inactiveStates);
-            Color activeColor = nonDefaultActiveColor ?? ResolveDefaultFillColor(theme, activeStates);
-            Color inactiveColor = nonDefaultInactiveColor ?? ResolveDefaultFillColor(theme, inactiveStates);
-            Color activeBackgroundColor = ResolveBackgroundColor(radioTheme, activeStates);
-            Color inactiveBackgroundColor = ResolveBackgroundColor(radioTheme, inactiveStates);
-            BorderSide activeSide = ResolveSide(radioTheme, activeStates, activeColor);
-            BorderSide inactiveSide = ResolveSide(radioTheme, inactiveStates, inactiveColor);
-            double innerRadius = CurrentWidget.InnerRadius?.Resolve(activeStates)
-                                 ?? radioTheme.InnerRadius?.Resolve(activeStates)
-                                 ?? DefaultInnerRadius;
-            Color activeReactionColor = ResolvePressedOverlayColor(
-                theme,
-                radioTheme,
-                activeStates,
-                nonDefaultActiveColor);
-            Color inactiveReactionColor = ResolvePressedOverlayColor(
-                theme,
-                radioTheme,
-                inactiveStates,
-                nonDefaultInactiveColor);
-            Color hoverColor = ResolveLegacyOverlayColor(
-                theme,
-                radioTheme,
-                WithInteractionState(states, WidgetState.Hovered),
-                CurrentWidget.HoverColor);
-            Color focusColor = ResolveLegacyOverlayColor(
-                theme,
-                radioTheme,
-                WithInteractionState(states, WidgetState.Focused),
-                CurrentWidget.FocusColor);
-            Color reactionColor = state.Selected ? activeReactionColor : inactiveReactionColor;
-            if (state.PressPosition.HasValue)
-            {
-                hoverColor = reactionColor;
-                focusColor = reactionColor;
-            }
-
-            double splashRadius = CurrentWidget.SplashRadius
-                                  ?? radioTheme.SplashRadius
-                                  ?? DefaultSplashRadius;
-            _painter.Configure(
-                activeColor: activeColor,
-                inactiveColor: inactiveColor,
-                activeBackgroundColor: activeBackgroundColor,
-                inactiveBackgroundColor: inactiveBackgroundColor,
-                activeSide: activeSide,
-                inactiveSide: inactiveSide,
-                innerRadius: innerRadius,
-                splashRadius: splashRadius,
-                reactionColor: activeReactionColor,
-                inactiveReactionColor: inactiveReactionColor,
-                hoverColor: hoverColor,
-                focusColor: focusColor,
-                downPosition: state.PressPosition,
-                isFocused: state.States.Contains(WidgetState.Focused),
-                isHovered: state.States.Contains(WidgetState.Hovered));
-
-            MaterialTapTargetSize tapTargetSize = CurrentWidget.MaterialTapTargetSize
-                                                  ?? radioTheme.MaterialTapTargetSize
-                                                  ?? theme.MaterialTapTargetSize;
-            VisualDensity visualDensity = CurrentWidget.VisualDensity
-                                          ?? radioTheme.VisualDensity
-                                          ?? theme.VisualDensity;
-            double baseSize = tapTargetSize == Plumix.Material.MaterialTapTargetSize.Padded
-                ? 48.0
-                : 40.0;
-            Offset densityAdjustment = visualDensity.BaseSizeAdjustment;
-            var size = new Size(
-                Math.Max(0.0, baseSize + densityAdjustment.Dx),
-                Math.Max(0.0, baseSize + densityAdjustment.Dy));
-            return new CustomPaint(
-                painter: _painter,
-                size: size);
-        }
-
-        private Color? ResolveNonDefaultFillColor(
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            Color? widgetFill = CurrentWidget.FillColor?.Resolve(states);
-            if (widgetFill != null)
-            {
-                return widgetFill;
-            }
-
-            if (!states.Contains(WidgetState.Disabled)
-                && states.Contains(WidgetState.Selected)
-                && CurrentWidget.ActiveColor != null)
-            {
-                return CurrentWidget.ActiveColor;
-            }
-
-            return radioTheme.FillColor?.Resolve(states);
-        }
-
-        private Color ResolveBackgroundColor(
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            return CurrentWidget.BackgroundColor?.Resolve(states)
-                   ?? radioTheme.BackgroundColor?.Resolve(states)
-                   ?? Colors.Transparent;
-        }
-
-        private BorderSide ResolveSide(
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states,
-            Color fillColor)
-        {
-            return CurrentWidget.Side?.Resolve(states)
-                   ?? radioTheme.Side?.Resolve(states)
-                   ?? new BorderSide(fillColor, 2.0);
-        }
-
-        private Color ResolvePressedOverlayColor(
-            ThemeData theme,
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states,
-            Color? nonDefaultFillColor)
-        {
-            IReadOnlySet<WidgetState> pressedStates = WithInteractionState(states, WidgetState.Pressed);
-            return CurrentWidget.OverlayColor?.Resolve(pressedStates)
-                   ?? radioTheme.OverlayColor?.Resolve(pressedStates)
-                   ?? (nonDefaultFillColor != null
-                       ? WithAlpha(nonDefaultFillColor!, RadialReactionAlpha)
-                       : ResolveDefaultOverlayColor(theme, pressedStates));
-        }
-
-        private Color ResolveLegacyOverlayColor(
-            ThemeData theme,
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states,
-            Color? legacyColor)
-        {
-            return CurrentWidget.OverlayColor?.Resolve(states)
-                   ?? legacyColor
-                   ?? radioTheme.OverlayColor?.Resolve(states)
-                   ?? ResolveDefaultOverlayColor(theme, states);
-        }
-
-        private MouseCursor ResolveMouseCursor(
-            RadioThemeData radioTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            MouseCursor? widgetCursor = CurrentWidget.MouseCursor is WidgetStateMouseCursor stateCursor
-                ? stateCursor.Resolve(states)
-                : CurrentWidget.MouseCursor;
-            return widgetCursor
-                   ?? radioTheme.MouseCursor?.Resolve(states)
-                   ?? (OperatingSystem.IsBrowser() && !states.Contains(WidgetState.Disabled)
-                       ? SystemMouseCursors.Click
-                       : SystemMouseCursors.Basic);
-        }
-
-        private bool IsAdaptiveCupertino(ThemeData theme)
-        {
-            return CurrentWidget._radioType == RadioType.Adaptive
-                   && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS;
-        }
-
-        private void AttachFocusNode(FocusNode? focusNode)
-        {
-            _focusNode = focusNode ?? new FocusNode();
-            _ownsFocusNode = focusNode is null;
-        }
-
-        private void DetachFocusNode(bool disposeOwned)
-        {
-            if (_focusNode is null)
-            {
-                return;
-            }
-
-            if (disposeOwned && _ownsFocusNode)
-            {
-                _focusNode.Dispose();
-            }
-
-            _focusNode = null;
-            _ownsFocusNode = false;
-        }
-
-        private static IReadOnlySet<WidgetState> WithSelected(IReadOnlySet<WidgetState> states, bool selected)
-        {
-            var result = new HashSet<WidgetState>(states);
-            if (selected)
-            {
-                result.Add(WidgetState.Selected);
-            }
-            else
-            {
-                result.Remove(WidgetState.Selected);
-            }
-
-            return result;
-        }
-
-        private static IReadOnlySet<WidgetState> WithInteractionState(
-            IReadOnlySet<WidgetState> states,
-            WidgetState interaction)
-        {
-            return new HashSet<WidgetState>(states) { interaction };
-        }
-
-        private static Color ResolveDefaultFillColor(ThemeData theme, IReadOnlySet<WidgetState> states)
-        {
-            bool disabled = states.Contains(WidgetState.Disabled);
-            bool selected = states.Contains(WidgetState.Selected);
-            if (!theme.UseMaterial3)
-            {
-                if (disabled)
-                {
-                    return theme.DisabledColor;
-                }
-                return selected ? theme.ColorScheme.Secondary : theme.UnselectedWidgetColor;
-            }
-
-            if (disabled)
-            {
-                return WithOpacity(theme.ColorScheme.OnSurface, 0.38);
-            }
-            if (selected)
-            {
-                return theme.ColorScheme.Primary;
-            }
-            if (states.Contains(WidgetState.Pressed)
-                || states.Contains(WidgetState.Hovered)
-                || states.Contains(WidgetState.Focused))
-            {
-                return theme.ColorScheme.OnSurface;
-            }
-            return theme.ColorScheme.OnSurfaceVariant;
-        }
-
-        private static Color ResolveDefaultOverlayColor(ThemeData theme, IReadOnlySet<WidgetState> states)
-        {
-            if (!theme.UseMaterial3)
-            {
-                if (states.Contains(WidgetState.Pressed))
-                {
-                    return WithAlpha(
-                        ResolveDefaultFillColor(theme, states),
-                        RadialReactionAlpha);
-                }
-                if (states.Contains(WidgetState.Hovered))
-                {
-                    return theme.HoverColor;
-                }
-                if (states.Contains(WidgetState.Focused))
-                {
-                    return theme.FocusColor;
-                }
-                return Colors.Transparent;
-            }
-
-            bool selected = states.Contains(WidgetState.Selected);
-            if (selected)
-            {
-                if (states.Contains(WidgetState.Pressed))
-                {
-                    return WithOpacity(theme.ColorScheme.OnSurface, 0.10);
-                }
-                if (states.Contains(WidgetState.Hovered))
-                {
-                    return WithOpacity(theme.ColorScheme.Primary, 0.08);
-                }
-                if (states.Contains(WidgetState.Focused))
-                {
-                    return WithOpacity(theme.ColorScheme.Primary, 0.10);
-                }
-                return Colors.Transparent;
-            }
-            if (states.Contains(WidgetState.Pressed))
-            {
-                return WithOpacity(theme.ColorScheme.Primary, 0.10);
-            }
-            if (states.Contains(WidgetState.Hovered))
-            {
-                return WithOpacity(theme.ColorScheme.OnSurface, 0.08);
-            }
-            if (states.Contains(WidgetState.Focused))
-            {
-                return WithOpacity(theme.ColorScheme.OnSurface, 0.10);
-            }
-            return Colors.Transparent;
-        }
-
-        private static Color WithAlpha(Color color, int alpha) => color.WithAlpha(alpha);
-
-private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
-
-        private sealed class LegacyRadioRegistry : RadioGroupRegistry<T>
-        {
-            private readonly RadioState _state;
-
-            public LegacyRadioRegistry(RadioState state)
-            {
-                _state = state;
-            }
-
-            public override T? GroupValue => _state.CurrentWidget.GroupValue;
-
-            public override Action<T?> OnChanged => _state.CurrentWidget.OnChanged ?? Noop;
-
-            public override void RegisterClient(RadioClient<T> radio)
-            {
-            }
-
-            public override void UnregisterClient(RadioClient<T> radio)
-            {
-            }
-
-            private static void Noop(T? value)
-            {
-            }
-        }
+        RadioThemeData radioTheme = RadioTheme.Of(context);
+        WidgetStateProperty<MouseCursor> effectiveMouseCursor = WidgetStateProperty<MouseCursor>.ResolveWith(
+            states => WidgetStateProperty<MouseCursor?>.ResolveAs(Widget.MouseCursor, states)
+                      ?? radioTheme.MouseCursor?.Resolve(states)
+                      ?? WidgetStateMouseCursor.AdaptiveClickable.Resolve(states));
+        return new RawRadio<T>(
+            value: Widget.Value,
+            mouseCursor: effectiveMouseCursor,
+            toggleable: Widget.Toggleable,
+            focusNode: FocusNode,
+            autofocus: Widget.Autofocus,
+            groupRegistry: EffectiveRegistry,
+            enabled: Enabled,
+            builder: (_, state) => new RadioPaint<T>(
+                toggleableState: state,
+                activeColor: Widget.ActiveColor,
+                fillColor: Widget.FillColor,
+                hoverColor: Widget.HoverColor,
+                focusColor: Widget.FocusColor,
+                overlayColor: Widget.OverlayColor,
+                splashRadius: Widget.SplashRadius,
+                visualDensity: Widget.VisualDensity,
+                materialTapTargetSize: Widget.MaterialTapTargetSize,
+                backgroundColor: Widget.BackgroundColor,
+                side: Widget.Side,
+                innerRadius: Widget.InnerRadius));
     }
 }
 
-internal sealed class RadioPainter : ToggleablePainter
+/// <summary>
+/// Dart's private <c>_RadioRegistry</c>: a registry for a radio without a group, on top of
+/// <see cref="Radio{T}.GroupValue"/> and <see cref="Radio{T}.OnChanged"/>.
+/// </summary>
+internal sealed class RadioRegistry<T>(RadioState<T> state) : RadioGroupRegistry<T>
 {
-    private const double OuterRadius = 8.0;
+    public override T? GroupValue => state.Widget.GroupValue;
 
-    private Color _activeBackgroundColor = null!;
-    private Color _inactiveBackgroundColor = null!;
-    private BorderSide _activeSide;
-    private BorderSide _inactiveSide;
-    private double _innerRadius;
+    public override Action<T?> OnChanged => state.Widget.OnChanged!;
 
-    public RadioPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
+    public override void RegisterClient(RadioClient<T> radio)
     {
     }
 
-    internal Color ActiveBackgroundColor => _activeBackgroundColor;
-
-    internal Color InactiveBackgroundColor => _inactiveBackgroundColor;
-
-    internal BorderSide ActiveSide => _activeSide;
-
-    internal BorderSide InactiveSide => _inactiveSide;
-
-    internal double InnerRadius => _innerRadius;
-
-    internal Color ActiveReactionColor => ReactionColor;
-
-    internal void Configure(
-        Color activeColor,
-        Color inactiveColor,
-        Color activeBackgroundColor,
-        Color inactiveBackgroundColor,
-        BorderSide activeSide,
-        BorderSide inactiveSide,
-        double innerRadius,
-        double splashRadius,
-        Color reactionColor,
-        Color inactiveReactionColor,
-        Color hoverColor,
-        Color focusColor,
-        Offset? downPosition,
-        bool isFocused,
-        bool isHovered)
+    public override void UnregisterClient(RadioClient<T> radio)
     {
-        ActiveColor = activeColor;
-        InactiveColor = inactiveColor;
-        _activeBackgroundColor = activeBackgroundColor;
-        _inactiveBackgroundColor = inactiveBackgroundColor;
-        _activeSide = activeSide;
-        _inactiveSide = inactiveSide;
-        _innerRadius = innerRadius;
-        SplashRadius = splashRadius;
-        ReactionColor = reactionColor;
-        InactiveReactionColor = inactiveReactionColor;
-        HoverColor = hoverColor;
-        FocusColor = focusColor;
-        DownPosition = downPosition;
-        IsFocused = isFocused;
-        IsHovered = isHovered;
-        NotifyPainterChanged();
+    }
+}
+
+/// <summary>Dart's private <c>_RadioPaint</c>.</summary>
+internal sealed class RadioPaint<T>(
+    RawRadioState<T> toggleableState,
+    Color? activeColor,
+    IWidgetStateProperty<Color?>? fillColor,
+    Color? hoverColor,
+    Color? focusColor,
+    IWidgetStateProperty<Color?>? overlayColor,
+    double? splashRadius,
+    VisualDensity? visualDensity,
+    MaterialTapTargetSize? materialTapTargetSize,
+    IWidgetStateProperty<Color?>? backgroundColor,
+    WidgetStateBorderSide? side,
+    IWidgetStateProperty<double?>? innerRadius) : StatefulWidget
+{
+    public RawRadioState<T> ToggleableState { get; } = toggleableState;
+
+    public Color? ActiveColor { get; } = activeColor;
+
+    public IWidgetStateProperty<Color?>? FillColor { get; } = fillColor;
+
+    public Color? HoverColor { get; } = hoverColor;
+
+    public Color? FocusColor { get; } = focusColor;
+
+    public IWidgetStateProperty<Color?>? OverlayColor { get; } = overlayColor;
+
+    public double? SplashRadius { get; } = splashRadius;
+
+    public VisualDensity? VisualDensity { get; } = visualDensity;
+
+    public MaterialTapTargetSize? MaterialTapTargetSize { get; } = materialTapTargetSize;
+
+    public IWidgetStateProperty<Color?>? BackgroundColor { get; } = backgroundColor;
+
+    public WidgetStateBorderSide? Side { get; } = side;
+
+    public IWidgetStateProperty<double?>? InnerRadius { get; } = innerRadius;
+
+    public override State CreateState() => new RadioPaintState<T>();
+}
+
+/// <summary>Dart's private <c>_RadioPaintState</c>.</summary>
+internal sealed class RadioPaintState<T> : State<RadioPaint<T>>
+{
+    // Dart's kRadialReactionRadius and kRadialReactionAlpha (constants.dart).
+    private const double RadialReactionRadius = 20.0;
+    private const double DefaultInnerRadius = 4.5;
+    private const double MinInteractiveDimension = 48.0;
+
+    // Dart assigns the four animations to the painter in build; here the painter takes them when it is created. The
+    // toggleable state is the one that builds this widget, so it never changes.
+    private RadioPainter _painter = null!;
+
+    public override void InitState()
+    {
+        base.InitState();
+        RawRadioState<T> state = Widget.ToggleableState;
+        _painter = new RadioPainter(
+            state.PositionAnimation,
+            state.ReactionAnimation,
+            state.ReactionHoverFadeAnimation,
+            state.ReactionFocusFadeAnimation);
+    }
+
+    public override void Dispose()
+    {
+        _painter.Dispose();
+        base.Dispose();
+    }
+
+    private Color? WidgetFillColor(IReadOnlySet<WidgetState> states) =>
+        !states.Contains(WidgetState.Disabled) && states.Contains(WidgetState.Selected) ? Widget.ActiveColor : null;
+
+    public override Widget Build(BuildContext context)
+    {
+        RadioThemeData radioTheme = RadioTheme.Of(context);
+        RadioThemeData defaults = Theme.Of(context).UseMaterial3
+            ? RadioDefaults.M3(context)
+            : RadioDefaults.M2(context);
+
+        // Colors need to be resolved in selected and non selected states separately.
+        HashSet<WidgetState> activeStates = [.. Widget.ToggleableState.States, WidgetState.Selected];
+        HashSet<WidgetState> inactiveStates = [.. Widget.ToggleableState.States];
+        inactiveStates.Remove(WidgetState.Selected);
+        Color? activeColor = Widget.FillColor?.Resolve(activeStates)
+                             ?? WidgetFillColor(activeStates)
+                             ?? radioTheme.FillColor?.Resolve(activeStates);
+        Color effectiveActiveColor = activeColor ?? defaults.FillColor!.Resolve(activeStates)!;
+        Color? inactiveColor = Widget.FillColor?.Resolve(inactiveStates)
+                               ?? WidgetFillColor(inactiveStates)
+                               ?? radioTheme.FillColor?.Resolve(inactiveStates);
+        Color effectiveInactiveColor = inactiveColor ?? defaults.FillColor!.Resolve(inactiveStates)!;
+        Color activeBackgroundColor = Widget.BackgroundColor?.Resolve(activeStates)
+                                      ?? radioTheme.BackgroundColor?.Resolve(activeStates)
+                                      ?? defaults.BackgroundColor!.Resolve(activeStates)!;
+        Color inactiveBackgroundColor = Widget.BackgroundColor?.Resolve(inactiveStates)
+                                        ?? radioTheme.BackgroundColor?.Resolve(inactiveStates)
+                                        ?? defaults.BackgroundColor!.Resolve(inactiveStates)!;
+
+        HashSet<WidgetState> focusedStates = [.. Widget.ToggleableState.States, WidgetState.Focused];
+        Color effectiveFocusOverlayColor = Widget.OverlayColor?.Resolve(focusedStates)
+                                           ?? Widget.FocusColor
+                                           ?? radioTheme.OverlayColor?.Resolve(focusedStates)
+                                           ?? defaults.OverlayColor!.Resolve(focusedStates)!;
+
+        HashSet<WidgetState> hoveredStates = [.. Widget.ToggleableState.States, WidgetState.Hovered];
+        Color effectiveHoverOverlayColor = Widget.OverlayColor?.Resolve(hoveredStates)
+                                           ?? Widget.HoverColor
+                                           ?? radioTheme.OverlayColor?.Resolve(hoveredStates)
+                                           ?? defaults.OverlayColor!.Resolve(hoveredStates)!;
+
+        // Like Dart's cascades, these add to activeStates and inactiveStates themselves: the side and the inner radius
+        // below are resolved with the pressed state too.
+        HashSet<WidgetState> activePressedStates = activeStates;
+        activePressedStates.Add(WidgetState.Pressed);
+        Color effectiveActivePressedOverlayColor = Widget.OverlayColor?.Resolve(activePressedStates)
+                                                   ?? radioTheme.OverlayColor?.Resolve(activePressedStates)
+                                                   ?? activeColor?.WithAlpha(RadioDefaults.RadialReactionAlpha)
+                                                   ?? defaults.OverlayColor!.Resolve(activePressedStates)!;
+
+        HashSet<WidgetState> inactivePressedStates = inactiveStates;
+        inactivePressedStates.Add(WidgetState.Pressed);
+        Color effectiveInactivePressedOverlayColor = Widget.OverlayColor?.Resolve(inactivePressedStates)
+                                                     ?? radioTheme.OverlayColor?.Resolve(inactivePressedStates)
+                                                     ?? inactiveColor?.WithAlpha(RadioDefaults.RadialReactionAlpha)
+                                                     ?? defaults.OverlayColor!.Resolve(inactivePressedStates)!;
+
+        if (Widget.ToggleableState.PressPosition is not null)
+        {
+            effectiveHoverOverlayColor = Widget.ToggleableState.States.Contains(WidgetState.Selected)
+                ? effectiveActivePressedOverlayColor
+                : effectiveInactivePressedOverlayColor;
+            effectiveFocusOverlayColor = effectiveHoverOverlayColor;
+        }
+
+        MaterialTapTargetSize effectiveMaterialTapTargetSize = Widget.MaterialTapTargetSize
+                                                               ?? radioTheme.MaterialTapTargetSize
+                                                               ?? defaults.MaterialTapTargetSize!.Value;
+        VisualDensity effectiveVisualDensity = Widget.VisualDensity
+                                               ?? radioTheme.VisualDensity
+                                               ?? defaults.VisualDensity!.Value;
+        double dimension = effectiveMaterialTapTargetSize == MaterialTapTargetSize.Padded
+            ? MinInteractiveDimension
+            : MinInteractiveDimension - 8.0;
+        Size size = new Size(dimension, dimension) + effectiveVisualDensity.BaseSizeAdjustment;
+
+        // A WidgetStateBorderSide made from a plain BorderSide applies to the unselected state only (Dart's
+        // _resolveSide).
+        BorderSide activeSide = Widget.Side?.Resolve(activeStates)
+                                ?? radioTheme.Side?.Resolve(activeStates)
+                                ?? new BorderSide(
+                                    effectiveActiveColor,
+                                    width: 2.0,
+                                    strokeAlign: BorderSide.StrokeAlignCenter);
+        BorderSide inactiveSide = Widget.Side?.Resolve(inactiveStates)
+                                  ?? radioTheme.Side?.Resolve(inactiveStates)
+                                  ?? new BorderSide(
+                                      effectiveInactiveColor,
+                                      width: 2.0,
+                                      strokeAlign: BorderSide.StrokeAlignCenter);
+
+        double innerRadius = Widget.InnerRadius?.Resolve(activeStates)
+                             ?? radioTheme.InnerRadius?.Resolve(activeStates)
+                             ?? DefaultInnerRadius;
+
+        _painter.InactiveReactionColor = effectiveInactivePressedOverlayColor;
+        _painter.ReactionColor = effectiveActivePressedOverlayColor;
+        _painter.HoverColor = effectiveHoverOverlayColor;
+        _painter.FocusColor = effectiveFocusOverlayColor;
+        _painter.SplashRadius = Widget.SplashRadius ?? radioTheme.SplashRadius ?? RadialReactionRadius;
+        _painter.DownPosition = Widget.ToggleableState.PressPosition;
+        _painter.IsFocused = Widget.ToggleableState.States.Contains(WidgetState.Focused);
+        _painter.IsHovered = Widget.ToggleableState.States.Contains(WidgetState.Hovered);
+        _painter.ActiveColor = effectiveActiveColor;
+        _painter.InactiveColor = effectiveInactiveColor;
+        _painter.ActiveBackgroundColor = activeBackgroundColor;
+        _painter.InactiveBackgroundColor = inactiveBackgroundColor;
+        _painter.ActiveSide = activeSide;
+        _painter.InactiveSide = inactiveSide;
+        _painter.InnerRadius = innerRadius;
+        return new CustomPaint(size: size, painter: _painter);
+    }
+}
+
+/// <summary>Dart's private <c>_RadioPainter</c>.</summary>
+internal sealed class RadioPainter(
+    Animation<double> position,
+    Animation<double> reaction,
+    Animation<double> reactionHoverFade,
+    Animation<double> reactionFocusFade)
+    : ToggleablePainter(position, reaction, reactionHoverFade, reactionFocusFade)
+{
+    private const double OuterRadius = 8.0;
+
+    private Color? _inactiveBackgroundColor;
+    private Color? _activeBackgroundColor;
+    private BorderSide? _inactiveSide;
+    private BorderSide? _activeSide;
+    private double? _innerRadius;
+
+    public Color InactiveBackgroundColor
+    {
+        get => _inactiveBackgroundColor!;
+        set => SetValue(ref _inactiveBackgroundColor, value);
+    }
+
+    public Color ActiveBackgroundColor
+    {
+        get => _activeBackgroundColor!;
+        set => SetValue(ref _activeBackgroundColor, value);
+    }
+
+    public BorderSide InactiveSide
+    {
+        get => _inactiveSide!.Value;
+        set => SetValue(ref _inactiveSide, value);
+    }
+
+    public BorderSide ActiveSide
+    {
+        get => _activeSide!.Value;
+        set => SetValue(ref _activeSide, value);
+    }
+
+    public double InnerRadius
+    {
+        get => _innerRadius!.Value;
+        set => SetValue(ref _innerRadius, value);
     }
 
     public override void Paint(PaintingContext context, Size size)
     {
-        Offset origin = new(size.Width / 2.0, size.Height / 2.0);
-        PaintRadialReaction(context, origin);
+        PaintRadialReaction(context, size.Center(Offset.Zero));
 
-        Color backgroundColor = LerpColor(
-            _inactiveBackgroundColor,
-            _activeBackgroundColor,
-            Position.Value);
+        Offset center = (Offset.Zero & size).Center;
+        Rect effectiveRect = (center & new Size(OuterRadius * 2, OuterRadius * 2))
+            .Translate(-OuterRadius, -OuterRadius);
+
+        // Background.
         context.Canvas.DrawCircle(
-            origin,
+            center,
             OuterRadius,
-            new Paint { Color = backgroundColor });
+            new Paint
+            {
+                Color = Color.Lerp(InactiveBackgroundColor, ActiveBackgroundColor, Position.Value),
+                Style = PaintingStyle.Fill,
+            });
 
-        BorderSide side = MaterialThemeLerp.BorderSide(
-            _inactiveSide,
-            _activeSide,
-            Position.Value) ?? _activeSide;
-        if (side.Width > 0.0)
+        // Outer circle.
+        BorderSide side = BorderSide.Lerp(InactiveSide, ActiveSide, Position.Value);
+        new CircleBorder(side: side).Paint(context, effectiveRect);
+
+        // Inner circle.
+        if (!Position.Status.IsDismissed())
         {
             context.Canvas.DrawCircle(
-                origin,
-                OuterRadius,
-                new Paint { Color = side.Color, Style = PaintingStyle.Stroke, StrokeWidth = side.Width });
+                center,
+                InnerRadius * Position.Value,
+                new Paint
+                {
+                    Style = PaintingStyle.Fill,
+                    Color = Color.Lerp(InactiveColor, ActiveColor, Position.Value),
+                });
         }
+    }
 
-        if (Position.Value <= 0.0)
+    public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
+
+    private void SetValue<TValue>(ref TValue field, TValue value)
+    {
+        if (EqualityComparer<TValue>.Default.Equals(field, value))
         {
             return;
         }
 
-        Color innerColor = LerpColor(InactiveColor, ActiveColor, Position.Value);
-        context.Canvas.DrawCircle(
-            origin,
-            Math.Max(0.0, _innerRadius * Position.Value),
-            new Paint { Color = innerColor });
+        field = value;
+        NotifyPainterChanged();
+    }
+}
+
+/// <summary>Dart's private <c>_RadioDefaultsM2</c> and <c>_RadioDefaultsM3</c>.</summary>
+internal static class RadioDefaults
+{
+    // Dart's kRadialReactionAlpha (constants.dart).
+    public const int RadialReactionAlpha = 0x1F;
+
+    public static RadioThemeData M2(BuildContext context)
+    {
+        ThemeData theme = Theme.Of(context);
+        ColorScheme colors = theme.ColorScheme;
+
+        Color FillColor(IReadOnlySet<WidgetState> states)
+        {
+            if (states.Contains(WidgetState.Disabled))
+            {
+                return theme.DisabledColor;
+            }
+
+            return states.Contains(WidgetState.Selected) ? colors.Secondary : theme.UnselectedWidgetColor;
+        }
+
+        return new RadioThemeData(
+            FillColor: WidgetStateProperty<Color?>.ResolveWith(FillColor),
+            OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+            {
+                if (states.Contains(WidgetState.Pressed))
+                {
+                    return FillColor(states).WithAlpha(RadialReactionAlpha);
+                }
+
+                if (states.Contains(WidgetState.Hovered))
+                {
+                    return theme.HoverColor;
+                }
+
+                return states.Contains(WidgetState.Focused) ? theme.FocusColor : Colors.Transparent;
+            }),
+            MaterialTapTargetSize: theme.MaterialTapTargetSize,
+            VisualDensity: theme.VisualDensity,
+            BackgroundColor: WidgetStateProperty<Color?>.All(Colors.Transparent));
     }
 
-    public override bool ShouldRepaint(CustomPainter oldDelegate)
+    public static RadioThemeData M3(BuildContext context)
     {
-        return !ReferenceEquals(this, oldDelegate);
+        ThemeData theme = Theme.Of(context);
+        ColorScheme colors = theme.ColorScheme;
+        return new RadioThemeData(
+            FillColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+            {
+                if (states.Contains(WidgetState.Disabled))
+                {
+                    return colors.OnSurface.WithOpacity(0.38);
+                }
+
+                if (states.Contains(WidgetState.Selected))
+                {
+                    return colors.Primary;
+                }
+
+                return states.Contains(WidgetState.Pressed)
+                       || states.Contains(WidgetState.Hovered)
+                       || states.Contains(WidgetState.Focused)
+                    ? colors.OnSurface
+                    : colors.OnSurfaceVariant;
+            }),
+            OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+            {
+                bool selected = states.Contains(WidgetState.Selected);
+                if (states.Contains(WidgetState.Pressed))
+                {
+                    return (selected ? colors.OnSurface : colors.Primary).WithOpacity(0.1);
+                }
+
+                if (states.Contains(WidgetState.Hovered))
+                {
+                    return (selected ? colors.Primary : colors.OnSurface).WithOpacity(0.08);
+                }
+
+                return states.Contains(WidgetState.Focused)
+                    ? (selected ? colors.Primary : colors.OnSurface).WithOpacity(0.1)
+                    : Colors.Transparent;
+            }),
+            MaterialTapTargetSize: theme.MaterialTapTargetSize,
+            VisualDensity: theme.VisualDensity,
+            BackgroundColor: WidgetStateProperty<Color?>.All(Colors.Transparent));
     }
 }
