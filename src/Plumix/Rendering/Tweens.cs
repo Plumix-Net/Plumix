@@ -1,7 +1,20 @@
 namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/tweens.dart
-// `FractionalOffsetTween` is not ported: Plumix has no `FractionalOffset` type.
+
+/// <summary>An interpolation between two fractional offsets.</summary>
+public class FractionalOffsetTween : Tween<FractionalOffset?>
+{
+    /// <summary>
+    /// Creates a fractional offset tween. The ends may be null; the null value is treated as the center.
+    /// </summary>
+    public FractionalOffsetTween(FractionalOffset? begin = null, FractionalOffset? end = null) : base(begin, end)
+    {
+    }
+
+    /// <summary>Returns the value this variable has at the given animation clock value.</summary>
+    public override FractionalOffset? Lerp(double t) => FractionalOffset.Lerp(Begin, End, t);
+}
 
 /// <summary>An interpolation between two alignments.</summary>
 public class AlignmentTween : Tween<Alignment>

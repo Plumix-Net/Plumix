@@ -71,7 +71,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
         Duration = duration;
         ReverseDuration = reverseDuration;
         DebugLabel = debugLabel;
-        Behavior = animationBehavior;
+        AnimationBehavior = animationBehavior;
         _ticker = vsync?.CreateTicker(Tick) ?? new Ticker(Tick, debugLabel);
         InternalSetValue(value ?? lowerBound);
     }
@@ -123,7 +123,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
 
     /// <summary>The behavior of the controller when animations are disabled.</summary>
     /// <remarks>Dart parity source: <c>AnimationController.animationBehavior</c>.</remarks>
-    public AnimationBehavior Behavior { get; }
+    public AnimationBehavior AnimationBehavior { get; }
 
     /// <summary>The length of time this animation should last.</summary>
     public TimeSpan? Duration { get; set; }
@@ -148,7 +148,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
     public TimeSpan? LastElapsedDuration => _lastElapsedDuration;
 
     /// <summary>Whether this animation is currently animating in either the forward or reverse direction.</summary>
-    public bool IsAnimating => _ticker is not null && _ticker.IsActive;
+    public override bool IsAnimating => _ticker is not null && _ticker.IsActive;
 
     /// <summary>Whether this controller's value may leave the <c>[LowerBound, UpperBound]</c> range.</summary>
     public bool IsUnbounded => double.IsNegativeInfinity(LowerBound) && double.IsPositiveInfinity(UpperBound);
@@ -364,7 +364,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
         double target = velocity < 0.0
             ? LowerBound - _flingTolerance.Distance
             : UpperBound + _flingTolerance.Distance;
-        AnimationBehavior behavior = animationBehavior ?? Behavior;
+        AnimationBehavior behavior = animationBehavior ?? AnimationBehavior;
 
         // The 200.0 value is arbitrary; Flutter chose it because it worked for the drawer widget.
         double scale = EnableAnimations(behavior) ? 1.0 : 200.0;
@@ -527,7 +527,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
 
     private TickerFuture AnimateToInternal(double target, TimeSpan? duration = null, Curve? curve = null)
     {
-        double scale = EnableAnimations(Behavior) ? 1.0 : 0.05;
+        double scale = EnableAnimations(AnimationBehavior) ? 1.0 : 0.05;
         TimeSpan? simulationDuration = duration;
         if (simulationDuration is null)
         {

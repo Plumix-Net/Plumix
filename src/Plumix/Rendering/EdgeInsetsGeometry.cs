@@ -1,3 +1,4 @@
+using Plumix.Painting;
 using Plumix.UI;
 
 namespace Plumix.Rendering;
@@ -64,6 +65,17 @@ public readonly record struct EdgeInsetsGeometry
         return new EdgeInsetsGeometry(left, top, right, bottom, 0.0, 0.0);
     }
 
+    /// <summary>
+    /// Creates insets that match the given view padding, converted from physical to logical pixels.
+    /// </summary>
+    public static EdgeInsetsGeometry FromViewPadding(ViewPadding padding, double devicePixelRatio) =>
+        EdgeInsets.FromViewPadding(padding, devicePixelRatio);
+
+    /// <summary>Creates directional insets from offsets from the start, top, end and bottom.</summary>
+    public static EdgeInsetsGeometry FromSTEB(double start, double top, double end, double bottom) =>
+        new(0.0, top, 0.0, bottom, start, end);
+
+    /// <remarks>Dart's <c>EdgeInsetsGeometry.directional</c>.</remarks>
     public static EdgeInsetsGeometry DirectionalOnly(
         double start = 0.0,
         double top = 0.0,
@@ -111,6 +123,7 @@ public readonly record struct EdgeInsetsGeometry
 
         if (RequiresTextDirection)
         {
+            PaintingDebug.DebugCheckCanResolveTextDirection(direction, nameof(EdgeInsetsDirectional));
             throw new ArgumentNullException(
                 nameof(direction),
                 "Directional insets cannot be resolved without a text direction.");
@@ -118,6 +131,24 @@ public readonly record struct EdgeInsetsGeometry
 
         return new EdgeInsets(Left, Top, Right, Bottom);
     }
+
+    /// <summary>The total offset in the given direction.</summary>
+    public double Along(Axis axis) => axis == Axis.Horizontal ? Horizontal : Vertical;
+
+    /// <summary>The size that these insets would occupy with an empty interior.</summary>
+    public Size CollapsedSize => new(Horizontal, Vertical);
+
+    /// <summary>Insets with top and bottom, left and right, and start and end flipped.</summary>
+    public EdgeInsetsGeometry Flipped => new(Right, Bottom, Left, Top, End, Start);
+
+    /// <summary>Returns a new size that is bigger than the given size by the amount of inset.</summary>
+    /// <remarks>
+    /// Together with <see cref="DeflateSize"/> it is not idempotent: a size may become negative.
+    /// </remarks>
+    public Size InflateSize(Size size) => new(size.Width + Horizontal, size.Height + Vertical);
+
+    /// <summary>Returns a new size that is smaller than the given size by the amount of inset.</summary>
+    public Size DeflateSize(Size size) => new(size.Width - Horizontal, size.Height - Vertical);
 
     public EdgeInsetsGeometry Add(EdgeInsetsGeometry other)
     {
@@ -146,6 +177,48 @@ public readonly record struct EdgeInsetsGeometry
     {
         return a.Add(b);
     }
+
+    public static EdgeInsetsGeometry operator -(EdgeInsetsGeometry a, EdgeInsetsGeometry b) => a.Subtract(b);
+
+    public static EdgeInsetsGeometry operator -(EdgeInsetsGeometry value) =>
+        new(-value.Left, -value.Top, -value.Right, -value.Bottom, -value.Start, -value.End);
+
+    public static EdgeInsetsGeometry operator *(EdgeInsetsGeometry value, double factor) =>
+        new(
+            left: value.Left * factor,
+            top: value.Top * factor,
+            right: value.Right * factor,
+            bottom: value.Bottom * factor,
+            start: value.Start * factor,
+            end: value.End * factor);
+
+    public static EdgeInsetsGeometry operator /(EdgeInsetsGeometry value, double divisor) =>
+        new(
+            left: value.Left / divisor,
+            top: value.Top / divisor,
+            right: value.Right / divisor,
+            bottom: value.Bottom / divisor,
+            start: value.Start / divisor,
+            end: value.End / divisor);
+
+    public static EdgeInsetsGeometry operator %(EdgeInsetsGeometry value, double divisor) =>
+        new(
+            left: GeometryMath.Modulo(value.Left, divisor),
+            top: GeometryMath.Modulo(value.Top, divisor),
+            right: GeometryMath.Modulo(value.Right, divisor),
+            bottom: GeometryMath.Modulo(value.Bottom, divisor),
+            start: GeometryMath.Modulo(value.Start, divisor),
+            end: GeometryMath.Modulo(value.End, divisor));
+
+    /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
+    public EdgeInsetsGeometry TruncatingDivide(double divisor) =>
+        new(
+            left: GeometryMath.TruncateQuotient(Left, divisor),
+            top: GeometryMath.TruncateQuotient(Top, divisor),
+            right: GeometryMath.TruncateQuotient(Right, divisor),
+            bottom: GeometryMath.TruncateQuotient(Bottom, divisor),
+            start: GeometryMath.TruncateQuotient(Start, divisor),
+            end: GeometryMath.TruncateQuotient(End, divisor));
 
     /// <summary>Insets with every edge set to positive infinity.</summary>
     public static EdgeInsetsGeometry Infinity => new(
@@ -558,6 +631,98 @@ public readonly record struct EdgeInsetsDirectional(double Start, double Top, do
         double bottom = 0.0)
     {
         return new EdgeInsetsDirectional(start, top, end, bottom);
+    }
+
+    /// <summary>Creates insets from offsets from the start, top, end and bottom.</summary>
+    public static EdgeInsetsDirectional FromSTEB(double start, double top, double end, double bottom) =>
+        new(start, top, end, bottom);
+
+    /// <summary>Creates insets with symmetrical vertical and horizontal offsets.</summary>
+    public static EdgeInsetsDirectional Symmetric(double horizontal = 0.0, double vertical = 0.0) =>
+        new(horizontal, vertical, horizontal, vertical);
+
+    /// <summary>The total offset in the horizontal direction.</summary>
+    public double Horizontal => Start + End;
+
+    /// <summary>The total offset in the vertical direction.</summary>
+    public double Vertical => Top + Bottom;
+
+    /// <summary>Whether every dimension is non-negative.</summary>
+    public bool IsNonNegative => Start >= 0.0 && Top >= 0.0 && End >= 0.0 && Bottom >= 0.0;
+
+    /// <summary>Insets with top and bottom as well as start and end flipped.</summary>
+    public EdgeInsetsDirectional Flipped => new(End, Bottom, Start, Top);
+
+    public EdgeInsetsGeometry Subtract(EdgeInsetsGeometry other) => (EdgeInsetsGeometry)this - other;
+
+    public EdgeInsetsGeometry Add(EdgeInsetsGeometry other) => (EdgeInsetsGeometry)this + other;
+
+    public static EdgeInsetsDirectional operator -(EdgeInsetsDirectional a, EdgeInsetsDirectional b) =>
+        new(a.Start - b.Start, a.Top - b.Top, a.End - b.End, a.Bottom - b.Bottom);
+
+    public static EdgeInsetsDirectional operator +(EdgeInsetsDirectional a, EdgeInsetsDirectional b) =>
+        new(a.Start + b.Start, a.Top + b.Top, a.End + b.End, a.Bottom + b.Bottom);
+
+    public static EdgeInsetsDirectional operator -(EdgeInsetsDirectional value) =>
+        new(-value.Start, -value.Top, -value.End, -value.Bottom);
+
+    public static EdgeInsetsDirectional operator *(EdgeInsetsDirectional value, double factor) =>
+        new(value.Start * factor, value.Top * factor, value.End * factor, value.Bottom * factor);
+
+    public static EdgeInsetsDirectional operator /(EdgeInsetsDirectional value, double divisor) =>
+        new(value.Start / divisor, value.Top / divisor, value.End / divisor, value.Bottom / divisor);
+
+    public static EdgeInsetsDirectional operator %(EdgeInsetsDirectional value, double divisor) =>
+        new(
+            GeometryMath.Modulo(value.Start, divisor),
+            GeometryMath.Modulo(value.Top, divisor),
+            GeometryMath.Modulo(value.End, divisor),
+            GeometryMath.Modulo(value.Bottom, divisor));
+
+    /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
+    public EdgeInsetsDirectional TruncatingDivide(double divisor) =>
+        new(
+            GeometryMath.TruncateQuotient(Start, divisor),
+            GeometryMath.TruncateQuotient(Top, divisor),
+            GeometryMath.TruncateQuotient(End, divisor),
+            GeometryMath.TruncateQuotient(Bottom, divisor));
+
+    /// <summary>
+    /// Linearly interpolates between two insets; a null side scales the other one, and two nulls give null.
+    /// </summary>
+    public static EdgeInsetsDirectional? Lerp(EdgeInsetsDirectional? a, EdgeInsetsDirectional? b, double t)
+    {
+        if (a is not { } from)
+        {
+            return b * t;
+        }
+
+        if (b is not { } to)
+        {
+            return from * (1.0 - t);
+        }
+
+        return new EdgeInsetsDirectional(
+            GeometryMath.LerpDouble(from.Start, to.Start, t),
+            GeometryMath.LerpDouble(from.Top, to.Top, t),
+            GeometryMath.LerpDouble(from.End, to.End, t),
+            GeometryMath.LerpDouble(from.Bottom, to.Bottom, t));
+    }
+
+    /// <summary>Creates a copy of these insets with the given fields replaced.</summary>
+    public EdgeInsetsDirectional CopyWith(
+        double? start = null,
+        double? top = null,
+        double? end = null,
+        double? bottom = null) => new(start ?? Start, top ?? Top, end ?? End, bottom ?? Bottom);
+
+    public override string ToString() => ((EdgeInsetsGeometry)this).ToString();
+
+    /// <summary>Converts this instance into an <see cref="EdgeInsets"/>, which uses literal coordinates.</summary>
+    public EdgeInsets Resolve(TextDirection? direction)
+    {
+        PaintingDebug.DebugCheckCanResolveTextDirection(direction, nameof(EdgeInsetsDirectional));
+        return Resolve(direction ?? TextDirection.Ltr);
     }
 
     public EdgeInsets Resolve(TextDirection direction)

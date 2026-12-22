@@ -6,6 +6,40 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
+/// <summary>Dart parity source: <c>_DebugFocusBorder</c>.</summary>
+internal sealed class DebugFocusBorder(FocusNode node, Widget child) : StatelessWidget
+{
+    private Color BorderColor
+    {
+        get
+        {
+            if (node.HasPrimaryFocus)
+            {
+                return new Color(0xF000FF00);
+            }
+
+            if (node.HasFocus)
+            {
+                return new Color(0xF00000FF);
+            }
+
+            if (!node.CanRequestFocus)
+            {
+                return new Color(0xF0FF0000);
+            }
+
+            return node.SkipTraversal ? new Color(0xF0FFFF00) : new Color(0xF000FFFF);
+        }
+    }
+
+    public override Widget Build(BuildContext context) => new ListenableBuilder(
+        listenable: node,
+        builder: (_, _) => new DecoratedBox(
+            decoration: new BoxDecoration(Border: Border.All(BorderColor, 3.0)),
+            position: DecorationPosition.Foreground,
+            child: child));
+}
+
 /// <summary>Dart parity source: <c>_FocusInheritedScope</c>.</summary>
 internal sealed class FocusInheritedScope : InheritedNotifier<FocusNode>
 {
@@ -411,6 +445,11 @@ internal class FocusState : State<Focus>
                     : null,
                 focusable: _couldRequestFocus,
                 focused: _couldRequestFocus ? _hadPrimaryFocus : null);
+        }
+
+        if (Constants.KDebugMode && WidgetsDebug.DebugPaintFocusBoxes)
+        {
+            child = new DebugFocusBorder(FocusNode, child);
         }
 
         return new FocusInheritedScope(FocusNode, child);

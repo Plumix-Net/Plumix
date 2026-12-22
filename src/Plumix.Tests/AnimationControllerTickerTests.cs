@@ -168,7 +168,7 @@ public sealed class AnimationControllerTickerTests : IDisposable
         Assert.Equal(1.0, controller.UpperBound);
         Assert.Equal(0.0, controller.Value);
         Assert.Equal(AnimationStatus.Dismissed, controller.Status);
-        Assert.Equal(AnimationBehavior.Normal, controller.Behavior);
+        Assert.Equal(AnimationBehavior.Normal, controller.AnimationBehavior);
         Assert.Null(controller.LastElapsedDuration);
         Assert.False(controller.IsAnimating);
         Assert.False(controller.IsUnbounded);
@@ -177,7 +177,7 @@ public sealed class AnimationControllerTickerTests : IDisposable
         using AnimationController unbounded = AnimationController.Unbounded(duration: TimeSpan.FromSeconds(1));
         Assert.True(double.IsNegativeInfinity(unbounded.LowerBound));
         Assert.True(double.IsPositiveInfinity(unbounded.UpperBound));
-        Assert.Equal(AnimationBehavior.Preserve, unbounded.Behavior);
+        Assert.Equal(AnimationBehavior.Preserve, unbounded.AnimationBehavior);
         Assert.True(unbounded.IsUnbounded);
     }
 

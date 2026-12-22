@@ -37,11 +37,39 @@ public static class AnimationStatusExtensions
     }
 }
 
+/// <summary>Signature for a method that transforms the value of a listenable.</summary>
+/// <remarks>Used by <see cref="Animation{T}.FromValueListenable"/>.</remarks>
+public delegate T ValueListenableTransformer<T>(T value);
+
 public abstract class Animation<T> : IValueListenable<T>
 {
+    /// <summary>
+    /// Create a new animation from a <see cref="IValueListenable{T}"/>. The status is always
+    /// <see cref="AnimationStatus.Forward"/>; the value comes from the listenable, optionally transformed.
+    /// </summary>
+    public static Animation<T> FromValueListenable(
+        IValueListenable<T> listenable,
+        ValueListenableTransformer<T>? transformer = null) =>
+        new ValueListenableDelegateAnimation<T>(listenable, transformer);
+
     public abstract T Value { get; }
 
     public abstract AnimationStatus Status { get; }
+
+    /// <summary>Whether this animation is stopped at the beginning.</summary>
+    public virtual bool IsDismissed => Status.IsDismissed();
+
+    /// <summary>Whether this animation is stopped at the end.</summary>
+    public virtual bool IsCompleted => Status.IsCompleted();
+
+    /// <summary>Whether this animation is running in either direction.</summary>
+    /// <remarks>
+    /// By default this is based on <see cref="Status"/>; <see cref="AnimationController"/> asks its ticker instead.
+    /// </remarks>
+    public virtual bool IsAnimating => Status.IsAnimating();
+
+    /// <summary>Whether the current aim of the animation is toward completion.</summary>
+    public virtual bool IsForwardOrCompleted => Status.IsForwardOrCompleted();
 
     public abstract void AddListener(Action listener);
 
@@ -66,6 +94,37 @@ public abstract class Animation<T> : IValueListenable<T>
             AnimationStatus.Completed => "\u23ED", // >>|
             _ => "\u23EE", // |<<
         };
+    }
+}
+
+/// <summary>An animation that delegates to a value listenable with a fixed direction.</summary>
+internal sealed class ValueListenableDelegateAnimation<T>(
+    IValueListenable<T> listenable,
+    ValueListenableTransformer<T>? transformer) : Animation<T>
+{
+    public override AnimationStatus Status => AnimationStatus.Forward;
+
+    public override T Value
+    {
+        get
+        {
+            T value = listenable.Value;
+            return transformer is null ? value : transformer(value) ?? value;
+        }
+    }
+
+    public override void AddListener(Action listener) => listenable.AddListener(listener);
+
+    public override void RemoveListener(Action listener) => listenable.RemoveListener(listener);
+
+    public override void AddStatusListener(Action<AnimationStatus> listener)
+    {
+        // Status will never change.
+    }
+
+    public override void RemoveStatusListener(Action<AnimationStatus> listener)
+    {
+        // Status will never change.
     }
 }
 

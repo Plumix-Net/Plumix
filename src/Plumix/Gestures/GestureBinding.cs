@@ -383,6 +383,11 @@ public sealed class GestureBinding : IHitTestTarget
                 _hitTests[@event.Pointer] = result;
                 _pointerRoots[@event.Pointer] = (root, root?.FlutterView.ViewId ?? @event.ViewId);
             }
+
+            if (Constants.KDebugMode && GestureDebug.PrintHitTestResults)
+            {
+                GestureDebug.Log($"{@event}: {result}");
+            }
         }
         else if (@event is PointerUpEvent or PointerCancelEvent or PointerPanZoomEndEvent)
         {
@@ -393,6 +398,11 @@ public sealed class GestureBinding : IHitTestTarget
         else if (@event.Down || @event is PointerMoveEvent or PointerPanZoomUpdateEvent)
         {
             _hitTests.TryGetValue(@event.Pointer, out result);
+        }
+
+        if (Constants.KDebugMode && GestureDebug.PrintMouseHoverEvents && @event is PointerHoverEvent)
+        {
+            GestureDebug.Log($"{@event}");
         }
 
         if (result is not null || @event is PointerAddedEvent or PointerRemovedEvent)

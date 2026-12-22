@@ -1,3 +1,4 @@
+using Plumix.Painting;
 using Plumix.UI;
 
 namespace Plumix.Rendering;
@@ -68,6 +69,7 @@ public readonly record struct AlignmentDirectional(double Start, double Y)
 
     public Alignment Resolve(TextDirection? direction)
     {
+        PaintingDebug.DebugCheckCanResolveTextDirection(direction, nameof(AlignmentDirectional));
         if (direction is null)
         {
             throw new ArgumentNullException(nameof(direction));
@@ -200,6 +202,7 @@ public readonly record struct AlignmentGeometry
 
         if (RequiresTextDirection)
         {
+            PaintingDebug.DebugCheckCanResolveTextDirection(direction, nameof(AlignmentDirectional));
             throw new ArgumentNullException(
                 nameof(direction),
                 "A directional alignment cannot be resolved without a text direction.");

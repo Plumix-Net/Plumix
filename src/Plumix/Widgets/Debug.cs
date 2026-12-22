@@ -236,6 +236,17 @@ public static class WidgetsDebug
     public static bool DebugHighlightDeprecatedWidgets { get; set; }
 
     /// <summary>
+    /// Causes each <see cref="Focus"/> widget to paint a box around its bounds: green for the primary focus, blue
+    /// for the rest of the focus chain, cyan for a focusable node, yellow for one that skips traversal and red for
+    /// one that cannot be focused.
+    /// </summary>
+    /// <remarks>
+    /// Dart's <c>debugPaintFocusBoxes</c>. It wraps the child of every <see cref="Focus"/> in another widget, which
+    /// can lose the state of a child without a key. It has no effect in release builds.
+    /// </remarks>
+    public static bool DebugPaintFocusBoxes { get; set; }
+
+    /// <summary>
     /// Asserts that the given <paramref name="children"/> have no two widgets with the same key, and
     /// returns false so it can sit in a debug check. Dart's <c>debugChildrenHaveDuplicateKeys</c>.
     /// </summary>
@@ -352,6 +363,7 @@ public static class WidgetsDebug
             || DebugProfileBuildsEnabledUserWidgets
             || DebugEnhanceBuildTimelineArguments
             || DebugHighlightDeprecatedWidgets
+            || DebugPaintFocusBoxes
             || DebugOnRebuildDirtyWidget is not null)
         {
             throw new FlutterError(reason);

@@ -109,6 +109,36 @@ public static class PaintingDebug
 
     public static ShaderWarmUpImageCallback DebugCaptureShaderWarmUpImage { get; set; } = _ => true;
 
+    /// <summary>
+    /// Verifies that a text direction is present, so that <paramref name="target"/>, a type whose values depend on
+    /// it, can be resolved. Throws in debug builds and always returns true.
+    /// </summary>
+    /// <remarks>Dart's <c>debugCheckCanResolveTextDirection</c>.</remarks>
+    public static bool DebugCheckCanResolveTextDirection(TextDirection? direction, string target)
+    {
+        if (Constants.KDebugMode && direction is null)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary("No TextDirection found."),
+                new ErrorDescription(
+                    $"To resolve {target} properties, it must be provided with a TextDirection."),
+                new ErrorHint(
+                    $"This error usually occurs when {target} is used in a widget without "
+                    + "a Directionality ancestor."),
+                new ErrorHint(
+                    "Typically, the Directionality widget is introduced by the MaterialApp "
+                    + "or WidgetsApp widget at the top of your application widget tree. It "
+                    + "determines the ambient reading direction and is used, for example, to "
+                    + "determine how to lay out text, how to interpret \"start\" and \"end\" "
+                    + "values, and to resolve EdgeInsetsDirectional, "
+                    + "AlignmentDirectional, and other *Directional objects."),
+            ]);
+        }
+
+        return true;
+    }
+
     /// <summary>Returns true if none of the painting library debug variables have been changed.</summary>
     /// <remarks>
     /// Dart's <c>debugAssertAllPaintingVarsUnset</c>. <c>debugDisableShadows</c> is

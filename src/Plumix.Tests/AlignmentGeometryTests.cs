@@ -34,7 +34,7 @@ public sealed class AlignmentGeometryTests
         Assert.Equal(new AlignmentDirectional(-2.0, -3.0), value - new AlignmentDirectional(3.0, 5.0));
         Assert.Equal(new Alignment(1.0, 2.0), value.Resolve(TextDirection.Ltr));
         Assert.Equal(new Alignment(-1.0, 2.0), value.Resolve(TextDirection.Rtl));
-        Assert.Throws<ArgumentNullException>(() => AlignmentDirectional.Center.Resolve(null));
+        Assert.ThrowsAny<Exception>(() => AlignmentDirectional.Center.Resolve(null));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class AlignmentGeometryTests
         Assert.Equal(new Alignment(2.0, 7.0), mixed.Resolve(TextDirection.Rtl));
         Assert.True(mixed.RequiresTextDirection);
         Assert.False(mixed.IsDirectional);
-        Assert.Throws<ArgumentNullException>(() => mixed.Resolve(null));
+        Assert.ThrowsAny<Exception>(() => mixed.Resolve(null));
         Assert.Equal(mixed, new AlignmentDirectional(1.0, 2.0).Add(new Alignment(3.0, 5.0)));
         Assert.Equal(new Alignment(6.0, 10.0).Add(new AlignmentDirectional(2.0, 4.0)), mixed * 2.0);
         Assert.Equal("Alignment(3.0, 7.0) + AlignmentDirectional.centerEnd", mixed.ToString());

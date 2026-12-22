@@ -8,6 +8,17 @@ namespace Plumix.Gestures;
 public static class GestureDebug
 {
     /// <summary>
+    /// Whether to print the results of each hit test to the console. Dart's `debugPrintHitTestResults`.
+    /// </summary>
+    public static bool PrintHitTestResults { get; set; }
+
+    /// <summary>
+    /// Whether to print the details of each mouse hover event to the console. Dart's
+    /// `debugPrintMouseHoverEvents`.
+    /// </summary>
+    public static bool PrintMouseHoverEvents { get; set; }
+
+    /// <summary>
     /// Prints information about gesture arena resolution: which members are added, which win and
     /// which lose. Dart's `debugPrintGestureArenaDiagnostics`.
     /// </summary>
@@ -31,7 +42,11 @@ public static class GestureDebug
     /// </summary>
     public static bool AssertAllGesturesVarsUnset(string reason)
     {
-        if (PrintGestureArenaDiagnostics || PrintRecognizerCallbacksTrace || PrintResamplingMargin)
+        if (PrintHitTestResults
+            || PrintGestureArenaDiagnostics
+            || PrintMouseHoverEvents
+            || PrintRecognizerCallbacksTrace
+            || PrintResamplingMargin)
         {
             throw new FlutterError(reason);
         }

@@ -417,7 +417,7 @@ public sealed class RelativeRectTween : Tween<RelativeRect>
         }
     }
 
-    public override RelativeRect Lerp(double t) => RelativeRect.Lerp(Begin, End, t);
+    public override RelativeRect Lerp(double t) => RelativeRect.Lerp(Begin, End, t)!.Value;
 }
 
 public sealed class PositionedTransition : AnimatedWidget

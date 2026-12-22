@@ -1,5 +1,6 @@
 using System.Text;
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.UI;
 using Plumix.Widgets;
 
@@ -197,7 +198,7 @@ public readonly record struct BorderRadiusDirectional(
     /// </summary>
     public BorderRadius Resolve(TextDirection? direction)
     {
-        System.Diagnostics.Debug.Assert(direction is not null);
+        PaintingDebug.DebugCheckCanResolveTextDirection(direction, nameof(BorderRadiusDirectional));
         return direction == TextDirection.Rtl
             ? new BorderRadius(TopEnd, TopStart, BottomStart, BottomEnd)
             : new BorderRadius(TopStart, TopEnd, BottomEnd, BottomStart);

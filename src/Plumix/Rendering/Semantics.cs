@@ -2380,9 +2380,10 @@ public sealed partial class SemanticsNode
     /// Flutter's <c>SemanticsNode</c> default constructor. The id is drawn from a process-global
     /// counter that wraps at 16 bits, because the engine reserves the upper bits for its own ids.
     /// </remarks>
-    internal SemanticsNode(string? debugOwner = null, Action? showOnScreen = null)
+    internal SemanticsNode(string? debugOwner = null, Action? showOnScreen = null, Key? key = null)
         : this(GenerateNewId(), debugOwner, showOnScreen)
     {
+        Key = key;
     }
 
     private SemanticsNode(int id, string? debugOwner, Action? showOnScreen)
@@ -2419,6 +2420,10 @@ public sealed partial class SemanticsNode
     /// <summary>The name of the render object that produced this node, for diagnostics.</summary>
     /// <remarks>Flutter's <c>SemanticsNode.debugOwner</c>.</remarks>
     public string? DebugOwner { get; }
+
+    /// <summary>Uniquely identifies this node in the list of sibling nodes.</summary>
+    /// <remarks>Flutter's <c>SemanticsNode.key</c>: unused for nodes a render object owns itself.</remarks>
+    public Key? Key { get; }
 
     public int Id { get; private set; }
 
