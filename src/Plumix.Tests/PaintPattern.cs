@@ -13,9 +13,10 @@ namespace Plumix.Tests;
 /// flutter_test's <c>TestRecordingPaintingContext</c>: children and pushed layers paint inline into one
 /// recording canvas, and clips go straight to that canvas.
 /// </summary>
-internal sealed class TestRecordingPaintingContext() : PaintingContext(new OffsetLayer(), default)
+internal sealed class TestRecordingPaintingContext(Canvas? canvas = null)
+    : PaintingContext(new OffsetLayer(), default)
 {
-    private readonly Canvas _canvas = new(new PictureRecorder());
+    private readonly Canvas _canvas = canvas ?? new Canvas(new PictureRecorder());
 
     public override Canvas Canvas => _canvas;
 

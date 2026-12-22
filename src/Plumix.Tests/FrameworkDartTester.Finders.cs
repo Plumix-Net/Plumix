@@ -142,6 +142,19 @@ internal sealed partial class FrameworkDartTester
         gesture.Up();
     }
 
+    /// <summary>Dart's <c>tester.press(finder)</c>: a down at the single match's center, no pump.</summary>
+    public TestGesture Press(
+        Finder finder,
+        PointerButtons buttons = PointerButtons.Primary,
+        PointerDeviceKind kind = PointerDeviceKind.Touch) =>
+        StartGesture(GetCenter(SingleElement(finder, "press")), kind, buttons);
+
+    /// <summary>
+    /// Dart's <c>tester.ensureVisible(finder)</c>: scrolls the single match into view, no pump.
+    /// </summary>
+    public void EnsureVisible(Finder finder) =>
+        EventLoop.RunAsync(() => Scrollable.EnsureVisible(SingleElement(finder, "ensureVisible")));
+
     /// <summary>
     /// Dart's <c>tester.longPress(finder)</c>: down, <c>pump(kLongPressTimeout + kPressTimeout)</c>, up.
     /// </summary>

@@ -22,15 +22,8 @@ public sealed class TabController : ChangeNotifier
         TimeSpan? animationDuration = null,
         ITickerProvider? vsync = null)
     {
-        if (length < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(length));
-        }
-
-        if (initialIndex < 0 || (length != 0 && initialIndex >= length))
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialIndex));
-        }
+        DebugAssertions.Assert(length >= 0);
+        DebugAssertions.Assert(initialIndex >= 0 && (length == 0 || initialIndex < length));
 
         Length = length;
         _index = initialIndex;
@@ -94,26 +87,17 @@ public sealed class TabController : ChangeNotifier
     /// </summary>
     public double Offset
     {
-        get => RequireAnimationController().Value - _index;
+        get => _animationController!.Value - _index;
         set
         {
-            if (!double.IsFinite(value) || value < -1.0 || value > 1.0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value));
-            }
-
-            if (IndexIsChanging)
-            {
-                throw new InvalidOperationException(
-                    "TabController.Offset cannot be changed while the index is changing.");
-            }
-
+            DebugAssertions.Assert(value is >= -1.0 and <= 1.0);
+            DebugAssertions.Assert(!IndexIsChanging);
             if (value == Offset)
             {
                 return;
             }
 
-            SetControllerValue(value + _index);
+            _animationController!.SetValue(value + _index);
         }
     }
 
@@ -125,11 +109,8 @@ public sealed class TabController : ChangeNotifier
 
     public override void Dispose()
     {
-        // Cleared first so the settle continuation of an in-flight animation sees a disposed
-        // controller and stays silent, as Dart's `whenCompleteOrCancel` microtask does.
-        Plumix.AnimationController? controller = _animationController;
+        _animationController?.Dispose();
         _animationController = null;
-        controller?.Dispose();
         base.Dispose();
     }
 
@@ -146,7 +127,7 @@ public sealed class TabController : ChangeNotifier
     {
         if (index is { } newIndex)
         {
-            RequireAnimationController().SetValue(newIndex);
+            _animationController!.SetValue(newIndex);
         }
 
         var result = new TabController(
@@ -162,11 +143,9 @@ public sealed class TabController : ChangeNotifier
 
     private void ChangeIndex(int value, TimeSpan? duration = null, Curve? curve = null)
     {
-        if (value < 0 || (Length != 0 && value >= Length))
-        {
-            throw new ArgumentOutOfRangeException(nameof(value));
-        }
-
+        DebugAssertions.Assert(value >= 0 && (value < Length || Length == 0));
+        DebugAssertions.Assert(duration is not null || curve is null);
+        DebugAssertions.Assert(_indexIsChangingCount >= 0);
         if (value == _index || Length < 2)
         {
             return;
@@ -178,17 +157,14 @@ public sealed class TabController : ChangeNotifier
         {
             _indexIsChangingCount += 1;
             NotifyListeners();
-            Task animation = RequireAnimationController().AnimateTo(_index, effectiveDuration, curve).Task;
-            _ = animation.ContinueWith(
-                _ => HandleIndexChangeSettled(),
-                CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
+            _animationController!
+                .AnimateTo(_index, effectiveDuration, curve)
+                .WhenCompleteOrCancel(HandleIndexChangeSettled);
             return;
         }
 
         _indexIsChangingCount += 1;
-        SetControllerValue(_index);
+        _animationController!.SetValue(_index);
         _indexIsChangingCount -= 1;
         NotifyListeners();
     }
@@ -203,23 +179,6 @@ public sealed class TabController : ChangeNotifier
 
         _indexIsChangingCount -= 1;
         NotifyListeners();
-    }
-
-    /// <summary>
-    /// Mirrors Dart's <c>AnimationController.value</c> setter, which stops any running animation
-    /// before adopting the new value.
-    /// </summary>
-    private void SetControllerValue(double value)
-    {
-        Plumix.AnimationController controller = RequireAnimationController();
-        controller.Stop();
-        controller.SetValue(value);
-    }
-
-    private Plumix.AnimationController RequireAnimationController()
-    {
-        return _animationController
-               ?? throw new InvalidOperationException("This TabController has already been disposed.");
     }
 }
 
@@ -255,15 +214,8 @@ public sealed class DefaultTabController : StatefulWidget
         TimeSpan? animationDuration = null,
         Key? key = null) : base(key)
     {
-        if (length < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(length));
-        }
-
-        if (length != 0 && (initialIndex < 0 || initialIndex >= length))
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialIndex));
-        }
+        DebugAssertions.Assert(length >= 0);
+        DebugAssertions.Assert(length == 0 || (initialIndex >= 0 && initialIndex < length));
 
         Length = length;
         Child = child ?? throw new ArgumentNullException(nameof(child));
@@ -282,11 +234,23 @@ public sealed class DefaultTabController : StatefulWidget
     public static TabController? MaybeOf(BuildContext context) =>
         context.DependOnInheritedWidgetOfExactType<TabControllerScope>()?.Controller;
 
-    public static TabController Of(BuildContext context) => MaybeOf(context)
-        ?? throw new InvalidOperationException(
-            "DefaultTabController.Of() was called with a context that does not contain a "
-            + "DefaultTabController widget.\nNo DefaultTabController widget ancestor could be found "
-            + "starting from the context that was passed to DefaultTabController.Of().");
+    public static TabController Of(BuildContext context)
+    {
+        TabController? controller = MaybeOf(context);
+        if (Constants.KDebugMode && controller is null)
+        {
+            throw new FlutterError(
+                "DefaultTabController.Of() was called with a context that does not contain a "
+                + "DefaultTabController widget.\n"
+                + "No DefaultTabController widget ancestor could be found starting from the context that was "
+                + "passed to DefaultTabController.Of(). This can happen because you are using a widget that "
+                + "looks for a DefaultTabController ancestor, but no such ancestor exists.\n"
+                + "The context used was:\n"
+                + $"  {context}");
+        }
+
+        return controller!;
+    }
 
     public override State CreateState() => new DefaultTabControllerState();
 

@@ -1,0 +1,90 @@
+using Plumix.Foundation;
+using Plumix.Rendering;
+using Plumix.UI;
+using Plumix.Widgets;
+using Xunit;
+
+namespace Plumix.Tests;
+
+// C#-only test infrastructure: the per-test state flutter_test keeps for the ported material_ui suites
+// (`*UpstreamDartParityTests`) — the default platform, `addTearDown` — and the matchers they share.
+
+/// <summary>
+/// The scope of one ported <c>testWidgets</c>: Android as the default platform, a 3x view and
+/// <c>addTearDown</c>, all undone when xUnit disposes the test class.
+/// </summary>
+public abstract class UpstreamDartTestBase : IDisposable
+{
+    private static Stack<Action> s_tearDowns = new();
+
+    private readonly TargetPlatform? _previousPlatform = PlatformDefaults.DebugTargetPlatformOverride;
+    private readonly FocusHighlightStrategy _previousStrategy;
+    private readonly double _previousTimeDilation = Scheduler.TimeDilation;
+
+    protected UpstreamDartTestBase()
+    {
+        FocusManager.Instance.ResetForTests();
+        _previousStrategy = FocusManager.Instance.HighlightStrategy;
+        SemanticsNode.DebugResetSemanticsIdCounter();
+        s_tearDowns = new Stack<Action>();
+        PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
+    }
+
+    public void Dispose()
+    {
+        GC.SuppressFinalize(this);
+        try
+        {
+            // flutter_test runs the tear-downs last added first.
+            while (s_tearDowns.TryPop(out Action? tearDown))
+            {
+                tearDown();
+            }
+        }
+        finally
+        {
+            PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
+            FocusManager.Instance.HighlightStrategy = _previousStrategy;
+            Scheduler.TimeDilation = _previousTimeDilation;
+            FocusManager.Instance.ResetForTests();
+        }
+    }
+
+    /// <summary>flutter_test's <c>addTearDown</c>: runs after the tree is unmounted.</summary>
+    internal static void AddTearDown(Action tearDown) => s_tearDowns.Push(tearDown);
+
+    /// <summary>flutter_test's own view: 800x600 logical pixels at 3x.</summary>
+    internal static FrameworkDartTester CreateTester(bool semanticsEnabled = true) =>
+        new(devicePixelRatio: 3.0, semanticsEnabled: semanticsEnabled);
+
+    /// <summary>Dart's cascade on an expression (<c>value..property = …</c>).</summary>
+    internal static T With<T>(T value, Action<T> configure)
+    {
+        configure(value);
+        return value;
+    }
+
+    /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
+    internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
+        Assert.True((expected - actual).Distance <= epsilon, $"{actual} is not within {epsilon} of {expected}");
+
+    /// <summary>matchers.dart's <c>rectMoreOrLessEquals</c>.</summary>
+    internal static void AssertWithin(Rect expected, Rect actual, double epsilon)
+    {
+        Assert.Equal(expected.Left, actual.Left, epsilon);
+        Assert.Equal(expected.Top, actual.Top, epsilon);
+        Assert.Equal(expected.Right, actual.Right, epsilon);
+        Assert.Equal(expected.Bottom, actual.Bottom, epsilon);
+    }
+
+    /// <summary>matchers.dart's <c>isSameColorAs</c>: components within 1/255.</summary>
+    internal static void AssertSameColor(Color expected, Color? actual)
+    {
+        const double threshold = 0.004;
+        Assert.NotNull(actual);
+        Assert.Equal(expected.A, actual.A, threshold);
+        Assert.Equal(expected.R, actual.R, threshold);
+        Assert.Equal(expected.G, actual.G, threshold);
+        Assert.Equal(expected.B, actual.B, threshold);
+    }
+}

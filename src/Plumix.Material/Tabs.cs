@@ -63,22 +63,8 @@ public sealed class Tab : StatelessWidget, IPreferredSizeWidget
         Widget? child = null,
         Key? key = null) : base(key)
     {
-        if (text is null && child is null && icon is null)
-        {
-            throw new ArgumentException(
-                "Tab requires at least one of text, child, or icon to be non-null.");
-        }
-
-        if (text is not null && child is not null)
-        {
-            throw new ArgumentException(
-                "Provide either text or child, not both, when creating a Tab.");
-        }
-
-        if (height.HasValue && (!double.IsFinite(height.Value) || height.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(height));
-        }
+        DebugAssertions.Assert(text is not null || child is not null || icon is not null);
+        DebugAssertions.Assert(text is null || child is null);
 
         Text = text;
         Icon = icon;
@@ -104,12 +90,12 @@ public sealed class Tab : StatelessWidget, IPreferredSizeWidget
         {
             if (Height is { } height)
             {
-                return new Size(0, height);
+                return Size.FromHeight(height);
             }
 
             return (Text is not null || Child is not null) && Icon is not null
-                ? new Size(0, TextAndIconTabHeight)
-                : new Size(0, TabHeight);
+                ? Size.FromHeight(TextAndIconTabHeight)
+                : Size.FromHeight(TabHeight);
         }
     }
 
@@ -322,12 +308,6 @@ internal abstract class TabBarDefaults
 // Dart parity source: material_ui/lib/src/tabs.dart (_TabsDefaultsM2)
 internal sealed class TabsDefaultsM2 : TabBarDefaults
 {
-    /// <summary>Dart's <c>Colors.blue</c>, the Material 2 light primary color.</summary>
-    private static readonly Color MaterialBlue = Color.FromARGB(0xFF, 0x21, 0x96, 0xF3);
-
-    /// <summary>Dart's <c>Colors.grey[900]</c>, the Material 2 dark primary color.</summary>
-    private static readonly Color MaterialGrey900 = Color.FromARGB(0xFF, 0x21, 0x21, 0x21);
-
     internal static readonly EdgeInsetsGeometry IconMargin = EdgeInsetsGeometry.Only(bottom: 10);
 
     private readonly ThemeData _theme;
@@ -348,13 +328,14 @@ internal sealed class TabsDefaultsM2 : TabBarDefaults
     {
         get
         {
-            Color primaryColor = _theme.Brightness == Brightness.Dark ? MaterialGrey900 : MaterialBlue;
+            Color primaryColor = _theme.Brightness == Brightness.Dark
+                ? Colors.Grey.Shade900
+                : Colors.Blue;
             return _theme.ColorScheme.Secondary == primaryColor ? Colors.White : _theme.ColorScheme.Secondary;
         }
     }
 
-    public override Color? LabelColor => _theme.PrimaryTextTheme.BodyLarge.Color
-                                                    ?? _theme.ColorScheme.OnPrimary;
+    public override Color? LabelColor => _theme.PrimaryTextTheme.BodyLarge.Color!;
 
     public override TextStyle? LabelStyle => _theme.PrimaryTextTheme.BodyLarge;
 
@@ -734,7 +715,10 @@ internal sealed class IndicatorPainter : CustomPainter
     /// <summary>The most recently painted indicator rect, exposed for tests and parity probes.</summary>
     internal Rect? CurrentRect { get; private set; }
 
-    internal int MaxTabIndex => (_currentTabOffsets?.Count ?? 1) - 2;
+    /// <summary>
+    /// The offsets hold the start edge of every tab and, last, the end edge of the last tab.
+    /// </summary>
+    internal int MaxTabIndex => _currentTabOffsets!.Count - 2;
 
     public void MarkNeedsPaint()
     {
@@ -750,19 +734,23 @@ internal sealed class IndicatorPainter : CustomPainter
 
     public double CenterOf(int tabIndex)
     {
-        IReadOnlyList<double> offsets = _currentTabOffsets
-            ?? throw new InvalidOperationException("Tab offsets have not been laid out yet.");
-        int index = Math.Clamp(tabIndex, 0, Math.Max(0, MaxTabIndex));
-        return (offsets[index] + offsets[index + 1]) / 2.0;
+        DebugAssertions.Assert(_currentTabOffsets is { Count: > 0 });
+        DebugAssertions.Assert(tabIndex >= 0);
+        DebugAssertions.Assert(tabIndex <= MaxTabIndex);
+        return (_currentTabOffsets![tabIndex] + _currentTabOffsets[tabIndex + 1]) / 2.0;
     }
 
     public Rect IndicatorRect(Size tabBarSize, int tabIndex)
     {
-        IReadOnlyList<double> offsets = _currentTabOffsets
-            ?? throw new InvalidOperationException("Tab offsets have not been laid out yet.");
+        DebugAssertions.Assert(_currentTabOffsets is { Count: > 0 });
+        DebugAssertions.Assert(_currentTextDirection is not null);
+        DebugAssertions.Assert(tabIndex >= 0);
+        DebugAssertions.Assert(tabIndex <= MaxTabIndex);
+        IReadOnlyList<double> offsets = _currentTabOffsets!;
+        TextDirection textDirection = _currentTextDirection!.Value;
         double tabLeft;
         double tabRight;
-        if (_currentTextDirection == Plumix.UI.TextDirection.Rtl)
+        if (textDirection == Plumix.UI.TextDirection.Rtl)
         {
             tabLeft = offsets[tabIndex + 1];
             tabRight = offsets[tabIndex];
@@ -775,9 +763,8 @@ internal sealed class IndicatorPainter : CustomPainter
 
         if (IndicatorSize == TabBarIndicatorSize.Label)
         {
-            double tabWidth = TabKeys[tabIndex].CurrentContext?.Size?.Width ?? tabRight - tabLeft;
-            EdgeInsets insets = LabelPaddings[tabIndex]
-                .Resolve(_currentTextDirection ?? Plumix.UI.TextDirection.Ltr);
+            double tabWidth = TabKeys[tabIndex].CurrentContext!.Size!.Value.Width;
+            EdgeInsets insets = LabelPaddings[tabIndex].Resolve(textDirection);
             double delta = ((tabRight - tabLeft) - (tabWidth + insets.Left + insets.Right)) / 2.0;
             tabLeft += delta + insets.Left;
             tabRight = tabLeft + tabWidth;
@@ -790,34 +777,23 @@ internal sealed class IndicatorPainter : CustomPainter
             tabRight = tabCenter + (minimumWidth / 2.0);
         }
 
-        EdgeInsets indicatorInsets = IndicatorPadding
-            .Resolve(_currentTextDirection ?? Plumix.UI.TextDirection.Ltr);
+        EdgeInsets indicatorInsets = IndicatorPadding.Resolve(textDirection);
         var rect = Rect.FromLTWH(tabLeft, 0.0, tabRight - tabLeft, tabBarSize.Height);
-        if (rect.Width < indicatorInsets.Left + indicatorInsets.Right
-            || rect.Height < indicatorInsets.Top + indicatorInsets.Bottom)
+        if (!(rect.Size >= indicatorInsets.CollapsedSize))
         {
-            throw new InvalidOperationException(
+            throw new FlutterError(
                 $"indicatorPadding insets should be less than Tab Size\nRect Size : {rect.Size}, "
                 + $"Insets: {indicatorInsets}");
         }
 
-        return Rect.FromLTWH(
-            rect.Left + indicatorInsets.Left,
-            rect.Top + indicatorInsets.Top,
-            rect.Width - indicatorInsets.Left - indicatorInsets.Right,
-            rect.Height - indicatorInsets.Top - indicatorInsets.Bottom);
+        return indicatorInsets.DeflateRect(rect);
     }
 
     public override void Paint(Canvas canvas, Size size)
     {
         _needsPaint = false;
         _painter ??= Indicator.CreateBoxPainter(MarkNeedsPaint);
-        if (_currentTabOffsets is null || _currentTabOffsets.Count < 2 || Controller.Animation is null)
-        {
-            return;
-        }
-
-        double value = Controller.Animation.Value;
+        double value = Controller.Animation!.Value;
         CurrentRect = IndicatorAnimation == TabIndicatorAnimation.Linear
             ? ApplyLinearEffect(size, value)
             : ApplyElasticEffect(size, value);
@@ -1136,16 +1112,20 @@ public sealed class TabBarScrollController : ScrollController
     internal ITabBarScrollHost? TabBarState { get; set; }
 
     /// <summary>Dart parity: <c>debugCheckHasTabBarState</c>.</summary>
-    public bool DebugCheckHasTabBarState() => TabBarState is not null
-        ? true
-        : throw new InvalidOperationException("This TabBarScrollController is not attached to any TabBar.");
+    public bool DebugCheckHasTabBarState()
+    {
+        DebugAssertions.Assert(
+            TabBarState is not null,
+            "This TabBarScrollController is not attached to any TabBar.");
+        return true;
+    }
 
     public override ScrollPosition CreateScrollPosition(
         ScrollPhysics physics,
         IScrollContext context,
         ScrollPosition? oldPosition)
     {
-        _ = DebugCheckHasTabBarState();
+        DebugAssertions.Assert(DebugCheckHasTabBarState());
         return new TabBarScrollPosition(physics, context, oldPosition, TabBarState!);
     }
 
@@ -1268,11 +1248,6 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
         Key? key) : base(key)
     {
         Tabs = tabs ?? throw new ArgumentNullException(nameof(tabs));
-        if (dividerHeight.HasValue && !double.IsFinite(dividerHeight.Value))
-        {
-            throw new ArgumentOutOfRangeException(nameof(dividerHeight));
-        }
-
         IsPrimary = isPrimary;
         Controller = controller;
         ScrollController = scrollController;
@@ -1452,7 +1427,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                 }
             }
 
-            return new Size(0, maxHeight + IndicatorWeight);
+            return Size.FromHeight(maxHeight + IndicatorWeight);
         }
     }
 
@@ -1485,6 +1460,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
         private TabBarScrollController? _internalScrollController;
         private int _currentIndex;
         private double _tabStripWidth;
+        private bool _debugHasScheduledValidTabsCountCheck;
 
         private TabBar Current => (TabBar)StateWidget;
 
@@ -1585,6 +1561,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
         public override Widget Build(BuildContext context)
         {
             DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+            DebugAssertions.Assert(DebugScheduleCheckHasValidTabsCount());
             var theme = Theme.Of(context);
             TabBarThemeData tabBarTheme = TabBarTheme.Of(context);
             TabBarDefaults defaults = ResolveDefaults(context);
@@ -1592,20 +1569,8 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             TabAlignment effectiveTabAlignment = Current.TabAlignment
                                                  ?? tabBarTheme.TabAlignment
                                                  ?? defaults.TabAlignment;
-            ValidateTabAlignment(effectiveTabAlignment);
-            if (_controller is null)
-            {
-                UpdateTabController();
-            }
-
-            if (_controller!.Length != Current.Tabs.Count)
-            {
-                throw new InvalidOperationException(
-                    $"Controller's length property ({_controller.Length}) does not match the number of "
-                    + $"tabs ({Current.Tabs.Count}) present in TabBar's tabs property.");
-            }
-
-            if (_controller.Length == 0)
+            DebugAssertions.Assert(DebugTabAlignmentIsValid(effectiveTabAlignment));
+            if (_controller!.Length == 0)
             {
                 return new LimitedBox(
                     maxWidth: 0.0,
@@ -1639,13 +1604,10 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                         new KeyedSubtree(Current.Tabs[index], _tabKeys[index]))));
             }
 
-            if (_controller.Index != _currentIndex)
-            {
-                _currentIndex = _controller.Index;
-            }
-
             if (_controller.IndexIsChanging)
             {
+                // The user tapped on a tab, the tab controller's animation is running.
+                DebugAssertions.Assert(_currentIndex != _controller.PreviousIndex);
                 var animation = new ChangeAnimation(_controller);
                 wrappedTabs[_currentIndex] = BuildStyledTab(
                     wrappedTabs[_currentIndex], isSelected: true, animation, defaults);
@@ -1693,9 +1655,10 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                         resolved.UnionWith(selectedState);
                         return defaults.OverlayColor?.Resolve(resolved);
                     });
-                MouseCursor effectiveMouseCursor = Current.MouseCursor
-                                                   ?? tabBarTheme.MouseCursor?.Resolve(selectedState)
-                                                   ?? SystemMouseCursors.Click;
+                MouseCursor effectiveMouseCursor =
+                    WidgetStateProperty<MouseCursor?>.ResolveAs(Current.MouseCursor, selectedState)
+                    ?? tabBarTheme.MouseCursor?.Resolve(selectedState)
+                    ?? WidgetStateMouseCursor.Clickable.Resolve(selectedState);
                 Widget child = wrappedTabs[tabIndex];
                 child = new Semantics(
                     role: SemanticsRole.Tab,
@@ -1764,6 +1727,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                 tabBar = new ScrollConfiguration(
                     behavior: ScrollConfiguration.Of(context).CopyWith(overscroll: false),
                     child: new SingleChildScrollView(
+                        dragStartBehavior: Current.DragStartBehavior,
                         scrollDirection: Axis.Horizontal,
                         controller: EffectiveScrollController,
                         padding: effectivePadding?.Resolve(Directionality.Of(context)),
@@ -1801,9 +1765,8 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             }
 
             TextScaler? effectiveTextScaler = Current.TextScaler ?? tabBarTheme.TextScaler;
-            MediaQueryData ambientMedia = MediaQuery.MaybeOf(context) ?? new MediaQueryData();
             tabBar = new MediaQuery(
-                ambientMedia.CopyWith(textScaler: effectiveTextScaler),
+                MediaQuery.Of(context).CopyWith(textScaler: effectiveTextScaler),
                 tabBar);
 
             return new Material(type: MaterialType.Transparency, child: tabBar);
@@ -1842,19 +1805,44 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             defaults: defaults,
             child: child);
 
-        private void ValidateTabAlignment(TabAlignment tabAlignment)
+        private bool DebugScheduleCheckHasValidTabsCount()
+        {
+            if (_debugHasScheduledValidTabsCountCheck)
+            {
+                return true;
+            }
+
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
+                {
+                    _debugHasScheduledValidTabsCountCheck = false;
+                    if (Mounted && _controller!.Length != Current.Tabs.Count)
+                    {
+                        throw new FlutterError(
+                            $"Controller's length property ({_controller.Length}) does not match the "
+                            + $"number of tabs ({Current.Tabs.Count}) present in TabBar's tabs property.");
+                    }
+                },
+                debugLabel: "TabBar.tabsCountCheck");
+            _debugHasScheduledValidTabsCountCheck = true;
+            return true;
+        }
+
+        private bool DebugTabAlignmentIsValid(TabAlignment tabAlignment)
         {
             if (Current.IsScrollable && tabAlignment == global::Plumix.Material.TabAlignment.Fill)
             {
-                throw new ArgumentException($"{tabAlignment} is only valid for non-scrollable tab bars.");
+                throw new FlutterError($"{tabAlignment} is only valid for non-scrollable tab bars.");
             }
 
             if (!Current.IsScrollable
                 && tabAlignment is global::Plumix.Material.TabAlignment.Start
                     or global::Plumix.Material.TabAlignment.StartOffset)
             {
-                throw new ArgumentException($"{tabAlignment} is only valid for scrollable tab bars.");
+                throw new FlutterError($"{tabAlignment} is only valid for scrollable tab bars.");
             }
+
+            return true;
         }
 
         private void UpdateScrollController(TabBarScrollController? oldScrollController = null)
@@ -1882,13 +1870,17 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void UpdateTabController()
         {
-            TabController newController = Current.Controller
-                                          ?? DefaultTabController.MaybeOf(Context)
-                                          ?? throw new InvalidOperationException(
-                                              "No TabController for TabBar.\nWhen creating a TabBar, you "
-                                              + "must either provide an explicit TabController using the "
-                                              + "\"controller\" property, or you must ensure that there is "
-                                              + "a DefaultTabController above the TabBar.");
+            TabController? newController = Current.Controller ?? DefaultTabController.MaybeOf(Context);
+            if (Constants.KDebugMode && newController is null)
+            {
+                throw new FlutterError(
+                    "No TabController for TabBar.\n"
+                    + "When creating a TabBar, you must either provide an explicit TabController using the "
+                    + "\"controller\" property, or you must ensure that there is a DefaultTabController above "
+                    + "the TabBar.\n"
+                    + "In this case, there was neither an explicit controller nor a default controller.");
+            }
+
             if (ReferenceEquals(newController, _controller))
             {
                 return;
@@ -1901,9 +1893,12 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             }
 
             _controller = newController;
-            _controller.Animation!.AddListener(HandleTabControllerAnimationTick);
-            _controller.AddListener(HandleTabControllerTick);
-            _currentIndex = _controller.Index;
+            if (_controller is not null)
+            {
+                _controller.Animation!.AddListener(HandleTabControllerAnimationTick);
+                _controller.AddListener(HandleTabControllerTick);
+                _currentIndex = _controller.Index;
+            }
         }
 
         private const double MinPrimaryTabIndicatorWidth = 24.0;
@@ -1942,7 +1937,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                     dividerColor: Current.DividerColor ?? tabBarTheme.DividerColor ?? defaults.DividerColor,
                     dividerHeight: Current.DividerHeight ?? tabBarTheme.DividerHeight ?? defaults.DividerHeight,
                     showDivider: theme.UseMaterial3 && !Current.IsScrollable,
-                    devicePixelRatio: MediaQuery.MaybeOf(Context)?.DevicePixelRatio,
+                    devicePixelRatio: MediaQuery.DevicePixelRatioOf(Context),
                     indicatorAnimation: Current.IndicatorAnimation
                                         ?? tabBarTheme.IndicatorAnimation
                                         ?? defaultTabIndicatorAnimation,
@@ -1985,7 +1980,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                           ?? defaults.IndicatorColor!;
             // ThemeData tries to avoid this by having the indicatorColor avoid the material color.
             if (Current.AutomaticIndicatorColorAdjustment
-                && color == Material.MaybeOf(Context)?.Color)
+                && color.Value == Material.MaybeOf(Context)?.Color?.Value)
             {
                 color = Colors.White;
             }
@@ -2010,12 +2005,8 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void HandleTabControllerAnimationTick()
         {
-            if (!Mounted || _controller is null)
-            {
-                return;
-            }
-
-            if (!_controller.IndexIsChanging && Current.IsScrollable)
+            DebugAssertions.Assert(Mounted);
+            if (!_controller!.IndexIsChanging && Current.IsScrollable)
             {
                 _currentIndex = _controller.Index;
                 ScrollToControllerValue();
@@ -2024,12 +2015,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void HandleTabControllerTick()
         {
-            if (!Mounted || _controller is null)
-            {
-                return;
-            }
-
-            if (_controller.Index != _currentIndex)
+            if (_controller!.Index != _currentIndex)
             {
                 _currentIndex = _controller.Index;
                 if (Current.IsScrollable)
@@ -2052,6 +2038,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void HandleTap(int index)
         {
+            DebugAssertions.Assert(index >= 0 && index < Current.Tabs.Count);
             _controller!.AnimateTo(index);
             Current.OnTap?.Invoke(index);
         }
@@ -2063,7 +2050,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                 return 0.0;
             }
 
-            double tabCenter = _indicatorPainter?.CenterOf(index) ?? 0.0;
+            double tabCenter = _indicatorPainter!.CenterOf(index);
             double paddingStart;
             if (Directionality.Of(Context) == Plumix.UI.TextDirection.Rtl)
             {
@@ -2090,11 +2077,6 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void ScrollToCurrentIndex()
         {
-            if (!EffectiveScrollController.HasClients)
-            {
-                return;
-            }
-
             EffectiveScrollController.AnimateTo(
                 TabCenteredScrollOffset(_currentIndex),
                 MaterialConstants.TabScrollDuration,
@@ -2103,25 +2085,20 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 
         private void ScrollToControllerValue()
         {
-            if (!EffectiveScrollController.HasClients || _indicatorPainter is null)
-            {
-                return;
-            }
-
             double? leading = _currentIndex > 0 ? TabCenteredScrollOffset(_currentIndex - 1) : null;
             double middle = TabCenteredScrollOffset(_currentIndex);
-            double? trailing = _currentIndex < _indicatorPainter.MaxTabIndex
+            double? trailing = _currentIndex < _indicatorPainter!.MaxTabIndex
                 ? TabCenteredScrollOffset(_currentIndex + 1)
                 : null;
 
             double index = _controller!.Index;
             double value = _controller.Animation!.Value;
             double offset;
-            if (value == index - 1.0)
+            if (value - index == -1.0)
             {
                 offset = leading ?? middle;
             }
-            else if (value == index + 1.0)
+            else if (value - index == 1.0)
             {
                 offset = trailing ?? middle;
             }
@@ -2159,11 +2136,6 @@ public sealed class TabBarView : StatefulWidget
         Clip clipBehavior = Clip.HardEdge,
         Key? key = null) : base(key)
     {
-        if (!double.IsFinite(viewportFraction) || viewportFraction <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(viewportFraction));
-        }
-
         Children = children ?? throw new ArgumentNullException(nameof(children));
         Controller = controller;
         Physics = physics;
@@ -2194,16 +2166,11 @@ public sealed class TabBarView : StatefulWidget
         private int _currentIndex;
         private int _warpUnderwayCount;
         private int _scrollUnderwayCount;
+        private bool _debugHasScheduledValidChildrenCountCheck;
 
         private TabBarView Current => (TabBarView)StateWidget;
 
         private bool ControllerIsValid => _controller?.Animation is not null;
-
-        /// <summary>
-        /// The page view's current page, or null while no page view is attached to the controller.
-        /// Flutter reads <c>_pageController.page</c> directly and relies on its debug assert.
-        /// </summary>
-        private double? CurrentPage => _pageController?.HasClients == true ? _pageController.Page : null;
 
         public override void InitState() => UpdateChildren();
 
@@ -2217,7 +2184,7 @@ public sealed class TabBarView : StatefulWidget
                     initialPage: _currentIndex,
                     viewportFraction: Current.ViewportFraction);
             }
-            else if (_pageController.HasClients)
+            else
             {
                 _pageController.JumpToPage(_currentIndex);
             }
@@ -2263,33 +2230,31 @@ public sealed class TabBarView : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
-            if (_controller!.Length != Current.Children.Count)
-            {
-                throw new InvalidOperationException(
-                    $"Controller's length property ({_controller.Length}) does not match the number of "
-                    + $"children ({Current.Children.Count}) present in TabBarView's children property.");
-            }
+            DebugAssertions.Assert(DebugScheduleCheckHasValidChildrenCount());
 
             return new NotificationListener<ScrollNotification>(
                 onNotification: HandleScrollNotification,
                 child: new PageView(
                     children: _childrenWithKey,
                     controller: _pageController,
-                    physics: new PageScrollPhysics(Current.Physics ?? new ClampingScrollPhysics()),
+                    physics: new PageScrollPhysics().ApplyTo(Current.Physics ?? new ClampingScrollPhysics()),
                     dragStartBehavior: Current.DragStartBehavior,
                     clipBehavior: Current.ClipBehavior));
         }
 
         private void UpdateTabController()
         {
-            TabController newController = Current.Controller
-                                          ?? DefaultTabController.MaybeOf(Context)
-                                          ?? throw new InvalidOperationException(
-                                              "No TabController for TabBarView.\nWhen creating a "
-                                              + "TabBarView, you must either provide an explicit "
-                                              + "TabController using the \"controller\" property, or you "
-                                              + "must ensure that there is a DefaultTabController above "
-                                              + "the TabBarView.");
+            TabController? newController = Current.Controller ?? DefaultTabController.MaybeOf(Context);
+            if (Constants.KDebugMode && newController is null)
+            {
+                throw new FlutterError(
+                    "No TabController for TabBarView.\n"
+                    + "When creating a TabBarView, you must either provide an explicit TabController using the "
+                    + "\"controller\" property, or you must ensure that there is a DefaultTabController above "
+                    + "the TabBarView.\n"
+                    + "In this case, there was neither an explicit controller nor a default controller.");
+            }
+
             if (ReferenceEquals(newController, _controller))
             {
                 return;
@@ -2301,14 +2266,15 @@ public sealed class TabBarView : StatefulWidget
             }
 
             _controller = newController;
-            _controller.Animation!.AddListener(HandleTabControllerAnimationTick);
+            _controller?.Animation!.AddListener(HandleTabControllerAnimationTick);
         }
 
         private void UpdateChildren()
         {
-            _childrenWithKey = Current.Children
-                .Select(child => (Widget)new Semantics(role: SemanticsRole.TabPanel, child: child))
-                .ToArray();
+            _childrenWithKey = KeyedSubtree.EnsureUniqueKeysForList(
+                Current.Children
+                    .Select(child => (Widget)new Semantics(role: SemanticsRole.TabPanel, child: child))
+                    .ToArray());
         }
 
         private void JumpToPage(int page)
@@ -2318,10 +2284,10 @@ public sealed class TabBarView : StatefulWidget
             _warpUnderwayCount -= 1;
         }
 
-        private void AnimateToPage(int page, TimeSpan duration, Curve curve)
+        private async Task AnimateToPageAsync(int page, TimeSpan duration, Curve curve)
         {
             _warpUnderwayCount += 1;
-            _pageController!.AnimateToPage(page, duration, curve);
+            await _pageController!.AnimateToPage(page, duration, curve);
             _warpUnderwayCount -= 1;
         }
 
@@ -2341,7 +2307,7 @@ public sealed class TabBarView : StatefulWidget
 
         private void WarpToCurrentIndex()
         {
-            if (!Mounted || CurrentPage == _currentIndex)
+            if (!Mounted || _pageController!.Page == _currentIndex)
             {
                 return;
             }
@@ -2349,15 +2315,15 @@ public sealed class TabBarView : StatefulWidget
             bool adjacentDestination = Math.Abs(_currentIndex - _controller!.PreviousIndex) == 1;
             if (adjacentDestination)
             {
-                WarpToAdjacentTab(_controller.AnimationDuration);
+                EventLoop.RunAsync(() => WarpToAdjacentTabAsync(_controller.AnimationDuration));
             }
             else
             {
-                WarpToNonAdjacentTab(_controller.AnimationDuration);
+                EventLoop.RunAsync(() => WarpToNonAdjacentTabAsync(_controller.AnimationDuration));
             }
         }
 
-        private void WarpToAdjacentTab(TimeSpan duration)
+        private async Task WarpToAdjacentTabAsync(TimeSpan duration)
         {
             if (duration == TimeSpan.Zero)
             {
@@ -2365,7 +2331,7 @@ public sealed class TabBarView : StatefulWidget
             }
             else
             {
-                AnimateToPage(_currentIndex, duration, Curves.Ease);
+                await AnimateToPageAsync(_currentIndex, duration, Curves.Ease);
             }
 
             if (Mounted)
@@ -2374,9 +2340,13 @@ public sealed class TabBarView : StatefulWidget
             }
         }
 
-        private void WarpToNonAdjacentTab(TimeSpan duration)
+        private async Task WarpToNonAdjacentTabAsync(TimeSpan duration)
         {
             int previousIndex = _controller!.PreviousIndex;
+            DebugAssertions.Assert(Math.Abs(_currentIndex - previousIndex) > 1);
+
+            // initialPage defines which page is shown when starting the animation.
+            // This page is adjacent to the destination page.
             int initialPage = _currentIndex > previousIndex ? _currentIndex - 1 : _currentIndex + 1;
 
             SetState(() =>
@@ -2396,7 +2366,7 @@ public sealed class TabBarView : StatefulWidget
             }
             else
             {
-                AnimateToPage(_currentIndex, duration, Curves.Ease);
+                await AnimateToPageAsync(_currentIndex, duration, Curves.Ease);
             }
 
             if (Mounted)
@@ -2405,12 +2375,33 @@ public sealed class TabBarView : StatefulWidget
             }
         }
 
+        private bool DebugScheduleCheckHasValidChildrenCount()
+        {
+            if (_debugHasScheduledValidChildrenCountCheck)
+            {
+                return true;
+            }
+
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
+                {
+                    _debugHasScheduledValidChildrenCountCheck = false;
+                    if (Mounted && _controller!.Length != Current.Children.Count)
+                    {
+                        throw new FlutterError(
+                            $"Controller's length property ({_controller.Length}) does not match the "
+                            + $"number of children ({Current.Children.Count}) present in TabBarView's "
+                            + "children property.");
+                    }
+                },
+                debugLabel: "TabBarView.validChildrenCountCheck");
+            _debugHasScheduledValidChildrenCountCheck = true;
+            return true;
+        }
+
         private void SyncControllerOffset()
         {
-            _controller!.Offset = Math.Clamp(
-                (CurrentPage ?? _currentIndex) - _controller.Index,
-                -1.0,
-                1.0);
+            _controller!.Offset = Math.Clamp(_pageController!.Page!.Value - _controller.Index, -1.0, 1.0);
         }
 
         private bool HandleScrollNotification(ScrollNotification notification)
@@ -2426,13 +2417,13 @@ public sealed class TabBarView : StatefulWidget
             }
 
             _scrollUnderwayCount += 1;
-            double page = CurrentPage ?? _currentIndex;
+            double page = _pageController!.Page!.Value;
             if (notification is ScrollUpdateNotification && !_controller!.IndexIsChanging)
             {
                 bool pageChanged = Math.Abs(page - _controller.Index) > 1.0;
                 if (pageChanged)
                 {
-                    _controller.Index = (int)Math.Round(page);
+                    _controller.Index = (int)Math.Round(page, MidpointRounding.AwayFromZero);
                     _currentIndex = _controller.Index;
                 }
 
@@ -2440,7 +2431,7 @@ public sealed class TabBarView : StatefulWidget
             }
             else if (notification is ScrollEndNotification)
             {
-                _controller!.Index = (int)Math.Round(page);
+                _controller!.Index = (int)Math.Round(page, MidpointRounding.AwayFromZero);
                 _currentIndex = _controller.Index;
                 if (!_controller.IndexIsChanging)
                 {

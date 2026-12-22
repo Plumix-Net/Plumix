@@ -59,10 +59,7 @@ public sealed class TabPageSelector : StatefulWidget
         BorderStyle? borderStyle = null,
         Key? key = null) : base(key)
     {
-        if (!double.IsFinite(indicatorSize) || indicatorSize <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(indicatorSize));
-        }
+        DebugAssertions.Assert(indicatorSize > 0.0);
 
         Controller = controller;
         IndicatorSize = indicatorSize;
@@ -90,13 +87,24 @@ public sealed class TabPageSelector : StatefulWidget
 
         private TabPageSelector Current => (TabPageSelector)StateWidget;
 
-        private TabController TabController => Current.Controller
-                                               ?? DefaultTabController.MaybeOf(Context)
-                                               ?? throw new InvalidOperationException(
-                                                   "No TabController for TabPageSelector.\nWhen creating "
-                                                   + "a TabPageSelector, you must either provide an "
-                                                   + "explicit TabController, or you must ensure that "
-                                                   + "there is a DefaultTabController above it.");
+        private TabController TabController
+        {
+            get
+            {
+                TabController? tabController = Current.Controller ?? DefaultTabController.MaybeOf(Context);
+                if (Constants.KDebugMode && tabController is null)
+                {
+                    throw new FlutterError(
+                        "No TabController for TabPageSelector.\n"
+                        + "When creating a TabPageSelector, you must either provide an explicit TabController "
+                        + "using the \"controller\" property, or you must ensure that there is a "
+                        + "DefaultTabController above the TabPageSelector.\n"
+                        + "In this case, there was neither an explicit controller nor a default controller.");
+                }
+
+                return tabController!;
+            }
+        }
 
         public override void DidChangeDependencies()
         {
@@ -211,6 +219,6 @@ public sealed class TabPageSelector : StatefulWidget
         }
 
         private static Color LerpColor(Color from, Color to, double t) =>
-            Color.Lerp(from, to, Math.Clamp(t, 0, 1))!;
+            Color.Lerp(from, to, t)!;
     }
 }
