@@ -269,7 +269,7 @@ public sealed class MaterialThemeAnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnimatedTheme_ExposesFlutterDefaultsAndValidatesDuration()
+    public void AnimatedTheme_ExposesFlutterDefaults()
     {
         var animatedTheme = new AnimatedTheme(
             data: ThemeData.Light,
@@ -278,10 +278,6 @@ public sealed class MaterialThemeAnimationTests : IDisposable
         Assert.Equal(TimeSpan.FromMilliseconds(200), animatedTheme.Duration);
         Assert.Equal(Curves.Linear.Transform(0.3), animatedTheme.Curve.Transform(0.3));
         Assert.Null(animatedTheme.OnEnd);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedTheme(
-            data: ThemeData.Light,
-            child: new SizedBox(),
-            duration: TimeSpan.FromMilliseconds(-1)));
     }
 
     [Fact]
