@@ -322,6 +322,7 @@ public sealed partial record DataTableThemeData
             HeadingCellCursor = t < 0.5 ? a.HeadingCellCursor : b.HeadingCellCursor,
             DataRowCursor = t < 0.5 ? a.DataRowCursor : b.DataRowCursor,
             HeadingRowAlignment = t < 0.5 ? a.HeadingRowAlignment : b.HeadingRowAlignment,
+            SortIconBuilder = t < 0.5 ? a.SortIconBuilder : b.SortIconBuilder,
         };
     }
 }
@@ -329,7 +330,6 @@ public sealed partial record DataTableThemeData
 
 public sealed partial record MaterialBannerThemeData
 {
-            SortIconBuilder = t < 0.5 ? a.SortIconBuilder : b.SortIconBuilder,
     public static MaterialBannerThemeData Lerp(
         MaterialBannerThemeData? a,
         MaterialBannerThemeData? b,
@@ -454,8 +454,6 @@ public partial class SnackBarThemeData
             return a;
         }
 
-        // Dart's `SnackBarThemeData.lerp` omits `showCloseIcon` from the result it constructs, so a
-        // theme animation drops the flag rather than stepping it at t == 0.5. Reproduced verbatim.
         return new SnackBarThemeData(
             backgroundColor: MaterialThemeLerp.Color(a?.BackgroundColor, b?.BackgroundColor, t),
             actionTextColor: StateColor(a?.ActionTextColor, b?.ActionTextColor, t),
@@ -469,6 +467,7 @@ public partial class SnackBarThemeData
             behavior: t < 0.5 ? a?.Behavior : b?.Behavior,
             width: MaterialThemeLerp.Double(a?.Width, b?.Width, t),
             insetPadding: MaterialThemeLerp.EdgeInsets(a?.InsetPadding, b?.InsetPadding, t),
+            showCloseIcon: t < 0.5 ? a?.ShowCloseIcon : b?.ShowCloseIcon,
             closeIconColor: MaterialThemeLerp.Color(a?.CloseIconColor, b?.CloseIconColor, t),
             actionOverflowThreshold: MaterialThemeLerp.Double(
                 a?.ActionOverflowThreshold,

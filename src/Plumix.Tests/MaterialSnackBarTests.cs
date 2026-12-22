@@ -110,7 +110,7 @@ public sealed class MaterialSnackBarTests : IDisposable
     }
 
     [Fact]
-    public void SnackBarThemeData_LerpMatchesDartIncludingItsShowCloseIconOmission()
+    public void SnackBarThemeData_LerpMatchesDartAndKeepsShowCloseIcon()
     {
         Assert.Equal(new SnackBarThemeData(), SnackBarThemeData.Lerp(null, null, 0));
 
@@ -121,9 +121,15 @@ public sealed class MaterialSnackBarTests : IDisposable
         var b = new SnackBarThemeData(elevation: 10, showCloseIcon: true, closeIconColor: Colors.White);
         SnackBarThemeData lerped = SnackBarThemeData.Lerp(a, b, 0.5);
         Assert.Equal(5, lerped.Elevation);
-        // Dart's `lerp` never passes `showCloseIcon` to the result it constructs.
-        Assert.Null(lerped.ShowCloseIcon);
         Assert.NotNull(lerped.CloseIconColor);
+
+        // Flutter: 'SnackBarThemeData lerp keeps showCloseIcon'
+        a = new SnackBarThemeData(showCloseIcon: true);
+        b = new SnackBarThemeData(showCloseIcon: false);
+        Assert.True(SnackBarThemeData.Lerp(a, b, 0.25).ShowCloseIcon);
+        Assert.False(SnackBarThemeData.Lerp(a, b, 0.75).ShowCloseIcon);
+        Assert.True(SnackBarThemeData.Lerp(a, null, 0.25).ShowCloseIcon);
+        Assert.True(SnackBarThemeData.Lerp(null, a, 0.75).ShowCloseIcon);
     }
 
     [Fact]
