@@ -814,6 +814,7 @@ Either C#-only infrastructure (fine — say so in a header comment) or an undocu
 - `src/Plumix.Avalonia/HairlineDraw.cs`
 - `src/Plumix.Avalonia/HostKeyEventMessage.cs`
 - `src/Plumix.Avalonia/HostKeyboardMap.cs`
+- `src/Plumix.Avalonia/HostMenuPlugin.cs`
 - `src/Plumix.Avalonia/HostSystemFonts.cs`
 - `src/Plumix.Avalonia/Matrix4Conversions.cs`
 - `src/Plumix.Avalonia/NativeShader.cs`
@@ -840,7 +841,7 @@ Either C#-only infrastructure (fine — say so in a header comment) or an undocu
 
 - Flutter files mapped: 631
 - C# files carrying a marker: 842
-- C# files without a marker: 175
+- C# files without a marker: 176
 - Markers not resolvable in the pinned checkout: 0
 - C# files with a qualified (non-strict) marker: 0
 

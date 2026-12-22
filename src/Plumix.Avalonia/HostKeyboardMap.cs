@@ -83,7 +83,7 @@ internal static class HostKeyboardMap
 
     // Aliased Avalonia members (`Enter`/`Return`, `Prior`/`PageUp`, `Oem1`/`OemSemicolon`, ...)
     // share an enum value, so only the canonical spelling appears here.
-    private static LogicalKeyboardKey? MapLogicalKey(Key key)
+    internal static LogicalKeyboardKey? MapLogicalKey(Key key)
     {
         return key switch
         {

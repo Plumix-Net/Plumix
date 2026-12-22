@@ -120,6 +120,8 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `AdaptiveTextSelectionToolbar.Editable` takes `clipboardStatus`; `Selectable` on the Cupertino one.
 - `CupertinoDebug.DebugCheckHasCupertinoLocalizations`, `Builder` on the Cupertino routes (`debug`, `route`).
 - `PaintingDebug.DebugNetworkImageHttpClientProvider` (`painting/debug.dart`).
+- macOS host shows `PlatformMenuBar` in the system menu bar (`FlutterMenuPlugin.mm`).
+- Android host: preferred orientations, system UI modes and overlays, UI change callback (`PlatformPlugin.java`).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

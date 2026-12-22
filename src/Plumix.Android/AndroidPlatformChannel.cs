@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content;
+using Android.Content.PM;
 using Android.Views;
 using Plumix.UI;
 using Color = Plumix.UI.Color;
@@ -8,10 +9,10 @@ namespace Plumix.Android;
 
 // C#-only host infrastructure parity source:
 // flutter/engine/src/flutter/shell/platform/android/io/flutter/plugin/platform/PlatformPlugin.java (the
-// `flutter/platform` methods: clipboard, playSystemSound, vibrateHapticFeedback, setSystemChromeSystemUIOverlayStyle,
-// setSystemChromeApplicationSwitcherDescription, popSystemNavigator, setFrameworkHandlesBack). The system-bar part
-// works without AndroidX: the window's own WindowInsetsController (Android 11+) or the decor view's light-bar
-// flags (before Android 11).
+// `flutter/platform` methods: clipboard, playSystemSound, vibrateHapticFeedback, the setSystemChrome… family,
+// popSystemNavigator, setFrameworkHandlesBack) and .../embedding/engine/systemchannels/PlatformChannel.java (their
+// arguments). The system-bar part works without AndroidX: the window's own WindowInsetsController (Android 11+) or
+// the decor view's flags (before Android 11).
 
 /// <summary>Answers the framework's <c>flutter/platform</c> calls for the Activity.</summary>
 internal sealed class AndroidPlatformChannel : IDisposable
@@ -21,6 +22,14 @@ internal sealed class AndroidPlatformChannel : IDisposable
 
     private readonly Activity _activity;
     private readonly Action<bool> _frameworkHandlesBackChanged;
+
+    // PlatformPlugin.mEnabledOverlays, isEdgeToEdge and currentTheme. PlumixActivity starts the window edge to edge.
+    private SystemUiFlags _enabledOverlays = DefaultSystemUi;
+    private bool _isEdgeToEdge = OperatingSystem.IsAndroidVersionAtLeast(30);
+    private SystemUiOverlayStyle? _currentTheme;
+
+    // PlatformPlugin.DEFAULT_SYSTEM_UI.
+    private const SystemUiFlags DefaultSystemUi = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutFullscreen;
 
     public AndroidPlatformChannel(Activity activity, Action<bool> frameworkHandlesBackChanged)
     {
@@ -55,6 +64,21 @@ internal sealed class AndroidPlatformChannel : IDisposable
                 return Done;
             case "HapticFeedback.vibrate":
                 Vibrate(call.Arguments as string);
+                return Done;
+            case "SystemChrome.setPreferredOrientations":
+                _activity.RequestedOrientation = DecodeOrientations(Strings(call.Arguments));
+                return Done;
+            case "SystemChrome.setEnabledSystemUIOverlays":
+                SetEnabledSystemUiOverlays(Strings(call.Arguments));
+                return Done;
+            case "SystemChrome.setEnabledSystemUIMode":
+                SetEnabledSystemUiMode(call.Arguments as string);
+                return Done;
+            case "SystemChrome.setSystemUIChangeListener":
+                SetSystemUiChangeListener();
+                return Done;
+            case "SystemChrome.restoreSystemUIOverlays":
+                UpdateSystemUiOverlays();
                 return Done;
             case "SystemChrome.setSystemUIOverlayStyle":
                 ApplyOverlayStyle(SystemUiOverlayStyle.FromMap((System.Collections.IDictionary)call.Arguments!));
@@ -128,6 +152,178 @@ internal sealed class AndroidPlatformChannel : IDisposable
         }
     }
 
+    private static string[] Strings(object? arguments) =>
+        arguments is System.Collections.IEnumerable list and not string ? [.. list.OfType<string>()] : [];
+
+    // PlatformChannel.decodeOrientations. Android cannot describe every combination: those fall back to the first
+    // orientation in the list.
+    private static ScreenOrientation DecodeOrientations(string[] orientations)
+    {
+        int requested = 0;
+        int first = 0;
+        foreach (string orientation in orientations)
+        {
+            requested |= orientation switch
+            {
+                "DeviceOrientation.portraitUp" => 0x01,
+                "DeviceOrientation.landscapeLeft" => 0x02,
+                "DeviceOrientation.portraitDown" => 0x04,
+                "DeviceOrientation.landscapeRight" => 0x08,
+                _ => throw new PlatformException("error", $"No such DeviceOrientation: {orientation}"),
+            };
+            first = first == 0 ? requested : first;
+        }
+
+        return requested switch
+        {
+            0x00 => ScreenOrientation.Unspecified,
+            0x05 => ScreenOrientation.UserPortrait,
+            0x0a => ScreenOrientation.UserLandscape,
+            0x0b => ScreenOrientation.User,
+            0x0f => ScreenOrientation.FullUser,
+            _ => first switch
+            {
+                0x02 => ScreenOrientation.Landscape,
+                0x04 => ScreenOrientation.ReversePortrait,
+                0x08 => ScreenOrientation.ReverseLandscape,
+                _ => ScreenOrientation.Portrait,
+            },
+        };
+    }
+
+#pragma warning disable CA1422, CS0618 // The decor view's visibility flags are what PlatformPlugin sets.
+    private void SetEnabledSystemUiMode(string? mode)
+    {
+        const SystemUiFlags hidden = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutHideNavigation
+            | SystemUiFlags.LayoutFullscreen | SystemUiFlags.HideNavigation | SystemUiFlags.Fullscreen;
+
+        if (mode != "SystemUiMode.edgeToEdge")
+        {
+            DisableEdgeToEdge();
+        }
+
+        switch (mode)
+        {
+            case "SystemUiMode.leanBack":
+                _enabledOverlays = hidden;
+                break;
+            case "SystemUiMode.immersive":
+                _enabledOverlays = SystemUiFlags.Immersive | hidden;
+                break;
+            case "SystemUiMode.immersiveSticky":
+                _enabledOverlays = SystemUiFlags.ImmersiveSticky | hidden;
+                break;
+            case "SystemUiMode.edgeToEdge" when OperatingSystem.IsAndroidVersionAtLeast(29):
+                _isEdgeToEdge = true;
+                break;
+            default:
+                return;
+        }
+
+        UpdateSystemUiOverlays();
+    }
+
+    private void SetEnabledSystemUiOverlays(string[] overlaysToShow)
+    {
+        DisableEdgeToEdge();
+
+        // Hide every overlay (like an immersive game), then add the requested ones back.
+        SystemUiFlags overlays = DefaultSystemUi | SystemUiFlags.Fullscreen | SystemUiFlags.LayoutHideNavigation
+            | SystemUiFlags.HideNavigation;
+        if (overlaysToShow.Length == 0)
+        {
+            overlays |= SystemUiFlags.ImmersiveSticky;
+        }
+
+        foreach (string overlay in overlaysToShow)
+        {
+            overlays &= overlay switch
+            {
+                "SystemUiOverlay.top" => ~SystemUiFlags.Fullscreen,
+                "SystemUiOverlay.bottom" => ~(SystemUiFlags.LayoutHideNavigation | SystemUiFlags.HideNavigation),
+                _ => throw new PlatformException("error", $"No such SystemUiOverlay: {overlay}"),
+            };
+        }
+
+        _enabledOverlays = overlays;
+        UpdateSystemUiOverlays();
+    }
+
+    /// <summary>Applies the current mode again: the activity calls it when it resumes, as FlutterActivity does.</summary>
+    public void UpdateSystemUiOverlays()
+    {
+        if (_activity.Window is not { } window)
+        {
+            return;
+        }
+
+        if (_isEdgeToEdge)
+        {
+            // Old flags would get in the way of the insets controller.
+            window.DecorView.SystemUiVisibility = 0;
+            SetDecorFitsSystemWindows(window, fits: false);
+        }
+        else
+        {
+            window.DecorView.SystemUiVisibility = (StatusBarVisibility)_enabledOverlays;
+        }
+
+        if (_currentTheme is { } theme)
+        {
+            ApplyOverlayStyle(theme);
+        }
+    }
+
+    private void DisableEdgeToEdge()
+    {
+        if (_isEdgeToEdge && _activity.Window is { } window)
+        {
+            _isEdgeToEdge = false;
+            SetDecorFitsSystemWindows(window, fits: true);
+        }
+    }
+
+    // WindowCompat.setDecorFitsSystemWindows: the window's own switch on Android 11+, layout flags before.
+    private static void SetDecorFitsSystemWindows(Window window, bool fits)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            window.SetDecorFitsSystemWindows(fits);
+            return;
+        }
+
+        const SystemUiFlags layout = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutHideNavigation
+            | SystemUiFlags.LayoutFullscreen;
+        var flags = (SystemUiFlags)window.DecorView.SystemUiVisibility;
+        window.DecorView.SystemUiVisibility = (StatusBarVisibility)(fits ? flags & ~layout : flags | layout);
+    }
+
+    private void SetSystemUiChangeListener()
+    {
+        if (DecorView is not { } view)
+        {
+            return;
+        }
+
+        // Posted: the callback may change the visibility again, which Android forbids inside the notification.
+        view.SetOnSystemUiVisibilityChangeListener(new SystemUiChangeListener(visibility => view.Post(() =>
+        {
+            bool overlaysAreVisible = (visibility & SystemUiFlags.Fullscreen) == 0;
+            _ = SystemChannels.Platform.BinaryMessenger.HandlePlatformMessage(
+                SystemChannels.Platform.Name,
+                SystemChannels.Platform.Codec.EncodeMethodCall(new MethodCall(
+                    "SystemChrome.systemUIChange", new List<object?> { overlaysAreVisible })),
+                callback: null);
+        })));
+    }
+
+    private sealed class SystemUiChangeListener(Action<SystemUiFlags> changed)
+        : Java.Lang.Object, View.IOnSystemUiVisibilityChangeListener
+    {
+        public void OnSystemUiVisibilityChange(StatusBarVisibility visibility) => changed((SystemUiFlags)visibility);
+    }
+#pragma warning restore CA1422, CS0618
+
     // PlatformPlugin.setSystemChromeSystemUIOverlayStyle: icon brightness, bar colours (before Android 15, which
     // draws the app behind transparent bars) and contrast enforcement, each only when the style sets it.
     private void ApplyOverlayStyle(SystemUiOverlayStyle style)
@@ -186,6 +382,8 @@ internal sealed class AndroidPlatformChannel : IDisposable
         {
             window.NavigationBarContrastEnforced = navigationContrast;
         }
+
+        _currentTheme = style;
     }
 
     // Dark icons on a light bar: WindowInsetsController appearance on Android 11+, the decor view's flags before

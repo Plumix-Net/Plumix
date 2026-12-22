@@ -136,6 +136,8 @@ public partial class PlumixHost : Control, ICustomHitTest
                 (_pipeline!.RootNode as RenderView)?.ClearSemantics();
                 AccessibilityBridge!.Clear();
             });
+        // Before the application runs: its first frame may already send the menus.
+        AttachMenuPlugin();
         AccessibilityBridge = new AccessibilityBridge(_view.ViewId, () => _view.DevicePixelRatio);
         _view.SemanticsUpdated += HandleViewSemanticsUpdated;
         _view.RenderRequested += HandleViewRenderRequested;
@@ -569,6 +571,7 @@ public partial class PlumixHost : Control, ICustomHitTest
         AttachFeedbackListener();
         AttachPlatformChannelHandler();
         AttachTextInputPlugin();
+        AttachMenuPlugin();
         AttachMetricSources();
         PlatformDispatcher.Instance.ViewFocusChangeRequested -= HandleViewFocusChangeRequested;
         PlatformDispatcher.Instance.ViewFocusChangeRequested += HandleViewFocusChangeRequested;
@@ -599,6 +602,7 @@ public partial class PlumixHost : Control, ICustomHitTest
 
         if (s_attachedHosts.Count == 0)
         {
+            HostMenuPlugin.Detach();
             WidgetsBinding.Instance.HandleAppLifecycleStateChanged(AppLifecycleState.Detached);
         }
 
@@ -1392,6 +1396,17 @@ public partial class PlumixHost : Control, ICustomHitTest
         SystemChannels.Platform.SetPlatformMethodCallHandler(HandlePlatformMethodCall);
         s_platformChannelHost = this;
         _isSubscribedToPlatformChannel = true;
+    }
+
+    // The menu bar belongs to the application: any attached host serves it for every window.
+    private void AttachMenuPlugin()
+    {
+        HostMenuPlugin.Attach(static () =>
+            s_attachedHosts.Select(host => TopLevel.GetTopLevel(host)).OfType<Window>().Distinct());
+        if (TopLevel.GetTopLevel(this) is Window window)
+        {
+            HostMenuPlugin.WindowAttached(window);
+        }
     }
 
     private protected void DetachPlatformChannelHandler()

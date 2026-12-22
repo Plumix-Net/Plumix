@@ -112,6 +112,12 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         _lifecycle?.AppIsResumed();
     }
 
+    protected override void OnPostResume()
+    {
+        base.OnPostResume();
+        _platformChannel?.UpdateSystemUiOverlays();
+    }
+
     protected override void OnPause()
     {
         _lifecycle?.AppIsInactive();
