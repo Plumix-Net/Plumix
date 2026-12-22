@@ -14,13 +14,13 @@ public sealed class MaterialApiCompletenessTests
 {
     private sealed class TopStartWithMargin : StandardFabLocation
     {
-        protected override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        public override double GetOffsetX(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
             FabStartOffsetX.GetOffsetX(scaffoldGeometry, adjustment) + 10.0;
 
-        protected override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+        public override double GetOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
             FabTopOffsetY.GetOffsetY(scaffoldGeometry, adjustment);
 
-        protected override bool IsMini() => true;
+        public override bool IsMini() => FabMiniOffsetAdjustment.IsMini();
     }
 
     [Theory]
