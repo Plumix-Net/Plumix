@@ -3,12 +3,13 @@ using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
+using Path = Plumix.UI.Path;
 
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/toggle_buttons.dart
 
-public sealed class ToggleButtons : StatelessWidget
+public class ToggleButtons : StatelessWidget
 {
     private const double DefaultBorderWidth = 1.0;
 
@@ -41,12 +42,10 @@ public sealed class ToggleButtons : StatelessWidget
     {
         ArgumentNullException.ThrowIfNull(children);
         ArgumentNullException.ThrowIfNull(isSelected);
-        if (children.Count != isSelected.Count)
-        {
-            throw new ArgumentException(
-                $"children has {children.Count} widgets and isSelected has {isSelected.Count} entries.",
-                nameof(isSelected));
-        }
+        DebugAssertions.Assert(
+            children.Count == isSelected.Count,
+            "children.length == isSelected.length: "
+            + $"there are {children.Count} children and {isSelected.Count} selection flags.");
 
         Children = children;
         IsSelected = isSelected;
@@ -99,314 +98,382 @@ public sealed class ToggleButtons : StatelessWidget
     public Axis Direction { get; }
     public VerticalDirection VerticalDirection { get; }
 
+    // Determines if this is the first child that is being laid out by the render object, _not_ the order of the
+    // children in its list.
+    private bool IsFirstButton(int index, int length, TextDirection textDirection) => Direction switch
+    {
+        Axis.Horizontal => textDirection == TextDirection.Rtl ? index == length - 1 : index == 0,
+        _ => VerticalDirection == VerticalDirection.Up ? index == length - 1 : index == 0,
+    };
+
+    // Determines if this is the last child that is being laid out by the render object, _not_ the order of the
+    // children in its list.
+    private bool IsLastButton(int index, int length, TextDirection textDirection) => Direction switch
+    {
+        Axis.Horizontal => textDirection == TextDirection.Rtl ? index == 0 : index == length - 1,
+        _ => VerticalDirection == VerticalDirection.Up ? index == 0 : index == length - 1,
+    };
+
+    private BorderRadius GetEdgeBorderRadius(
+        int index,
+        int length,
+        TextDirection textDirection,
+        ToggleButtonsThemeData toggleButtonsTheme)
+    {
+        BorderRadius resultingBorderRadius =
+            BorderRadius ?? toggleButtonsTheme.BorderRadius ?? Plumix.Rendering.BorderRadius.Zero;
+        return PickOuterCorners(resultingBorderRadius, index, length, textDirection);
+    }
+
+    private BorderRadius GetClipBorderRadius(
+        int index,
+        int length,
+        TextDirection textDirection,
+        ToggleButtonsThemeData toggleButtonsTheme)
+    {
+        BorderRadius resultingBorderRadius =
+            BorderRadius ?? toggleButtonsTheme.BorderRadius ?? Plumix.Rendering.BorderRadius.Zero;
+        double resultingBorderWidth = BorderWidth ?? toggleButtonsTheme.BorderWidth ?? DefaultBorderWidth;
+        Radius inset = Radius.Circular(resultingBorderWidth / 2.0);
+        return PickOuterCorners(
+            Plumix.Rendering.BorderRadius.Only(
+                topLeft: resultingBorderRadius.TopLeftRadius - inset,
+                topRight: resultingBorderRadius.TopRightRadius - inset,
+                bottomRight: resultingBorderRadius.BottomRightRadius - inset,
+                bottomLeft: resultingBorderRadius.BottomLeftRadius - inset),
+            index,
+            length,
+            textDirection);
+    }
+
+    // The branches Dart repeats in `_getEdgeBorderRadius` and `_getClipBorderRadius`: only the corners at the ends
+    // of the whole group are rounded.
+    private BorderRadius PickOuterCorners(BorderRadius radius, int index, int length, TextDirection textDirection)
+    {
+        if (length == 1)
+        {
+            return radius;
+        }
+
+        bool isFirst = IsFirstButton(index, length, textDirection);
+        bool isLast = IsLastButton(index, length, textDirection);
+        return (Direction, isFirst, isLast) switch
+        {
+            (Axis.Horizontal, true, _) => Corners(topLeft: radius.TopLeftRadius, bottomLeft: radius.BottomLeftRadius),
+            (Axis.Horizontal, _, true) =>
+                Corners(topRight: radius.TopRightRadius, bottomRight: radius.BottomRightRadius),
+            (Axis.Vertical, true, _) => Corners(topLeft: radius.TopLeftRadius, topRight: radius.TopRightRadius),
+            (Axis.Vertical, _, true) =>
+                Corners(bottomLeft: radius.BottomLeftRadius, bottomRight: radius.BottomRightRadius),
+            _ => Plumix.Rendering.BorderRadius.Zero,
+        };
+
+        static BorderRadius Corners(
+            Radius topLeft = default,
+            Radius topRight = default,
+            Radius bottomRight = default,
+            Radius bottomLeft = default) => new(topLeft, topRight, bottomRight, bottomLeft);
+    }
+
+    // The leading border color is that of the selected button when this button or its neighbour is selected.
+    private BorderSide GetLeadingBorderSide(int index, ThemeData theme, ToggleButtonsThemeData toggleButtonsTheme) =>
+        ResolveBorderSide(
+            IsSelected[index] || (index != 0 && IsSelected[index - 1]),
+            theme,
+            toggleButtonsTheme);
+
+    private BorderSide GetBorderSide(int index, ThemeData theme, ToggleButtonsThemeData toggleButtonsTheme) =>
+        ResolveBorderSide(IsSelected[index], theme, toggleButtonsTheme);
+
+    private BorderSide GetTrailingBorderSide(int index, ThemeData theme, ToggleButtonsThemeData toggleButtonsTheme) =>
+        index != Children.Count - 1
+            ? BorderSide.None
+            : ResolveBorderSide(IsSelected[index], theme, toggleButtonsTheme);
+
+    // The color branches Dart repeats in the three border side getters.
+    private BorderSide ResolveBorderSide(bool selected, ThemeData theme, ToggleButtonsThemeData toggleButtonsTheme)
+    {
+        if (!RenderBorder)
+        {
+            return BorderSide.None;
+        }
+
+        double resultingBorderWidth = BorderWidth ?? toggleButtonsTheme.BorderWidth ?? DefaultBorderWidth;
+        Color? color = (OnPressed, selected) switch
+        {
+            (null, _) => DisabledBorderColor ?? toggleButtonsTheme.DisabledBorderColor,
+            (_, true) => SelectedBorderColor ?? toggleButtonsTheme.SelectedBorderColor,
+            _ => BorderColor ?? toggleButtonsTheme.BorderColor,
+        };
+        return new BorderSide(
+            color: color ?? theme.ColorScheme.OnSurface.WithOpacity(0.12),
+            width: resultingBorderWidth);
+    }
+
     public override Widget Build(BuildContext context)
     {
-        if (FocusNodes is not null && FocusNodes.Count != Children.Count)
-        {
-            throw new ArgumentException(
-                $"focusNodes has {FocusNodes.Count} nodes and children has {Children.Count} widgets.",
-                nameof(FocusNodes));
-        }
-
-        var theme = Theme.Of(context);
-        var colorScheme = theme.ColorScheme;
-        var toggleTheme = ToggleButtonsTheme.Of(context);
-        var effectiveConstraints = Constraints ?? toggleTheme.Constraints;
-        Size minimumSize = effectiveConstraints?.Smallest ?? new Size(48.0, 48.0);
-        Size? maximumSize = effectiveConstraints?.Biggest;
-        var effectiveTextStyle = TextStyle ?? toggleTheme.TextStyle ?? theme.TextTheme.BodyMedium;
-        double effectiveBorderWidth = BorderWidth ?? toggleTheme.BorderWidth ?? DefaultBorderWidth;
-        var effectiveRadius = BorderRadius ?? toggleTheme.BorderRadius ?? Plumix.Rendering.BorderRadius.Zero;
+        DebugAssertions.Assert(
+            FocusNodes is null || FocusNodes.Count == Children.Count,
+            "focusNodes.length must match children.length.\n"
+            + $"There are {FocusNodes?.Count} focus nodes, while there are {Children.Count} children.");
+        ThemeData theme = Theme.Of(context);
+        ToggleButtonsThemeData toggleButtonsTheme = ToggleButtonsTheme.Of(context);
         TextDirection textDirection = Directionality.Of(context);
-        bool enabled = OnPressed is not null;
-        Size tapTargetMinimumSize = ResolveTapTargetMinimumSize(
-            TapTargetSize ?? theme.MaterialTapTargetSize,
-            Direction);
 
-        var buttons = new List<Widget>(Children.Count);
-        for (int index = 0; index < Children.Count; index++)
+        List<Widget> buttons =
+        [
+            .. Enumerable.Range(0, Children.Count)
+                .Select(index => BuildButton(index, theme, toggleButtonsTheme, textDirection)),
+        ];
+
+        if (Direction == Axis.Vertical)
         {
-            bool selected = enabled && IsSelected[index];
-            Color foreground = ResolveForegroundColor(colorScheme, toggleTheme, selected, enabled);
-            var states = new HashSet<WidgetState>();
-            if (!enabled)
-            {
-                states.Add(WidgetState.Disabled);
-            }
-            else if (selected)
-            {
-                states.Add(WidgetState.Selected);
-            }
-            Color background = ResolveFillColor(colorScheme, toggleTheme, states);
-            BorderSide leadingSide = ResolveLeadingBorderSide(
-                colorScheme,
-                toggleTheme,
-                index,
-                enabled,
-                effectiveBorderWidth);
-            BorderSide currentSide = ResolveBorderSide(
-                colorScheme,
-                toggleTheme,
-                IsSelected[index],
-                enabled,
-                effectiveBorderWidth);
-            BorderSide trailingSide = index == Children.Count - 1
-                ? currentSide
-                : Plumix.Rendering.BorderSide.None;
-            if (!RenderBorder)
-            {
-                leadingSide = Plumix.Rendering.BorderSide.None;
-                currentSide = Plumix.Rendering.BorderSide.None;
-                trailingSide = Plumix.Rendering.BorderSide.None;
-            }
-
-            BorderRadius edgeRadius = ResolveEdgeRadius(
-                effectiveRadius,
-                index,
-                Children.Count,
-                textDirection);
-            BorderRadius clipRadius = DeflateRadius(edgeRadius, effectiveBorderWidth / 2.0);
-            int capturedIndex = index;
-            var overlay = WidgetStateProperty<Color?>.ResolveWith(buttonStates =>
-                ResolveOverlayColor(colorScheme, toggleTheme, selected, enabled, buttonStates));
-            var style = new ButtonStyle(
-                ForegroundColor: WidgetStateProperty<Color?>.All(foreground),
-                BackgroundColor: WidgetStateProperty<Color?>.All(background),
-                OverlayColor: overlay,
-                Elevation: WidgetStateProperty<double?>.All(0.0),
-                IconColor: WidgetStateProperty<Color?>.All(foreground),
-                IconSize: WidgetStateProperty<double?>.All(24.0),
-                Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(default),
-                Shape: WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder(borderRadius:
-                    Plumix.Rendering.BorderRadius.Zero)),
-                MinimumSize: WidgetStateProperty<Size?>.All(minimumSize),
-                MaximumSize: maximumSize.HasValue
-                    ? WidgetStateProperty<Size?>.All(maximumSize.Value)
-                    : null,
-                Alignment: Alignment.Center,
-                TapTargetSize: MaterialTapTargetSize.ShrinkWrap,
-                TextStyle: WidgetStateProperty<TextStyle?>.All(
-                    effectiveTextStyle.CopyWith(color: foreground)),
-                MouseCursor: MouseCursor is null
-                    ? null
-                    : WidgetStateProperty<MouseCursor?>.All(MouseCursor),
-                VisualDensity: VisualDensity.Standard,
-                AnimationDuration: ButtonStyleState.ThemeChangeDuration,
-                EnableFeedback: true,
-                SplashFactory: InkRipple.SplashFactory);
-
-            Widget button = new TextButton(
-                focusNode: FocusNodes?[index],
-                style: style,
-                onPressed: enabled ? () => OnPressed!(capturedIndex) : null,
-                child: Children[index]);
-            button = new ClipRRect(clipRadius, child: button);
-            button = new SelectToggleButton(
-                leadingBorderSide: leadingSide,
-                borderSide: currentSide,
-                trailingBorderSide: trailingSide,
-                borderRadius: edgeRadius,
-                isFirstButton: index == 0,
-                isLastButton: index == Children.Count - 1,
-                direction: Direction,
-                verticalDirection: VerticalDirection,
-                textDirection: textDirection,
-                child: button);
-            if (effectiveConstraints.HasValue)
-            {
-                button = new Center(child: button);
-            }
-
-            button = new ToggleButtonInputPadding(
-                minSize: tapTargetMinimumSize,
-                direction: Direction,
-                child: button);
-            Action? semanticsTap = enabled ? () => OnPressed!(capturedIndex) : null;
-            button = new MergeSemantics(
-                new Semantics(
-                    child: button,
-                    container: true,
-                    @checked: IsSelected[index],
-                    onTap: semanticsTap,
-                    enabled: enabled ? true : null));
-            buttons.Add(button);
-        }
-
-        return Direction == Axis.Horizontal
-            ? new IntrinsicHeight(
-                child: new Row(
-                    children: buttons,
-                    mainAxisSize: MainAxisSize.Min,
-                    crossAxisAlignment: CrossAxisAlignment.Stretch,
-                    textDirection: textDirection))
-            : new IntrinsicWidth(
+            return new IntrinsicWidth(
                 child: new Column(
-                    children: buttons,
                     mainAxisSize: MainAxisSize.Min,
                     crossAxisAlignment: CrossAxisAlignment.Stretch,
-                    textDirection: textDirection,
-                    verticalDirection: VerticalDirection));
-    }
-
-    private static Size ResolveTapTargetMinimumSize(
-        MaterialTapTargetSize tapTargetSize,
-        Axis direction)
-    {
-        if (tapTargetSize == MaterialTapTargetSize.ShrinkWrap)
-        {
-            return new Size();
+                    verticalDirection: VerticalDirection,
+                    children: buttons));
         }
 
-        return direction == Axis.Horizontal
-            ? new Size(0.0, 48.0)
-            : new Size(48.0, 0.0);
+        return new IntrinsicHeight(
+            child: new Row(
+                mainAxisSize: MainAxisSize.Min,
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                children: buttons));
     }
 
-    private Color ResolveForegroundColor(
-        ColorScheme colorScheme,
-        ToggleButtonsThemeData toggleTheme,
-        bool selected,
-        bool enabled)
-    {
-        if (!enabled)
-        {
-            return DisabledColor
-                   ?? toggleTheme.DisabledColor
-                   ?? WithOpacity(colorScheme.OnSurface, 0.38);
-        }
-
-        return selected
-            ? SelectedColor ?? toggleTheme.SelectedColor ?? colorScheme.Primary
-            : Color ?? toggleTheme.Color ?? WithOpacity(colorScheme.OnSurface, 0.87);
-    }
-
-    // Dart's `_ResolveFillColor(fillColor ?? toggleButtonsTheme.fillColor).resolve(states) ??
-    // _DefaultFillColor(theme.colorScheme).resolve(states)`.
-    private Color ResolveFillColor(
-        ColorScheme colorScheme,
-        ToggleButtonsThemeData toggleTheme,
-        IReadOnlySet<WidgetState> states)
-    {
-        Color? primary = FillColor ?? toggleTheme.FillColor;
-        Color? resolved = primary is IWidgetStateProperty<Color>
-            ? WidgetStateProperty<Color?>.ResolveAs(primary, states)
-            : states.Contains(WidgetState.Selected) ? primary : null;
-        return resolved
-               ?? (states.Contains(WidgetState.Selected)
-                   ? WithOpacity(colorScheme.Primary, 0.12)
-                   : WithOpacity(colorScheme.Surface, 0.0));
-    }
-
-    private BorderSide ResolveLeadingBorderSide(
-        ColorScheme colorScheme,
-        ToggleButtonsThemeData toggleTheme,
+    // Dart's `List<Widget>.generate` callback.
+    private Widget BuildButton(
         int index,
-        bool enabled,
-        double width)
+        ThemeData theme,
+        ToggleButtonsThemeData toggleButtonsTheme,
+        TextDirection textDirection)
     {
-        bool selected = IsSelected[index] || index > 0 && IsSelected[index - 1];
-        return ResolveBorderSide(colorScheme, toggleTheme, selected, enabled, width);
+        BorderRadius edgeBorderRadius = GetEdgeBorderRadius(index, Children.Count, textDirection, toggleButtonsTheme);
+        BorderRadius clipBorderRadius = GetClipBorderRadius(index, Children.Count, textDirection, toggleButtonsTheme);
+
+        BorderSide leadingBorderSide = GetLeadingBorderSide(index, theme, toggleButtonsTheme);
+        BorderSide borderSide = GetBorderSide(index, theme, toggleButtonsTheme);
+        BorderSide trailingBorderSide = GetTrailingBorderSide(index, theme, toggleButtonsTheme);
+
+        var states = new HashSet<WidgetState>();
+        if (IsSelected[index] && OnPressed is not null)
+        {
+            states.Add(WidgetState.Selected);
+        }
+
+        if (OnPressed is null)
+        {
+            states.Add(WidgetState.Disabled);
+        }
+
+        Color effectiveFillColor =
+            new ResolveFillColor(FillColor ?? toggleButtonsTheme.FillColor).Resolve(states)
+            ?? new DefaultFillColor(theme.ColorScheme).Resolve(states);
+        Color currentColor = (OnPressed, IsSelected[index]) switch
+        {
+            (null, _) => DisabledColor
+                         ?? toggleButtonsTheme.DisabledColor
+                         ?? theme.ColorScheme.OnSurface.WithOpacity(0.38),
+            (_, true) => SelectedColor ?? toggleButtonsTheme.SelectedColor ?? theme.ColorScheme.Primary,
+            _ => Color ?? toggleButtonsTheme.Color ?? theme.ColorScheme.OnSurface.WithOpacity(0.87),
+        };
+        TextStyle currentTextStyle = TextStyle ?? toggleButtonsTheme.TextStyle ?? theme.TextTheme.BodyMedium;
+        BoxConstraints? currentConstraints = Constraints ?? toggleButtonsTheme.Constraints;
+        Size minimumSize = currentConstraints?.Smallest ?? Size.Square(WidgetConstants.MinInteractiveDimension);
+        Size? maximumSize = currentConstraints?.Biggest;
+        Size minPaddingSize = (TapTargetSize ?? theme.MaterialTapTargetSize, Direction) switch
+        {
+            (MaterialTapTargetSize.ShrinkWrap, _) => Size.Zero,
+            (_, Axis.Horizontal) => new Size(0.0, WidgetConstants.MinInteractiveDimension),
+            _ => new Size(WidgetConstants.MinInteractiveDimension, 0.0),
+        };
+
+        Widget button = new SelectToggleButton(
+            leadingBorderSide: leadingBorderSide,
+            borderSide: borderSide,
+            trailingBorderSide: trailingBorderSide,
+            borderRadius: edgeBorderRadius,
+            isFirstButton: index == 0,
+            isLastButton: index == Children.Count - 1,
+            direction: Direction,
+            verticalDirection: VerticalDirection,
+            child: new ClipRRect(
+                borderRadius: clipBorderRadius,
+                child: new TextButton(
+                    focusNode: FocusNodes?[index],
+                    style: new ButtonStyle(
+                        BackgroundColor: WidgetStateProperty<Color?>.All(effectiveFillColor),
+                        ForegroundColor: WidgetStateProperty<Color?>.All(currentColor),
+                        IconSize: WidgetStateProperty<double?>.All(24.0),
+                        IconColor: WidgetStateProperty<Color?>.All(currentColor),
+                        OverlayColor: new ToggleButtonDefaultOverlay(
+                            selected: OnPressed is not null && IsSelected[index],
+                            unselected: OnPressed is not null && !IsSelected[index],
+                            colorScheme: theme.ColorScheme,
+                            disabledColor: DisabledColor ?? toggleButtonsTheme.DisabledColor,
+                            focusColor: FocusColor ?? toggleButtonsTheme.FocusColor,
+                            highlightColor: HighlightColor ?? toggleButtonsTheme.HighlightColor,
+                            hoverColor: HoverColor ?? toggleButtonsTheme.HoverColor,
+                            splashColor: SplashColor ?? toggleButtonsTheme.SplashColor),
+                        Elevation: WidgetStateProperty<double?>.All(0),
+                        TextStyle: WidgetStateProperty<TextStyle?>.All(
+                            currentTextStyle.CopyWith(color: currentColor)),
+                        Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(EdgeInsets.Zero),
+                        MinimumSize: WidgetStateProperty<Size?>.All(minimumSize),
+                        MaximumSize: WidgetStateProperty<Size?>.All(maximumSize),
+                        Shape: WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder()),
+                        MouseCursor: WidgetStateProperty<MouseCursor?>.All(MouseCursor),
+                        VisualDensity: VisualDensity.Standard,
+                        TapTargetSize: MaterialTapTargetSize.ShrinkWrap,
+                        AnimationDuration: ButtonStyleState.ThemeChangeDuration,
+                        EnableFeedback: true,
+                        Alignment: Alignment.Center,
+                        SplashFactory: InkRipple.SplashFactory),
+                    onPressed: OnPressed is { } onPressed ? () => onPressed(index) : null,
+                    child: Children[index])));
+
+        if (currentConstraints is not null)
+        {
+            button = new Center(child: button);
+        }
+
+        return new MergeSemantics(
+            child: new Semantics(
+                container: true,
+                @checked: IsSelected[index],
+                enabled: OnPressed is not null,
+                child: new ToggleButtonInputPadding(
+                    minSize: minPaddingSize,
+                    direction: Direction,
+                    child: button)));
     }
 
-    private BorderSide ResolveBorderSide(
-        ColorScheme colorScheme,
-        ToggleButtonsThemeData toggleTheme,
-        bool selected,
-        bool enabled,
-        double width)
+    /// <inheritdoc />
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
-        Color color = !enabled
-            ? DisabledBorderColor ?? toggleTheme.DisabledBorderColor ?? WithOpacity(colorScheme.OnSurface, 0.12)
-            : selected
-                ? SelectedBorderColor
-                  ?? toggleTheme.SelectedBorderColor
-                  ?? WithOpacity(colorScheme.OnSurface, 0.12)
-                : BorderColor ?? toggleTheme.BorderColor ?? WithOpacity(colorScheme.OnSurface, 0.12);
-        return new BorderSide(color, width);
+        base.DebugFillProperties(properties);
+        object nullValue = DiagnosticsDefaults.NullValue;
+        properties.Add(new FlagProperty(
+            "disabled",
+            value: OnPressed is null,
+            ifTrue: "Buttons are disabled",
+            ifFalse: "Buttons are enabled"));
+        TextStyle?.DebugFillProperties(properties, prefix: "textStyle.");
+        properties.Add(new ColorProperty("color", Color, defaultValue: nullValue));
+        properties.Add(new ColorProperty("selectedColor", SelectedColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("disabledColor", DisabledColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("fillColor", FillColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("focusColor", FocusColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("highlightColor", HighlightColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("hoverColor", HoverColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("borderColor", BorderColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("selectedBorderColor", SelectedBorderColor, defaultValue: nullValue));
+        properties.Add(new ColorProperty("disabledBorderColor", DisabledBorderColor, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<BorderRadius?>("borderRadius", BorderRadius, defaultValue: nullValue));
+        properties.Add(new DoubleProperty("borderWidth", BorderWidth, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<Axis>("direction", Direction, defaultValue: Axis.Horizontal));
+        properties.Add(new DiagnosticsProperty<VerticalDirection>(
+            "verticalDirection",
+            VerticalDirection,
+            defaultValue: VerticalDirection.Down));
     }
+}
 
-    private Color? ResolveOverlayColor(
-        ColorScheme colorScheme,
-        ToggleButtonsThemeData toggleTheme,
-        bool selected,
-        bool enabled,
-        IReadOnlySet<WidgetState> states)
+/// <summary>Dart's private <c>_ResolveFillColor</c>.</summary>
+internal sealed class ResolveFillColor(Color? primary) : WidgetStateProperty<Color?>
+{
+    public override Color? Resolve(IReadOnlySet<WidgetState> states)
     {
-        if (!enabled || states.Contains(WidgetState.Disabled))
+        if (primary is IWidgetStateProperty<Color>)
         {
-            return null;
+            return ResolveAs(primary, states);
         }
 
-        Color stateColor = selected ? colorScheme.Primary : colorScheme.OnSurface;
-        if (states.Contains(WidgetState.Pressed))
-        {
-            return SplashColor
-                   ?? toggleTheme.SplashColor
-                   ?? (!selected ? HighlightColor ?? toggleTheme.HighlightColor : null)
-                   ?? WithOpacity(stateColor, 0.16);
-        }
+        return states.Contains(WidgetState.Selected) ? primary : null;
+    }
+}
 
-        if (states.Contains(WidgetState.Hovered))
-        {
-            return HoverColor ?? toggleTheme.HoverColor ?? WithOpacity(stateColor, 0.04);
-        }
+/// <summary>Dart's private <c>_DefaultFillColor</c>.</summary>
+internal sealed class DefaultFillColor(ColorScheme colorScheme) : WidgetStateProperty<Color>
+{
+    public override Color Resolve(IReadOnlySet<WidgetState> states) => states.Contains(WidgetState.Selected)
+        ? colorScheme.Primary.WithOpacity(0.12)
+        : colorScheme.Surface.WithOpacity(0.0);
+}
 
-        if (states.Contains(WidgetState.Focused))
+/// <summary>Dart's private <c>_ToggleButtonDefaultOverlay</c>.</summary>
+internal sealed class ToggleButtonDefaultOverlay(
+    bool selected,
+    bool unselected,
+    ColorScheme? colorScheme = null,
+    Color? focusColor = null,
+    Color? highlightColor = null,
+    Color? hoverColor = null,
+    Color? splashColor = null,
+    Color? disabledColor = null) : WidgetStateProperty<Color?>
+{
+    public Color? DisabledColor { get; } = disabledColor;
+
+    public override Color? Resolve(IReadOnlySet<WidgetState> states)
+    {
+        if (selected)
         {
-            return FocusColor ?? toggleTheme.FocusColor ?? WithOpacity(stateColor, 0.12);
+            if (states.Contains(WidgetState.Pressed))
+            {
+                return splashColor ?? colorScheme?.Primary.WithOpacity(0.16);
+            }
+
+            if (states.Contains(WidgetState.Hovered))
+            {
+                return hoverColor ?? colorScheme?.Primary.WithOpacity(0.04);
+            }
+
+            if (states.Contains(WidgetState.Focused))
+            {
+                return focusColor ?? colorScheme?.Primary.WithOpacity(0.12);
+            }
+        }
+        else if (unselected)
+        {
+            if (states.Contains(WidgetState.Pressed))
+            {
+                return splashColor ?? highlightColor ?? colorScheme?.OnSurface.WithOpacity(0.16);
+            }
+
+            if (states.Contains(WidgetState.Hovered))
+            {
+                return hoverColor ?? colorScheme?.OnSurface.WithOpacity(0.04);
+            }
+
+            if (states.Contains(WidgetState.Focused))
+            {
+                return focusColor ?? colorScheme?.OnSurface.WithOpacity(0.12);
+            }
         }
 
         return null;
     }
 
-    private BorderRadius ResolveEdgeRadius(
-        BorderRadius radius,
-        int index,
-        int count,
-        TextDirection textDirection)
-    {
-        if (count == 1)
+    public override string ToString() =>
+        $$"""
         {
-            return radius;
+          selected:
+            hovered: {{hoverColor}}, otherwise: {{colorScheme?.Primary.WithOpacity(0.04)}},
+            focused: {{focusColor}}, otherwise: {{colorScheme?.Primary.WithOpacity(0.12)}},
+            pressed: {{splashColor}}, otherwise: {{colorScheme?.Primary.WithOpacity(0.16)}},
+          unselected:
+            hovered: {{hoverColor}}, otherwise: {{colorScheme?.OnSurface.WithOpacity(0.04)}},
+            focused: {{focusColor}}, otherwise: {{colorScheme?.OnSurface.WithOpacity(0.12)}},
+            pressed: {{splashColor}}, otherwise: {{colorScheme?.OnSurface.WithOpacity(0.16)}},
+          otherwise: null,
         }
-
-        bool first = index == 0;
-        bool last = index == count - 1;
-        if (Direction == Axis.Horizontal)
-        {
-            bool left = textDirection == TextDirection.Ltr ? first : last;
-            bool right = textDirection == TextDirection.Ltr ? last : first;
-            return Plumix.Rendering.BorderRadius.Only(
-                topLeft: left ? radius.TopLeftRadius : Plumix.Rendering.Radius.Zero,
-                topRight: right ? radius.TopRightRadius : Plumix.Rendering.Radius.Zero,
-                bottomRight: right ? radius.BottomRightRadius : Plumix.Rendering.Radius.Zero,
-                bottomLeft: left ? radius.BottomLeftRadius : Plumix.Rendering.Radius.Zero);
-        }
-
-        bool top = VerticalDirection == VerticalDirection.Down ? first : last;
-        bool bottom = VerticalDirection == VerticalDirection.Down ? last : first;
-        return Plumix.Rendering.BorderRadius.Only(
-            topLeft: top ? radius.TopLeftRadius : Plumix.Rendering.Radius.Zero,
-            topRight: top ? radius.TopRightRadius : Plumix.Rendering.Radius.Zero,
-            bottomRight: bottom ? radius.BottomRightRadius : Plumix.Rendering.Radius.Zero,
-            bottomLeft: bottom ? radius.BottomLeftRadius : Plumix.Rendering.Radius.Zero);
-    }
-
-    private static BorderRadius DeflateRadius(BorderRadius radius, double amount)
-    {
-        return Plumix.Rendering.BorderRadius.Only(
-            topLeft: radius.TopLeftRadius.Deflate(amount),
-            topRight: radius.TopRightRadius.Deflate(amount),
-            bottomRight: radius.BottomRightRadius.Deflate(amount),
-            bottomLeft: radius.BottomLeftRadius.Deflate(amount));
-    }
-
-    private static Color WithOpacity(Color color, double opacity)
-    {
-        return color.WithOpacity(opacity);
-    }
+        """;
 }
 
+/// <summary>Dart's private <c>_SelectToggleButton</c>: paints the borders around a toggle button.</summary>
 internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
 {
     public SelectToggleButton(
@@ -418,7 +485,6 @@ internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
         bool isLastButton,
         Axis direction,
         VerticalDirection verticalDirection,
-        TextDirection textDirection,
         Widget child) : base(child)
     {
         LeadingBorderSide = leadingBorderSide;
@@ -429,7 +495,6 @@ internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
         IsLastButton = isLastButton;
         Direction = direction;
         VerticalDirection = verticalDirection;
-        TextDirection = textDirection;
     }
 
     public BorderSide LeadingBorderSide { get; }
@@ -440,11 +505,10 @@ internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
     public bool IsLastButton { get; }
     public Axis Direction { get; }
     public VerticalDirection VerticalDirection { get; }
-    public TextDirection TextDirection { get; }
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        return new RenderSelectToggleButton(
+        return new SelectToggleButtonRenderObject(
             leadingBorderSide: LeadingBorderSide,
             borderSide: BorderSide,
             trailingBorderSide: TrailingBorderSide,
@@ -453,12 +517,12 @@ internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
             isLastButton: IsLastButton,
             direction: Direction,
             verticalDirection: VerticalDirection,
-            textDirection: TextDirection);
+            textDirection: Directionality.Of(context));
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var button = (RenderSelectToggleButton)renderObject;
+        var button = (SelectToggleButtonRenderObject)renderObject;
         button.LeadingBorderSide = LeadingBorderSide;
         button.BorderSide = BorderSide;
         button.TrailingBorderSide = TrailingBorderSide;
@@ -467,11 +531,12 @@ internal sealed class SelectToggleButton : SingleChildRenderObjectWidget
         button.IsLastButton = IsLastButton;
         button.Direction = Direction;
         button.VerticalDirection = VerticalDirection;
-        button.TextDirection = TextDirection;
+        button.TextDirection = Directionality.Of(context);
     }
 }
 
-internal sealed class RenderSelectToggleButton : RenderShiftedBox
+/// <summary>Dart's private <c>_SelectToggleButtonRenderObject</c>.</summary>
+internal sealed class SelectToggleButtonRenderObject : RenderShiftedBox
 {
     private BorderSide _leadingBorderSide;
     private BorderSide _borderSide;
@@ -483,7 +548,7 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
     private VerticalDirection _verticalDirection;
     private TextDirection _textDirection;
 
-    public RenderSelectToggleButton(
+    public SelectToggleButtonRenderObject(
         BorderSide leadingBorderSide,
         BorderSide borderSide,
         BorderSide trailingBorderSide,
@@ -559,404 +624,362 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
         set => SetLayoutProperty(ref _textDirection, value);
     }
 
-    private EdgeInsets ChildPadding => Direction == Axis.Horizontal
-        ? TextDirection == TextDirection.Ltr
-            ? EdgeInsets.FromLTRB(
-                LeadingBorderSide.Width,
-                BorderSide.Width,
-                TrailingBorderSide.Width,
-                BorderSide.Width)
-            : EdgeInsets.FromLTRB(
-                TrailingBorderSide.Width,
-                BorderSide.Width,
-                LeadingBorderSide.Width,
-                BorderSide.Width)
-        : VerticalDirection == VerticalDirection.Down
-            ? EdgeInsets.FromLTRB(
-                BorderSide.Width,
-                LeadingBorderSide.Width,
-                BorderSide.Width,
-                TrailingBorderSide.Width)
-            : EdgeInsets.FromLTRB(
-                BorderSide.Width,
-                TrailingBorderSide.Width,
-                BorderSide.Width,
-                LeadingBorderSide.Width);
+    private static double MaxHeight(RenderBox? box, double width) => box?.GetMaxIntrinsicHeight(width) ?? 0.0;
 
-    protected override void PerformLayout()
-    {
-        if (Child is null)
-        {
-            Size = ComputeEmptySize(Constraints);
-            return;
-        }
+    private static double MinHeight(RenderBox? box, double width) => box?.GetMinIntrinsicHeight(width) ?? 0.0;
 
-        EdgeInsets padding = ChildPadding;
-        Child.Layout(Constraints.Deflate(padding), parentUsesSize: true);
-        Size = Constraints.Constrain(Inflate(Child.Size, padding));
-        ((BoxParentData)Child.parentData!).offset = new Offset(padding.Left, padding.Top);
-    }
+    private static double MinWidth(RenderBox? box, double height) => box?.GetMinIntrinsicWidth(height) ?? 0.0;
 
-    protected override Size ComputeDryLayout(BoxConstraints constraints)
-    {
-        if (Child is null)
-        {
-            return ComputeEmptySize(constraints);
-        }
-
-        EdgeInsets padding = ChildPadding;
-        Size childSize = Child.GetDryLayout(constraints.Deflate(padding));
-        return constraints.Constrain(Inflate(childSize, padding));
-    }
-
-    protected override double ComputeMinIntrinsicWidth(double height)
-    {
-        double childWidth = Child?.GetMinIntrinsicWidth(height) ?? 0.0;
-        return Direction == Axis.Horizontal
-            ? LeadingBorderSide.Width + childWidth + TrailingBorderSide.Width
-            : (BorderSide.Width * 2.0) + childWidth;
-    }
-
-    protected override double ComputeMaxIntrinsicWidth(double height)
-    {
-        double childWidth = Child?.GetMaxIntrinsicWidth(height) ?? 0.0;
-        return Direction == Axis.Horizontal
-            ? LeadingBorderSide.Width + childWidth + TrailingBorderSide.Width
-            : (BorderSide.Width * 2.0) + childWidth;
-    }
-
-    protected override double ComputeMinIntrinsicHeight(double width)
-    {
-        double childHeight = Direction == Axis.Vertical
-            ? Child?.GetMaxIntrinsicHeight(width) ?? 0.0
-            : Child?.GetMinIntrinsicHeight(width) ?? 0.0;
-        return Direction == Axis.Horizontal
-            ? (BorderSide.Width * 2.0) + childHeight
-            : LeadingBorderSide.Width + childHeight + TrailingBorderSide.Width;
-    }
-
-    protected override double ComputeMaxIntrinsicHeight(double width)
-    {
-        double childHeight = Child?.GetMaxIntrinsicHeight(width) ?? 0.0;
-        return Direction == Axis.Horizontal
-            ? (BorderSide.Width * 2.0) + childHeight
-            : LeadingBorderSide.Width + childHeight + TrailingBorderSide.Width;
-    }
-
-    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
-    {
-        if (Child is null)
-        {
-            return null;
-        }
-
-        double? childBaseline = Child.GetDryBaseline(constraints.Deflate(ChildPadding), baseline);
-        return childBaseline + ChildPadding.Top;
-    }
+    private static double MaxWidth(RenderBox? box, double height) => box?.GetMaxIntrinsicWidth(height) ?? 0.0;
 
     protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
     {
+        // The baseline of this widget is the baseline of its child.
+        var childOffset = new BaselineOffset(Child?.GetDistanceToActualBaseline(baseline));
+        return (childOffset + BaselineShift).Offset;
+    }
+
+    private double BaselineShift => Direction switch
+    {
+        Axis.Horizontal => BorderSide.Width,
+        _ => VerticalDirection == VerticalDirection.Down ? LeadingBorderSide.Width : TrailingBorderSide.Width,
+    };
+
+    protected override double ComputeMaxIntrinsicHeight(double width) => Direction == Axis.Horizontal
+        ? BorderSide.Width * 2.0 + MaxHeight(Child, width)
+        : LeadingBorderSide.Width + MaxHeight(Child, width) + TrailingBorderSide.Width;
+
+    protected override double ComputeMinIntrinsicHeight(double width) => Direction == Axis.Horizontal
+        ? BorderSide.Width * 2.0 + MinHeight(Child, width)
+        : LeadingBorderSide.Width + MaxHeight(Child, width) + TrailingBorderSide.Width;
+
+    protected override double ComputeMaxIntrinsicWidth(double height) => Direction == Axis.Horizontal
+        ? LeadingBorderSide.Width + MaxWidth(Child, height) + TrailingBorderSide.Width
+        : BorderSide.Width * 2.0 + MaxWidth(Child, height);
+
+    protected override double ComputeMinIntrinsicWidth(double height) => Direction == Axis.Horizontal
+        ? LeadingBorderSide.Width + MinWidth(Child, height) + TrailingBorderSide.Width
+        : BorderSide.Width * 2.0 + MinWidth(Child, height);
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        ComputeSize(constraints, ChildLayoutHelper.DryLayoutChild);
+
+    private EdgeInsetsDirectional ChildPadding
+    {
+        get
+        {
+            DebugAssertions.Assert(Child is not null);
+            return Direction switch
+            {
+                Axis.Horizontal => EdgeInsetsDirectional.Only(
+                    start: LeadingBorderSide.Width,
+                    end: TrailingBorderSide.Width,
+                    top: BorderSide.Width,
+                    bottom: BorderSide.Width),
+                _ => EdgeInsetsDirectional.Only(
+                    start: BorderSide.Width,
+                    end: BorderSide.Width,
+                    top: LeadingBorderSide.Width,
+                    bottom: TrailingBorderSide.Width),
+            };
+        }
+    }
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+        Child?.GetDryBaseline(constraints.Deflate(ChildPadding), baseline) is { } childBaseline
+            ? childBaseline + BaselineShift
+            : null;
+
+    protected override void PerformLayout()
+    {
+        Size = ComputeSize(Constraints, ChildLayoutHelper.LayoutChild);
         if (Child is null)
         {
-            return null;
+            return;
         }
 
-        double? childBaseline = Child.GetDistanceToActualBaseline(baseline);
-        return childBaseline + ChildPadding.Top;
+        var childParentData = (BoxParentData)Child.parentData!;
+        childParentData.offset = Direction == Axis.Horizontal
+            ? TextDirection switch
+            {
+                TextDirection.Ltr => new Offset(LeadingBorderSide.Width, BorderSide.Width),
+                _ => new Offset(TrailingBorderSide.Width, BorderSide.Width),
+            }
+            : VerticalDirection switch
+            {
+                VerticalDirection.Down => new Offset(BorderSide.Width, LeadingBorderSide.Width),
+                _ => new Offset(BorderSide.Width, TrailingBorderSide.Width),
+            };
+    }
+
+    private Size ComputeSize(BoxConstraints constraints, ChildLayouter layoutChild)
+    {
+        if (Child is not { } child)
+        {
+            var horizontalSize = new Size(
+                LeadingBorderSide.Width + TrailingBorderSide.Width,
+                BorderSide.Width * 2.0);
+            return constraints.Constrain(Direction == Axis.Horizontal ? horizontalSize : horizontalSize.Flipped);
+        }
+
+        EdgeInsets childPadding = ChildPadding.Resolve(TextDirection);
+        BoxConstraints innerConstraints = constraints.Deflate(childPadding);
+        return constraints.Constrain(childPadding.InflateSize(layoutChild(child, innerConstraints)));
     }
 
     public override void Paint(PaintingContext context, Offset offset)
     {
         base.Paint(context, offset);
-        PaintBorder(context, offset);
-    }
+        Canvas canvas = context.Canvas;
+        Offset bottomRight = Size.BottomRight(offset);
+        Rect outer = Rect.FromLTRB(offset.Dx, offset.Dy, bottomRight.Dx, bottomRight.Dy);
+        Rect center = outer.Deflate(BorderSide.Width / 2.0);
+        const double sweepAngle = Math.PI / 2.0;
+        RRect rrect = RRect.FromRectAndCorners(
+            center,
+            BorderRadius.Only(
+                // Only have rounded corners if both radii of a corner are non-zero.
+                topLeft: SquareIfFlat(BorderRadius.TopLeftRadius),
+                topRight: SquareIfFlat(BorderRadius.TopRightRadius),
+                bottomLeft: SquareIfFlat(BorderRadius.BottomLeftRadius),
+                bottomRight: SquareIfFlat(BorderRadius.BottomRightRadius))).ScaleRadii();
 
-    private Size ComputeEmptySize(BoxConstraints constraints)
-    {
-        var horizontal = new Size(
-            LeadingBorderSide.Width + TrailingBorderSide.Width,
-            BorderSide.Width * 2.0);
-        return constraints.Constrain(
-            Direction == Axis.Horizontal
-                ? horizontal
-                : new Size(horizontal.Height, horizontal.Width));
-    }
+        Rect tlCorner = Rect.FromLTWH(rrect.Left, rrect.Top, rrect.TlRadiusX * 2.0, rrect.TlRadiusY * 2.0);
+        Rect blCorner = Rect.FromLTWH(
+            rrect.Left,
+            rrect.Bottom - (rrect.BlRadiusY * 2.0),
+            rrect.BlRadiusX * 2.0,
+            rrect.BlRadiusY * 2.0);
+        Rect trCorner = Rect.FromLTWH(
+            rrect.Right - (rrect.TrRadiusX * 2),
+            rrect.Top,
+            rrect.TrRadiusX * 2,
+            rrect.TrRadiusY * 2);
+        Rect brCorner = Rect.FromLTWH(
+            rrect.Right - (rrect.BrRadiusX * 2),
+            rrect.Bottom - (rrect.BrRadiusY * 2),
+            rrect.BrRadiusX * 2,
+            rrect.BrRadiusY * 2);
 
-    private void PaintBorder(PaintingContext context, Offset offset)
-    {
-        if (Size.Width <= 0.0 || Size.Height <= 0.0)
-        {
-            return;
-        }
+        Paint leadingPaint = LeadingBorderSide.ToPaint();
 
+        // Only one button.
         if (IsFirstButton && IsLastButton)
         {
-            PaintRoundedRectangle(context, offset, LeadingBorderSide);
+            var leadingPath = new Path();
+            double startX = rrect.BrRadiusX == 0.0 ? outer.Right : rrect.Right - rrect.BrRadiusX;
+            leadingPath.MoveTo(startX, rrect.Bottom);
+            leadingPath.LineTo(rrect.Left + rrect.BlRadiusX, rrect.Bottom);
+            leadingPath.AddArc(blCorner, Math.PI / 2.0, sweepAngle);
+            leadingPath.LineTo(rrect.Left, rrect.Top + rrect.TlRadiusY);
+            leadingPath.AddArc(tlCorner, Math.PI, sweepAngle);
+            leadingPath.LineTo(rrect.Right - rrect.TrRadiusX, rrect.Top);
+            leadingPath.AddArc(trCorner, Math.PI * 3.0 / 2.0, sweepAngle);
+            leadingPath.LineTo(rrect.Right, rrect.Bottom - rrect.BrRadiusY);
+            leadingPath.AddArc(brCorner, 0, sweepAngle);
+            canvas.DrawPath(leadingPath, leadingPaint);
             return;
         }
 
-        bool leadingAtStart = Direction == Axis.Horizontal
-            ? TextDirection == TextDirection.Ltr
-            : VerticalDirection == VerticalDirection.Down;
         if (Direction == Axis.Horizontal)
         {
-            bool physicalLeftEdge = IsFirstButton == leadingAtStart;
-            bool physicalRightEdge = IsLastButton == leadingAtStart;
-            PaintHorizontalBorder(context, offset, physicalLeftEdge, physicalRightEdge);
+            switch (TextDirection)
+            {
+                case TextDirection.Ltr:
+                    if (IsLastButton)
+                    {
+                        var leftPath = new Path();
+                        leftPath.MoveTo(rrect.Left, rrect.Bottom + LeadingBorderSide.Width / 2);
+                        leftPath.LineTo(rrect.Left, rrect.Top - LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(leftPath, leadingPaint);
+
+                        Paint endingPaint = TrailingBorderSide.ToPaint();
+                        var endingPath = new Path();
+                        endingPath.MoveTo(rrect.Left + BorderSide.Width / 2.0, rrect.Top);
+                        endingPath.LineTo(rrect.Right - rrect.TrRadiusX, rrect.Top);
+                        endingPath.AddArc(trCorner, Math.PI * 3.0 / 2.0, sweepAngle);
+                        endingPath.LineTo(rrect.Right, rrect.Bottom - rrect.BrRadiusY);
+                        endingPath.AddArc(brCorner, 0, sweepAngle);
+                        endingPath.LineTo(rrect.Left + BorderSide.Width / 2.0, rrect.Bottom);
+                        canvas.DrawPath(endingPath, endingPaint);
+                    }
+                    else if (IsFirstButton)
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(outer.Right, rrect.Bottom);
+                        leadingPath.LineTo(rrect.Left + rrect.BlRadiusX, rrect.Bottom);
+                        leadingPath.AddArc(blCorner, Math.PI / 2.0, sweepAngle);
+                        leadingPath.LineTo(rrect.Left, rrect.Top + rrect.TlRadiusY);
+                        leadingPath.AddArc(tlCorner, Math.PI, sweepAngle);
+                        leadingPath.LineTo(outer.Right, rrect.Top);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+                    }
+                    else
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(rrect.Left, rrect.Bottom + LeadingBorderSide.Width / 2);
+                        leadingPath.LineTo(rrect.Left, rrect.Top - LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+
+                        Paint horizontalPaint = BorderSide.ToPaint();
+                        var horizontalPaths = new Path();
+                        horizontalPaths.MoveTo(rrect.Left + BorderSide.Width / 2.0, rrect.Top);
+                        horizontalPaths.LineTo(outer.Right - rrect.TrRadiusX, rrect.Top);
+                        horizontalPaths.MoveTo(rrect.Left + BorderSide.Width / 2.0 + rrect.TlRadiusX, rrect.Bottom);
+                        horizontalPaths.LineTo(outer.Right - rrect.TrRadiusX, rrect.Bottom);
+                        canvas.DrawPath(horizontalPaths, horizontalPaint);
+                    }
+
+                    break;
+                case TextDirection.Rtl:
+                    if (IsLastButton)
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(rrect.Right, rrect.Bottom + LeadingBorderSide.Width / 2);
+                        leadingPath.LineTo(rrect.Right, rrect.Top - LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+
+                        Paint endingPaint = TrailingBorderSide.ToPaint();
+                        var endingPath = new Path();
+                        endingPath.MoveTo(rrect.Right - BorderSide.Width / 2.0, rrect.Top);
+                        endingPath.LineTo(rrect.Left + rrect.TlRadiusX, rrect.Top);
+                        endingPath.AddArc(tlCorner, Math.PI * 3.0 / 2.0, -sweepAngle);
+                        endingPath.LineTo(rrect.Left, rrect.Bottom - rrect.BlRadiusY);
+                        endingPath.AddArc(blCorner, Math.PI, -sweepAngle);
+                        endingPath.LineTo(rrect.Right - BorderSide.Width / 2.0, rrect.Bottom);
+                        canvas.DrawPath(endingPath, endingPaint);
+                    }
+                    else if (IsFirstButton)
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(outer.Left, rrect.Bottom);
+                        leadingPath.LineTo(rrect.Right - rrect.BrRadiusX, rrect.Bottom);
+                        leadingPath.AddArc(brCorner, Math.PI / 2.0, -sweepAngle);
+                        leadingPath.LineTo(rrect.Right, rrect.Top + rrect.TrRadiusY);
+                        leadingPath.AddArc(trCorner, 0, -sweepAngle);
+                        leadingPath.LineTo(outer.Left, rrect.Top);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+                    }
+                    else
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(rrect.Right, rrect.Bottom + LeadingBorderSide.Width / 2);
+                        leadingPath.LineTo(rrect.Right, rrect.Top - LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+
+                        Paint horizontalPaint = BorderSide.ToPaint();
+                        var horizontalPaths = new Path();
+                        horizontalPaths.MoveTo(rrect.Right - BorderSide.Width / 2.0, rrect.Top);
+                        horizontalPaths.LineTo(outer.Left - rrect.TlRadiusX, rrect.Top);
+                        horizontalPaths.MoveTo(rrect.Right - BorderSide.Width / 2.0 + rrect.TrRadiusX, rrect.Bottom);
+                        horizontalPaths.LineTo(outer.Left - rrect.TlRadiusX, rrect.Bottom);
+                        canvas.DrawPath(horizontalPaths, horizontalPaint);
+                    }
+
+                    break;
+            }
         }
         else
         {
-            bool physicalTopEdge = IsFirstButton == leadingAtStart;
-            bool physicalBottomEdge = IsLastButton == leadingAtStart;
-            PaintVerticalBorder(context, offset, physicalTopEdge, physicalBottomEdge);
+            switch (VerticalDirection)
+            {
+                case VerticalDirection.Down:
+                    if (IsLastButton)
+                    {
+                        var topPath = new Path();
+                        topPath.MoveTo(outer.Left, outer.Top + LeadingBorderSide.Width / 2);
+                        topPath.LineTo(outer.Right, outer.Top + LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(topPath, leadingPaint);
+
+                        Paint endingPaint = TrailingBorderSide.ToPaint();
+                        var endingPath = new Path();
+                        endingPath.MoveTo(rrect.Left, rrect.Top + LeadingBorderSide.Width / 2.0);
+                        endingPath.LineTo(rrect.Left, rrect.Bottom - rrect.BlRadiusY);
+                        endingPath.AddArc(blCorner, Math.PI * 3.0, -sweepAngle);
+                        endingPath.LineTo(rrect.Right - rrect.BlRadiusX, rrect.Bottom);
+                        endingPath.AddArc(brCorner, Math.PI / 2.0, -sweepAngle);
+                        endingPath.LineTo(rrect.Right, rrect.Top + LeadingBorderSide.Width / 2.0);
+                        canvas.DrawPath(endingPath, endingPaint);
+                    }
+                    else if (IsFirstButton)
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(rrect.Left, outer.Bottom);
+                        leadingPath.LineTo(rrect.Left, rrect.Top + rrect.TlRadiusX);
+                        leadingPath.AddArc(tlCorner, Math.PI, sweepAngle);
+                        leadingPath.LineTo(rrect.Right - rrect.TrRadiusX, rrect.Top);
+                        leadingPath.AddArc(trCorner, Math.PI * 3.0 / 2.0, sweepAngle);
+                        leadingPath.LineTo(rrect.Right, outer.Bottom);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+                    }
+                    else
+                    {
+                        var topPath = new Path();
+                        topPath.MoveTo(outer.Left, outer.Top + LeadingBorderSide.Width / 2);
+                        topPath.LineTo(outer.Right, outer.Top + LeadingBorderSide.Width / 2);
+                        canvas.DrawPath(topPath, leadingPaint);
+
+                        Paint paint = BorderSide.ToPaint();
+                        var paths = new Path(); // Left and right borders.
+                        paths.MoveTo(rrect.Left, outer.Top + LeadingBorderSide.Width);
+                        paths.LineTo(rrect.Left, outer.Bottom);
+                        paths.MoveTo(rrect.Right, outer.Top + LeadingBorderSide.Width);
+                        paths.LineTo(rrect.Right, outer.Bottom);
+                        canvas.DrawPath(paths, paint);
+                    }
+
+                    break;
+                case VerticalDirection.Up:
+                    if (IsLastButton)
+                    {
+                        var bottomPath = new Path();
+                        bottomPath.MoveTo(outer.Left, outer.Bottom - LeadingBorderSide.Width / 2.0);
+                        bottomPath.LineTo(outer.Right, outer.Bottom - LeadingBorderSide.Width / 2.0);
+                        canvas.DrawPath(bottomPath, leadingPaint);
+
+                        Paint endingPaint = TrailingBorderSide.ToPaint();
+                        var endingPath = new Path();
+                        endingPath.MoveTo(rrect.Left, rrect.Bottom - LeadingBorderSide.Width / 2.0);
+                        endingPath.LineTo(rrect.Left, rrect.Top + rrect.TlRadiusY);
+                        endingPath.AddArc(tlCorner, Math.PI, sweepAngle);
+                        endingPath.LineTo(rrect.Right - rrect.TrRadiusX, rrect.Top);
+                        endingPath.AddArc(trCorner, Math.PI * 3.0 / 2.0, sweepAngle);
+                        endingPath.LineTo(rrect.Right, rrect.Bottom - LeadingBorderSide.Width / 2.0);
+                        canvas.DrawPath(endingPath, endingPaint);
+                    }
+                    else if (IsFirstButton)
+                    {
+                        var leadingPath = new Path();
+                        leadingPath.MoveTo(rrect.Left, outer.Top);
+                        leadingPath.LineTo(rrect.Left, rrect.Bottom - rrect.BlRadiusY);
+                        leadingPath.AddArc(blCorner, Math.PI, -sweepAngle);
+                        leadingPath.LineTo(rrect.Right - rrect.BrRadiusX, rrect.Bottom);
+                        leadingPath.AddArc(brCorner, Math.PI / 2.0, -sweepAngle);
+                        leadingPath.LineTo(rrect.Right, outer.Top);
+                        canvas.DrawPath(leadingPath, leadingPaint);
+                    }
+                    else
+                    {
+                        var bottomPath = new Path();
+                        bottomPath.MoveTo(outer.Left, outer.Bottom - LeadingBorderSide.Width / 2.0);
+                        bottomPath.LineTo(outer.Right, outer.Bottom - LeadingBorderSide.Width / 2.0);
+                        canvas.DrawPath(bottomPath, leadingPaint);
+
+                        Paint paint = BorderSide.ToPaint();
+                        var paths = new Path(); // Left and right borders.
+                        paths.MoveTo(rrect.Left, outer.Top);
+                        paths.LineTo(rrect.Left, outer.Bottom - LeadingBorderSide.Width);
+                        paths.MoveTo(rrect.Right, outer.Top);
+                        paths.LineTo(rrect.Right, outer.Bottom - LeadingBorderSide.Width);
+                        canvas.DrawPath(paths, paint);
+                    }
+
+                    break;
+            }
         }
     }
 
-    private void PaintRoundedRectangle(PaintingContext context, Offset offset, BorderSide side)
-    {
-        if (!ShouldPaint(side))
-        {
-            return;
-        }
-
-        double half = side.Width / 2.0;
-        var rect = offset + new Offset(
-            half,
-            half) & new Size(Math.Max(0.0, Size.Width - side.Width), Math.Max(0.0, Size.Height - side.Width));
-        context.Canvas.DrawRRect(RRect.FromRectAndCorners(rect, NormalizeRadius(BorderRadius)), PaintFor(side));
-    }
-
-    private void PaintHorizontalBorder(
-        PaintingContext context,
-        Offset offset,
-        bool physicalLeftEdge,
-        bool physicalRightEdge)
-    {
-        BorderSide horizontalSide = physicalLeftEdge
-            ? LeadingBorderSide
-            : physicalRightEdge ? TrailingBorderSide : BorderSide;
-        Radius topStart = physicalLeftEdge ? ClampRadius(BorderRadius.TopLeftRadius) : Radius.Zero;
-        Radius topEnd = physicalRightEdge ? ClampRadius(BorderRadius.TopRightRadius) : Radius.Zero;
-        Radius bottomStart = physicalLeftEdge ? ClampRadius(BorderRadius.BottomLeftRadius) : Radius.Zero;
-        Radius bottomEnd = physicalRightEdge ? ClampRadius(BorderRadius.BottomRightRadius) : Radius.Zero;
-        PaintHorizontalLine(context, offset, horizontalSide, top: true, topStart.X, topEnd.X);
-        PaintHorizontalLine(context, offset, horizontalSide, top: false, bottomStart.X, bottomEnd.X);
-
-        if (physicalLeftEdge)
-        {
-            PaintVerticalLine(
-                context,
-                offset,
-                LeadingBorderSide,
-                left: true,
-                topStart.Y,
-                bottomStart.Y);
-            PaintCorner(context, offset, LeadingBorderSide, Corner.TopLeft, topStart);
-            PaintCorner(context, offset, LeadingBorderSide, Corner.BottomLeft, bottomStart);
-        }
-        else
-        {
-            bool separatorOnLeft = TextDirection == TextDirection.Ltr;
-            PaintVerticalLine(context, offset, LeadingBorderSide, separatorOnLeft);
-        }
-
-        if (physicalRightEdge)
-        {
-            PaintVerticalLine(
-                context,
-                offset,
-                TrailingBorderSide,
-                left: false,
-                topEnd.Y,
-                bottomEnd.Y);
-            PaintCorner(context, offset, TrailingBorderSide, Corner.TopRight, topEnd);
-            PaintCorner(context, offset, TrailingBorderSide, Corner.BottomRight, bottomEnd);
-        }
-    }
-
-    private void PaintVerticalBorder(
-        PaintingContext context,
-        Offset offset,
-        bool physicalTopEdge,
-        bool physicalBottomEdge)
-    {
-        BorderSide verticalSide = physicalTopEdge
-            ? LeadingBorderSide
-            : physicalBottomEdge ? TrailingBorderSide : BorderSide;
-        Radius leftStart = physicalTopEdge ? ClampRadius(BorderRadius.TopLeftRadius) : Radius.Zero;
-        Radius leftEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomLeftRadius) : Radius.Zero;
-        Radius rightStart = physicalTopEdge ? ClampRadius(BorderRadius.TopRightRadius) : Radius.Zero;
-        Radius rightEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomRightRadius) : Radius.Zero;
-        PaintVerticalLine(context, offset, verticalSide, left: true, leftStart.Y, leftEnd.Y);
-        PaintVerticalLine(context, offset, verticalSide, left: false, rightStart.Y, rightEnd.Y);
-
-        if (physicalTopEdge)
-        {
-            PaintHorizontalLine(
-                context,
-                offset,
-                LeadingBorderSide,
-                top: true,
-                leftStart.X,
-                rightStart.X);
-            PaintCorner(context, offset, LeadingBorderSide, Corner.TopLeft, leftStart);
-            PaintCorner(context, offset, LeadingBorderSide, Corner.TopRight, rightStart);
-        }
-        else
-        {
-            bool separatorOnTop = VerticalDirection == VerticalDirection.Down;
-            PaintHorizontalLine(context, offset, LeadingBorderSide, separatorOnTop);
-        }
-
-        if (physicalBottomEdge)
-        {
-            PaintHorizontalLine(
-                context,
-                offset,
-                TrailingBorderSide,
-                top: false,
-                leftEnd.X,
-                rightEnd.X);
-            PaintCorner(context, offset, TrailingBorderSide, Corner.BottomLeft, leftEnd);
-            PaintCorner(context, offset, TrailingBorderSide, Corner.BottomRight, rightEnd);
-        }
-    }
-
-    private void PaintHorizontalLine(
-        PaintingContext context,
-        Offset offset,
-        BorderSide side,
-        bool top,
-        double startInset = 0.0,
-        double endInset = 0.0)
-    {
-        if (!ShouldPaint(side))
-        {
-            return;
-        }
-
-        double half = side.Width / 2.0;
-        double y = offset.Dy + (top ? half : Size.Height - half);
-        context.Canvas.DrawLine(
-            new Offset(offset.Dx + half + startInset, y),
-            new Offset(
-                offset.Dx + Math.Max(half + startInset, Size.Width - half - endInset),
-                y),
-            PaintFor(side));
-    }
-
-    private void PaintVerticalLine(
-        PaintingContext context,
-        Offset offset,
-        BorderSide side,
-        bool left,
-        double startInset = 0.0,
-        double endInset = 0.0)
-    {
-        if (!ShouldPaint(side))
-        {
-            return;
-        }
-
-        double half = side.Width / 2.0;
-        double x = offset.Dx + (left ? half : Size.Width - half);
-        context.Canvas.DrawLine(
-            new Offset(x, offset.Dy + half + startInset),
-            new Offset(
-                x,
-                offset.Dy + Math.Max(half + startInset, Size.Height - half - endInset)),
-            PaintFor(side));
-    }
-
-    private void PaintCorner(
-        PaintingContext context,
-        Offset offset,
-        BorderSide side,
-        Corner corner,
-        Radius radius)
-    {
-        if (!ShouldPaint(side) || radius.X <= 0.0 || radius.Y <= 0.0)
-        {
-            return;
-        }
-
-        double half = side.Width / 2.0;
-        Offset position = corner switch
-        {
-            Corner.TopLeft => offset + new Offset(half, half),
-            Corner.TopRight => offset + new Offset(Size.Width - half - (radius.X * 2.0), half),
-            Corner.BottomRight => offset + new Offset(
-                Size.Width - half - (radius.X * 2.0),
-                Size.Height - half - (radius.Y * 2.0)),
-            Corner.BottomLeft => offset + new Offset(half, Size.Height - half - (radius.Y * 2.0)),
-            _ => throw new ArgumentOutOfRangeException(nameof(corner), corner, null),
-        };
-        double startAngle = corner switch
-        {
-            Corner.TopLeft => Math.PI,
-            Corner.TopRight => Math.PI * 1.5,
-            Corner.BottomRight => 0.0,
-            Corner.BottomLeft => Math.PI * 0.5,
-            _ => throw new ArgumentOutOfRangeException(nameof(corner), corner, null),
-        };
-        context.Canvas.DrawArc(
-            position & new Size(radius.X * 2.0, radius.Y * 2.0),
-            startAngle,
-            Math.PI / 2.0,
-            useCenter: false,
-            PaintFor(side));
-    }
-
-    private Radius ClampRadius(Radius radius)
-    {
-        if (radius.X * radius.Y == 0.0)
-        {
-            return Radius.Zero;
-        }
-
-        return Radius.Elliptical(
-            Math.Min(radius.X, Size.Width / 2.0),
-            Math.Min(radius.Y, Size.Height / 2.0));
-    }
-
-    private static BorderRadius NormalizeRadius(BorderRadius radius)
-    {
-        return new BorderRadius(
-            NormalizeCorner(radius.TopLeftRadius),
-            NormalizeCorner(radius.TopRightRadius),
-            NormalizeCorner(radius.BottomRightRadius),
-            NormalizeCorner(radius.BottomLeftRadius));
-    }
-
-    private static Radius NormalizeCorner(Radius radius)
-    {
-        return radius.X * radius.Y == 0.0 ? Radius.Zero : radius;
-    }
-
-    private static bool ShouldPaint(BorderSide side)
-    {
-        return side.Style != BorderStyle.None && side.Width > 0.0 && side.Color.Alpha > 0;
-    }
-
-    private static Paint PaintFor(BorderSide side)
-    {
-        return new Paint { Color = side.Color, Style = PaintingStyle.Stroke, StrokeWidth = side.Width };
-    }
-
-    private enum Corner
-    {
-        TopLeft,
-        TopRight,
-        BottomRight,
-        BottomLeft,
-    }
-
-    private static Size Inflate(Size size, EdgeInsets padding)
-    {
-        return new Size(
-            size.Width + padding.Left + padding.Right,
-            size.Height + padding.Top + padding.Bottom);
-    }
+    private static Radius SquareIfFlat(Radius radius) => radius.X * radius.Y != 0.0 ? radius : Radius.Zero;
 
     private void SetLayoutProperty<T>(ref T field, T value)
     {
@@ -970,6 +993,7 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
     }
 }
 
+/// <summary>Dart's private <c>_InputPadding</c>: redirects taps around the button to it.</summary>
 internal sealed class ToggleButtonInputPadding : SingleChildRenderObjectWidget
 {
     public ToggleButtonInputPadding(Size minSize, Axis direction, Widget child) : base(child)
@@ -994,6 +1018,7 @@ internal sealed class ToggleButtonInputPadding : SingleChildRenderObjectWidget
     }
 }
 
+/// <summary>Dart's private <c>_RenderInputPadding</c>.</summary>
 internal sealed class RenderToggleButtonInputPadding : RenderShiftedBox
 {
     private Size _minSize;
