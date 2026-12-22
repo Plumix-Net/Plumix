@@ -224,6 +224,9 @@ internal sealed class FrameworkDartTestBinding
     /// <summary>Dart's <c>binding.pipelineOwner</c>: the owner of the test view's tree.</summary>
     public PipelineOwner PipelineOwner => _tester.RenderView.Owner!;
 
+    /// <summary>Dart's <c>binding.hasScheduledFrame</c>.</summary>
+    public bool HasScheduledFrame => SchedulerBinding.Instance.HasScheduledFrame;
+
     /// <summary>Dart's <c>binding.defaultBinaryMessenger</c>.</summary>
     public BinaryMessenger DefaultBinaryMessenger => ServicesBinding.Instance.DefaultBinaryMessenger;
 

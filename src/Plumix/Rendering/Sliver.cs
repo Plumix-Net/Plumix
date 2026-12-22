@@ -2281,7 +2281,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
 
     /// <summary>The padding in the scroll direction on the side nearest the 0.0 scroll direction.</summary>
     /// <remarks>Flutter's <c>RenderSliverEdgeInsetsPadding.beforePadding</c>.</remarks>
-    protected double BeforePadding
+    public double BeforePadding
     {
         get
         {
@@ -2301,7 +2301,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
 
     /// <summary>The padding in the scroll direction on the side furthest from the 0.0 scroll offset.</summary>
     /// <remarks>Flutter's <c>RenderSliverEdgeInsetsPadding.afterPadding</c>.</remarks>
-    protected double AfterPadding
+    public double AfterPadding
     {
         get
         {

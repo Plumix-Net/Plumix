@@ -30,6 +30,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
     private readonly BuildOwner _owner = TestBuildOwner.Create();
     private readonly FlutterExceptionHandler? _previousOnError;
     private readonly List<FlutterErrorDetails> _unexpected = [];
+    private readonly Stack<Action> _tearDowns = [];
     private readonly Action _drawFrame;
     private FlutterErrorDetails? _pending;
     private TimeSpan _clock;
@@ -382,6 +383,20 @@ internal sealed partial class FrameworkDartTester : IDisposable
     public static string IgnoringHashCodes(string value) => Regex.Replace(value, "#[0-9a-fA-F]{5}", "#00000");
 
     /// <summary>
+    /// flutter_test's <c>addTearDown</c>: runs <paramref name="tearDown"/> once the tree is unmounted, the
+    /// last one added first.
+    /// </summary>
+    public void AddTearDown(Action tearDown) => _tearDowns.Push(tearDown);
+
+    private void RunTearDowns()
+    {
+        while (_tearDowns.TryPop(out Action? tearDown))
+        {
+            tearDown();
+        }
+    }
+
+    /// <summary>
     /// Ends the test the way <c>TestWidgetsFlutterBinding</c> does: the tree is replaced and unmounted,
     /// then an exception that was reported and never taken fails the test, and so does a timer still
     /// pending on the fake clock (<c>AutomatedTestWidgetsFlutterBinding._verifyInvariants</c>).
@@ -413,6 +428,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
             }
 
             pendingTimers = _timers?.PendingTimers ?? [];
+            RunTearDowns();
         }
         finally
         {
