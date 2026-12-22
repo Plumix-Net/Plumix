@@ -363,7 +363,7 @@ public sealed class MaterialSegmentedButtonsTests
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView),
             box => box.AdditionalConstraints.MinHeight == 40);
 
-        var layout = Assert.Single(FindDescendants<RenderSegmentedButton>(harness.RenderView));
+        var layout = Assert.Single(FindDescendants<RenderSegmentedButton<int>>(harness.RenderView));
         Assert.Equal(164, layout.Size.Height, precision: 3);
         Assert.Equal(layout.FirstChild!.Size.Width, layout.LastChild!.Size.Width, precision: 3);
     }
@@ -503,9 +503,12 @@ public sealed class MaterialSegmentedButtonsTests
                 selected: new HashSet<int> { 0 },
                 onSelectionChanged: _ => { })));
         SemanticsNode? root = harness.PumpAndGetSemantics(new Size(360, 120));
-        List<SemanticsNode> segments = FindAllSemantics(
-            root,
-            node => node.Flags.HasFlag(SemanticsFlags.HasSelectedState));
+        // The segment's MergeSemantics node merges the state of the button below it.
+        List<SemanticsData> segments =
+        [
+            .. FindAllSemantics(root, node => node.Flags.HasFlag(SemanticsFlags.HasSelectedState))
+                .Select(node => node.GetSemanticsData()),
+        ];
 
         Assert.Equal(2, segments.Count);
         Assert.Single(segments, node => node.Flags.HasFlag(SemanticsFlags.IsSelected));
@@ -576,8 +579,8 @@ public sealed class MaterialSegmentedButtonsTests
                 selected: new HashSet<int> { 0 },
                 onSelectionChanged: _ => { })));
         horizontal.Pump(new Size(600, 120));
-        RenderSegmentedButton horizontalLayout = Assert.Single(
-            FindDescendants<RenderSegmentedButton>(horizontal.RenderView));
+        RenderSegmentedButton<int> horizontalLayout = Assert.Single(
+            FindDescendants<RenderSegmentedButton<int>>(horizontal.RenderView));
 
         Assert.Equal(48.0, horizontalLayout.Size.Height, precision: 3);
         Assert.Equal(horizontalLayout.FirstChild!.Size, horizontalLayout.LastChild!.Size);
@@ -604,10 +607,10 @@ public sealed class MaterialSegmentedButtonsTests
                             expandedInsets: EdgeInsets.Zero,
                             direction: Axis.Vertical))))));
         rtlVertical.Pump(new Size(320, 220));
-        RenderSegmentedButton verticalLayout = Assert.Single(
-            FindDescendants<RenderSegmentedButton>(rtlVertical.RenderView));
-        var firstData = Assert.IsType<SegmentedButtonParentData>(verticalLayout.FirstChild!.parentData);
-        var lastData = Assert.IsType<SegmentedButtonParentData>(verticalLayout.LastChild!.parentData);
+        RenderSegmentedButton<int> verticalLayout = Assert.Single(
+            FindDescendants<RenderSegmentedButton<int>>(rtlVertical.RenderView));
+        var firstData = Assert.IsType<SegmentedButtonContainerBoxParentData>(verticalLayout.FirstChild!.parentData);
+        var lastData = Assert.IsType<SegmentedButtonContainerBoxParentData>(verticalLayout.LastChild!.parentData);
 
         Assert.Equal(300.0, verticalLayout.Size.Width, precision: 3);
         Assert.True(firstData.offset.Dy > lastData.offset.Dy);
@@ -637,7 +640,8 @@ public sealed class MaterialSegmentedButtonsTests
                 onSelectionChanged: _ => { },
                 style: new ButtonStyle(Side: side))));
         harness.Pump(new Size(360, 120));
-        RenderSegmentedButton layout = Assert.Single(FindDescendants<RenderSegmentedButton>(harness.RenderView));
+        RenderSegmentedButton<int> layout = Assert.Single(
+            FindDescendants<RenderSegmentedButton<int>>(harness.RenderView));
 
         Assert.Equal(Colors.Gold, layout.EnabledBorder.Side.Color);
         Assert.Equal(Colors.Gray, layout.DisabledBorder.Side.Color);

@@ -7,19 +7,26 @@ using Plumix.Widgets;
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/expansion_panel.dart
-internal sealed class ExpansionPanelSaltedKey(BuildContext salt, int value) : LocalKey
+/// <summary>Dart's private <c>_SaltedKey&lt;S, V&gt;</c>.</summary>
+internal sealed class SaltedKey<TSalt, TValue>(TSalt salt, TValue value) : LocalKey
 {
-    public BuildContext Salt { get; } = salt;
-    public int Value { get; } = value;
+    public TSalt Salt { get; } = salt;
 
-    public override bool Equals(object? obj)
-    {
-        return obj is ExpansionPanelSaltedKey other && other.Salt == Salt && other.Value == Value;
-    }
+    public TValue Value { get; } = value;
+
+    public override bool Equals(object? obj) =>
+        obj is SaltedKey<TSalt, TValue> other
+        && EqualityComparer<TSalt>.Default.Equals(other.Salt, Salt)
+        && EqualityComparer<TValue>.Default.Equals(other.Value, Value);
 
     public override int GetHashCode() => HashCode.Combine(GetType(), Salt, Value);
 
-    public override string ToString() => $"[<{Salt}> <{Value}>]";
+    public override string ToString()
+    {
+        string saltString = typeof(TSalt) == typeof(string) ? $"<'{Salt}'>" : $"<{Salt}>";
+        string valueString = typeof(TValue) == typeof(string) ? $"<'{Value}'>" : $"<{Value}>";
+        return $"[{saltString} {valueString}]";
+    }
 }
 
 public delegate void ExpansionPanelCallback(int panelIndex, bool isExpanded);
@@ -61,7 +68,7 @@ public class ExpansionPanel
     public Color? BackgroundColor { get; }
 }
 
-public sealed class ExpansionPanelRadio : ExpansionPanel
+public class ExpansionPanelRadio : ExpansionPanel
 {
     public ExpansionPanelRadio(
         object value,
@@ -86,8 +93,12 @@ public sealed class ExpansionPanelRadio : ExpansionPanel
 
 public sealed class ExpansionPanelList : StatefulWidget
 {
-    private static readonly TimeSpan DefaultAnimationDuration = TimeSpan.FromMilliseconds(200);
-    private static readonly EdgeInsets DefaultExpandedHeaderPadding = EdgeInsets.Symmetric(vertical: 16);
+    private const double PanelHeaderCollapsedHeight = WidgetConstants.MinInteractiveDimension;
+
+    private static readonly EdgeInsets PanelHeaderExpandedDefaultPadding =
+        EdgeInsets.Symmetric(vertical: 64.0 - PanelHeaderCollapsedHeight);
+
+    private static readonly EdgeInsets ExpandIconPadding = EdgeInsets.All(12.0);
 
     public ExpansionPanelList(
         IReadOnlyList<ExpansionPanel>? children = null,
@@ -126,17 +137,10 @@ public sealed class ExpansionPanelList : StatefulWidget
         object? initialOpenPanelValue,
         Key? key) : base(key)
     {
-        var effectiveDuration = animationDuration ?? DefaultAnimationDuration;
+        TimeSpan effectiveDuration = animationDuration ?? MaterialConstants.ThemeAnimationDuration;
         if (effectiveDuration < TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(animationDuration), "Animation duration must be non-negative.");
-        }
-
-        if (!double.IsFinite(elevation) || !MaterialElevation.HasDefinedShadow(elevation))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(elevation),
-                "Elevation must be one of 0, 1, 2, 3, 4, 6, 8, 9, 12, 16, or 24.");
         }
 
         if (!double.IsFinite(materialGapSize) || materialGapSize < 0)
@@ -147,14 +151,13 @@ public sealed class ExpansionPanelList : StatefulWidget
         Children = children ?? [];
         ExpansionCallback = expansionCallback;
         AnimationDuration = effectiveDuration;
-        ExpandedHeaderPadding = expandedHeaderPadding ?? DefaultExpandedHeaderPadding;
+        ExpandedHeaderPadding = expandedHeaderPadding ?? PanelHeaderExpandedDefaultPadding;
         DividerColor = dividerColor;
         Elevation = elevation;
         ExpandIconColor = expandIconColor;
         MaterialGapSize = materialGapSize;
         AllowOnlyOnePanel = allowOnlyOnePanel;
         InitialOpenPanelValue = initialOpenPanelValue;
-        ValidateRadioChildren();
     }
 
     public IReadOnlyList<ExpansionPanel> Children { get; }
@@ -205,75 +208,122 @@ public sealed class ExpansionPanelList : StatefulWidget
 
     public override State CreateState() => new ExpansionPanelListState();
 
-    private void ValidateRadioChildren()
-    {
-        if (!AllowOnlyOnePanel)
-        {
-            return;
-        }
-
-        var values = new HashSet<object>();
-        foreach (var panel in Children)
-        {
-            if (panel is not ExpansionPanelRadio radio)
-            {
-                throw new ArgumentException(
-                    "ExpansionPanelList.Radio children must all be ExpansionPanelRadio instances.",
-                    nameof(Children));
-            }
-
-            if (!values.Add(radio.Value))
-            {
-                throw new ArgumentException(
-                    "ExpansionPanelRadio values must be unique within a radio list.",
-                    nameof(Children));
-            }
-        }
-    }
-
     private sealed class ExpansionPanelListState : State<ExpansionPanelList>
     {
-        private ExpansionPanelRadio? _currentOpenPanel;
+        private const string UniqueIdentifiersMessage =
+            "All ExpansionPanelRadio identifier values must be unique.";
 
-        private ExpansionPanelList CurrentWidget => (ExpansionPanelList)StateWidget;
+        private ExpansionPanelRadio? _currentOpenPanel;
 
         public override void InitState()
         {
-            if (CurrentWidget.AllowOnlyOnePanel)
+            base.InitState();
+            if (Widget.AllowOnlyOnePanel)
             {
-                _currentOpenPanel = SearchPanelByValue(CurrentWidget.InitialOpenPanelValue);
+                DebugAssertions.Assert(AllIdentifiersUnique(), UniqueIdentifiersMessage);
+                if (Widget.InitialOpenPanelValue is not null)
+                {
+                    _currentOpenPanel = SearchPanelByValue(
+                        Widget.Children.Cast<ExpansionPanelRadio>(),
+                        Widget.InitialOpenPanelValue);
+                }
             }
         }
 
         public override void DidUpdateWidget(ExpansionPanelList oldWidget)
         {
-            var oldList = (ExpansionPanelList)oldWidget;
-            CurrentWidget.ValidateRadioChildren();
-            if (CurrentWidget.AllowOnlyOnePanel && !oldList.AllowOnlyOnePanel)
+            base.DidUpdateWidget(oldWidget);
+
+            if (Widget.AllowOnlyOnePanel)
             {
-                _currentOpenPanel = SearchPanelByValue(CurrentWidget.InitialOpenPanelValue);
+                DebugAssertions.Assert(AllIdentifiersUnique(), UniqueIdentifiersMessage);
+                // If the previous widget was non-radio ExpansionPanelList, initialize the
+                // open panel to widget.initialOpenPanelValue
+                if (!oldWidget.AllowOnlyOnePanel)
+                {
+                    _currentOpenPanel = SearchPanelByValue(
+                        Widget.Children.Cast<ExpansionPanelRadio>(),
+                        Widget.InitialOpenPanelValue);
+                }
             }
-            else if (!CurrentWidget.AllowOnlyOnePanel)
+            else
             {
                 _currentOpenPanel = null;
             }
         }
 
+        private bool AllIdentifiersUnique()
+        {
+            var identifiers = new HashSet<object>();
+            foreach (ExpansionPanelRadio child in Widget.Children.Cast<ExpansionPanelRadio>())
+            {
+                identifiers.Add(child.Value);
+            }
+
+            return identifiers.Count == Widget.Children.Count;
+        }
+
+        private bool IsChildExpanded(int index)
+        {
+            if (Widget.AllowOnlyOnePanel)
+            {
+                var radioWidget = (ExpansionPanelRadio)Widget.Children[index];
+                return Equals(_currentOpenPanel?.Value, radioWidget.Value);
+            }
+
+            return Widget.Children[index].IsExpanded;
+        }
+
+        private void HandlePressed(bool isExpanded, int index)
+        {
+            if (Widget.AllowOnlyOnePanel)
+            {
+                var pressedChild = (ExpansionPanelRadio)Widget.Children[index];
+
+                // If another ExpansionPanelRadio was already open, apply its
+                // expansionCallback (if any) to false, because it's closing.
+                for (int childIndex = 0; childIndex < Widget.Children.Count; childIndex++)
+                {
+                    var child = (ExpansionPanelRadio)Widget.Children[childIndex];
+                    if (Widget.ExpansionCallback is not null
+                        && childIndex != index
+                        && Equals(child.Value, _currentOpenPanel?.Value))
+                    {
+                        Widget.ExpansionCallback(childIndex, false);
+                    }
+                }
+
+                SetState(() => _currentOpenPanel = isExpanded ? null : pressedChild);
+            }
+
+            // !isExpanded is passed because, when HandlePressed, the state of the panel to expand is not yet expanded.
+            Widget.ExpansionCallback?.Invoke(index, !isExpanded);
+        }
+
+        private static ExpansionPanelRadio? SearchPanelByValue(
+            IEnumerable<ExpansionPanelRadio> panels,
+            object? value) =>
+            panels.FirstOrDefault(panel => Equals(panel.Value, value));
+
         public override Widget Build(BuildContext context)
         {
+            DebugAssertions.Assert(
+                MaterialElevation.HasDefinedShadow(Widget.Elevation),
+                "Invalid value for elevation. See the kElevationToShadow constant for possible elevation values.");
+
             var items = new List<MergeableMaterialItem>();
-            for (int index = 0; index < CurrentWidget.Children.Count; index++)
+            for (int index = 0; index < Widget.Children.Count; index++)
             {
                 if (IsChildExpanded(index)
                     && index != 0
                     && !IsChildExpanded(index - 1))
                 {
                     items.Add(new MaterialGap(
-                        key: new ExpansionPanelSaltedKey(context, (index * 2) - 1),
-                        size: CurrentWidget.MaterialGapSize));
+                        key: new SaltedKey<BuildContext, int>(context, (index * 2) - 1),
+                        size: Widget.MaterialGapSize));
                 }
 
-                ExpansionPanel panel = CurrentWidget.Children[index];
+                ExpansionPanel panel = Widget.Children[index];
                 bool expanded = IsChildExpanded(index);
                 int capturedIndex = index;
                 Widget headerWidget = panel.HeaderBuilder(context, expanded);
@@ -282,16 +332,16 @@ public sealed class ExpansionPanelList : StatefulWidget
                     child: new IgnorePointer(
                         ignoring: panel.CanTapOnHeader,
                         child: new ExpandIcon(
-                            color: CurrentWidget.ExpandIconColor,
+                            color: Widget.ExpandIconColor,
                             isExpanded: expanded,
-                            padding: EdgeInsets.All(12.0),
+                            padding: ExpandIconPadding,
                             splashColor: panel.SplashColor,
                             highlightColor: panel.HighlightColor,
-                            onPressed: isExpanded => HandlePressed(capturedIndex, isExpanded))));
+                            onPressed: isExpanded => HandlePressed(isExpanded, capturedIndex))));
 
                 if (!panel.CanTapOnHeader)
                 {
-                    var localizations = MaterialLocalizations.Of(context);
+                    MaterialLocalizations localizations = MaterialLocalizations.Of(context);
                     expandIconPadded = new Semantics(
                         label: expanded
                             ? localizations.ExpandedIconTapHint
@@ -305,11 +355,11 @@ public sealed class ExpansionPanelList : StatefulWidget
                     [
                         new Expanded(
                             new AnimatedContainer(
-                                duration: CurrentWidget.AnimationDuration,
+                                duration: Widget.AnimationDuration,
                                 curve: Curves.FastOutSlowIn,
-                                margin: expanded ? CurrentWidget.ExpandedHeaderPadding : default(EdgeInsets),
+                                margin: expanded ? Widget.ExpandedHeaderPadding : EdgeInsets.Zero,
                                 child: new ConstrainedBox(
-                                    constraints: new BoxConstraints(MinHeight: 48.0),
+                                    constraints: new BoxConstraints(MinHeight: PanelHeaderCollapsedHeight),
                                     child: headerWidget))),
                         expandIconPadded,
                     ]);
@@ -320,12 +370,12 @@ public sealed class ExpansionPanelList : StatefulWidget
                         child: new InkWell(
                             splashColor: panel.SplashColor,
                             highlightColor: panel.HighlightColor,
-                            onTap: () => HandlePressed(capturedIndex, IsChildExpanded(capturedIndex)),
+                            onTap: () => HandlePressed(IsChildExpanded(capturedIndex), capturedIndex),
                             child: header));
                 }
 
                 items.Add(new MaterialSlice(
-                    key: new ExpansionPanelSaltedKey(context, index * 2),
+                    key: new SaltedKey<BuildContext, int>(context, index * 2),
                     color: panel.BackgroundColor,
                     child: new Column(
                         children:
@@ -340,64 +390,22 @@ public sealed class ExpansionPanelList : StatefulWidget
                                 secondCurve: new Interval(0.4, 1.0, Curves.FastOutSlowIn),
                                 sizeCurve: Curves.FastOutSlowIn,
                                 crossFadeState: expanded ? CrossFadeState.ShowSecond : CrossFadeState.ShowFirst,
-                                duration: CurrentWidget.AnimationDuration),
+                                duration: Widget.AnimationDuration),
                         ])));
 
-                if (expanded && index != CurrentWidget.Children.Count - 1)
+                if (expanded && index != Widget.Children.Count - 1)
                 {
                     items.Add(new MaterialGap(
-                        key: new ExpansionPanelSaltedKey(context, (index * 2) + 1),
-                        size: CurrentWidget.MaterialGapSize));
+                        key: new SaltedKey<BuildContext, int>(context, (index * 2) + 1),
+                        size: Widget.MaterialGapSize));
                 }
             }
 
             return new MergeableMaterial(
                 children: items,
-                elevation: CurrentWidget.Elevation,
+                elevation: Widget.Elevation,
                 hasDividers: true,
-                dividerColor: CurrentWidget.DividerColor);
-        }
-
-        private void HandlePressed(int index, bool isExpanded)
-        {
-            if (!CurrentWidget.AllowOnlyOnePanel)
-            {
-                CurrentWidget.ExpansionCallback?.Invoke(index, !isExpanded);
-                return;
-            }
-
-            var pressedChild = (ExpansionPanelRadio)CurrentWidget.Children[index];
-            for (int childIndex = 0; childIndex < CurrentWidget.Children.Count; childIndex++)
-            {
-                var child = (ExpansionPanelRadio)CurrentWidget.Children[childIndex];
-                if (CurrentWidget.ExpansionCallback is not null
-                    && childIndex != index
-                    && Equals(child.Value, _currentOpenPanel?.Value))
-                {
-                    CurrentWidget.ExpansionCallback(childIndex, false);
-                }
-            }
-
-            SetState(() =>
-            {
-                _currentOpenPanel = isExpanded ? null : pressedChild;
-            });
-            CurrentWidget.ExpansionCallback?.Invoke(index, !isExpanded);
-        }
-
-        private bool IsChildExpanded(int index)
-        {
-            var child = CurrentWidget.Children[index];
-            return CurrentWidget.AllowOnlyOnePanel
-                ? child is ExpansionPanelRadio radio && Equals(radio.Value, _currentOpenPanel?.Value)
-                : child.IsExpanded;
-        }
-
-        private ExpansionPanelRadio? SearchPanelByValue(object? value)
-        {
-            return CurrentWidget.Children
-                .OfType<ExpansionPanelRadio>()
-                .FirstOrDefault(panel => Equals(panel.Value, value));
+                dividerColor: Widget.DividerColor);
         }
     }
 }

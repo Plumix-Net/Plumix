@@ -15,7 +15,7 @@ public sealed partial record CheckboxThemeData(
     double? SplashRadius = null,
     MaterialTapTargetSize? MaterialTapTargetSize = null,
     VisualDensity? VisualDensity = null,
-    ShapeBorder? Shape = null,
+    OutlinedBorder? Shape = null,
     WidgetStateBorderSide? Side = null,
     EdgeInsets? MarkInsets = null) : IDiagnosticable
 {
@@ -27,7 +27,7 @@ public sealed partial record CheckboxThemeData(
         double? splashRadius = null,
         MaterialTapTargetSize? materialTapTargetSize = null,
         VisualDensity? visualDensity = null,
-        ShapeBorder? shape = null,
+        OutlinedBorder? shape = null,
         WidgetStateBorderSide? side = null,
         EdgeInsets? markInsets = null)
     {
@@ -60,7 +60,7 @@ public sealed partial record CheckboxThemeData(
             "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<VisualDensity?>(
             "visualDensity", VisualDensity, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+        properties.Add(new DiagnosticsProperty<OutlinedBorder?>(
             "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<WidgetStateBorderSide?>(
             "side", Side, defaultValue: DiagnosticsDefaults.NullValue));

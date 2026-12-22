@@ -132,7 +132,7 @@ public sealed class CupertinoRadioTests
         try
         {
             PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.MacOS;
-            using var selected = new CupertinoThemeTestHarness(Wrap(
+            using var selected = new CupertinoThemeTestHarness(WrapLocalized(
                 new CupertinoRadio<string>(value: "a", groupValue: "a", onChanged: _ => { })));
             SemanticsNode selectedRoot = Assert.IsType<SemanticsNode>(selected.PumpAndGetSemantics(ViewSize));
             SemanticsNode node = Assert.IsType<SemanticsNode>(FindSemantics(
@@ -146,7 +146,7 @@ public sealed class CupertinoRadioTests
             Assert.True(node.Flags.HasFlag(SemanticsFlags.IsSelected));
             Assert.NotNull(FindSemantics(selectedRoot, candidate => candidate.Actions.HasFlag(SemanticsActions.Tap)));
 
-            using var disabled = new CupertinoThemeTestHarness(Wrap(
+            using var disabled = new CupertinoThemeTestHarness(WrapLocalized(
                 new CupertinoRadio<string>(value: "a", groupValue: "b")));
             SemanticsNode disabledRoot = Assert.IsType<SemanticsNode>(disabled.PumpAndGetSemantics(ViewSize));
             SemanticsNode disabledNode = Assert.IsType<SemanticsNode>(FindSemantics(
@@ -191,17 +191,15 @@ public sealed class CupertinoRadioTests
     }
 
     [Fact]
-    public void Keyboard_SpaceAndEnterActivateTheRadio()
+    public void Keyboard_ActivateIntentActivatesTheRadio()
     {
         var log = new List<string?>();
         using var harness = new CupertinoThemeTestHarness(Wrap(
             new CupertinoRadio<string>(value: "a", groupValue: "b", onChanged: log.Add)));
 
         FocusableActionDetector detector = Assert.Single(harness.FindWidgets<FocusableActionDetector>());
-        Assert.NotNull(detector.Shortcuts);
-        Assert.Contains(new SingleActivator(LogicalKeyboardKey.Space), detector.Shortcuts!.Keys);
-        // On web, radios don't respond to the Enter key; the test host is not a browser.
-        Assert.Contains(new SingleActivator(LogicalKeyboardKey.Enter), detector.Shortcuts!.Keys);
+        // The keys come from WidgetsApp's default shortcuts, as in Flutter.
+        Assert.Null(detector.Shortcuts);
 
         var activate = Assert.IsAssignableFrom<FlutterAction<ActivateIntent>>(
             detector.Actions![typeof(ActivateIntent)]);

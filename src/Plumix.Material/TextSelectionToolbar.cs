@@ -5,20 +5,28 @@ using Plumix.Widgets;
 
 namespace Plumix.Material;
 
-// Dart parity sources:
-// - material_ui/lib/src/text_selection_toolbar.dart
-// - material_ui/lib/src/text_selection_toolbar_text_button.dart
+// Dart parity source: material_ui/lib/src/text_selection_toolbar.dart
 
+/// <summary>Builds a toolbar around its content.</summary>
 public delegate Widget ToolbarBuilder(BuildContext context, Widget child);
 
-/// <summary>A Material text-selection toolbar with automatic horizontal overflow handling.</summary>
+/// <summary>
+/// A fully-functional Material-style text selection toolbar.
+/// </summary>
+/// <remarks>
+/// Tries to position itself above <see cref="AnchorAbove"/>, but if it doesn't fit, then it positions itself below
+/// <see cref="AnchorBelow"/>. If any children don't fit in the menu, an overflow menu will automatically be created.
+/// </remarks>
 public sealed class TextSelectionToolbar : StatelessWidget
 {
     internal const double ToolbarHeight = 44.0;
     internal const double ToolbarContentDistance = 8.0;
     internal const double ToolbarScreenPadding = 8.0;
 
+    /// <summary>The size of the text selection handles.</summary>
     public const double HandleSize = 22.0;
+
+    /// <summary>Padding between the toolbar and the anchor when the toolbar is below it.</summary>
     public const double ToolbarContentDistanceBelow = HandleSize - 2.0;
 
     public TextSelectionToolbar(
@@ -40,21 +48,35 @@ public sealed class TextSelectionToolbar : StatelessWidget
         ToolbarBuilder = toolbarBuilder ?? DefaultToolbarBuilder;
     }
 
+    /// <summary>
+    /// The focal point above which the toolbar attempts to position itself. If there is not enough room above before
+    /// reaching the top of the screen, then the toolbar will position itself below <see cref="AnchorBelow"/>.
+    /// </summary>
     public Offset AnchorAbove { get; }
 
+    /// <summary>
+    /// The focal point below which the toolbar attempts to position itself, if it doesn't fit above
+    /// <see cref="AnchorAbove"/>.
+    /// </summary>
     public Offset AnchorBelow { get; }
 
+    /// <summary>The children that will be displayed in the text selection toolbar. Must not be empty.</summary>
     public IReadOnlyList<Widget> Children { get; }
 
+    /// <summary>
+    /// Builds the toolbar container: given the toolbar's content, it returns the container with that child.
+    /// </summary>
     public ToolbarBuilder ToolbarBuilder { get; }
 
     public override Widget Build(BuildContext context)
     {
+        // Incorporate the padding distance between the content and toolbar.
         var anchorAbovePadded = AnchorAbove - new Offset(0.0, ToolbarContentDistance);
         var anchorBelowPadded = AnchorBelow + new Offset(0.0, ToolbarContentDistanceBelow);
         double paddingAbove = MediaQuery.PaddingOf(context).Top + ToolbarScreenPadding;
         double availableHeight = anchorAbovePadded.Dy - ToolbarContentDistance - paddingAbove;
         bool fitsAbove = ToolbarHeight <= availableHeight;
+        // Makes up for the Padding above the Stack.
         var localAdjustment = new Offset(ToolbarScreenPadding, paddingAbove);
 
         return new Padding(
@@ -70,116 +92,13 @@ public sealed class TextSelectionToolbar : StatelessWidget
                     children: Children)));
     }
 
-    private static Widget DefaultToolbarBuilder(BuildContext context, Widget child)
-    {
-        ThemeData theme = Theme.Of(context);
-        Color defaultSurface = theme.Brightness == Brightness.Dark
-            ? ThemeData.Dark.ColorScheme.Surface
-            : ThemeData.Light.ColorScheme.Surface;
-        Color color = theme.ColorScheme.Surface != defaultSurface
-            ? theme.ColorScheme.Surface
-            : theme.Brightness == Brightness.Dark
-                ? new Color(0xFF424242)
-                : Colors.White;
-
-        return new Material(
-            type: MaterialType.Card,
-            elevation: 1.0,
-            color: color,
-            borderRadius: BorderRadius.Circular(ToolbarHeight / 2.0),
-            clipBehavior: Clip.AntiAlias,
-            child: child);
-    }
+    // Build the default Android Material text selection menu toolbar.
+    private static Widget DefaultToolbarBuilder(BuildContext context, Widget child) =>
+        new TextSelectionToolbarContainer(child: child);
 }
 
-/// <summary>A text button styled like an Android Material text-selection toolbar item.</summary>
-public sealed class TextSelectionToolbarTextButton : StatelessWidget
-{
-    private const double MiddlePadding = 9.5;
-    private const double EndPadding = 14.5;
-
-    public TextSelectionToolbarTextButton(
-        Widget child,
-        EdgeInsetsGeometry padding,
-        Action? onPressed = null,
-        Alignment? alignment = null,
-        Key? key = null) : base(key)
-    {
-        Child = child ?? throw new ArgumentNullException(nameof(child));
-        Padding = padding;
-        OnPressed = onPressed;
-        Alignment = alignment;
-    }
-
-    public Widget Child { get; }
-
-    public Action? OnPressed { get; }
-
-    public EdgeInsetsGeometry Padding { get; }
-
-    public Alignment? Alignment { get; }
-
-    /// <summary>
-    /// The directional padding for the button at <paramref name="index"/> of <paramref name="total"/>:
-    /// the first and last buttons get the wider end padding on their outer side.
-    /// </summary>
-    public static EdgeInsetsGeometry GetPadding(int index, int total)
-    {
-        if (total <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(total), "A toolbar must contain at least one item.");
-        }
-
-        if (index < 0 || index >= total)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index), "Index must identify an item in a non-empty toolbar.");
-        }
-
-        double start = index == 0 ? EndPadding : MiddlePadding;
-        double end = index == total - 1 ? EndPadding : MiddlePadding;
-        return EdgeInsetsGeometry.Directional(start: start, end: end);
-    }
-
-    public TextSelectionToolbarTextButton CopyWith(
-        Widget? child = null,
-        Action? onPressed = null,
-        EdgeInsetsGeometry? padding = null,
-        Alignment? alignment = null)
-    {
-        return new TextSelectionToolbarTextButton(
-            child: child ?? Child,
-            onPressed: onPressed ?? OnPressed,
-            padding: padding ?? Padding,
-            alignment: alignment ?? Alignment);
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        ThemeData theme = Theme.Of(context);
-        Color defaultOnSurface = theme.Brightness == Brightness.Dark
-            ? ThemeData.Dark.ColorScheme.OnSurface
-            : ThemeData.Light.ColorScheme.OnSurface;
-        Color foregroundColor = theme.ColorScheme.OnSurface != defaultOnSurface
-            ? theme.ColorScheme.OnSurface
-            : theme.Brightness == Brightness.Dark
-                ? Colors.White
-                : Colors.Black;
-        ButtonStyle style = TextButton.StyleFrom(
-            backgroundColor: Colors.Transparent,
-            foregroundColor: foregroundColor,
-            shape: new RoundedRectangleBorder(borderRadius: BorderRadius.Zero),
-            minimumSize: new Size(48.0, 48.0),
-            padding: Padding,
-            alignment: Alignment,
-            textStyle: new TextStyle(FontWeight: FontWeight.Normal));
-
-        return new TextButton(
-            child: Child,
-            onPressed: OnPressed,
-            style: style);
-    }
-}
-
+// A toolbar containing the given children. If they overflow the width available, then the overflowing children will be
+// displayed in an overflow menu.
 internal sealed class TextSelectionToolbarOverflowable : StatefulWidget
 {
     public TextSelectionToolbarOverflowable(
@@ -188,13 +107,17 @@ internal sealed class TextSelectionToolbarOverflowable : StatefulWidget
         IReadOnlyList<Widget> children,
         Key? key = null) : base(key)
     {
+        DebugAssertions.Assert(children.Count > 0);
         IsAbove = isAbove;
         ToolbarBuilder = toolbarBuilder;
         Children = children;
     }
 
+    // When true, the toolbar fits above its anchor and will be positioned there.
     public bool IsAbove { get; }
 
+    // Builds the toolbar that will be populated with the children and fit inside of the layout that adjusts to
+    // overflow.
     public ToolbarBuilder ToolbarBuilder { get; }
 
     public IReadOnlyList<Widget> Children { get; }
@@ -203,19 +126,33 @@ internal sealed class TextSelectionToolbarOverflowable : StatefulWidget
 
     private sealed class TextSelectionToolbarOverflowableState : State<TextSelectionToolbarOverflowable>
     {
+        // Whether or not the overflow menu is open. When it is closed, the menu items that don't overflow are shown.
+        // When it is open, only the overflowing menu items are shown.
         private bool _overflowOpen;
-        private Key _containerKey = new UniqueKey();
 
-        private TextSelectionToolbarOverflowable CurrentWidget =>
-            (TextSelectionToolbarOverflowable)StateWidget;
+        // The key for TextSelectionToolbarTrailingEdgeAlign.
+        private UniqueKey _containerKey = new();
+
+        // Close the menu and reset layout calculations, as in when the menu has changed and saved values are no longer
+        // relevant. This should be called in SetState or another context where a rebuild is happening.
+        private void Reset()
+        {
+            // Change TextSelectionToolbarTrailingEdgeAlign's key when the menu changes in order to cause it to
+            // rebuild. This lets it recalculate its saved width for the new set of children, and it prevents
+            // AnimatedSize from animating the size change.
+            _containerKey = new UniqueKey();
+            // If the menu items change, make sure the overflow menu is closed. This prevents getting into a broken
+            // state where _overflowOpen is true when there are not enough children to cause overflow.
+            _overflowOpen = false;
+        }
 
         public override void DidUpdateWidget(TextSelectionToolbarOverflowable oldWidget)
         {
-            var oldToolbar = (TextSelectionToolbarOverflowable)oldWidget;
-            if (!ChildrenEqual(CurrentWidget.Children, oldToolbar.Children))
+            base.DidUpdateWidget(oldWidget);
+            // If the children are changing at all, the current page should be reset.
+            if (!Widget.Children.SequenceEqual(oldWidget.Children))
             {
-                _containerKey = new UniqueKey();
-                _overflowOpen = false;
+                Reset();
             }
         }
 
@@ -224,61 +161,41 @@ internal sealed class TextSelectionToolbarOverflowable : StatefulWidget
             DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
             MaterialLocalizations localizations = MaterialLocalizations.Of(context);
             TextDirection textDirection = Directionality.Of(context);
-            string navigationTooltip = _overflowOpen
-                ? localizations.BackButtonTooltip
-                : localizations.MoreButtonTooltip;
-            Widget navigationButton = new Material(
-                type: MaterialType.Card,
-                color: Colors.Transparent,
-                child: new Tooltip(
-                    message: navigationTooltip,
-                    child: new IconButton(
-                        icon: new Icon(_overflowOpen ? Icons.ArrowBack : Icons.MoreVert),
-                        onPressed: ToggleOverflow)));
-            var children = new List<Widget>(CurrentWidget.Children.Count + 1)
-            {
-                navigationButton,
-            };
-            children.AddRange(CurrentWidget.Children);
 
-            Widget contents = new TextSelectionToolbarItemsLayout(
-                isAbove: CurrentWidget.IsAbove,
-                overflowOpen: _overflowOpen,
-                textDirection: textDirection,
-                children: children);
-            Widget toolbar = CurrentWidget.ToolbarBuilder(context, contents);
-            toolbar = new AnimatedSize(
-                duration: TimeSpan.FromMilliseconds(140),
-                child: toolbar);
             return new TextSelectionToolbarTrailingEdgeAlign(
+                key: _containerKey,
                 overflowOpen: _overflowOpen,
                 textDirection: textDirection,
-                child: toolbar,
-                key: _containerKey);
-        }
-
-        private void ToggleOverflow() => SetState(() => _overflowOpen = !_overflowOpen);
-
-        private static bool ChildrenEqual(IReadOnlyList<Widget> first, IReadOnlyList<Widget> second)
-        {
-            if (first.Count != second.Count)
-            {
-                return false;
-            }
-
-            for (int index = 0; index < first.Count; index++)
-            {
-                if (!ReferenceEquals(first[index], second[index]))
-                {
-                    return false;
-                }
-            }
-
-            return true;
+                child: new AnimatedSize(
+                    // This duration was eyeballed on a Pixel 2 emulator running Android API 28.
+                    duration: TimeSpan.FromMilliseconds(140),
+                    child: Widget.ToolbarBuilder(
+                        context,
+                        new TextSelectionToolbarItemsLayout(
+                            isAbove: Widget.IsAbove,
+                            overflowOpen: _overflowOpen,
+                            textDirection: textDirection,
+                            children:
+                            [
+                                // The nav button that shows and hides the overflow menu is the first child.
+                                new TextSelectionToolbarOverflowButton(
+                                    key: _overflowOpen
+                                        ? StandardComponentType.BackButton.Key()
+                                        : StandardComponentType.MoreButton.Key(),
+                                    icon: new Icon(_overflowOpen ? Icons.ArrowBack : Icons.MoreVert),
+                                    onPressed: () => SetState(() => _overflowOpen = !_overflowOpen),
+                                    tooltip: _overflowOpen
+                                        ? localizations.BackButtonTooltip
+                                        : localizations.MoreButtonTooltip),
+                                .. Widget.Children,
+                            ]))));
         }
     }
 }
 
+// When the overflow menu is open, it tries to align its trailing edge to the trailing edge of the closed menu. This
+// widget handles this effect by measuring and maintaining the width of the closed menu and aligning the child to that
+// side.
 internal sealed class TextSelectionToolbarTrailingEdgeAlign : SingleChildRenderObjectWidget
 {
     public TextSelectionToolbarTrailingEdgeAlign(
@@ -312,6 +229,9 @@ internal sealed class RenderTextSelectionToolbarTrailingEdgeAlign : RenderProxyB
 {
     private bool _overflowOpen;
     private TextDirection _textDirection;
+
+    // The width of the menu when it was closed. This is used to achieve the behavior where the open menu aligns its
+    // trailing edge to the closed menu's trailing edge.
     private double? _closedWidth;
 
     public RenderTextSelectionToolbarTrailingEdgeAlign(bool overflowOpen, TextDirection textDirection)
@@ -361,27 +281,30 @@ internal sealed class RenderTextSelectionToolbarTrailingEdgeAlign : RenderProxyB
 
     protected override void PerformLayout()
     {
-        if (Child is null)
+        RenderBox child = Child!;
+        child.Layout(Constraints.Loosen(), parentUsesSize: true);
+
+        // Save the width when the menu is closed. If the menu changes, this width is invalid, so it's important that
+        // this RenderBox be recreated in that case. Currently, this is achieved by providing a new key to
+        // TextSelectionToolbarTrailingEdgeAlign.
+        if (!OverflowOpen && _closedWidth is null)
         {
-            Size = Constraints.Smallest;
-            return;
+            _closedWidth = child.Size.Width;
         }
 
-        Child.Layout(Constraints.Loosen(), parentUsesSize: true);
-        if (!OverflowOpen && !_closedWidth.HasValue)
-        {
-            _closedWidth = Child.Size.Width;
-        }
-
-        double width = !_closedWidth.HasValue || Child.Size.Width > _closedWidth.Value
-            ? Child.Size.Width
-            : _closedWidth.Value;
-        Size = Constraints.Constrain(new Size(width, Child.Size.Height));
+        Size = Constraints.Constrain(new Size(
+            // If the open menu is wider than the closed menu, just use its own width and don't worry about aligning
+            // the trailing edges. _closedWidth is used even when the menu is closed to allow it to animate its size
+            // while keeping the same edge alignment.
+            _closedWidth is null || child.Size.Width > _closedWidth.Value
+                ? child.Size.Width
+                : _closedWidth.Value,
+            child.Size.Height));
 
         // Set the offset in the parent data such that the child will be aligned to the trailing
         // edge, depending on the text direction.
-        ((ToolbarItemsParentData)Child.parentData!).offset = new Offset(
-            TextDirection == TextDirection.Rtl ? 0.0 : Size.Width - Child.Size.Width,
+        ((ToolbarItemsParentData)child.parentData!).offset = new Offset(
+            TextDirection == TextDirection.Rtl ? 0.0 : Size.Width - child.Size.Width,
             0.0);
     }
 
@@ -412,9 +335,12 @@ internal sealed class RenderTextSelectionToolbarTrailingEdgeAlign : RenderProxyB
         ArgumentNullException.ThrowIfNull(transform);
         Offset childOffset = ((ToolbarItemsParentData)child.parentData!).offset;
         transform.TranslateByDouble(childOffset.Dx, childOffset.Dy, 0, 1);
+        base.ApplyPaintTransform(child, transform);
     }
 }
 
+// Renders the menu items in the correct positions in the menu and its overflow submenu based on calculating which item
+// would first overflow.
 internal sealed class TextSelectionToolbarItemsLayout : MultiChildRenderObjectWidget
 {
     public TextSelectionToolbarItemsLayout(
@@ -444,8 +370,28 @@ internal sealed class TextSelectionToolbarItemsLayout : MultiChildRenderObjectWi
     {
         var layout = (RenderTextSelectionToolbarItemsLayout)renderObject;
         layout.IsAbove = IsAbove;
-        layout.OverflowOpen = OverflowOpen;
         layout.TextDirection = TextDirection;
+        layout.OverflowOpen = OverflowOpen;
+    }
+
+    public override Element CreateElement() => new TextSelectionToolbarItemsLayoutElement(this);
+}
+
+internal sealed class TextSelectionToolbarItemsLayoutElement : MultiChildRenderObjectElement
+{
+    public TextSelectionToolbarItemsLayoutElement(TextSelectionToolbarItemsLayout widget) : base(widget)
+    {
+    }
+
+    private static bool ShouldPaint(Element child) =>
+        ((ToolbarItemsParentData)child.RenderObject!.parentData!).ShouldPaint;
+
+    public override void DebugVisitOnstageChildren(Action<Element> visitor)
+    {
+        foreach (Element child in Children.Where(ShouldPaint))
+        {
+            visitor(child);
+        }
     }
 }
 
@@ -457,6 +403,8 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
     private bool _isAbove;
     private bool _overflowOpen;
     private TextDirection _textDirection;
+
+    // The index of the last item that doesn't overflow.
     private int _lastIndexThatFits = -1;
 
     public RenderTextSelectionToolbarItemsLayout(
@@ -547,21 +495,30 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
         }
 
         LayoutChildren();
-        Size = Constraints.Constrain(OverflowOpen ? PlaceChildrenVertically() : PlaceChildrenHorizontally());
+        PlaceChildren();
         ResizeChildrenWhenOverflow();
     }
 
+    // Decide which children will be painted, set their ShouldPaint, and set the offset that painted children will be
+    // placed at.
+    private void PlaceChildren() => Size = OverflowOpen ? PlaceChildrenVertically() : PlaceChildrenHorizontally();
+
+    // Layout the necessary children, and figure out where the children first overflow, if at all.
     private void LayoutChildren()
     {
+        // When overflow is not open, the toolbar is always a specific height.
         BoxConstraints sizedConstraints = OverflowOpen
             ? Constraints
-            : new BoxConstraints(MaxWidth: Constraints.MaxWidth, MaxHeight: TextSelectionToolbar.ToolbarHeight);
+            : BoxConstraints.Loose(new Size(Constraints.MaxWidth, TextSelectionToolbar.ToolbarHeight));
         BoxConstraints childConstraints = sizedConstraints.Loosen();
         double width = 0.0;
         int index = -1;
         for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
         {
             index++;
+            // No need to layout children inside the overflow menu when it's closed. The opposite is not true. It is
+            // necessary to layout the children that don't overflow when the overflow menu is open in order to
+            // calculate _lastIndexThatFits.
             if (_lastIndexThatFits != -1 && !OverflowOpen)
             {
                 continue;
@@ -575,6 +532,8 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
             }
         }
 
+        // If the last child overflows, but only because of the width of the overflow button, then just show it and hide
+        // the overflow button.
         RenderBox navigationButton = FirstChild!;
         if (_lastIndexThatFits != -1
             && _lastIndexThatFits == ChildCount - 2
@@ -584,18 +543,24 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
         }
     }
 
+    // Returns true when the child should be painted, false otherwise.
     private bool ShouldPaintChild(RenderBox child, int index)
     {
+        // Paint the nav button when there is overflow.
         if (ReferenceEquals(child, FirstChild))
         {
             return _lastIndexThatFits != -1;
         }
 
+        // If there is no overflow, all children besides the nav button are painted.
         if (_lastIndexThatFits == -1)
         {
             return true;
         }
 
+        // When there is overflow, paint if the child is in the part of the menu that is currently open. Overflowing
+        // children are painted when the overflow menu is open, and the children that fit are painted when the overflow
+        // menu is closed.
         return (index > _lastIndexThatFits) == OverflowOpen;
     }
 
@@ -703,6 +668,8 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
         return new Size(maxWidth, currentY);
     }
 
+    // Horizontally expand the children when the menu overflows so they can react to pointer events into their whole
+    // area.
     private void ResizeChildrenWhenOverflow()
     {
         if (!OverflowOpen)
@@ -798,4 +765,80 @@ internal sealed class RenderTextSelectionToolbarItemsLayout : RenderBox,
         Move((RenderBox)child, after as RenderBox);
 
     void IRenderObjectContainer.Remove(RenderObject child) => Remove((RenderBox)child);
+}
+
+// The Material-styled toolbar outline. Fill it with any widgets you want. No overflow ability.
+internal sealed class TextSelectionToolbarContainer : StatelessWidget
+{
+    // These colors were taken from a screenshot of a Pixel 6 emulator running Android API level 34.
+    private static readonly Color DefaultColorLight = new(0xFFFFFFFF);
+    private static readonly Color DefaultColorDark = new(0xFF424242);
+
+    public TextSelectionToolbarContainer(Widget child)
+    {
+        Child = child;
+    }
+
+    public Widget Child { get; }
+
+    private static Color GetColor(ColorScheme colorScheme)
+    {
+        bool isDark = colorScheme.Brightness == Brightness.Dark;
+        // The same instance, as in Dart: only the default color scheme's own surface is replaced.
+        bool isDefaultSurface = ReferenceEquals(
+            (isDark ? ThemeData.Dark : ThemeData.Light).ColorScheme.Surface,
+            colorScheme.Surface);
+        if (!isDefaultSurface)
+        {
+            return colorScheme.Surface;
+        }
+
+        return isDark ? DefaultColorDark : DefaultColorLight;
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        ThemeData theme = Theme.Of(context);
+        return new Material(
+            // This value was eyeballed to match the native text selection menu on a Pixel 6 emulator running Android
+            // API level 34.
+            borderRadius: BorderRadius.Circular(TextSelectionToolbar.ToolbarHeight / 2.0),
+            clipBehavior: Clip.AntiAlias,
+            color: GetColor(theme.ColorScheme),
+            elevation: 1.0,
+            type: MaterialType.Card,
+            child: Child);
+    }
+}
+
+// A button styled like a Material native Android text selection overflow menu forward and back controls.
+internal sealed class TextSelectionToolbarOverflowButton : StatelessWidget
+{
+    public TextSelectionToolbarOverflowButton(
+        Icon icon,
+        Action? onPressed = null,
+        string? tooltip = null,
+        Key? key = null) : base(key)
+    {
+        Icon = icon;
+        OnPressed = onPressed;
+        Tooltip = tooltip;
+    }
+
+    public Icon Icon { get; }
+
+    public Action? OnPressed { get; }
+
+    public string? Tooltip { get; }
+
+    public override Widget Build(BuildContext context)
+    {
+        return new Material(
+            type: MaterialType.Card,
+            color: new Color(0x00000000),
+            child: new IconButton(
+                icon: Icon,
+                onPressed: OnPressed,
+                tooltip: Tooltip));
+    }
 }

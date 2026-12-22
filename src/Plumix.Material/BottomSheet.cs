@@ -17,8 +17,8 @@ public delegate void BottomSheetDragEndHandler(DragEndDetails details, bool isCl
 
 public sealed class BottomSheet : StatefulWidget
 {
-    public static readonly TimeSpan EnterDuration = TimeSpan.FromMilliseconds(250);
-    public static readonly TimeSpan ExitDuration = TimeSpan.FromMilliseconds(200);
+    internal static readonly TimeSpan EnterDuration = TimeSpan.FromMilliseconds(250);
+    internal static readonly TimeSpan ExitDuration = TimeSpan.FromMilliseconds(200);
 
     internal static readonly Curve ModalBottomSheetCurve = Easing.LegacyDecelerate;
     internal const double MinFlingVelocity = 700.0;
@@ -32,7 +32,7 @@ public sealed class BottomSheet : StatefulWidget
         bool? showDragHandle = null,
         Color? dragHandleColor = null,
         Size? dragHandleSize = null,
-        Action<DragStartDetails>? onDragStart = null,
+        BottomSheetDragStartHandler? onDragStart = null,
         BottomSheetDragEndHandler? onDragEnd = null,
         Color? backgroundColor = null,
         Color? shadowColor = null,
@@ -70,7 +70,7 @@ public sealed class BottomSheet : StatefulWidget
     public bool? ShowDragHandle { get; }
     public Color? DragHandleColor { get; }
     public Size? DragHandleSize { get; }
-    public Action<DragStartDetails>? OnDragStart { get; }
+    public BottomSheetDragStartHandler? OnDragStart { get; }
     public BottomSheetDragEndHandler? OnDragEnd { get; }
     public Color? BackgroundColor { get; }
     public Color? ShadowColor { get; }
@@ -82,10 +82,11 @@ public sealed class BottomSheet : StatefulWidget
     public static AnimationController CreateAnimationController(
         ITickerProvider? vsync = null,
         AnimationStyle? sheetAnimationStyle = null) =>
-        new(duration: sheetAnimationStyle?.Duration ?? EnterDuration, vsync: vsync)
-        {
-            ReverseDuration = sheetAnimationStyle?.ReverseDuration ?? ExitDuration,
-        };
+        new(
+            duration: sheetAnimationStyle?.Duration ?? EnterDuration,
+            reverseDuration: sheetAnimationStyle?.ReverseDuration ?? ExitDuration,
+            debugLabel: "BottomSheet",
+            vsync: vsync);
 
     public override State CreateState() => new BottomSheetState();
 
@@ -118,166 +119,56 @@ public sealed class BottomSheet : StatefulWidget
             throw new ArgumentOutOfRangeException(nameof(value));
     }
 
-    private sealed class BottomSheetChildKey(Guid id) : GlobalKey
-    {
-        public Guid Id { get; } = id;
-    }
-
     private sealed class BottomSheetState : State<BottomSheet>
     {
-        private readonly GlobalKey _childKey = new BottomSheetChildKey(Guid.NewGuid());
+        private const string MissingControllerMessage =
+            "'BottomSheet.animationController' cannot be null when 'BottomSheet.enableDrag' or "
+            + "'BottomSheet.showDragHandle' is true. Use 'BottomSheet.createAnimationController' to create one, or "
+            + "provide another AnimationController.";
+
+        private readonly GlobalKey _childKey = new LabeledGlobalKey<State>("BottomSheet child");
         private readonly HashSet<WidgetState> _dragHandleStates = [];
 
-        private BottomSheet CurrentWidget => (BottomSheet)StateWidget;
+        private double ChildHeight => ((RenderBox)_childKey.CurrentContext!.FindRenderObject()!).Size.Height;
 
-        private double ChildHeight =>
-            _childKey.CurrentContext?.FindRenderObject() is RenderBox { HasSize: true } box ? box.Size.Height : 0.0;
-
-        private bool DismissUnderway => CurrentWidget.AnimationController?.Status == AnimationStatus.Reverse;
-
-        public override Widget Build(BuildContext context)
-        {
-            var widget = CurrentWidget;
-            var theme = Theme.Of(context);
-            var bottomSheetTheme = BottomSheetTheme.Of(context);
-            var defaults = ResolveDefaults(theme);
-            BoxConstraints? constraints = widget.Constraints ?? bottomSheetTheme.Constraints ?? defaults.Constraints;
-            Color? color = widget.BackgroundColor ?? bottomSheetTheme.BackgroundColor ?? defaults.BackgroundColor;
-            Color? surfaceTintColor = bottomSheetTheme.SurfaceTintColor ?? defaults.SurfaceTintColor;
-            Color? shadowColor = widget.ShadowColor ?? bottomSheetTheme.ShadowColor ?? defaults.ShadowColor;
-            double elevation = widget.Elevation ?? bottomSheetTheme.Elevation ?? defaults.Elevation ?? 0;
-            ShapeBorder? shape = widget.Shape ?? bottomSheetTheme.Shape ?? defaults.Shape;
-            Clip clipBehavior = widget.ClipBehavior ?? bottomSheetTheme.ClipBehavior ?? Clip.None;
-            bool showDragHandle = widget.ShowDragHandle
-                                  ?? (widget.EnableDrag && (bottomSheetTheme.ShowDragHandle ?? false));
-
-            Widget? dragHandle = null;
-            if (showDragHandle)
-            {
-                dragHandle = new DragHandle(
-                    onSemanticsTap: widget.OnClosing,
-                    handleHover: HandleDragHandleHover,
-                    states: _dragHandleStates,
-                    dragHandleColor: widget.DragHandleColor,
-                    dragHandleSize: widget.DragHandleSize);
-
-                // A drag handle is draggable on its own only when the whole sheet is not.
-                if (!widget.EnableDrag)
-                {
-                    dragHandle = new BottomSheetGestureDetector(
-                        onVerticalDragStart: HandleDragStart,
-                        onVerticalDragUpdate: HandleDragUpdate,
-                        onVerticalDragEnd: HandleDragEnd,
-                        child: dragHandle);
-                }
-            }
-
-            Widget content = widget.Builder(context);
-            Widget child = showDragHandle
-                ? new Stack(
-                    alignment: Alignment.TopCenter,
-                    children:
-                    [
-                        dragHandle!,
-                        new Padding(EdgeInsets.FromLTRB(0, WidgetConstants.MinInteractiveDimension, 0, 0), content),
-                    ])
-                : content;
-
-            child = new NotificationListener<DraggableScrollableNotification>(
-                onNotification: ExtentChanged,
-                child: child);
-
-            Widget bottomSheet = new Material(
-                color: color,
-                elevation: elevation,
-                shadowColor: shadowColor,
-                surfaceTintColor: surfaceTintColor,
-                shape: shape,
-                clipBehavior: clipBehavior,
-                child: child,
-                key: _childKey);
-
-            if (constraints is not null)
-            {
-                bottomSheet = new Align(
-                    alignment: Alignment.BottomCenter,
-                    heightFactor: 1.0,
-                    child: new ConstrainedBox(constraints.Value, bottomSheet));
-            }
-
-            return !widget.EnableDrag
-                ? bottomSheet
-                : new BottomSheetGestureDetector(
-                    onVerticalDragStart: HandleDragStart,
-                    onVerticalDragUpdate: HandleDragUpdate,
-                    onVerticalDragEnd: HandleDragEnd,
-                    child: bottomSheet);
-        }
-
-        private bool ExtentChanged(DraggableScrollableNotification notification)
-        {
-            if (Math.Abs(notification.Extent - notification.MinExtent) < Constants.PrecisionErrorTolerance
-                && notification.ShouldCloseOnMinExtent)
-            {
-                CurrentWidget.OnClosing();
-            }
-
-            return false;
-        }
-
-        private AnimationController RequireController()
-        {
-            return CurrentWidget.AnimationController
-                   ?? throw new InvalidOperationException(
-                       "BottomSheet.animationController cannot be null when BottomSheet.enableDrag or "
-                       + "BottomSheet.showDragHandle is true. Use BottomSheet.CreateAnimationController to create "
-                       + "one, or provide another AnimationController.");
-        }
-
-        private void HandleDragHandleHover(bool hovering)
-        {
-            if (hovering == _dragHandleStates.Contains(WidgetState.Hovered)) return;
-            SetState(() =>
-            {
-                if (hovering)
-                {
-                    _dragHandleStates.Add(WidgetState.Hovered);
-                }
-                else
-                {
-                    _dragHandleStates.Remove(WidgetState.Hovered);
-                }
-            });
-        }
+        private bool DismissUnderway => Widget.AnimationController!.Status == AnimationStatus.Reverse;
 
         private void HandleDragStart(DragStartDetails details)
         {
-            RequireController();
             SetState(() => _dragHandleStates.Add(WidgetState.Dragged));
-            CurrentWidget.OnDragStart?.Invoke(details);
+            Widget.OnDragStart?.Invoke(details);
         }
 
         private void HandleDragUpdate(DragUpdateDetails details)
         {
-            var controller = RequireController();
-            if (DismissUnderway) return;
-            double childHeight = ChildHeight;
-            if (childHeight <= 0.0) return;
-            controller.Stop();
-            controller.SetValue(controller.Value - ((details.PrimaryDelta ?? 0.0) / childHeight));
+            DebugAssertions.Assert(
+                (Widget.EnableDrag || (Widget.ShowDragHandle ?? false)) && Widget.AnimationController is not null,
+                MissingControllerMessage);
+            if (DismissUnderway)
+            {
+                return;
+            }
+
+            AnimationController controller = Widget.AnimationController!;
+            controller.SetValue(controller.Value - (details.PrimaryDelta!.Value / ChildHeight));
         }
 
         private void HandleDragEnd(DragEndDetails details)
         {
-            var controller = RequireController();
-            if (DismissUnderway) return;
-            SetState(() => _dragHandleStates.Remove(WidgetState.Dragged));
-            bool isClosing = false;
-            double childHeight = ChildHeight;
-            double verticalVelocity = details.Velocity.PixelsPerSecond.Dy;
-            if (verticalVelocity > MinFlingVelocity)
+            DebugAssertions.Assert(
+                (Widget.EnableDrag || (Widget.ShowDragHandle ?? false)) && Widget.AnimationController is not null,
+                MissingControllerMessage);
+            if (DismissUnderway)
             {
-                double flingVelocity = childHeight > 0.0 ? -verticalVelocity / childHeight : -1.0;
+                return;
+            }
+
+            SetState(() => _dragHandleStates.Remove(WidgetState.Dragged));
+            AnimationController controller = Widget.AnimationController!;
+            bool isClosing = false;
+            if (details.Velocity.PixelsPerSecond.Dy > MinFlingVelocity)
+            {
+                double flingVelocity = -details.Velocity.PixelsPerSecond.Dy / ChildHeight;
                 if (controller.Value > 0.0)
                 {
                     controller.Fling(flingVelocity);
@@ -302,11 +193,118 @@ public sealed class BottomSheet : StatefulWidget
                 controller.Forward();
             }
 
-            CurrentWidget.OnDragEnd?.Invoke(details, isClosing);
+            Widget.OnDragEnd?.Invoke(details, isClosing);
+
             if (isClosing)
             {
-                CurrentWidget.OnClosing();
+                Widget.OnClosing();
             }
+        }
+
+        private bool ExtentChanged(DraggableScrollableNotification notification)
+        {
+            if (Math.Abs(notification.Extent - notification.MinExtent) < Constants.PrecisionErrorTolerance
+                && notification.ShouldCloseOnMinExtent)
+            {
+                Widget.OnClosing();
+            }
+
+            return false;
+        }
+
+        private void HandleDragHandleHover(bool hovering)
+        {
+            if (hovering == _dragHandleStates.Contains(WidgetState.Hovered))
+            {
+                return;
+            }
+
+            SetState(() =>
+            {
+                if (hovering)
+                {
+                    _dragHandleStates.Add(WidgetState.Hovered);
+                }
+                else
+                {
+                    _dragHandleStates.Remove(WidgetState.Hovered);
+                }
+            });
+        }
+
+        public override Widget Build(BuildContext context)
+        {
+            BottomSheetThemeData bottomSheetTheme = Theme.Of(context).BottomSheetTheme;
+            BottomSheetThemeData defaults = ResolveDefaults(Theme.Of(context));
+            BoxConstraints? constraints = Widget.Constraints ?? bottomSheetTheme.Constraints ?? defaults.Constraints;
+            Color? color = Widget.BackgroundColor ?? bottomSheetTheme.BackgroundColor ?? defaults.BackgroundColor;
+            Color? surfaceTintColor = bottomSheetTheme.SurfaceTintColor ?? defaults.SurfaceTintColor;
+            Color? shadowColor = Widget.ShadowColor ?? bottomSheetTheme.ShadowColor ?? defaults.ShadowColor;
+            double elevation = Widget.Elevation ?? bottomSheetTheme.Elevation ?? defaults.Elevation ?? 0;
+            ShapeBorder? shape = Widget.Shape ?? bottomSheetTheme.Shape ?? defaults.Shape;
+            Clip clipBehavior = Widget.ClipBehavior ?? bottomSheetTheme.ClipBehavior ?? Clip.None;
+            bool showDragHandle = Widget.ShowDragHandle
+                                  ?? (Widget.EnableDrag && (bottomSheetTheme.ShowDragHandle ?? false));
+
+            Widget? dragHandle = null;
+            if (showDragHandle)
+            {
+                dragHandle = new DragHandle(
+                    onSemanticsTap: Widget.OnClosing,
+                    handleHover: HandleDragHandleHover,
+                    states: _dragHandleStates,
+                    dragHandleColor: Widget.DragHandleColor,
+                    dragHandleSize: Widget.DragHandleSize);
+
+                // Only add BottomSheetGestureDetector to the drag handle when the rest of the bottom sheet is not
+                // draggable. If the whole bottom sheet is draggable, no need to add it.
+                if (!Widget.EnableDrag)
+                {
+                    dragHandle = new BottomSheetGestureDetector(
+                        onVerticalDragStart: HandleDragStart,
+                        onVerticalDragUpdate: HandleDragUpdate,
+                        onVerticalDragEnd: HandleDragEnd,
+                        child: dragHandle);
+                }
+            }
+
+            Widget bottomSheet = new Material(
+                key: _childKey,
+                color: color,
+                elevation: elevation,
+                surfaceTintColor: surfaceTintColor,
+                shadowColor: shadowColor,
+                shape: shape,
+                clipBehavior: clipBehavior,
+                child: new NotificationListener<DraggableScrollableNotification>(
+                    onNotification: ExtentChanged,
+                    child: !showDragHandle
+                        ? Widget.Builder(context)
+                        : new Stack(
+                            alignment: Alignment.TopCenter,
+                            children:
+                            [
+                                dragHandle!,
+                                new Padding(
+                                    EdgeInsets.Only(top: WidgetConstants.MinInteractiveDimension),
+                                    Widget.Builder(context)),
+                            ])));
+
+            if (constraints is { } boxConstraints)
+            {
+                bottomSheet = new Align(
+                    alignment: Alignment.BottomCenter,
+                    heightFactor: 1.0,
+                    child: new ConstrainedBox(boxConstraints, bottomSheet));
+            }
+
+            return !Widget.EnableDrag
+                ? bottomSheet
+                : new BottomSheetGestureDetector(
+                    onVerticalDragStart: HandleDragStart,
+                    onVerticalDragUpdate: HandleDragUpdate,
+                    onVerticalDragEnd: HandleDragEnd,
+                    child: bottomSheet);
         }
     }
 }
@@ -336,12 +334,12 @@ internal sealed class DragHandle : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        var bottomSheetTheme = BottomSheetTheme.Of(context);
-        var defaults = BottomSheet.Material3Defaults(Theme.Of(context));
-        Size handleSize = DragHandleSize ?? bottomSheetTheme.DragHandleSize ?? defaults.DragHandleSize!.Value;
-        Color color = WidgetStateProperty<Color?>.ResolveAs(DragHandleColor, States)
+        BottomSheetThemeData bottomSheetTheme = Theme.Of(context).BottomSheetTheme;
+        BottomSheetThemeData m3Defaults = BottomSheet.Material3Defaults(Theme.Of(context));
+        Size handleSize = DragHandleSize ?? bottomSheetTheme.DragHandleSize ?? m3Defaults.DragHandleSize!.Value;
+        Color? color = WidgetStateProperty<Color?>.ResolveAs(DragHandleColor, States)
                       ?? WidgetStateProperty<Color?>.ResolveAs(bottomSheetTheme.DragHandleColor, States)
-                      ?? WidgetStateProperty<Color>.ResolveAs(defaults.DragHandleColor, States);
+                      ?? m3Defaults.DragHandleColor;
 
         return new MouseRegion(
             onEnter: _ => HandleHover(true),
@@ -390,7 +388,7 @@ internal sealed class BottomSheetGestureDetector : StatelessWidget
         {
             [typeof(VerticalDragGestureRecognizer)] =
                 new GestureRecognizerFactoryWithHandlers<VerticalDragGestureRecognizer>(
-                    () => new VerticalDragGestureRecognizer(),
+                    () => new VerticalDragGestureRecognizer(debugOwner: this),
                     recognizer =>
                     {
                         recognizer.OnStart = OnVerticalDragStart;
@@ -442,6 +440,7 @@ internal sealed class BottomSheetLayoutWithSizeListener : SingleChildRenderObjec
 internal sealed class RenderBottomSheetLayoutWithSizeListener : RenderShiftedBox
 {
     private Size _lastSize;
+    private Action<Size> _onChildSizeChanged;
     private double _animationValue;
     private bool _isScrollControlled;
     private double _scrollControlDisabledMaxHeightRatio;
@@ -452,20 +451,29 @@ internal sealed class RenderBottomSheetLayoutWithSizeListener : RenderShiftedBox
         bool isScrollControlled,
         double scrollControlDisabledMaxHeightRatio) : base(null)
     {
-        OnChildSizeChanged = onChildSizeChanged;
+        _onChildSizeChanged = onChildSizeChanged;
         _animationValue = animationValue;
         _isScrollControlled = isScrollControlled;
         _scrollControlDisabledMaxHeightRatio = scrollControlDisabledMaxHeightRatio;
     }
 
-    public Action<Size> OnChildSizeChanged { get; set; }
+    public Action<Size> OnChildSizeChanged
+    {
+        get => _onChildSizeChanged;
+        set
+        {
+            if (_onChildSizeChanged == value) return;
+            _onChildSizeChanged = value;
+            MarkNeedsLayout();
+        }
+    }
 
     public double AnimationValue
     {
         get => _animationValue;
         set
         {
-            if (Math.Abs(_animationValue - value) <= double.Epsilon) return;
+            if (_animationValue.Equals(value)) return;
             _animationValue = value;
             MarkNeedsLayout();
         }
@@ -487,7 +495,7 @@ internal sealed class RenderBottomSheetLayoutWithSizeListener : RenderShiftedBox
         get => _scrollControlDisabledMaxHeightRatio;
         set
         {
-            if (Math.Abs(_scrollControlDisabledMaxHeightRatio - value) <= double.Epsilon) return;
+            if (_scrollControlDisabledMaxHeightRatio.Equals(value)) return;
             _scrollControlDisabledMaxHeightRatio = value;
             MarkNeedsLayout();
         }
@@ -503,11 +511,29 @@ internal sealed class RenderBottomSheetLayoutWithSizeListener : RenderShiftedBox
 
     protected override Size ComputeDryLayout(BoxConstraints constraints) => constraints.Biggest;
 
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        if (Child is not { } child)
+        {
+            return null;
+        }
+
+        BoxConstraints childConstraints = GetConstraintsForChild(constraints);
+        if (child.GetDryBaseline(childConstraints, baseline) is not { } result)
+        {
+            return null;
+        }
+
+        Size childSize = childConstraints.IsTight ? childConstraints.Smallest : child.GetDryLayout(childConstraints);
+        return result + GetPositionForChild(constraints.Biggest, childSize).Dy;
+    }
+
     protected override void PerformLayout()
     {
         Size = Constraints.Biggest;
         if (Child is null) return;
         BoxConstraints childConstraints = GetConstraintsForChild(Constraints);
+        DebugAssertions.Assert(childConstraints.DebugAssertIsValid(isAppliedConstraint: true));
         Child.Layout(childConstraints, parentUsesSize: !childConstraints.IsTight);
         Size childSize = childConstraints.IsTight ? childConstraints.Smallest : Child.Size;
         ((BoxParentData)Child.parentData!).offset = GetPositionForChild(Size, childSize);
@@ -527,9 +553,9 @@ internal sealed class RenderBottomSheetLayoutWithSizeListener : RenderShiftedBox
         new(0.0, size.Height - (childSize.Height * AnimationValue));
 }
 
-internal sealed class ModalBottomSheetWidget<T> : StatefulWidget
+internal sealed class ModalBottomSheet<T> : StatefulWidget
 {
-    public ModalBottomSheetWidget(
+    public ModalBottomSheet(
         ModalBottomSheetRoute<T> route,
         Color? backgroundColor = null,
         double? elevation = null,
@@ -569,10 +595,10 @@ internal sealed class ModalBottomSheetWidget<T> : StatefulWidget
     public bool ShowDragHandle { get; }
     public AnimationStyle? AnimationStyle { get; }
 
-    public override State CreateState() => new ModalBottomSheetWidgetState<T>();
+    public override State CreateState() => new ModalBottomSheetState<T>();
 }
 
-internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWidget<T>>
+internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
 {
     private CurvedAnimation _curvedSheetAnimation = null!;
     private ProxyAnimation _sheetAnimation = null!;
@@ -581,21 +607,31 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
     // be disposed when it is replaced or the state is disposed.
     private CurvedAnimation? _dragEndCurvedAnimation;
 
-    private ModalBottomSheetWidget<T> CurrentWidget => (ModalBottomSheetWidget<T>)StateWidget;
-
     public override void InitState()
     {
         base.InitState();
-        var style = CurrentWidget.AnimationStyle;
         _curvedSheetAnimation = new CurvedAnimation(
-            CurrentWidget.Route.Animation,
-            curve: style?.Curve ?? BottomSheet.ModalBottomSheetCurve,
-            reverseCurve: style?.ReverseCurve ?? BottomSheet.ModalBottomSheetCurve);
+            Widget.Route.Animation,
+            curve: Widget.AnimationStyle?.Curve ?? BottomSheet.ModalBottomSheetCurve,
+            reverseCurve: Widget.AnimationStyle?.ReverseCurve ?? BottomSheet.ModalBottomSheetCurve);
         _sheetAnimation = new ProxyAnimation(_curvedSheetAnimation);
+    }
+
+    public override void DidUpdateWidget(ModalBottomSheet<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        DebugAssertions.Assert(ReferenceEquals(oldWidget.Route, Widget.Route));
+        DebugAssertions.Assert(Equals(
+            _curvedSheetAnimation.Curve,
+            Widget.AnimationStyle?.Curve ?? BottomSheet.ModalBottomSheetCurve));
+        DebugAssertions.Assert(Equals(
+            _curvedSheetAnimation.ReverseCurve,
+            Widget.AnimationStyle?.ReverseCurve ?? BottomSheet.ModalBottomSheetCurve));
     }
 
     public override void Dispose()
     {
+        // Detach to avoid leaking listeners on the route animation.
         _sheetAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
         _curvedSheetAnimation.Dispose();
         _dragEndCurvedAnimation?.Dispose();
@@ -604,30 +640,29 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
 
     public override Widget Build(BuildContext context)
     {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        var widget = CurrentWidget;
-        var route = widget.Route;
         string routeLabel = GetRouteLabel(MaterialLocalizations.Of(context));
 
         return new AnimatedBuilder(
             animation: _sheetAnimation,
             child: new BottomSheet(
-                animationController: route.SheetAnimationController,
+                animationController: Widget.Route.SheetAnimationController,
                 onClosing: () =>
                 {
-                    if (route.IsCurrent)
+                    if (Widget.Route.IsCurrent)
                     {
                         Navigator.Pop(context);
                     }
                 },
-                builder: route.Builder,
-                backgroundColor: widget.BackgroundColor,
-                elevation: widget.Elevation,
-                shape: widget.Shape,
-                clipBehavior: widget.ClipBehavior,
-                constraints: widget.Constraints,
-                enableDrag: widget.EnableDrag,
-                showDragHandle: widget.ShowDragHandle,
+                builder: Widget.Route.Builder,
+                backgroundColor: Widget.BackgroundColor,
+                elevation: Widget.Elevation,
+                shape: Widget.Shape,
+                clipBehavior: Widget.ClipBehavior,
+                constraints: Widget.Constraints,
+                enableDrag: Widget.EnableDrag,
+                showDragHandle: Widget.ShowDragHandle,
                 onDragStart: HandleDragStart,
                 onDragEnd: HandleDragEnd),
             builder: (_, child) => new Semantics(
@@ -638,10 +673,10 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
                 child: new ClipRect(
                     child: new BottomSheetLayoutWithSizeListener(
                         onChildSizeChanged: size =>
-                            route.DidChangeBarrierSemanticsClip(EdgeInsets.FromLTRB(0, 0, 0, size.Height)),
+                            Widget.Route.DidChangeBarrierSemanticsClip(EdgeInsets.FromLTRB(0, 0, 0, size.Height)),
                         animationValue: _sheetAnimation.Value,
-                        isScrollControlled: widget.IsScrollControlled,
-                        scrollControlDisabledMaxHeightRatio: widget.ScrollControlDisabledMaxHeightRatio,
+                        isScrollControlled: Widget.IsScrollControlled,
+                        scrollControlDisabledMaxHeightRatio: Widget.ScrollControlDisabledMaxHeightRatio,
                         child: child!))));
     }
 
@@ -653,7 +688,7 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
     private void HandleDragStart(DragStartDetails details)
     {
         // Allow the sheet to track the user's finger accurately.
-        _sheetAnimation.Parent = CurrentWidget.Route.Animation;
+        _sheetAnimation.Parent = Widget.Route.Animation;
         // The CurvedAnimation from the previous drag end is no longer the parent of
         // _sheetAnimation, so dispose it to avoid leaking its listeners on the route animation.
         _dragEndCurvedAnimation?.Dispose();
@@ -662,18 +697,19 @@ internal sealed class ModalBottomSheetWidgetState<T> : State<ModalBottomSheetWid
 
     private void HandleDragEnd(DragEndDetails details, bool isClosing)
     {
-        // Smooth out the animation from the current position of the sheet.
-        var style = CurrentWidget.AnimationStyle;
-        double currentProgress = CurrentWidget.Route.Animation.Value;
+        double currentProgress = Widget.Route.Animation.Value;
+
+        // Rebind the animation using CurvedAnimation and Split so the remaining transition continues smoothly from
+        // the exact point where the drag gesture ended.
         CurvedAnimation? oldDragEndCurvedAnimation = _dragEndCurvedAnimation;
         _dragEndCurvedAnimation = new CurvedAnimation(
-            CurrentWidget.Route.Animation,
+            Widget.Route.Animation,
             curve: new Split(
                 currentProgress,
-                endCurve: style?.Curve ?? BottomSheet.ModalBottomSheetCurve),
+                endCurve: Widget.AnimationStyle?.Curve ?? BottomSheet.ModalBottomSheetCurve),
             reverseCurve: new Split(
                 currentProgress,
-                endCurve: style?.ReverseCurve ?? BottomSheet.ModalBottomSheetCurve));
+                endCurve: Widget.AnimationStyle?.ReverseCurve ?? BottomSheet.ModalBottomSheetCurve));
         _sheetAnimation.Parent = _dragEndCurvedAnimation;
         // Dispose the previous drag-end CurvedAnimation only after detaching it from _sheetAnimation.
         oldDragEndCurvedAnimation?.Dispose();
@@ -776,8 +812,7 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
 
     public override bool BarrierDismissible => IsDismissible;
 
-    public override Color? BarrierColor => ModalBarrierColor
-                                           ?? Color.FromARGB(0x8A, 0, 0, 0);
+    public override Color? BarrierColor => ModalBarrierColor ?? Colors.Black54;
 
     public override TimeSpan TransitionDuration => TransitionAnimationController?.Duration
                                                    ?? SheetAnimationStyle?.Duration
@@ -793,13 +828,17 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
 
     protected override AnimationController CreateAnimationController()
     {
+        DebugAssertions.Assert(_animationController is null);
         if (TransitionAnimationController is not null)
         {
+            _animationController = TransitionAnimationController;
             WillDisposeAnimationController = false;
         }
+        else
+        {
+            _animationController = BottomSheet.CreateAnimationController(Navigator, SheetAnimationStyle);
+        }
 
-        _animationController = TransitionAnimationController
-                               ?? BottomSheet.CreateAnimationController(Navigator, SheetAnimationStyle);
         return _animationController;
     }
 
@@ -809,9 +848,9 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
             anchorPoint: AnchorPoint,
             child: new Builder(routeContext =>
             {
-                var sheetTheme = BottomSheetTheme.Of(routeContext);
-                var defaults = BottomSheet.ResolveDefaults(Theme.Of(routeContext));
-                return new ModalBottomSheetWidget<T>(
+                BottomSheetThemeData sheetTheme = Theme.Of(routeContext).BottomSheetTheme;
+                BottomSheetThemeData defaults = BottomSheet.ResolveDefaults(Theme.Of(routeContext));
+                return new ModalBottomSheet<T>(
                     route: this,
                     backgroundColor: BackgroundColor
                                      ?? sheetTheme.ModalBackgroundColor
@@ -847,15 +886,21 @@ public sealed class ModalBottomSheetRoute<T> : PopupRoute
         base.Dispose();
     }
 
-    internal void DidChangeBarrierSemanticsClip(EdgeInsets clipDetails)
+    /// <summary>Updates the details of the barrier's semantics clip; returns whether they changed.</summary>
+    internal bool DidChangeBarrierSemanticsClip(EdgeInsets newClipDetails)
     {
-        if (_clipDetailsNotifier.Value == clipDetails) return;
-        _clipDetailsNotifier.Value = clipDetails;
+        if (_clipDetailsNotifier.Value == newClipDetails)
+        {
+            return false;
+        }
+
+        _clipDetailsNotifier.Value = newClipDetails;
+        return true;
     }
 
     public override Widget BuildModalBarrier()
     {
-        if (BarrierColor is { Alpha: not 0 } barrierColor)
+        if (!Offstage && BarrierColor is { Alpha: not 0 } barrierColor)
         {
             return new AnimatedModalBarrier(
                 color: CreateBarrierColorAnimation(barrierColor),
@@ -900,6 +945,7 @@ public static class MaterialBottomSheets
         AnimationStyle? sheetAnimationStyle = null,
         bool? requestFocus = null)
     {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
         NavigatorState navigator = Navigator.Of(context, rootNavigator: useRootNavigator);
         MaterialLocalizations localizations = MaterialLocalizations.Of(context);
@@ -916,7 +962,7 @@ public static class MaterialBottomSheets
             clipBehavior: clipBehavior,
             constraints: constraints,
             isDismissible: isDismissible,
-            modalBarrierColor: barrierColor ?? BottomSheetTheme.Of(context).ModalBarrierColor,
+            modalBarrierColor: barrierColor ?? Theme.Of(context).BottomSheetTheme.ModalBarrierColor,
             enableDrag: enableDrag,
             showDragHandle: showDragHandle,
             settings: routeSettings,
@@ -942,7 +988,7 @@ public static class MaterialBottomSheets
         AnimationController? transitionAnimationController = null,
         AnimationStyle? sheetAnimationStyle = null)
     {
-        MaterialDebug.DebugCheckHasScaffold(context);
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasScaffold(context));
         return Scaffold.Of(context).ShowBottomSheet(
             builder,
             backgroundColor,

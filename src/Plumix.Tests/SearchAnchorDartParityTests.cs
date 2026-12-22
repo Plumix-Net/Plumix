@@ -46,7 +46,7 @@ public sealed class SearchAnchorDartParityTests : IDisposable
 
     // Dart's `getSearchViewSize`.
     private static Size GetSearchViewSize(FrameworkDartTester tester) => tester.GetSize(
-        Find.Descendant(of: Find.ByType<SearchViewContent>(), matching: Find.ByType<ConstrainedBox>()).First);
+        Find.Descendant(of: Find.ByType<ViewContent>(), matching: Find.ByType<ConstrainedBox>()).First);
 
     // Flutter: 'SearchAnchor ignores out-of-order async suggestions'
     [Fact]

@@ -170,9 +170,10 @@ public sealed class CupertinoSheetTransition : StatefulWidget
         double deviceCornerRadius = (MediaQuery.MaybeViewPaddingOf(context)?.Top ?? 0.0)
                                     * CupertinoSheetConstants.DeviceCornerRadiusSmoothingFactor;
         bool roundedDeviceCorners = deviceCornerRadius > CupertinoSheetConstants.RoundedDeviceCornersThreshold;
-        var beginRadius = BorderRadius.Vertical(
-            top: Radius.Circular(roundedDeviceCorners ? deviceCornerRadius : 0.0));
-        BorderRadius endRadius = BorderRadius.Circular(12.0);
+        var decorationTween = new BorderRadiusTween(
+            begin: BorderRadius.Vertical(top: Radius.Circular(roundedDeviceCorners ? deviceCornerRadius : 0.0)),
+            end: BorderRadius.Circular(12.0));
+        Animation<BorderRadius?> radiusAnimation = curvedAnimation.Drive(decorationTween);
         Animation<double> opacityAnimation = curvedAnimation.Drive(CupertinoSheetConstants.OpacityTween);
         Animation<Offset> slideAnimation = curvedAnimation.Drive(CupertinoSheetConstants.TopDownTween);
         Animation<double> scaleAnimation = curvedAnimation.Drive(CupertinoSheetConstants.ScaleTween);
@@ -180,7 +181,7 @@ public sealed class CupertinoSheetTransition : StatefulWidget
 
         bool isDarkMode = CupertinoTheme.BrightnessOf(context) == Brightness.Dark;
         Color overlayColor = isDarkMode ? new Color(0xFFC8C8C8) : new Color(0xFF000000);
-        Widget? contrastedChild = child is not null && secondaryAnimation.Status != AnimationStatus.Dismissed
+        Widget? contrastedChild = child is not null && !secondaryAnimation.IsDismissed
             ? new Stack(children:
             [
                 child,
@@ -208,11 +209,11 @@ public sealed class CupertinoSheetTransition : StatefulWidget
                     filterQuality: hasPlatformViews ? null : FilterQuality.Medium,
                     alignment: Alignment.TopCenter,
                     child: new AnimatedBuilder(
-                        animation: curvedAnimation,
+                        animation: radiusAnimation,
                         child: child,
                         builder: (_, _) => new ClipRSuperellipse(
-                            borderRadius: secondaryAnimation.Status != AnimationStatus.Dismissed
-                                ? BorderRadius.Lerp(beginRadius, endRadius, curvedAnimation.Value)!.Value
+                            borderRadius: !secondaryAnimation.IsDismissed
+                                ? radiusAnimation.Value!.Value
                                 : BorderRadius.Zero,
                             child: contrastedChild)))),
         ]);
@@ -261,12 +262,13 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
     // The scale animation when this page is being covered by another sheet.
     private Animation<double> _secondaryScaleAnimation = null!;
 
+    // Curve of primary page which is coming in to cover another route.
+    private CurvedAnimation? _primaryPositionCurve;
+
     // Curve of the secondary page which is becoming covered by another sheet.
     private CurvedAnimation? _secondaryPositionCurve;
 
-    private CupertinoSheetTransition CurrentWidget => (CupertinoSheetTransition)StateWidget;
-
-    public override void InitState()
+        public override void InitState()
     {
         base.InitState();
         _stretchDragController = new AnimationController(
@@ -278,8 +280,8 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
     public override void DidUpdateWidget(CupertinoSheetTransition oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        if (!ReferenceEquals(oldWidget.PrimaryRouteAnimation, CurrentWidget.PrimaryRouteAnimation)
-            || !ReferenceEquals(oldWidget.SecondaryRouteAnimation, CurrentWidget.SecondaryRouteAnimation))
+        if (!ReferenceEquals(oldWidget.PrimaryRouteAnimation, Widget.PrimaryRouteAnimation)
+            || !ReferenceEquals(oldWidget.SecondaryRouteAnimation, Widget.SecondaryRouteAnimation))
         {
             DisposeCurve();
             SetupAnimation();
@@ -295,22 +297,28 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
 
     private void SetupAnimation()
     {
+        _primaryPositionCurve = new CurvedAnimation(
+            Widget.PrimaryRouteAnimation,
+            Curves.FastEaseInToSlowEaseOut,
+            new FlippedCurve(Curves.FastEaseInToSlowEaseOut));
         _secondaryPositionCurve = new CurvedAnimation(
-            CurrentWidget.SecondaryRouteAnimation,
+            Widget.SecondaryRouteAnimation,
             Curves.LinearToEaseOut,
             Curves.EaseInToLinear);
         const double stretchDistance =
             CupertinoSheetConstants.TopGapRatio - CupertinoSheetConstants.StretchedTopGapRatio;
-        double stretchedTopGap = CurrentWidget.TopGap - stretchDistance;
+        double stretchedTopGap = Widget.TopGap - stretchDistance;
         _stretchDragAnimation = _stretchDragController.Drive(
-            new DoubleTween(begin: CurrentWidget.TopGap, end: stretchedTopGap));
+            new DoubleTween(begin: Widget.TopGap, end: stretchedTopGap));
         _secondaryPositionAnimation = _secondaryPositionCurve.Drive(CupertinoSheetConstants.MidUpTween);
         _secondaryScaleAnimation = _secondaryPositionCurve.Drive(CupertinoSheetConstants.ScaleTween);
     }
 
     private void DisposeCurve()
     {
+        _primaryPositionCurve?.Dispose();
         _secondaryPositionCurve?.Dispose();
+        _primaryPositionCurve = null;
         _secondaryPositionCurve = null;
     }
 
@@ -339,14 +347,14 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
             transformHitTests: false,
             child: new ScaleTransition(
                 scale: _secondaryScaleAnimation,
-                filterQuality: CurrentWidget.HasPlatformViews ? null : FilterQuality.Medium,
+                filterQuality: Widget.HasPlatformViews ? null : FilterQuality.Medium,
                 alignment: Alignment.TopCenter,
                 child: child));
     }
 
     public override Widget Build(BuildContext context)
     {
-        return new CupertinoSheetStretchControllerProvider(
+        return new StretchDragControllerProvider(
             controller: _stretchDragController,
             child: SizedBox.Expand(
                 child: new AnimatedBuilder(
@@ -357,9 +365,9 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
                                 top: MediaQuery.HeightOf(builderContext) * _stretchDragAnimation.Value),
                             child: CoverSheetPrimaryTransition(
                                 builderContext,
-                                CurrentWidget.PrimaryRouteAnimation,
-                                CurrentWidget.LinearTransition,
-                                CurrentWidget.Child))))));
+                                Widget.PrimaryRouteAnimation,
+                                Widget.LinearTransition,
+                                Widget.Child))))));
     }
 }
 
@@ -367,25 +375,25 @@ internal sealed class CupertinoSheetTransitionState : State<CupertinoSheetTransi
 /// Ports Flutter's private <c>_StretchDragControllerProvider</c>: provides the controller of the upward
 /// stretch to the drag gesture detector.
 /// </summary>
-internal sealed class CupertinoSheetStretchControllerProvider : InheritedWidget
+internal sealed class StretchDragControllerProvider : InheritedWidget
 {
-    public CupertinoSheetStretchControllerProvider(AnimationController controller, Widget child) : base(child)
+    public StretchDragControllerProvider(AnimationController controller, Widget child) : base(child)
     {
         Controller = controller;
     }
 
     public AnimationController Controller { get; }
 
-    public static CupertinoSheetStretchControllerProvider? MaybeOf(BuildContext context)
+    public static StretchDragControllerProvider? MaybeOf(BuildContext context)
     {
-        return context.GetInheritedWidgetOfExactType<CupertinoSheetStretchControllerProvider>();
+        return context.GetInheritedWidgetOfExactType<StretchDragControllerProvider>();
     }
 
     public override bool UpdateShouldNotify(InheritedWidget oldWidget) => false;
 }
 
 /// <summary>A non-opaque page route that presents content as an iOS sheet.</summary>
-public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRoute
+public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionMixin
 {
     private readonly ScrollableWidgetBuilder _effectiveBuilder;
     private readonly WidgetBuilder? _builder;
@@ -488,7 +496,7 @@ public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRoute
             return false;
         }
 
-        return nextRoute is ICupertinoSheetRoute;
+        return nextRoute is ICupertinoSheetRouteTransitionMixin;
     }
 
     public override Widget BuildPage(BuildContext context) => BuildContent(context);
@@ -505,20 +513,21 @@ public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRoute
             linearTransition: PopGestureInProgress,
             topGap: TopGap,
             hasPlatformViews: HasPlatformViews,
-            child: new CupertinoSheetDragGestureDetector(
+            child: new CupertinoDragGestureDetector(
                 enabledCallback: () => EnableDrag,
                 onStartPopGesture: StartPopGesture,
                 child: child));
     }
 
     /// <summary>Ports Flutter's private <c>_startPopGesture</c>.</summary>
-    private CupertinoSheetDragGestureController StartPopGesture()
+    private CupertinoDragGestureController StartPopGesture()
     {
-        return new CupertinoSheetDragGestureController(
+        return new CupertinoDragGestureController(
             navigator: Navigator!,
             getIsCurrent: () => IsCurrent,
             getIsActive: () => IsActive,
-            popDragController: Controller);
+            popDragController: Controller,
+            topGap: TopGap);
     }
 
     private Widget BuildContent(BuildContext context)
@@ -545,7 +554,6 @@ public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRoute
         }
 
         MediaQueryData media = MediaQuery.Of(context).CopyWith(padding: EdgeInsets.FromLTRB(0.0, 15.0, 0.0, 0.0));
-        Color handleColor = CupertinoColors.TertiaryLabel.ResolveFrom(context);
         return new Stack(
             fit: StackFit.Expand,
             children:
@@ -559,7 +567,7 @@ public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRoute
                             decoration: new ShapeDecoration(
                                 Shape: new RoundedSuperellipseBorder(
                                     borderRadius: BorderRadius.Circular(18.0)),
-                                Color: handleColor),
+                                Color: CupertinoColors.TertiaryLabel),
                             child: new SizedBox(width: 36.0, height: 5.0)))),
             ]);
     }
@@ -581,20 +589,21 @@ internal sealed class CupertinoSheetScope : InheritedWidget
 }
 
 /// <summary>
-/// Identifies a <see cref="CupertinoSheetRoute{T}"/> whatever its result type, for Dart's
-/// <c>nextRoute is _CupertinoSheetRouteTransitionMixin</c>.
+/// Ports Flutter's private <c>_CupertinoSheetRouteTransitionMixin</c>, whose only user is
+/// <see cref="CupertinoSheetRoute{T}"/>: the members live there, and this interface identifies the route whatever its
+/// result type, for <c>nextRoute is _CupertinoSheetRouteTransitionMixin</c>.
 /// </summary>
-internal interface ICupertinoSheetRoute;
+internal interface ICupertinoSheetRouteTransitionMixin;
 
 /// <summary>
 /// Ports Flutter's private <c>_CupertinoDragGestureDetector</c>: the widget side of the downward drag that
 /// dismisses the sheet and of the upward drag that stretches it.
 /// </summary>
-internal sealed class CupertinoSheetDragGestureDetector : StatefulWidget
+internal sealed class CupertinoDragGestureDetector : StatefulWidget
 {
-    public CupertinoSheetDragGestureDetector(
+    public CupertinoDragGestureDetector(
         Func<bool> enabledCallback,
-        Func<CupertinoSheetDragGestureController> onStartPopGesture,
+        Func<CupertinoDragGestureController> onStartPopGesture,
         Widget child)
     {
         EnabledCallback = enabledCallback;
@@ -606,25 +615,23 @@ internal sealed class CupertinoSheetDragGestureDetector : StatefulWidget
 
     public Func<bool> EnabledCallback { get; }
 
-    public Func<CupertinoSheetDragGestureController> OnStartPopGesture { get; }
+    public Func<CupertinoDragGestureController> OnStartPopGesture { get; }
 
-    public override State CreateState() => new CupertinoSheetDragGestureDetectorState();
+    public override State CreateState() => new CupertinoDragGestureDetectorState();
 }
 
 /// <summary>Ports Flutter's private <c>_CupertinoDragGestureDetectorState</c>.</summary>
-internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSheetDragGestureDetector>
+internal sealed class CupertinoDragGestureDetectorState : State<CupertinoDragGestureDetector>
 {
-    private CupertinoSheetDragGestureController? _dragGestureController;
+    private CupertinoDragGestureController? _dragGestureController;
     private VerticalDragGestureRecognizer _recognizer = null!;
-    private CupertinoSheetStretchControllerProvider? _stretchDragController;
+    private StretchDragControllerProvider? _stretchDragController;
 
-    private CupertinoSheetDragGestureDetector CurrentWidget => (CupertinoSheetDragGestureDetector)StateWidget;
-
-    public override void InitState()
+        public override void InitState()
     {
         base.InitState();
         DebugAssertions.Assert(_stretchDragController is null);
-        _stretchDragController = CupertinoSheetStretchControllerProvider.MaybeOf(Context);
+        _stretchDragController = StretchDragControllerProvider.MaybeOf(Context);
         _recognizer = new VerticalDragGestureRecognizer
         {
             DebugOwner = this,
@@ -639,13 +646,13 @@ internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSh
     public override void DidChangeDependencies()
     {
         base.DidChangeDependencies();
-        _stretchDragController = CupertinoSheetStretchControllerProvider.MaybeOf(Context);
+        _stretchDragController = StretchDragControllerProvider.MaybeOf(Context);
     }
 
     public override void Dispose()
     {
         _recognizer.Dispose();
-        CupertinoSheetDragGestureController.StopGestureAfterFrame(ref _dragGestureController);
+        CupertinoDragGestureController.StopGestureAfterFrame(ref _dragGestureController);
         base.Dispose();
     }
 
@@ -653,7 +660,7 @@ internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSh
     {
         DebugAssertions.Assert(Mounted);
         DebugAssertions.Assert(_dragGestureController is null);
-        _dragGestureController = CurrentWidget.OnStartPopGesture();
+        _dragGestureController = Widget.OnStartPopGesture();
     }
 
     private void HandleDragUpdate(DragUpdateDetails details)
@@ -705,7 +712,7 @@ internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSh
 
     private void HandlePointerDown(PointerDownEvent @event)
     {
-        if (CurrentWidget.EnabledCallback())
+        if (Widget.EnabledCallback())
         {
             _recognizer.AddPointer(@event);
         }
@@ -716,7 +723,7 @@ internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSh
         return new Listener(
             onPointerDown: HandlePointerDown,
             behavior: HitTestBehavior.Translucent,
-            child: CurrentWidget.Child);
+            child: Widget.Child);
     }
 }
 
@@ -724,18 +731,20 @@ internal sealed class CupertinoSheetDragGestureDetectorState : State<CupertinoSh
 /// Ports Flutter's private <c>_CupertinoDragGestureController</c>: drives the route and stretch animations
 /// from a drag and decides, when it ends, whether the sheet is popped or settles back.
 /// </summary>
-internal sealed class CupertinoSheetDragGestureController
+internal sealed class CupertinoDragGestureController
 {
-    public CupertinoSheetDragGestureController(
+    public CupertinoDragGestureController(
         NavigatorState navigator,
         AnimationController popDragController,
         Func<bool> getIsActive,
-        Func<bool> getIsCurrent)
+        Func<bool> getIsCurrent,
+        double topGap)
     {
         Navigator = navigator;
         PopDragController = popDragController;
         GetIsActive = getIsActive;
         GetIsCurrent = getIsCurrent;
+        TopGap = topGap;
         navigator.DidStartUserGesture();
     }
 
@@ -747,11 +756,13 @@ internal sealed class CupertinoSheetDragGestureController
 
     public Func<bool> GetIsCurrent { get; }
 
+    public double TopGap { get; }
+
     /// <summary>
     /// If a drag is still in progress when its detector goes away, tells the navigator that the gesture stopped
     /// once the frame is over, so the navigator is not marked dirty during finalization.
     /// </summary>
-    public static void StopGestureAfterFrame(ref CupertinoSheetDragGestureController? controller)
+    public static void StopGestureAfterFrame(ref CupertinoDragGestureController? controller)
     {
         if (controller is not { } active)
         {
@@ -1005,7 +1016,7 @@ internal sealed class CupertinoDraggableScrollableSheet : StatefulWidget
 {
     public CupertinoDraggableScrollableSheet(
         Func<bool> enabledCallback,
-        Func<CupertinoSheetDragGestureController> onStartPopGesture,
+        Func<CupertinoDragGestureController> onStartPopGesture,
         ScrollableWidgetBuilder builder)
     {
         EnabledCallback = enabledCallback;
@@ -1017,7 +1028,7 @@ internal sealed class CupertinoDraggableScrollableSheet : StatefulWidget
 
     public Func<bool> EnabledCallback { get; }
 
-    public Func<CupertinoSheetDragGestureController> OnStartPopGesture { get; }
+    public Func<CupertinoDragGestureController> OnStartPopGesture { get; }
 
     public override State CreateState() => new CupertinoDraggableScrollableSheetState();
 }
@@ -1026,11 +1037,9 @@ internal sealed class CupertinoDraggableScrollableSheet : StatefulWidget
 internal sealed class CupertinoDraggableScrollableSheetState : State<CupertinoDraggableScrollableSheet>
 {
     private CupertinoSheetScrollController _scrollController = null!;
-    private CupertinoSheetDragGestureController? _dragGestureController;
+    private CupertinoDragGestureController? _dragGestureController;
 
-    private CupertinoDraggableScrollableSheet CurrentWidget => (CupertinoDraggableScrollableSheet)StateWidget;
-
-    public override void InitState()
+        public override void InitState()
     {
         base.InitState();
         _scrollController = new CupertinoSheetScrollController(
@@ -1042,7 +1051,7 @@ internal sealed class CupertinoDraggableScrollableSheetState : State<CupertinoDr
 
     public override void Dispose()
     {
-        CupertinoSheetDragGestureController.StopGestureAfterFrame(ref _dragGestureController);
+        CupertinoDragGestureController.StopGestureAfterFrame(ref _dragGestureController);
         _scrollController.Dispose();
         base.Dispose();
     }
@@ -1050,7 +1059,7 @@ internal sealed class CupertinoDraggableScrollableSheetState : State<CupertinoDr
     private void DragStart()
     {
         DebugAssertions.Assert(Mounted);
-        _dragGestureController ??= CurrentWidget.OnStartPopGesture();
+        _dragGestureController ??= Widget.OnStartPopGesture();
     }
 
     private void DragUpdate(double delta)
@@ -1075,7 +1084,7 @@ internal sealed class CupertinoDraggableScrollableSheetState : State<CupertinoDr
         }
     }
 
-    public override Widget Build(BuildContext context) => CurrentWidget.Builder(context, _scrollController);
+    public override Widget Build(BuildContext context) => Widget.Builder(context, _scrollController);
 }
 
 /// <summary>Helpers corresponding to Dart's top-level <c>showCupertinoSheet</c> function.</summary>

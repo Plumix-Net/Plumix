@@ -83,10 +83,19 @@ public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
     {
         public override BorderSide? Resolve(IReadOnlySet<WidgetState> states)
         {
-            return states.Contains(WidgetState.Selected) ? null : side;
+            return states.Contains(WidgetState.Selected) ? null : Side;
         }
 
         internal override bool IsStateful => false;
+
+        // A plain side compares by value, as Dart's `BorderSide` does.
+        public override bool Equals(object? obj) => obj is FixedBorderSide other && other.Side == Side;
+
+        public override int GetHashCode() => Side.GetHashCode();
+
+        public override string ToString() => Side.ToString();
+
+        private BorderSide Side { get; } = side;
     }
 
     private sealed class StatefulBorderSide(

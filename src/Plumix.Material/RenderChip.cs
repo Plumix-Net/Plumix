@@ -1,213 +1,115 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
+using Path = Plumix.UI.Path;
 
 namespace Plumix.Material;
 
-// Dart parity source: material_ui/lib/src/chip.dart
+// Dart parity source: material_ui/lib/src/chip.dart (the render widgets and render objects)
 
-internal enum ChipSlot
+/// <summary>Dart's <c>_ChipRedirectingHitDetectionWidget</c>.</summary>
+/// <remarks>
+/// Redirects the <c>position.dy</c> passed to <see cref="RenderBox.HitTest"/> to the vertical center of
+/// the widget. The primary purpose of this widget is to allow padding around the <see cref="RawChip"/>
+/// to trigger the child ink feature without increasing the size of the material.
+/// </remarks>
+internal sealed class ChipRedirectingHitDetectionWidget : SingleChildRenderObjectWidget
 {
-    Label,
-    Avatar,
-    DeleteIcon,
-}
-
-internal sealed class EnsureMinSemanticsSize : SingleChildRenderObjectWidget
-{
-    public EnsureMinSemanticsSize(
-        Size minSemanticSize,
-        string label,
-        bool enabled,
-        Action? onTap,
-        TextDirection textDirection,
-        Widget child) : base(child)
+    public ChipRedirectingHitDetectionWidget(BoxConstraints constraints, Widget? child = null) : base(child)
     {
-        MinSemanticSize = minSemanticSize;
-        Label = label;
-        Enabled = enabled;
-        OnTap = onTap;
-        TextDirection = textDirection;
+        Constraints = constraints;
     }
 
-    public Size MinSemanticSize { get; }
-    public string Label { get; }
-    public bool Enabled { get; }
-    public Action? OnTap { get; }
-
-    /// <summary>The reading direction of <see cref="Label"/>.</summary>
-    public TextDirection TextDirection { get; }
+    public BoxConstraints Constraints { get; }
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        return new RenderEnsureMinSemanticsSize(MinSemanticSize, Label, Enabled, OnTap, TextDirection);
+        return new RenderChipRedirectingHitDetection(Constraints);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var semantics = (RenderEnsureMinSemanticsSize)renderObject;
-        semantics.MinSemanticSize = MinSemanticSize;
-        semantics.Label = Label;
-        semantics.Enabled = Enabled;
-        semantics.OnTap = OnTap;
-        semantics.TextDirection = TextDirection;
+        ((RenderChipRedirectingHitDetection)renderObject).AdditionalConstraints = Constraints;
     }
 }
 
-internal sealed class RenderEnsureMinSemanticsSize : RenderProxyBox
+/// <summary>Dart's <c>_RenderChipRedirectingHitDetection</c>.</summary>
+internal sealed class RenderChipRedirectingHitDetection : RenderConstrainedBox
 {
-    private Size _minSemanticSize;
-    private string _label;
-    private bool _enabled;
-    private Action? _onTap;
-    private TextDirection _textDirection;
-
-    public RenderEnsureMinSemanticsSize(
-        Size minSemanticSize,
-        string label,
-        bool enabled,
-        Action? onTap,
-        TextDirection textDirection)
+    public RenderChipRedirectingHitDetection(BoxConstraints additionalConstraints) : base(additionalConstraints)
     {
-        _minSemanticSize = minSemanticSize;
-        _label = label;
-        _enabled = enabled;
-        _onTap = onTap;
-        _textDirection = textDirection;
     }
 
-    public Size MinSemanticSize
+    public override bool HitTest(BoxHitTestResult result, Offset position)
     {
-        get => _minSemanticSize;
-        set => SetSemanticsValue(ref _minSemanticSize, value);
-    }
-
-    public string Label
-    {
-        get => _label;
-        set => SetSemanticsValue(ref _label, value);
-    }
-
-    public bool Enabled
-    {
-        get => _enabled;
-        set => SetSemanticsValue(ref _enabled, value);
-    }
-
-    public Action? OnTap
-    {
-        get => _onTap;
-        set => SetSemanticsValue(ref _onTap, value);
-    }
-
-    public TextDirection TextDirection
-    {
-        get => _textDirection;
-        set => SetSemanticsValue(ref _textDirection, value);
-    }
-
-    protected override Rect SemanticBounds
-    {
-        get
+        if (!Size.Contains(position))
         {
-            double width = Math.Max(Size.Width, _minSemanticSize.Width);
-            double height = Math.Max(Size.Height, _minSemanticSize.Height);
-            return Rect.FromLTWH(
-                (Size.Width - width) / 2.0,
-                (Size.Height - height) / 2.0,
-                width,
-                height);
-        }
-    }
-
-    protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
-    {
-        configuration.IsSemanticBoundary = true;
-        configuration.IsMergingSemanticsOfDescendants = true;
-        configuration.Label = _label;
-        configuration.TextDirection = _textDirection;
-        configuration.Flags = SemanticsFlags.IsButton
-                              | (_enabled ? SemanticsFlags.IsEnabled : SemanticsFlags.None);
-        if (_onTap is not null)
-        {
-            configuration.AddActionHandler(SemanticsActions.Tap, _onTap);
-        }
-    }
-
-    private void SetSemanticsValue<T>(ref T field, T value)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return;
+            return false;
         }
 
-        field = value;
-        MarkNeedsSemanticsUpdate();
+        // Only redirects hit detection which occurs above and below the render object. In order to
+        // make this assumption true, the minimum width constraint is removed.
+        var offset = new Offset(position.Dx, Size.Height / 2);
+        return result.AddWithRawTransform(
+            MatrixUtils.ForceToPoint(offset),
+            position,
+            (BoxHitTestResult nested, Offset nestedPosition) =>
+            {
+                DebugAssertions.Assert(nestedPosition == offset);
+                return Child!.HitTest(nested, offset);
+            });
     }
 }
 
+/// <summary>Dart's <c>_ChipRenderWidget</c>.</summary>
 internal sealed class ChipRenderWidget : SlottedMultiChildRenderObjectWidget<ChipSlot>
 {
     private static readonly IReadOnlyList<ChipSlot> AllSlots = Enum.GetValues<ChipSlot>();
 
     public ChipRenderWidget(
-        Widget label,
-        Widget? avatar,
-        Widget? deleteIcon,
-        EdgeInsets padding,
-        EdgeInsets labelPadding,
-        VisualDensity visualDensity,
-        TextDirection textDirection,
-        bool isEnabled,
-        bool canTap,
-        bool showCheckmark,
-        Color checkmarkColor,
-        ShapeBorder avatarBorder,
-        BoxConstraints? avatarBoxConstraints,
-        BoxConstraints? deleteIconBoxConstraints,
-        double checkmarkProgress,
-        double avatarDrawerProgress,
-        double deleteDrawerProgress,
-        double enableProgress)
+        ChipRenderTheme theme,
+        Animation<double> checkmarkAnimation,
+        Animation<double> avatarDrawerAnimation,
+        Animation<double> deleteDrawerAnimation,
+        Animation<double> enableAnimation,
+        bool? value = null,
+        bool? isEnabled = null,
+        ShapeBorder? avatarBorder = null,
+        BoxConstraints? avatarBoxConstraints = null,
+        BoxConstraints? deleteIconBoxConstraints = null)
     {
-        Label = label;
-        Avatar = avatar;
-        DeleteIcon = deleteIcon;
-        Padding = padding;
-        LabelPadding = labelPadding;
-        VisualDensity = visualDensity;
-        TextDirection = textDirection;
+        Theme = theme;
+        Value = value;
         IsEnabled = isEnabled;
-        CanTap = canTap;
-        ShowCheckmark = showCheckmark;
-        CheckmarkColor = checkmarkColor;
+        CheckmarkAnimation = checkmarkAnimation;
+        AvatarDrawerAnimation = avatarDrawerAnimation;
+        DeleteDrawerAnimation = deleteDrawerAnimation;
+        EnableAnimation = enableAnimation;
         AvatarBorder = avatarBorder;
         AvatarBoxConstraints = avatarBoxConstraints;
         DeleteIconBoxConstraints = deleteIconBoxConstraints;
-        CheckmarkProgress = checkmarkProgress;
-        AvatarDrawerProgress = avatarDrawerProgress;
-        DeleteDrawerProgress = deleteDrawerProgress;
-        EnableProgress = enableProgress;
     }
 
-    public Widget Label { get; }
-    public Widget? Avatar { get; }
-    public Widget? DeleteIcon { get; }
-    public EdgeInsets Padding { get; }
-    public EdgeInsets LabelPadding { get; }
-    public VisualDensity VisualDensity { get; }
-    public TextDirection TextDirection { get; }
-    public bool IsEnabled { get; }
-    public bool CanTap { get; }
-    public bool ShowCheckmark { get; }
-    public Color CheckmarkColor { get; }
-    public ShapeBorder AvatarBorder { get; }
+    public ChipRenderTheme Theme { get; }
+
+    public bool? Value { get; }
+
+    public bool? IsEnabled { get; }
+
+    public Animation<double> CheckmarkAnimation { get; }
+
+    public Animation<double> AvatarDrawerAnimation { get; }
+
+    public Animation<double> DeleteDrawerAnimation { get; }
+
+    public Animation<double> EnableAnimation { get; }
+
+    public ShapeBorder? AvatarBorder { get; }
+
     public BoxConstraints? AvatarBoxConstraints { get; }
+
     public BoxConstraints? DeleteIconBoxConstraints { get; }
-    public double CheckmarkProgress { get; }
-    public double AvatarDrawerProgress { get; }
-    public double DeleteDrawerProgress { get; }
-    public double EnableProgress { get; }
 
     public override IReadOnlyList<ChipSlot> Slots => AllSlots;
 
@@ -215,217 +117,286 @@ internal sealed class ChipRenderWidget : SlottedMultiChildRenderObjectWidget<Chi
     {
         return slot switch
         {
-            ChipSlot.Label => Label,
-            ChipSlot.Avatar => Avatar,
-            ChipSlot.DeleteIcon => DeleteIcon,
-            _ => null,
+            ChipSlot.Label => Theme.Label,
+            ChipSlot.Avatar => Theme.Avatar,
+            ChipSlot.DeleteIcon => Theme.DeleteIcon,
+            _ => throw new ArgumentOutOfRangeException(nameof(slot)),
         };
-    }
-
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        return new RenderChip(
-            padding: Padding,
-            labelPadding: LabelPadding,
-            visualDensity: VisualDensity,
-            textDirection: TextDirection,
-            isEnabled: IsEnabled,
-            canTap: CanTap,
-            showCheckmark: ShowCheckmark,
-            checkmarkColor: CheckmarkColor,
-            avatarBorder: AvatarBorder,
-            avatarBoxConstraints: AvatarBoxConstraints,
-            deleteIconBoxConstraints: DeleteIconBoxConstraints,
-            checkmarkProgress: CheckmarkProgress,
-            avatarDrawerProgress: AvatarDrawerProgress,
-            deleteDrawerProgress: DeleteDrawerProgress,
-            enableProgress: EnableProgress);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
         var chip = (RenderChip)renderObject;
-        chip.Padding = Padding;
-        chip.LabelPadding = LabelPadding;
-        chip.VisualDensity = VisualDensity;
-        chip.TextDirection = TextDirection;
+        chip.Theme = Theme;
+        chip.TextDirection = Directionality.Of(context);
+        chip.Value = Value;
         chip.IsEnabled = IsEnabled;
-        chip.CanTap = CanTap;
-        chip.ShowCheckmark = ShowCheckmark;
-        chip.CheckmarkColor = CheckmarkColor;
+        chip.CheckmarkAnimation = CheckmarkAnimation;
+        chip.AvatarDrawerAnimation = AvatarDrawerAnimation;
+        chip.DeleteDrawerAnimation = DeleteDrawerAnimation;
+        chip.EnableAnimation = EnableAnimation;
         chip.AvatarBorder = AvatarBorder;
         chip.AvatarBoxConstraints = AvatarBoxConstraints;
         chip.DeleteIconBoxConstraints = DeleteIconBoxConstraints;
-        chip.CheckmarkProgress = CheckmarkProgress;
-        chip.AvatarDrawerProgress = AvatarDrawerProgress;
-        chip.DeleteDrawerProgress = DeleteDrawerProgress;
-        chip.EnableProgress = EnableProgress;
+    }
+
+    public override RenderObject CreateRenderObject(BuildContext context)
+    {
+        return new RenderChip(
+            theme: Theme,
+            textDirection: Directionality.Of(context),
+            value: Value,
+            isEnabled: IsEnabled,
+            checkmarkAnimation: CheckmarkAnimation,
+            avatarDrawerAnimation: AvatarDrawerAnimation,
+            deleteDrawerAnimation: DeleteDrawerAnimation,
+            enableAnimation: EnableAnimation,
+            avatarBorder: AvatarBorder,
+            avatarBoxConstraints: AvatarBoxConstraints,
+            deleteIconBoxConstraints: DeleteIconBoxConstraints);
     }
 }
 
+/// <summary>Dart's <c>_ChipSlot</c>.</summary>
+internal enum ChipSlot
+{
+    Label,
+    Avatar,
+    DeleteIcon,
+}
+
+/// <summary>Dart's <c>_ChipRenderTheme</c>.</summary>
+internal sealed class ChipRenderTheme : IEquatable<ChipRenderTheme>
+{
+    public ChipRenderTheme(
+        Widget avatar,
+        Widget label,
+        Widget deleteIcon,
+        Brightness brightness,
+        EdgeInsets padding,
+        VisualDensity visualDensity,
+        EdgeInsets labelPadding,
+        bool showAvatar,
+        bool showCheckmark,
+        Color? checkmarkColor,
+        bool canTapBody)
+    {
+        Avatar = avatar;
+        Label = label;
+        DeleteIcon = deleteIcon;
+        Brightness = brightness;
+        Padding = padding;
+        VisualDensity = visualDensity;
+        LabelPadding = labelPadding;
+        ShowAvatar = showAvatar;
+        ShowCheckmark = showCheckmark;
+        CheckmarkColor = checkmarkColor;
+        CanTapBody = canTapBody;
+    }
+
+    public Widget Avatar { get; }
+
+    public Widget Label { get; }
+
+    public Widget DeleteIcon { get; }
+
+    public Brightness Brightness { get; }
+
+    public EdgeInsets Padding { get; }
+
+    public VisualDensity VisualDensity { get; }
+
+    public EdgeInsets LabelPadding { get; }
+
+    public bool ShowAvatar { get; }
+
+    public bool ShowCheckmark { get; }
+
+    public Color? CheckmarkColor { get; }
+
+    public bool CanTapBody { get; }
+
+    // Like Dart's `operator ==`, the visual density is not compared.
+    public bool Equals(ChipRenderTheme? other)
+    {
+        return other is not null
+               && (ReferenceEquals(this, other)
+                   || (Equals(other.Avatar, Avatar)
+                       && Equals(other.Label, Label)
+                       && Equals(other.DeleteIcon, DeleteIcon)
+                       && other.Brightness == Brightness
+                       && other.Padding == Padding
+                       && other.LabelPadding == LabelPadding
+                       && other.ShowAvatar == ShowAvatar
+                       && other.ShowCheckmark == ShowCheckmark
+                       && Equals(other.CheckmarkColor, CheckmarkColor)
+                       && other.CanTapBody == CanTapBody));
+    }
+
+    public override bool Equals(object? obj) => Equals(obj as ChipRenderTheme);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Avatar);
+        hash.Add(Label);
+        hash.Add(DeleteIcon);
+        hash.Add(Brightness);
+        hash.Add(Padding);
+        hash.Add(LabelPadding);
+        hash.Add(ShowAvatar);
+        hash.Add(ShowCheckmark);
+        hash.Add(CheckmarkColor);
+        hash.Add(CanTapBody);
+        return hash.ToHashCode();
+    }
+}
+
+/// <summary>Dart's <c>_RenderChip</c>.</summary>
 internal sealed class RenderChip : RenderBox, ISlottedRenderObjectContainer
 {
-    private const double MinChipHeight = 32.0;
+    internal const double ChipHeight = 32.0;
+    private const int CheckmarkAlpha = 0xde; // 87%
+    private const int DisabledAlpha = 0x61; // 38%
+    private const double CheckmarkStrokeWidth = 2.0;
+
+    // Set this to true to have outlines of the tap targets drawn over the chip.
+    // This should never be checked in while set to 'true'.
+    private const bool DebugShowTapTargetOutlines = false;
+
+    private static readonly Color SelectScrimColor = new(0x60191919);
+
+    private static readonly ColorTween SelectionScrimTween = new(begin: Colors.Transparent, end: SelectScrimColor);
+
+    private readonly LayerHandle<OpacityLayer> _avatarOpacityLayerHandler = new();
+    private readonly LayerHandle<OpacityLayer> _labelOpacityLayerHandler = new();
+    private readonly LayerHandle<OpacityLayer> _deleteIconOpacityLayerHandler = new();
     private RenderBox? _avatar;
     private RenderBox? _label;
     private RenderBox? _deleteIcon;
-    private EdgeInsets _padding;
-    private EdgeInsets _labelPadding;
-    private VisualDensity _visualDensity;
+    private Rect _deleteButtonRect;
+    private Rect _pressRect;
+    private ChipRenderTheme _theme;
     private TextDirection _textDirection;
-    private bool _isEnabled;
-    private bool _canTap;
-    private bool _showCheckmark;
-    private Color _checkmarkColor;
-    private ShapeBorder _avatarBorder;
     private BoxConstraints? _avatarBoxConstraints;
     private BoxConstraints? _deleteIconBoxConstraints;
-    private double _checkmarkProgress;
-    private double _avatarDrawerProgress;
-    private double _deleteDrawerProgress;
-    private double _enableProgress;
-    private Rect _pressRect;
-    private Rect _deleteButtonRect;
 
     public RenderChip(
-        EdgeInsets padding,
-        EdgeInsets labelPadding,
-        VisualDensity visualDensity,
+        ChipRenderTheme theme,
         TextDirection textDirection,
-        bool isEnabled,
-        bool canTap,
-        bool showCheckmark,
-        Color checkmarkColor,
-        ShapeBorder avatarBorder,
-        BoxConstraints? avatarBoxConstraints,
-        BoxConstraints? deleteIconBoxConstraints,
-        double checkmarkProgress,
-        double avatarDrawerProgress,
-        double deleteDrawerProgress,
-        double enableProgress)
+        Animation<double> checkmarkAnimation,
+        Animation<double> avatarDrawerAnimation,
+        Animation<double> deleteDrawerAnimation,
+        Animation<double> enableAnimation,
+        bool? value = null,
+        bool? isEnabled = null,
+        ShapeBorder? avatarBorder = null,
+        BoxConstraints? avatarBoxConstraints = null,
+        BoxConstraints? deleteIconBoxConstraints = null)
     {
-        _padding = padding;
-        _labelPadding = labelPadding;
-        _visualDensity = visualDensity;
+        _theme = theme;
         _textDirection = textDirection;
-        _isEnabled = isEnabled;
-        _canTap = canTap;
-        _showCheckmark = showCheckmark;
-        _checkmarkColor = checkmarkColor;
-        _avatarBorder = avatarBorder;
+        Value = value;
+        IsEnabled = isEnabled;
+        CheckmarkAnimation = checkmarkAnimation;
+        AvatarDrawerAnimation = avatarDrawerAnimation;
+        DeleteDrawerAnimation = deleteDrawerAnimation;
+        EnableAnimation = enableAnimation;
+        AvatarBorder = avatarBorder;
         _avatarBoxConstraints = avatarBoxConstraints;
         _deleteIconBoxConstraints = deleteIconBoxConstraints;
-        _checkmarkProgress = checkmarkProgress;
-        _avatarDrawerProgress = avatarDrawerProgress;
-        _deleteDrawerProgress = deleteDrawerProgress;
-        _enableProgress = enableProgress;
     }
 
-    public RenderBox? Avatar => _avatar;
-    public RenderBox Label => _label ?? throw new InvalidOperationException("Chip label is not mounted.");
-    public RenderBox? DeleteIcon => _deleteIcon;
-    public Rect PressRect => _pressRect;
+    public bool? Value { get; set; }
+
+    public bool? IsEnabled { get; set; }
+
+    public Animation<double> CheckmarkAnimation { get; set; }
+
+    public Animation<double> AvatarDrawerAnimation { get; set; }
+
+    public Animation<double> DeleteDrawerAnimation { get; set; }
+
+    public Animation<double> EnableAnimation { get; set; }
+
+    public ShapeBorder? AvatarBorder { get; set; }
+
+    public RenderBox Avatar => _avatar!;
+
+    public RenderBox DeleteIcon => _deleteIcon!;
+
+    public RenderBox Label => _label!;
+
+    /// <summary>Dart's <c>_deleteButtonRect</c>, exposed for tests.</summary>
     public Rect DeleteButtonRect => _deleteButtonRect;
 
-    public EdgeInsets Padding
-    {
-        get => _padding;
-        set => SetLayoutValue(ref _padding, value);
-    }
+    /// <summary>Dart's <c>_pressRect</c>, exposed for tests.</summary>
+    public Rect PressRect => _pressRect;
 
-    public EdgeInsets LabelPadding
+    public ChipRenderTheme Theme
     {
-        get => _labelPadding;
-        set => SetLayoutValue(ref _labelPadding, value);
-    }
+        get => _theme;
+        set
+        {
+            if (_theme.Equals(value))
+            {
+                return;
+            }
 
-    public VisualDensity VisualDensity
-    {
-        get => _visualDensity;
-        set => SetLayoutValue(ref _visualDensity, value);
+            _theme = value;
+            MarkNeedsLayout();
+        }
     }
 
     public TextDirection TextDirection
     {
         get => _textDirection;
-        set => SetLayoutValue(ref _textDirection, value);
-    }
+        set
+        {
+            if (_textDirection == value)
+            {
+                return;
+            }
 
-    public bool IsEnabled
-    {
-        get => _isEnabled;
-        set => SetPaintValue(ref _isEnabled, value);
-    }
-
-    public bool CanTap
-    {
-        get => _canTap;
-        set => SetLayoutValue(ref _canTap, value);
-    }
-
-    public bool ShowCheckmark
-    {
-        get => _showCheckmark;
-        set => SetLayoutValue(ref _showCheckmark, value);
-    }
-
-    public Color CheckmarkColor
-    {
-        get => _checkmarkColor;
-        set => SetPaintValue(ref _checkmarkColor, value);
-    }
-
-    public ShapeBorder AvatarBorder
-    {
-        get => _avatarBorder;
-        set => SetPaintValue(ref _avatarBorder, value);
+            _textDirection = value;
+            MarkNeedsLayout();
+        }
     }
 
     public BoxConstraints? AvatarBoxConstraints
     {
         get => _avatarBoxConstraints;
-        set => SetLayoutValue(ref _avatarBoxConstraints, value);
+        set
+        {
+            if (_avatarBoxConstraints == value)
+            {
+                return;
+            }
+
+            _avatarBoxConstraints = value;
+            MarkNeedsLayout();
+        }
     }
 
     public BoxConstraints? DeleteIconBoxConstraints
     {
         get => _deleteIconBoxConstraints;
-        set => SetLayoutValue(ref _deleteIconBoxConstraints, value);
+        set
+        {
+            if (_deleteIconBoxConstraints == value)
+            {
+                return;
+            }
+
+            _deleteIconBoxConstraints = value;
+            MarkNeedsLayout();
+        }
     }
 
-    public double CheckmarkProgress
-    {
-        get => _checkmarkProgress;
-        set => SetProgress(ref _checkmarkProgress, value, layout: false);
-    }
-
-    public double AvatarDrawerProgress
-    {
-        get => _avatarDrawerProgress;
-        set => SetProgress(ref _avatarDrawerProgress, value, layout: true);
-    }
-
-    public double DeleteDrawerProgress
-    {
-        get => _deleteDrawerProgress;
-        set => SetProgress(ref _deleteDrawerProgress, value, layout: true);
-    }
-
-    public double EnableProgress
-    {
-        get => _enableProgress;
-        set => SetProgress(ref _enableProgress, value, layout: false);
-    }
-
+    // The slots of Dart's `SlottedContainerRenderObjectMixin`.
     public void SetChild(RenderObject? child, object slot)
     {
-        RenderBox? box = child switch
-        {
-            null => null,
-            RenderBox renderBox => renderBox,
-            _ => throw new InvalidOperationException("Chip slots require RenderBox children."),
-        };
-
+        var box = (RenderBox?)child;
         switch ((ChipSlot)slot)
         {
             case ChipSlot.Label:
@@ -440,431 +411,8 @@ internal sealed class RenderChip : RenderBox, ISlottedRenderObjectContainer
         }
     }
 
-    public override void SetupParentData(RenderObject child)
-    {
-        if (child.parentData is not BoxParentData)
-        {
-            child.parentData = new BoxParentData();
-        }
-    }
-
-    public override void VisitChildren(Action<RenderObject> visitor)
-    {
-        Visit(_avatar, visitor);
-        Visit(_label, visitor);
-        Visit(_deleteIcon, visitor);
-    }
-
-    public override void VisitChildrenForSemantics(Action<RenderObject> visitor)
-    {
-        VisitForSemantics(_avatar, visitor);
-        VisitForSemantics(_label, visitor);
-        VisitForSemantics(_deleteIcon, visitor);
-    }
-
-    protected override double ComputeMinIntrinsicWidth(double height)
-    {
-        return Horizontal(_padding)
-               + Horizontal(_labelPadding)
-               + (_avatar?.GetMinIntrinsicWidth(height) ?? 0.0)
-               + Label.GetMinIntrinsicWidth(height)
-               + (_deleteIcon?.GetMinIntrinsicWidth(height) ?? 0.0);
-    }
-
-    protected override double ComputeMaxIntrinsicWidth(double height)
-    {
-        return Horizontal(_padding)
-               + Horizontal(_labelPadding)
-               + (_avatar?.GetMaxIntrinsicWidth(height) ?? 0.0)
-               + Label.GetMaxIntrinsicWidth(height)
-               + (_deleteIcon?.GetMaxIntrinsicWidth(height) ?? 0.0);
-    }
-
-    protected override double ComputeMinIntrinsicHeight(double width)
-    {
-        return Math.Max(
-            MinChipHeight,
-            Vertical(_padding) + Vertical(_labelPadding) + Label.GetMinIntrinsicHeight(width));
-    }
-
-    protected override double ComputeMaxIntrinsicHeight(double width) => ComputeMinIntrinsicHeight(width);
-
-    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
-    {
-        double? childBaseline = Label.GetDistanceToActualBaseline(baseline);
-        return childBaseline.HasValue ? childBaseline.Value + ParentDataOf(Label).offset.Dy : null;
-    }
-
-    protected override Size ComputeDryLayout(BoxConstraints constraints)
-    {
-        return constraints.Constrain(ComputeSizes(
-            constraints,
-            static (child, childConstraints) => child.GetDryLayout(childConstraints)).PaddedSize);
-    }
-
-    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
-    {
-        ChipSizes sizes = ComputeSizes(
-            constraints,
-            static (child, childConstraints) => child.GetDryLayout(childConstraints));
-        double? childBaseline = Label.GetDryBaseline(sizes.LabelConstraints, baseline);
-        if (!childBaseline.HasValue)
-        {
-            return null;
-        }
-
-        double labelContentHeight = sizes.LabelSize.Height - Vertical(_labelPadding);
-        return childBaseline.Value
-               + ((sizes.ContentSize - labelContentHeight + sizes.DensityAdjustmentY) / 2.0)
-               + _padding.Top
-               + _labelPadding.Top;
-    }
-
-    protected override void PerformLayout()
-    {
-        ChipSizes sizes = ComputeSizes(Constraints, LayoutChild);
-        Size = Constraints.Constrain(sizes.PaddedSize);
-        PositionChildren(sizes);
-    }
-
-    public override void Paint(PaintingContext context, Offset offset)
-    {
-        double opacity = _isEnabled ? 1.0 : 97.0 / 255.0;
-        if (!_isEnabled || _enableProgress < 1.0)
-        {
-            opacity = (97.0 / 255.0) + ((1.0 - (97.0 / 255.0)) * _enableProgress);
-        }
-
-        PaintWithOpacity(context, _avatar, offset, opacity);
-        PaintAvatarSelection(context, offset);
-        PaintWithOpacity(context, _deleteIcon, offset, opacity);
-        PaintWithOpacity(context, _label, offset, opacity);
-    }
-
-    public override bool HitTest(BoxHitTestResult result, Offset position)
-    {
-        if (position.Dx < 0.0 || position.Dy < 0.0 || position.Dx > Size.Width || position.Dy > Size.Height)
-        {
-            return false;
-        }
-
-        bool onDelete = _deleteButtonRect.Contains(position) || HitIsOnDeleteIcon(position);
-        RenderBox target = onDelete && _deleteIcon is not null ? _deleteIcon : Label;
-        bool childHit = target.HitTest(
-            result,
-            new Offset(target.Size.Width / 2.0, target.Size.Height / 2.0));
-        if (childHit || HitTestSelf(position))
-        {
-            result.Add(new BoxHitTestEntry(this, position));
-            return true;
-        }
-
-        return false;
-    }
-
-    protected override bool HitTestSelf(Offset position)
-    {
-        return _pressRect.Contains(position) || _deleteButtonRect.Contains(position);
-    }
-
-    private ChipSizes ComputeSizes(
-        BoxConstraints constraints,
-        Func<RenderBox, BoxConstraints, Size> layoutChild)
-    {
-        BoxConstraints contentConstraints = constraints.Loosen();
-        Size rawLabelSize = layoutChild(Label, contentConstraints);
-        double contentSize = Math.Max(
-            MinChipHeight - Vertical(_padding) + Vertical(_labelPadding),
-            rawLabelSize.Height + Vertical(_labelPadding));
-
-        Size actualAvatarSize = new(contentSize, contentSize);
-        if (_avatar is not null)
-        {
-            BoxConstraints avatarConstraints = _avatarBoxConstraints
-                                               ?? BoxConstraints.TightFor(contentSize, contentSize);
-            actualAvatarSize = layoutChild(_avatar, avatarConstraints);
-        }
-
-        bool showAvatar = _avatar is not null;
-        bool showCheckmarkArea = _showCheckmark && _checkmarkProgress > 0.0;
-        double avatarWidth = showAvatar || showCheckmarkArea
-            ? (showAvatar ? actualAvatarSize.Width : contentSize) * _avatarDrawerProgress
-            : 0.0;
-        var logicalAvatarSize = new Size(avatarWidth, actualAvatarSize.Height);
-
-        Size actualDeleteSize = new(contentSize, contentSize);
-        if (_deleteIcon is not null)
-        {
-            BoxConstraints deleteConstraints = _deleteIconBoxConstraints
-                                               ?? BoxConstraints.TightFor(contentSize, contentSize);
-            actualDeleteSize = layoutChild(_deleteIcon, deleteConstraints);
-        }
-
-        double deleteWidth = _deleteIcon is null ? 0.0 : _deleteDrawerProgress * actualDeleteSize.Width;
-        var logicalDeleteSize = new Size(deleteWidth, actualDeleteSize.Height);
-        double freeSpace = contentConstraints.MaxWidth
-                           - logicalAvatarSize.Width
-                           - logicalDeleteSize.Width
-                           - Horizontal(_labelPadding)
-                           - Horizontal(_padding);
-        double maxLabelWidth = double.IsFinite(freeSpace)
-            ? Math.Max(0.0, freeSpace)
-            : rawLabelSize.Width;
-        var labelConstraints = new BoxConstraints(
-            MinHeight: rawLabelSize.Height,
-            MaxWidth: maxLabelWidth,
-            MaxHeight: contentSize);
-        Size actualLabelSize = layoutChild(Label, labelConstraints);
-        var labelSize = new Size(
-            actualLabelSize.Width + Horizontal(_labelPadding),
-            actualLabelSize.Height + Vertical(_labelPadding));
-        double densityAdjustmentY = _visualDensity.BaseSizeAdjustment.Dy / 2.0;
-        double overallWidth = logicalAvatarSize.Width + labelSize.Width + logicalDeleteSize.Width;
-        double overallHeight = Math.Max(0.0, contentSize + densityAdjustmentY);
-        var paddedSize = new Size(
-            overallWidth + Horizontal(_padding),
-            overallHeight + Vertical(_padding));
-        return new ChipSizes(
-            actualAvatarSize,
-            logicalAvatarSize,
-            actualLabelSize,
-            labelSize,
-            labelConstraints,
-            actualDeleteSize,
-            logicalDeleteSize,
-            contentSize,
-            densityAdjustmentY,
-            overallWidth,
-            overallHeight,
-            paddedSize);
-    }
-
-    private void PositionChildren(ChipSizes sizes)
-    {
-        bool ltr = _textDirection == TextDirection.Ltr;
-        double start = ltr ? 0.0 : sizes.OverallWidth;
-        Offset avatarOffset = default;
-        Offset labelOffset;
-        Offset deleteOffset = default;
-
-        if (sizes.LogicalAvatarSize.Width > 0.0)
-        {
-            double avatarX = ltr
-                ? start - sizes.ActualAvatarSize.Width + sizes.LogicalAvatarSize.Width
-                : start;
-            avatarOffset = CenterLayout(sizes.LogicalAvatarSize, avatarX, sizes, ltr);
-            start += ltr ? sizes.LogicalAvatarSize.Width : -sizes.LogicalAvatarSize.Width;
-        }
-
-        labelOffset = CenterLayout(sizes.LabelSize, start, sizes, ltr);
-        start += ltr ? sizes.LabelSize.Width : -sizes.LabelSize.Width;
-
-        if (ltr)
-        {
-            _pressRect = _canTap
-                ? Rect.FromLTWH(
-                    0.0,
-                    0.0,
-                    sizes.LogicalDeleteSize.Width > 0.0
-                        ? start + _padding.Left
-                        : sizes.OverallWidth + Horizontal(_padding),
-                    sizes.OverallHeight + Vertical(_padding))
-                : default;
-            start -= sizes.ActualDeleteSize.Width - sizes.LogicalDeleteSize.Width;
-            if (sizes.LogicalDeleteSize.Width > 0.0)
-            {
-                deleteOffset = CenterLayout(sizes.LogicalDeleteSize, start, sizes, ltr: true);
-                _deleteButtonRect = Rect.FromLTWH(
-                    start + _padding.Left,
-                    0.0,
-                    sizes.LogicalDeleteSize.Width + _padding.Right,
-                    sizes.OverallHeight + Vertical(_padding));
-            }
-            else
-            {
-                _deleteButtonRect = default;
-            }
-        }
-        else
-        {
-            if (sizes.LogicalDeleteSize.Width > 0.0)
-            {
-                _deleteButtonRect = Rect.FromLTWH(
-                    0.0,
-                    0.0,
-                    sizes.LogicalDeleteSize.Width + _padding.Right,
-                    sizes.OverallHeight + Vertical(_padding));
-                deleteOffset = CenterLayout(sizes.LogicalDeleteSize, start, sizes, ltr: false);
-            }
-            else
-            {
-                _deleteButtonRect = default;
-            }
-
-            start -= sizes.LogicalDeleteSize.Width;
-            _pressRect = _canTap
-                ? Rect.FromLTWH(
-                    _deleteButtonRect.Width,
-                    0.0,
-                    sizes.OverallWidth - _deleteButtonRect.Width + Horizontal(_padding),
-                    sizes.OverallHeight + Vertical(_padding))
-                : default;
-        }
-
-        double labelCentering = ((sizes.LabelSize.Height - Vertical(_labelPadding))
-                                 - sizes.ActualLabelSize.Height) / 2.0;
-        Offset paddingOffset = new(_padding.Left, _padding.Top);
-        if (_avatar is not null)
-        {
-            ParentDataOf(_avatar).offset = paddingOffset + avatarOffset;
-        }
-
-        ParentDataOf(Label).offset = paddingOffset
-                                     + labelOffset
-                                     + new Offset(_labelPadding.Left, _labelPadding.Top + labelCentering);
-        if (_deleteIcon is not null)
-        {
-            ParentDataOf(_deleteIcon).offset = paddingOffset + deleteOffset;
-        }
-    }
-
-    private static Offset CenterLayout(Size boxSize, double x, ChipSizes sizes, bool ltr)
-    {
-        double resolvedX = ltr ? x : x - boxSize.Width;
-        double y = (sizes.ContentSize - boxSize.Height + sizes.DensityAdjustmentY) / 2.0;
-        return new Offset(resolvedX, y);
-    }
-
-    private bool HitIsOnDeleteIcon(Offset position)
-    {
-        if (_deleteIcon is null || _deleteButtonRect.Width <= 0.0)
-        {
-            return false;
-        }
-
-        double deflatedWidth = Math.Max(0.0, Size.Width - Horizontal(_padding));
-        double deleteWidth = _deleteButtonRect.Width;
-        double accessibleWidth = Math.Min(
-            deflatedWidth * 0.499,
-            Math.Min(_labelPadding.Right + deleteWidth, 24.0 + (deleteWidth / 2.0)));
-        double localX = position.Dx - _padding.Left;
-        return _textDirection == TextDirection.Ltr
-            ? localX >= deflatedWidth - accessibleWidth
-            : localX <= accessibleWidth;
-    }
-
-    private void PaintAvatarSelection(PaintingContext context, Offset offset)
-    {
-        if (!_showCheckmark || _checkmarkProgress <= 0.0 || _avatarDrawerProgress <= 0.0)
-        {
-            return;
-        }
-
-        Rect avatarRect;
-        if (_avatar is not null)
-        {
-            avatarRect = ParentDataOf(_avatar).offset + offset & _avatar.Size;
-            var scrim = new Paint { Color = Color.FromARGB(0x60, 0x19, 0x19, 0x19) };
-            if (_avatarBorder is CircleBorder)
-            {
-                context.Canvas.DrawCircle(
-                    avatarRect.Center,
-                    Math.Min(avatarRect.Width, avatarRect.Height) / 2.0,
-                    scrim);
-            }
-            else
-            {
-                context.Canvas.DrawRRect(
-                    RRect.FromRectAndCorners(avatarRect, ShapeBorderGeometry.ResolveRadius(_avatarBorder)),
-                    scrim);
-            }
-        }
-        else
-        {
-            double contentHeight = Math.Max(0.0, Size.Height - Vertical(_padding));
-            double x = _textDirection == TextDirection.Ltr
-                ? offset.Dx + _padding.Left
-                : offset.Dx + Size.Width - _padding.Right - contentHeight;
-            avatarRect = Rect.FromLTWH(x, offset.Dy + _padding.Top, contentHeight, contentHeight);
-        }
-
-        PaintCheckmark(context, avatarRect, _checkmarkProgress);
-    }
-
-    private void PaintCheckmark(PaintingContext context, Rect avatarRect, double progress)
-    {
-        double checkSize = avatarRect.Height * 0.75;
-        Offset origin = avatarRect.TopLeft + new Offset(avatarRect.Height * 0.125, avatarRect.Height * 0.125);
-        Offset start = origin + new Offset(checkSize * 0.15, checkSize * 0.45);
-        Offset middle = origin + new Offset(checkSize * 0.4, checkSize * 0.7);
-        Offset end = origin + new Offset(checkSize * 0.85, checkSize * 0.25);
-        var color = Color.FromARGB(
-            (byte)Math.Round(_checkmarkColor.Alpha * Math.Clamp(progress, 0.0, 1.0)),
-            _checkmarkColor.Red,
-            _checkmarkColor.Green,
-            _checkmarkColor.Blue);
-        var paint = new Paint
-        {
-            Color = color,
-            Style = PaintingStyle.Stroke,
-            StrokeWidth = 2.0 * avatarRect.Height / 24.0,
-        };
-        if (progress < 0.5)
-        {
-            context.Canvas.DrawLine(start, Lerp(start, middle, progress * 2.0), paint);
-            return;
-        }
-
-        context.Canvas.DrawLine(start, middle, paint);
-        context.Canvas.DrawLine(middle, Lerp(middle, end, (progress - 0.5) * 2.0), paint);
-    }
-
-    private static Offset Lerp(Offset begin, Offset end, double t)
-    {
-        return new Offset(
-            begin.Dx + ((end.Dx - begin.Dx) * t),
-            begin.Dy + ((end.Dy - begin.Dy) * t));
-    }
-
-    private static void PaintWithOpacity(
-        PaintingContext context,
-        RenderBox? child,
-        Offset offset,
-        double opacity)
-    {
-        if (child is null)
-        {
-            return;
-        }
-
-        Offset localOffset = ParentDataOf(child).offset;
-        if (opacity >= 0.999)
-        {
-            context.PaintChild(child, localOffset + offset);
-            return;
-        }
-
-        // `pushOpacity` carries the offset on the layer, so the painter runs in local coordinates.
-        int alpha = (int)Math.Round(Math.Clamp(opacity, 0.0, 1.0) * 255.0);
-        context.PushOpacity(
-            offset,
-            alpha,
-            (childContext, childContextOffset) => childContext.PaintChild(child, childContextOffset + localOffset));
-    }
-
-    private static Size LayoutChild(RenderBox child, BoxConstraints constraints)
-    {
-        child.Layout(constraints, parentUsesSize: true);
-        return child.Size;
-    }
-
     private void SetSlotChild(ref RenderBox? field, RenderBox? value)
     {
-        if (ReferenceEquals(field, value))
-        {
-            return;
-        }
-
         if (field is not null)
         {
             DropChild(field);
@@ -877,82 +425,734 @@ internal sealed class RenderChip : RenderBox, ISlottedRenderObjectContainer
         }
     }
 
-    private void SetProgress(ref double field, double value, bool layout)
+    // The returned list is ordered for hit testing.
+    public override void VisitChildren(Action<RenderObject> visitor)
     {
-        double next = Math.Clamp(value, 0.0, 1.0);
-        if (Math.Abs(field - next) <= 0.000001)
+        if (_avatar is not null)
         {
+            visitor(_avatar);
+        }
+
+        if (_label is not null)
+        {
+            visitor(_label);
+        }
+
+        if (_deleteIcon is not null)
+        {
+            visitor(_deleteIcon);
+        }
+    }
+
+    public bool IsDrawingCheckmark => Theme.ShowCheckmark && !CheckmarkAnimation.IsDismissed;
+
+    public bool DeleteIconShowing => !DeleteDrawerAnimation.IsDismissed;
+
+    private static Rect BoxRect(RenderBox box) => ParentDataOf(box).offset & box.Size;
+
+    private static BoxParentData ParentDataOf(RenderBox box) => (BoxParentData)box.parentData!;
+
+    protected override double ComputeMinIntrinsicWidth(double height)
+    {
+        // The overall padding isn't affected by missing avatar or delete icon
+        // because we add the padding regardless to give extra padding for the label
+        // when they're missing.
+        double overallPadding = Theme.Padding.Horizontal + Theme.LabelPadding.Horizontal;
+        return overallPadding
+               + Avatar.GetMinIntrinsicWidth(height)
+               + Label.GetMinIntrinsicWidth(height)
+               + DeleteIcon.GetMinIntrinsicWidth(height);
+    }
+
+    protected override double ComputeMaxIntrinsicWidth(double height)
+    {
+        double overallPadding = Theme.Padding.Horizontal + Theme.LabelPadding.Horizontal;
+        return overallPadding
+               + Avatar.GetMaxIntrinsicWidth(height)
+               + Label.GetMaxIntrinsicWidth(height)
+               + DeleteIcon.GetMaxIntrinsicWidth(height);
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width)
+    {
+        return Math.Max(
+            ChipHeight,
+            Theme.Padding.Vertical + Theme.LabelPadding.Vertical + Label.GetMinIntrinsicHeight(width));
+    }
+
+    protected override double ComputeMaxIntrinsicHeight(double width) => GetMinIntrinsicHeight(width);
+
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
+    {
+        // The baseline of this widget is the baseline of the label.
+        return (new BaselineOffset(Label.GetDistanceToActualBaseline(baseline)) + ParentDataOf(Label).offset.Dy)
+            .Offset;
+    }
+
+    private BoxConstraints LabelConstraintsFrom(
+        BoxConstraints contentConstraints,
+        double iconWidth,
+        double contentSize,
+        Size rawLabelSize)
+    {
+        // Now that we know the label height and the width of the icons, we can
+        // determine how much to shrink the width constraints for the "real" layout.
+        double freeSpace = contentConstraints.MaxWidth
+                           - iconWidth
+                           - Theme.LabelPadding.Horizontal
+                           - Theme.Padding.Horizontal;
+        double maxLabelWidth = Math.Max(0.0, freeSpace);
+        return new BoxConstraints(
+            MinHeight: rawLabelSize.Height,
+            MaxHeight: contentSize,
+            MaxWidth: double.IsFinite(maxLabelWidth) ? maxLabelWidth : rawLabelSize.Width);
+    }
+
+    private Size LayoutAvatar(double contentSize, ChildLayouter layoutChild)
+    {
+        BoxConstraints avatarConstraints = AvatarBoxConstraints
+                                           ?? BoxConstraints.TightFor(width: contentSize, height: contentSize);
+        Size avatarBoxSize = layoutChild(Avatar, avatarConstraints);
+        if (!Theme.ShowCheckmark && !Theme.ShowAvatar)
+        {
+            return new Size(0.0, contentSize);
+        }
+
+        double avatarFullWidth = Theme.ShowAvatar ? avatarBoxSize.Width : contentSize;
+        return new Size(avatarFullWidth * AvatarDrawerAnimation.Value, avatarBoxSize.Height);
+    }
+
+    private Size LayoutDeleteIcon(double contentSize, ChildLayouter layoutChild)
+    {
+        BoxConstraints deleteIconConstraints = DeleteIconBoxConstraints
+                                               ?? BoxConstraints.TightFor(width: contentSize, height: contentSize);
+        Size boxSize = layoutChild(DeleteIcon, deleteIconConstraints);
+        if (!DeleteIconShowing)
+        {
+            return new Size(0.0, contentSize);
+        }
+
+        return new Size(DeleteDrawerAnimation.Value * boxSize.Width, boxSize.Height);
+    }
+
+    public override bool HitTest(BoxHitTestResult result, Offset position)
+    {
+        if (!Size.Contains(position))
+        {
+            return false;
+        }
+
+        bool hitIsOnDeleteIcon = HitIsOnDeleteIcon(
+            padding: Theme.Padding,
+            labelPadding: Theme.LabelPadding,
+            tapPosition: position,
+            chipSize: Size,
+            deleteButtonSize: DeleteIcon.Size,
+            textDirection: TextDirection);
+        RenderBox hitTestChild = hitIsOnDeleteIcon ? DeleteIcon : Label;
+
+        Offset center = hitTestChild.Size.Center(Offset.Zero);
+        return result.AddWithRawTransform(
+            MatrixUtils.ForceToPoint(center),
+            position,
+            (BoxHitTestResult nested, Offset nestedPosition) =>
+            {
+                DebugAssertions.Assert(nestedPosition == center);
+                return hitTestChild.HitTest(nested, center);
+            });
+    }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints)
+    {
+        return ComputeSizes(constraints, ChildLayoutHelper.DryLayoutChild).Size;
+    }
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        ChipSizes sizes = ComputeSizes(constraints, ChildLayoutHelper.DryLayoutChild);
+        BaselineOffset labelBaseline = new BaselineOffset(Label.GetDryBaseline(sizes.LabelConstraints, baseline))
+                                       + ((sizes.Content - sizes.Label.Height + sizes.DensityAdjustment.Dy) / 2)
+                                       + Theme.Padding.Top
+                                       + Theme.LabelPadding.Top;
+        return labelBaseline.Offset;
+    }
+
+    private ChipSizes ComputeSizes(BoxConstraints constraints, ChildLayouter layoutChild)
+    {
+        BoxConstraints contentConstraints = constraints.Loosen();
+        // Find out the height of the label within the constraints.
+        Size rawLabelSize = Label.GetDryLayout(contentConstraints);
+        double contentSize = Math.Max(
+            ChipHeight - Theme.Padding.Vertical + Theme.LabelPadding.Vertical,
+            rawLabelSize.Height + Theme.LabelPadding.Vertical);
+        DebugAssertions.Assert(contentSize >= rawLabelSize.Height);
+        Size avatarSize = LayoutAvatar(contentSize, layoutChild);
+        Size deleteIconSize = LayoutDeleteIcon(contentSize, layoutChild);
+
+        BoxConstraints labelConstraints = LabelConstraintsFrom(
+            contentConstraints,
+            avatarSize.Width + deleteIconSize.Width,
+            contentSize,
+            rawLabelSize);
+
+        Size labelSize = Theme.LabelPadding.InflateSize(layoutChild(Label, labelConstraints));
+        var densityAdjustment = new Offset(0.0, Theme.VisualDensity.BaseSizeAdjustment.Dy / 2.0);
+        // This is the overall size of the content: it doesn't include
+        // theme.padding, that is added in at the end.
+        Size overallSize = new Size(avatarSize.Width + labelSize.Width + deleteIconSize.Width, contentSize)
+                           + densityAdjustment;
+        var paddedSize = new Size(
+            overallSize.Width + Theme.Padding.Horizontal,
+            overallSize.Height + Theme.Padding.Vertical);
+
+        return new ChipSizes(
+            Size: constraints.Constrain(paddedSize),
+            Overall: overallSize,
+            Content: contentSize,
+            DensityAdjustment: densityAdjustment,
+            Avatar: avatarSize,
+            LabelConstraints: labelConstraints,
+            Label: labelSize,
+            DeleteIcon: deleteIconSize);
+    }
+
+    protected override void PerformLayout()
+    {
+        ChipSizes sizes = ComputeSizes(Constraints, ChildLayoutHelper.LayoutChild);
+
+        // Now we have all of the dimensions. Place the children where they belong.
+        const double left = 0.0;
+        double right = sizes.Overall.Width;
+
+        Offset CenterLayout(Size boxSize, double x)
+        {
+            DebugAssertions.Assert(sizes.Content >= boxSize.Height);
+            if (TextDirection == TextDirection.Rtl)
+            {
+                x -= boxSize.Width;
+            }
+
+            return new Offset(x, (sizes.Content - boxSize.Height + sizes.DensityAdjustment.Dy) / 2.0);
+        }
+
+        // These are the offsets to the upper left corners of the boxes (including
+        // the child's padding) containing the children, for each child, but not
+        // including the overall padding.
+        Offset avatarOffset = Offset.Zero;
+        Offset labelOffset = Offset.Zero;
+        Offset deleteIconOffset = Offset.Zero;
+        double start;
+        switch (TextDirection)
+        {
+            case TextDirection.Rtl:
+                start = right;
+                if (Theme.ShowCheckmark || Theme.ShowAvatar)
+                {
+                    avatarOffset = CenterLayout(sizes.Avatar, start);
+                    start -= sizes.Avatar.Width;
+                }
+
+                labelOffset = CenterLayout(sizes.Label, start);
+                start -= sizes.Label.Width;
+                if (DeleteIconShowing)
+                {
+                    _deleteButtonRect = Rect.FromLTWH(
+                        0.0,
+                        0.0,
+                        sizes.DeleteIcon.Width + Theme.Padding.Right,
+                        sizes.Overall.Height + Theme.Padding.Vertical);
+                    deleteIconOffset = CenterLayout(sizes.DeleteIcon, start);
+                }
+                else
+                {
+                    _deleteButtonRect = Rect.Zero;
+                }
+
+                if (Theme.CanTapBody)
+                {
+                    _pressRect = Rect.FromLTWH(
+                        _deleteButtonRect.Width,
+                        0.0,
+                        sizes.Overall.Width - _deleteButtonRect.Width + Theme.Padding.Horizontal,
+                        sizes.Overall.Height + Theme.Padding.Vertical);
+                }
+                else
+                {
+                    _pressRect = Rect.Zero;
+                }
+
+                break;
+            case TextDirection.Ltr:
+                start = left;
+                if (Theme.ShowCheckmark || Theme.ShowAvatar)
+                {
+                    avatarOffset = CenterLayout(sizes.Avatar, start - Avatar.Size.Width + sizes.Avatar.Width);
+                    start += sizes.Avatar.Width;
+                }
+
+                labelOffset = CenterLayout(sizes.Label, start);
+                start += sizes.Label.Width;
+                if (Theme.CanTapBody)
+                {
+                    _pressRect = Rect.FromLTWH(
+                        0.0,
+                        0.0,
+                        DeleteIconShowing
+                            ? start + Theme.Padding.Left
+                            : sizes.Overall.Width + Theme.Padding.Horizontal,
+                        sizes.Overall.Height + Theme.Padding.Vertical);
+                }
+                else
+                {
+                    _pressRect = Rect.Zero;
+                }
+
+                start -= DeleteIcon.Size.Width - sizes.DeleteIcon.Width;
+                if (DeleteIconShowing)
+                {
+                    deleteIconOffset = CenterLayout(sizes.DeleteIcon, start);
+                    _deleteButtonRect = Rect.FromLTWH(
+                        start + Theme.Padding.Left,
+                        0.0,
+                        sizes.DeleteIcon.Width + Theme.Padding.Right,
+                        sizes.Overall.Height + Theme.Padding.Vertical);
+                }
+                else
+                {
+                    _deleteButtonRect = Rect.Zero;
+                }
+
+                break;
+        }
+
+        // Center the label vertically.
+        labelOffset += new Offset(
+            0.0,
+            (sizes.Label.Height - Theme.LabelPadding.Vertical - Label.Size.Height) / 2.0);
+        ParentDataOf(Avatar).offset = Theme.Padding.TopLeft + avatarOffset;
+        ParentDataOf(Label).offset = Theme.Padding.TopLeft + labelOffset + Theme.LabelPadding.TopLeft;
+        ParentDataOf(DeleteIcon).offset = Theme.Padding.TopLeft + deleteIconOffset;
+        var paddedSize = new Size(
+            sizes.Overall.Width + Theme.Padding.Horizontal,
+            sizes.Overall.Height + Theme.Padding.Vertical);
+        Size = Constraints.Constrain(paddedSize);
+        DebugAssertions.Assert(
+            Size.Height == Constraints.ConstrainHeight(paddedSize.Height),
+            $"Constrained height {Size.Height} doesn't match expected height "
+            + $"{Constraints.ConstrainWidth(paddedSize.Height)}");
+        DebugAssertions.Assert(
+            Size.Width == Constraints.ConstrainWidth(paddedSize.Width),
+            $"Constrained width {Size.Width} doesn't match expected width "
+            + $"{Constraints.ConstrainWidth(paddedSize.Width)}");
+    }
+
+    private Color DisabledColor
+    {
+        get
+        {
+            if (EnableAnimation.IsCompleted)
+            {
+                return Colors.White;
+            }
+
+            Color color = Theme.Brightness switch
+            {
+                Brightness.Light => Colors.White,
+                _ => Colors.Black,
+            };
+            return new ColorTween(begin: color.WithAlpha(DisabledAlpha), end: color).Evaluate(EnableAnimation)!;
+        }
+    }
+
+    private void PaintCheck(Canvas canvas, Offset origin, double size)
+    {
+        Color? paintColor = Theme.CheckmarkColor
+                            ?? (Theme.Brightness, Theme.ShowAvatar) switch
+                            {
+                                (Brightness.Light, true) => Colors.White,
+                                (Brightness.Light, false) => Colors.Black.WithAlpha(CheckmarkAlpha),
+                                (_, true) => Colors.Black,
+                                (_, false) => Colors.White.WithAlpha(CheckmarkAlpha),
+                            };
+
+        var fadeTween = new ColorTween(begin: Colors.Transparent, end: paintColor);
+
+        paintColor = CheckmarkAnimation.Status == AnimationStatus.Reverse
+            ? fadeTween.Evaluate(CheckmarkAnimation)
+            : paintColor;
+
+        var paint = new Paint
+        {
+            Color = paintColor!,
+            Style = PaintingStyle.Stroke,
+            StrokeWidth = CheckmarkStrokeWidth * Avatar.Size.Height / 24.0,
+        };
+        double t = CheckmarkAnimation.Status == AnimationStatus.Reverse ? 1.0 : CheckmarkAnimation.Value;
+        if (t == 0.0)
+        {
+            // Nothing to draw.
             return;
         }
 
-        field = next;
-        if (layout)
+        DebugAssertions.Assert(t is > 0.0 and <= 1.0);
+        // As t goes from 0.0 to 1.0, animate the two check mark strokes from the
+        // short side to the long side.
+        var path = new Path();
+        var start = new Offset(size * 0.15, size * 0.45);
+        var mid = new Offset(size * 0.4, size * 0.7);
+        var end = new Offset(size * 0.85, size * 0.25);
+        if (t < 0.5)
         {
-            MarkNeedsLayout();
+            double strokeT = t * 2.0;
+            Offset drawMid = LerpOffset(start, mid, strokeT);
+            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
+            path.LineTo(origin.Dx + drawMid.Dx, origin.Dy + drawMid.Dy);
         }
         else
         {
-            MarkNeedsPaint();
+            double strokeT = (t - 0.5) * 2.0;
+            Offset drawEnd = LerpOffset(mid, end, strokeT);
+            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
+            path.LineTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
+            path.LineTo(origin.Dx + drawEnd.Dx, origin.Dy + drawEnd.Dy);
         }
+
+        canvas.DrawPath(path, paint);
     }
 
-    private void SetLayoutValue<T>(ref T field, T value)
+    private static Offset LerpOffset(Offset a, Offset b, double t) => Offset.Lerp(a, b, t);
+
+    private void PaintSelectionOverlay(PaintingContext context, Offset offset)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value))
+        if (!IsDrawingCheckmark)
         {
             return;
         }
 
-        field = value;
-        MarkNeedsLayout();
+        if (Theme.ShowAvatar)
+        {
+            Rect avatarRect = BoxRect(Avatar).Shift(offset);
+            var darkenPaint = new Paint
+            {
+                Color = SelectionScrimTween.Evaluate(CheckmarkAnimation)!,
+                BlendMode = BlendMode.SrcATop,
+            };
+            if (AvatarBorder!.PreferPaintInterior)
+            {
+                AvatarBorder.PaintInterior(context.Canvas, avatarRect, darkenPaint);
+            }
+            else
+            {
+                context.Canvas.DrawPath(AvatarBorder.GetOuterPath(avatarRect), darkenPaint);
+            }
+        }
+
+        // Need to make the check mark be a little smaller than the avatar.
+        double checkSize = Avatar.Size.Height * 0.75;
+        Offset checkOffset = ParentDataOf(Avatar).offset
+                             + new Offset(Avatar.Size.Height * 0.125, Avatar.Size.Height * 0.125);
+        PaintCheck(context.Canvas, offset + checkOffset, checkSize);
     }
 
-    private void SetPaintValue<T>(ref T field, T value)
+    private void PaintAvatar(PaintingContext context, Offset offset)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value))
+        void PaintWithOverlay(PaintingContext context, Offset offset)
+        {
+            context.PaintChild(Avatar, ParentDataOf(Avatar).offset + offset);
+            PaintSelectionOverlay(context, offset);
+        }
+
+        if (!Theme.ShowAvatar && AvatarDrawerAnimation.IsDismissed)
+        {
+            _avatarOpacityLayerHandler.Layer = null;
+            return;
+        }
+
+        Color disabledColor = DisabledColor;
+        int disabledColorAlpha = disabledColor.Alpha;
+        if (NeedsCompositing)
+        {
+            _avatarOpacityLayerHandler.Layer = context.PushOpacity(
+                offset,
+                disabledColorAlpha,
+                PaintWithOverlay,
+                oldLayer: _avatarOpacityLayerHandler.Layer);
+        }
+        else
+        {
+            _avatarOpacityLayerHandler.Layer = null;
+            if (disabledColorAlpha != 0xff)
+            {
+                context.Canvas.SaveLayer(
+                    BoxRect(Avatar).Shift(offset).Inflate(20.0),
+                    new Paint { Color = disabledColor });
+            }
+
+            PaintWithOverlay(context, offset);
+            if (disabledColorAlpha != 0xff)
+            {
+                context.Canvas.Restore();
+            }
+        }
+    }
+
+    private void PaintChild(PaintingContext context, Offset offset, RenderBox? child, bool isDeleteIcon)
+    {
+        if (child is null)
+        {
+            _labelOpacityLayerHandler.Layer = null;
+            _deleteIconOpacityLayerHandler.Layer = null;
+            return;
+        }
+
+        void PaintOffsetChild(PaintingContext context, Offset offset)
+        {
+            context.PaintChild(child, ParentDataOf(child).offset + offset);
+        }
+
+        int disabledColorAlpha = DisabledColor.Alpha;
+        if (!EnableAnimation.IsCompleted)
+        {
+            if (NeedsCompositing)
+            {
+                _labelOpacityLayerHandler.Layer = context.PushOpacity(
+                    offset,
+                    disabledColorAlpha,
+                    PaintOffsetChild,
+                    oldLayer: _labelOpacityLayerHandler.Layer);
+                if (isDeleteIcon)
+                {
+                    _deleteIconOpacityLayerHandler.Layer = context.PushOpacity(
+                        offset,
+                        disabledColorAlpha,
+                        PaintOffsetChild,
+                        oldLayer: _deleteIconOpacityLayerHandler.Layer);
+                }
+            }
+            else
+            {
+                _labelOpacityLayerHandler.Layer = null;
+                _deleteIconOpacityLayerHandler.Layer = null;
+                Rect childRect = BoxRect(child).Shift(offset);
+                context.Canvas.SaveLayer(childRect.Inflate(20.0), new Paint { Color = DisabledColor });
+                context.PaintChild(child, ParentDataOf(child).offset + offset);
+                context.Canvas.Restore();
+            }
+        }
+        else
+        {
+            context.PaintChild(child, ParentDataOf(child).offset + offset);
+        }
+    }
+
+    protected override void OnAttach()
+    {
+        base.OnAttach();
+        CheckmarkAnimation.AddListener(MarkNeedsPaint);
+        AvatarDrawerAnimation.AddListener(MarkNeedsLayout);
+        DeleteDrawerAnimation.AddListener(MarkNeedsLayout);
+        EnableAnimation.AddListener(MarkNeedsPaint);
+    }
+
+    protected override void OnDetach()
+    {
+        CheckmarkAnimation.RemoveListener(MarkNeedsPaint);
+        AvatarDrawerAnimation.RemoveListener(MarkNeedsLayout);
+        DeleteDrawerAnimation.RemoveListener(MarkNeedsLayout);
+        EnableAnimation.RemoveListener(MarkNeedsPaint);
+        base.OnDetach();
+    }
+
+    public override void Dispose()
+    {
+        _labelOpacityLayerHandler.Layer = null;
+        _deleteIconOpacityLayerHandler.Layer = null;
+        _avatarOpacityLayerHandler.Layer = null;
+        base.Dispose();
+    }
+
+    public override void Paint(PaintingContext context, Offset offset)
+    {
+        PaintAvatar(context, offset);
+        if (DeleteIconShowing)
+        {
+            PaintChild(context, offset, DeleteIcon, isDeleteIcon: true);
+        }
+
+        PaintChild(context, offset, Label, isDeleteIcon: false);
+    }
+
+    protected override void DebugPaint(PaintingContext context, Offset offset)
+    {
+        if (!Constants.KDebugMode || !DebugShowTapTargetOutlines)
         {
             return;
         }
 
-        field = value;
-        MarkNeedsPaint();
+#pragma warning disable CS0162 // Unreachable while DebugShowTapTargetOutlines is false, as in Dart.
+        // Draws a rect around the tap targets to help with visualizing where
+        // they really are.
+        var outlinePaint = new Paint
+        {
+            Color = new Color(0xff800000),
+            StrokeWidth = 1.0,
+            Style = PaintingStyle.Stroke,
+        };
+        if (DeleteIconShowing)
+        {
+            context.Canvas.DrawRect(_deleteButtonRect.Shift(offset), outlinePaint);
+        }
+
+        outlinePaint.Color = new Color(0xff008000);
+        context.Canvas.DrawRect(_pressRect.Shift(offset), outlinePaint);
+#pragma warning restore CS0162
     }
 
-    private static double Horizontal(EdgeInsets value) => value.Left + value.Right;
+    protected override bool HitTestSelf(Offset position) =>
+        _deleteButtonRect.Contains(position) || _pressRect.Contains(position);
 
-    private static double Vertical(EdgeInsets value) => value.Top + value.Bottom;
-
-    private static BoxParentData ParentDataOf(RenderBox child) => (BoxParentData)child.parentData!;
-
-    private static void Visit(RenderBox? child, Action<RenderObject> visitor)
+    /// <summary>Dart's <c>_hitIsOnDeleteIcon</c>.</summary>
+    private static bool HitIsOnDeleteIcon(
+        EdgeInsets padding,
+        EdgeInsets labelPadding,
+        Offset tapPosition,
+        Size chipSize,
+        Size deleteButtonSize,
+        TextDirection textDirection)
     {
-        if (child is not null)
+        // The chipSize includes the padding, so we need to deflate the size and adjust the
+        // tap position to account for the padding.
+        Size deflatedSize = padding.DeflateSize(chipSize);
+        Offset adjustedPosition = tapPosition - new Offset(padding.Left, padding.Top);
+        // The delete button hit area should be at least the width of the delete
+        // button and right label padding, but, if there's room, up to 24 pixels
+        // from the center of the delete icon (corresponding to part of a 48x48
+        // square that Material would prefer for touch targets), but no more than
+        // approximately half of the overall size of the chip when the chip is
+        // small.
+        //
+        // This isn't affected by materialTapTargetSize because it only applies to the
+        // width of the tappable region within the chip, not outside of the chip,
+        // which is handled elsewhere. Also because delete buttons aren't specified to
+        // be used on touch devices, only desktop devices.
+
+        // Max out at not quite half, so that tests that tap on the center of a small
+        // chip will still hit the chip, not the delete button.
+        double accessibleDeleteButtonWidth = Math.Min(
+            deflatedSize.Width * 0.499,
+            Math.Min(labelPadding.Right + deleteButtonSize.Width, 24.0 + (deleteButtonSize.Width / 2.0)));
+        return textDirection switch
         {
-            visitor(child);
+            TextDirection.Ltr => adjustedPosition.Dx >= deflatedSize.Width - accessibleDeleteButtonWidth,
+            _ => adjustedPosition.Dx <= accessibleDeleteButtonWidth,
+        };
+    }
+}
+
+/// <summary>Dart's <c>_ChipSizes</c>.</summary>
+internal readonly record struct ChipSizes(
+    Size Size,
+    Size Overall,
+    double Content,
+    Size Avatar,
+    BoxConstraints LabelConstraints,
+    Size Label,
+    Size DeleteIcon,
+    Offset DensityAdjustment);
+
+/// <summary>Dart's <c>_UnconstrainedInkSplashFactory</c>.</summary>
+internal sealed class UnconstrainedInkSplashFactory : InteractiveInkFeatureFactory
+{
+    public UnconstrainedInkSplashFactory(InteractiveInkFeatureFactory parentFactory)
+    {
+        ParentFactory = parentFactory;
+    }
+
+    public InteractiveInkFeatureFactory ParentFactory { get; }
+
+    // Dart does not forward `containedInkWell`, so the splash is never contained.
+    public override InteractiveInkFeature Create(
+        MaterialInkController controller,
+        RenderBox referenceBox,
+        Offset position,
+        Color color,
+        TextDirection textDirection,
+        bool containedInkWell = false,
+        RectCallback? rectCallback = null,
+        BorderRadius? borderRadius = null,
+        ShapeBorder? customBorder = null,
+        double? radius = null,
+        Action? onRemoved = null)
+    {
+        return ParentFactory.Create(
+            controller: controller,
+            referenceBox: referenceBox,
+            position: position,
+            color: color,
+            rectCallback: rectCallback,
+            borderRadius: borderRadius,
+            customBorder: customBorder,
+            radius: radius,
+            onRemoved: onRemoved,
+            textDirection: textDirection);
+    }
+}
+
+/// <summary>Dart's <c>_EnsureMinSemanticsSize</c>.</summary>
+internal sealed class EnsureMinSemanticsSize : SingleChildRenderObjectWidget
+{
+    public EnsureMinSemanticsSize(Size semanticSize, Widget? child = null) : base(child)
+    {
+        SemanticSize = semanticSize;
+    }
+
+    public Size SemanticSize { get; }
+
+    public override RenderObject CreateRenderObject(BuildContext context)
+    {
+        return new RenderEnsureMinSemanticsSize(SemanticSize);
+    }
+
+    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
+    {
+        ((RenderEnsureMinSemanticsSize)renderObject).SemanticSize = SemanticSize;
+    }
+}
+
+/// <summary>Dart's <c>_RenderEnsureMinSemanticsSize</c>.</summary>
+internal sealed class RenderEnsureMinSemanticsSize : RenderProxyBox
+{
+    private Size _semanticSize;
+
+    public RenderEnsureMinSemanticsSize(Size semanticSize, RenderBox? child = null) : base(child)
+    {
+        _semanticSize = semanticSize;
+    }
+
+    public Size SemanticSize
+    {
+        get => _semanticSize;
+        set
+        {
+            if (_semanticSize == value)
+            {
+                return;
+            }
+
+            _semanticSize = value;
+            MarkNeedsSemanticsUpdate();
         }
     }
 
-    private static void VisitForSemantics(
-        RenderBox? child,
-        Action<RenderObject> visitor)
+    protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
-        if (child is not null)
-        {
-            visitor(child);
-        }
+        base.DescribeSemanticsConfiguration(configuration);
+        configuration.IsSemanticBoundary = true;
+        configuration.IsButton = true;
     }
 
-    private readonly record struct ChipSizes(
-        Size ActualAvatarSize,
-        Size LogicalAvatarSize,
-        Size ActualLabelSize,
-        Size LabelSize,
-        BoxConstraints LabelConstraints,
-        Size ActualDeleteSize,
-        Size LogicalDeleteSize,
-        double ContentSize,
-        double DensityAdjustmentY,
-        double OverallWidth,
-        double OverallHeight,
-        Size PaddedSize);
+    protected override Rect SemanticBounds => Rect.FromCenter(
+        center: PaintBounds.Center,
+        width: Math.Max(_semanticSize.Width, Size.Width),
+        height: Math.Max(_semanticSize.Height, Size.Height));
 }

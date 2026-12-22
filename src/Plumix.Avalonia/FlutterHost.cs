@@ -179,7 +179,7 @@ public partial class PlumixHost : Control, ICustomHitTest
     /// The host-side mirror of this view's semantics tree, which the platform accessibility bridges
     /// read: the engine's per-view <c>AccessibilityBridge</c>.
     /// </summary>
-    internal AccessibilityBridge AccessibilityBridge { get; }
+    public AccessibilityBridge AccessibilityBridge { get; }
 
     /// <summary>
     /// Exposes this view's semantics tree to the platform's automation API (UI Automation, the macOS
