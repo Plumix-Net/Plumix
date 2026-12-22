@@ -24,6 +24,41 @@ internal sealed partial class FrameworkDartTester
 
     private static int _nextGesturePointer = 9000;
 
+    /// <summary>Dart's <c>tester.nextPointer</c>: the pointer id the next created gesture gets.</summary>
+    public int NextPointer => Volatile.Read(ref _nextGesturePointer) + 1;
+
+    /// <summary>Dart's <c>tester.idle</c>: runs the microtasks and the timers that are already due.</summary>
+    public void Idle()
+    {
+        EventLoop.FlushMicrotasks();
+        Delayed(TimeSpan.Zero);
+        EventLoop.FlushMicrotasks();
+    }
+
+    /// <summary>Dart's <c>tester.hasRunningAnimations</c>.</summary>
+    public bool HasRunningAnimations => SchedulerBinding.Instance.TransientCallbackCount > 0;
+
+    /// <summary>Dart's <c>tester.layers</c>: every layer of the layer tree, depth first.</summary>
+    public IEnumerable<Layer> Layers
+    {
+        get
+        {
+            static IEnumerable<Layer> Walk(Layer layer)
+            {
+                yield return layer;
+                for (Layer? child = (layer as ContainerLayer)?.FirstChild; child is not null; child = child.NextSibling)
+                {
+                    foreach (Layer descendant in Walk(child))
+                    {
+                        yield return descendant;
+                    }
+                }
+            }
+
+            return Walk(RenderView.DebugLayer!);
+        }
+    }
+
     /// <summary>Dart's <c>tester.getTopLeft</c>.</summary>
     public Offset GetTopLeft(Element element)
     {
@@ -577,6 +612,24 @@ internal sealed class TestGesture
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
             device: Pointer));
+    }
+
+    /// <summary>Dart's <c>TestGesture.downWithCustomEvent</c>.</summary>
+    public void DownWithCustomEvent(Offset downLocation, PointerDownEvent @event)
+    {
+        Location = downLocation;
+        _isDown = true;
+        _isAdded = true;
+        Send(@event);
+    }
+
+    /// <summary>Dart's <c>TestGesture.updateWithCustomEvent</c>.</summary>
+    public void UpdateWithCustomEvent(PointerEvent @event)
+    {
+        Location = @event.Position;
+        // The event keeps the delta it was created with (zero unless given), as in Dart.
+        GestureBinding.Instance.HandlePointerEvent(@event);
+        EventLoop.FlushMicrotasks();
     }
 
     /// <summary>Dart's <c>TestGesture.moveBy</c>.</summary>

@@ -229,7 +229,9 @@ public sealed class DragTargetTests
             Assert.Equal(2, mountChanges);
         }
 
+        baseEntry.Remove();
         baseEntry.Dispose();
+        opaqueEntry.Remove();
         opaqueEntry.Dispose();
     }
 
@@ -260,9 +262,13 @@ public sealed class DragTargetTests
                 state.Rearrange([first], above: third));
         }
 
+        first.Remove();
         first.Dispose();
+        second.Remove();
         second.Dispose();
+        third.Remove();
         third.Dispose();
+        inserted.Remove();
         inserted.Dispose();
     }
 

@@ -29,6 +29,7 @@ internal sealed partial class FrameworkDartTester
 
         UI.PlatformDispatcher.Instance.EngineDevicePixelRatioOverride = null;
         TestPlatformDispatcher.Instance.ResetSupportsShowingSystemContextMenu();
+        TestPlatformDispatcher.Instance.ClearNativeSpellCheckServiceDefined();
         if (UI.PlatformDispatcher.Instance.HasTextSpacingOverrideTestValues)
         {
             TestPlatformDispatcher.Instance.ClearTextSpacingOverrideTestValues();
@@ -119,6 +120,16 @@ internal sealed class TestPlatformDispatcher
     /// <summary>Dart's <c>resetSupportsShowingSystemContextMenu</c>.</summary>
     public void ResetSupportsShowingSystemContextMenu() =>
         Dispatcher.SetSupportsShowingSystemContextMenuTestValue(null);
+
+    /// <summary>Dart's <c>nativeSpellCheckServiceDefinedTestValue</c> setter.</summary>
+    public bool NativeSpellCheckServiceDefinedTestValue
+    {
+        set => Dispatcher.SetNativeSpellCheckServiceDefinedTestValue(value);
+    }
+
+    /// <summary>Dart's <c>clearNativeSpellCheckServiceDefined</c>.</summary>
+    public void ClearNativeSpellCheckServiceDefined() =>
+        Dispatcher.SetNativeSpellCheckServiceDefinedTestValue(null);
 
     /// <summary>Dart's <c>onMetricsChanged</c>, forwarded to the real dispatcher.</summary>
     public Action? OnMetricsChanged

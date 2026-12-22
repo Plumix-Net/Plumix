@@ -1834,6 +1834,9 @@ public sealed class SemanticsConfiguration
             case IReadOnlyDictionary<string, int> map
                 when map.TryGetValue("base", out int baseOffset) && map.TryGetValue("extent", out int extent):
                 return new TextSelection(baseOffset, extent);
+            // Dart casts a dynamic map to `Map<String, int>`.
+            case System.Collections.IDictionary map when map["base"] is int baseOffset && map["extent"] is int extent:
+                return new TextSelection(baseOffset, extent);
             default:
                 throw new ArgumentException(
                     "SemanticsActions.SetSelection requires a TextSelection or a base/extent map.",

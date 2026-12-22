@@ -198,6 +198,7 @@ public sealed class MaterialSelectionTests
         harness.Pump(new Size(320, 120));
 
         Assert.True(FocusManager.Instance.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.KeyA, control: true)));
+        harness.Pump(new Size(320, 120));
         RenderEditable editable = FindEditables(harness.RenderView).Single();
         Assert.Equal(0, editable.Selection!.Value.BaseOffset);
         Assert.Equal(10, editable.Selection!.Value.ExtentOffset);
@@ -242,6 +243,7 @@ public sealed class MaterialSelectionTests
             new Offset(90, 8),
             PointerButtons.None,
             now.AddMilliseconds(32)));
+        harness.Pump(new Size(320, 120));
 
         RenderEditable editable = FindEditables(harness.RenderView).Single();
         Assert.NotEqual(editable.Selection!.Value.BaseOffset, editable.Selection!.Value.ExtentOffset);

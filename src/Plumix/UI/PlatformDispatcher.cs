@@ -807,6 +807,21 @@ public sealed class PlatformDispatcher
         BrieflyShowPassword = brieflyShowPassword;
     }
 
+    private bool? _nativeSpellCheckServiceDefinedTestValue;
+
+    /// <summary>Whether the spell check service is supported on the current platform.</summary>
+    /// <remarks>dart:ui's <c>PlatformDispatcher.nativeSpellCheckServiceDefined</c>: true once the host
+    /// installed <see cref="Widgets.DefaultSpellCheckService.PlatformHandler"/>.</remarks>
+    public bool NativeSpellCheckServiceDefined =>
+        _nativeSpellCheckServiceDefinedTestValue ?? Widgets.DefaultSpellCheckService.PlatformHandler is not null;
+
+    /// <summary>flutter_test's <c>nativeSpellCheckServiceDefinedTestValue</c> setter (a value) and
+    /// <c>clearNativeSpellCheckServiceDefined</c> (<see langword="null"/>).</summary>
+    internal void SetNativeSpellCheckServiceDefinedTestValue(bool? value)
+    {
+        _nativeSpellCheckServiceDefinedTestValue = value;
+    }
+
     private bool _supportsShowingSystemContextMenu;
     private bool? _supportsShowingSystemContextMenuTestValue;
 

@@ -563,7 +563,7 @@ public class TextField : StatefulWidget
         properties.Add(new DiagnosticsProperty<Brightness?>(
             "keyboardAppearance", KeyboardAppearance, defaultValue: nullDefault));
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry>(
-            "scrollPadding", ScrollPadding, defaultValue: EdgeInsets.All(20.0)));
+            "scrollPadding", ScrollPadding, defaultValue: (EdgeInsetsGeometry)EdgeInsets.All(20.0)));
         properties.Add(new FlagProperty(
             "selectionEnabled",
             value: SelectionEnabled,

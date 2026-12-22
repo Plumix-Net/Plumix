@@ -966,14 +966,10 @@ public sealed class InputDecorator : StatefulWidget
                 return null;
             }
 
-            // Flutter's affix Semantics is not a container: its descendants merge up as fragments and
-            // the decorator's delegate sees the tagging configuration itself. Plumix hands the delegate
-            // the child semantics nodes instead, so the affix forms one node carrying its merged label.
             Widget content = new Semantics(
-                container: true,
                 sortKey: semanticsSortKey,
                 tagForChildren: semanticsTag,
-                child: affix ?? new Text(affixText!));
+                child: affix ?? new Text(affixText!, style: style));
             return Styled(
                 new IgnorePointer(
                     ignoring: !LabelShouldWithdraw,
@@ -1014,7 +1010,7 @@ public sealed class InputDecorator : StatefulWidget
                                 new IconButtonThemeData(new ButtonStyle(
                                     ForegroundColor: WidgetStateProperty<Color?>.All(color),
                                     IconSize: WidgetStateProperty<double?>.All(iconSize)).Merge(iconButtonTheme.Style)),
-                                new Semantics(container: true, tagForChildren: semanticsTag, child: icon))))));
+                                new Semantics(tagForChildren: semanticsTag, child: icon))))));
         }
 
         private InputBorder ResolveBorder(

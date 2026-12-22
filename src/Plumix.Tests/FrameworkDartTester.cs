@@ -77,6 +77,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
         // flutter_test's postTest ends every test with ServicesBinding.resetInternalState: no lifecycle
         // state and frames enabled. A host detached by an earlier test must not disable this one's frames.
         SchedulerBinding.Instance.ResetInternalState();
+        WidgetsBinding.Instance.ResetLifecycleStateForTests();
         _timers = fakeGestureTimers ? new FakeGestureTimers() : null;
         Size size = logicalSize ?? new Size(800, 600);
         _flutterView = new FlutterView(
