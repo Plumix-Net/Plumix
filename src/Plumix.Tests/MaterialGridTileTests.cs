@@ -73,7 +73,9 @@ public sealed class MaterialGridTileTests
         var headerData = Assert.IsType<StackParentData>(header.parentData);
         var footerData = Assert.IsType<StackParentData>(footer.parentData);
 
-        Assert.Equal((0d, 0d, 0d, 0d), (contentData.Left, contentData.Top, contentData.Right, contentData.Bottom));
+        // The content is not positioned: it sizes the stack along unbounded axes and fills the bounded ones.
+        Assert.False(contentData.IsPositioned);
+        Assert.Equal(new Size(200, 120), content.Size);
         Assert.Equal((0d, 0d, 0d), (headerData.Left, headerData.Top, headerData.Right));
         Assert.Null(headerData.Bottom);
         Assert.Equal((0d, 0d, 0d), (footerData.Left, footerData.Right, footerData.Bottom));
