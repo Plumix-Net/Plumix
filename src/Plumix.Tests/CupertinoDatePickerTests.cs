@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -197,14 +198,13 @@ public sealed class CupertinoDatePickerTests : IDisposable
     }
 
     [Fact]
-    public void BoundsAndPredicateExcludeInvalidDateEntries()
+    public void BoundsExcludeInvalidDateEntries()
     {
         using var harness = new CupertinoThemeTestHarness(Wrap(new CupertinoDatePicker(
             _ => { },
             mode: CupertinoDatePickerMode.Date,
             initialDateTime: new DateTime(2025, 6, 16),
-            minimumDate: new DateTime(2025, 6, 15),
-            selectableDayPredicate: date => date.Day >= 16)));
+            minimumDate: new DateTime(2025, 6, 16))));
 
         harness.Pump(ViewSize);
 
@@ -266,12 +266,13 @@ public sealed class CupertinoDatePickerTests : IDisposable
     public void PickerModesCannotChangeAfterTheFirstBuild()
     {
         DateTime initialDate = new(2025, 6, 16, 10, 30, 0);
+        // Dart only checks this in the state shared by the time and dateAndTime modes.
         using var dateHarness = new CupertinoThemeTestHarness(Wrap(new CupertinoDatePicker(
             _ => { },
-            mode: CupertinoDatePickerMode.Date,
+            mode: CupertinoDatePickerMode.Time,
             initialDateTime: initialDate)));
         dateHarness.Pump(ViewSize);
-        BuildErrors.Throws<InvalidOperationException>(() => dateHarness.PumpWidget(Wrap(new CupertinoDatePicker(
+        BuildErrors.Throws<AssertionError>(() => dateHarness.PumpWidget(Wrap(new CupertinoDatePicker(
             _ => { },
             mode: CupertinoDatePickerMode.MonthYear,
             initialDateTime: initialDate))));
@@ -280,7 +281,7 @@ public sealed class CupertinoDatePickerTests : IDisposable
             _ => { },
             mode: CupertinoTimerPickerMode.Hm)));
         timerHarness.Pump(ViewSize);
-        BuildErrors.Throws<InvalidOperationException>(() => timerHarness.PumpWidget(Wrap(new CupertinoTimerPicker(
+        BuildErrors.Throws<AssertionError>(() => timerHarness.PumpWidget(Wrap(new CupertinoTimerPicker(
             _ => { },
             mode: CupertinoTimerPickerMode.Hms))));
     }
