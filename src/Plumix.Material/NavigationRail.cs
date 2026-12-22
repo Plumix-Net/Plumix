@@ -7,42 +7,10 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/navigation_rail.dart
 
-public enum NavigationRailLabelType
-{
-    None,
-    Selected,
-    All,
-}
-
-public sealed class NavigationRailDestination
-{
-    public NavigationRailDestination(
-        Widget icon,
-        Widget label,
-        Widget? selectedIcon = null,
-        Color? indicatorColor = null,
-        ShapeBorder? indicatorShape = null,
-        EdgeInsetsGeometry? padding = null,
-        bool disabled = false)
-    {
-        Icon = icon ?? throw new ArgumentNullException(nameof(icon));
-        SelectedIcon = selectedIcon ?? icon;
-        IndicatorColor = indicatorColor;
-        IndicatorShape = indicatorShape;
-        Label = label ?? throw new ArgumentNullException(nameof(label));
-        Padding = padding;
-        Disabled = disabled;
-    }
-
-    public Widget Icon { get; }
-    public Widget SelectedIcon { get; }
-    public Color? IndicatorColor { get; }
-    public ShapeBorder? IndicatorShape { get; }
-    public Widget Label { get; }
-    public EdgeInsetsGeometry? Padding { get; }
-    public bool Disabled { get; }
-}
-
+/// <summary>
+/// A Material Design widget that is meant to be displayed at the left or right of an app to navigate between a
+/// small number of views, typically between three and five.
+/// </summary>
 public sealed class NavigationRail : StatefulWidget
 {
     public NavigationRail(
@@ -71,34 +39,13 @@ public sealed class NavigationRail : StatefulWidget
         MainAxisAlignment? mainAxisAlignment = null,
         Key? key = null) : base(key)
     {
-        if (destinations is null) throw new ArgumentNullException(nameof(destinations));
-        if (selectedIndex.HasValue && (selectedIndex.Value < 0 || selectedIndex.Value >= destinations.Count))
-        {
-            throw new ArgumentOutOfRangeException(nameof(selectedIndex));
-        }
-
-        if (elevation.HasValue && (!double.IsFinite(elevation.Value) || elevation.Value <= 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation), "Explicit elevation must be positive and finite.");
-        }
-
-        ValidatePositiveFinite(minWidth, nameof(minWidth));
-        ValidatePositiveFinite(minExtendedWidth, nameof(minExtendedWidth));
-        if (minWidth.HasValue && minExtendedWidth.HasValue && minExtendedWidth.Value < minWidth.Value)
-        {
-            throw new ArgumentException("Minimum extended width must be greater than or equal to minimum width.", nameof(minExtendedWidth));
-        }
-
-        if (groupAlignment.HasValue && (!double.IsFinite(groupAlignment.Value) || groupAlignment.Value < -1 || groupAlignment.Value > 1))
-        {
-            throw new ArgumentOutOfRangeException(nameof(groupAlignment), "Group alignment must be between -1 and 1.");
-        }
-
-        if (extended && labelType.HasValue && labelType.Value != NavigationRailLabelType.None)
-        {
-            throw new ArgumentException("An extended NavigationRail must use NavigationRailLabelType.None.", nameof(labelType));
-        }
-
+        ArgumentNullException.ThrowIfNull(destinations);
+        DebugAssertions.Assert(selectedIndex is null || (0 <= selectedIndex && selectedIndex < destinations.Count));
+        DebugAssertions.Assert(elevation is null || elevation > 0);
+        DebugAssertions.Assert(minWidth is null || minWidth > 0);
+        DebugAssertions.Assert(minExtendedWidth is null || minExtendedWidth > 0);
+        DebugAssertions.Assert(minWidth is null || minExtendedWidth is null || minExtendedWidth >= minWidth);
+        DebugAssertions.Assert(!extended || labelType is null or NavigationRailLabelType.None);
         Destinations = destinations;
         SelectedIndex = selectedIndex;
         BackgroundColor = backgroundColor;
@@ -148,569 +95,597 @@ public sealed class NavigationRail : StatefulWidget
     public bool Scrollable { get; }
     public MainAxisAlignment? MainAxisAlignment { get; }
 
-    public static double ExtendedAnimationValueOf(BuildContext context)
-    {
-        return context.DependOnInheritedWidgetOfExactType<NavigationRailExtendedAnimationScope>()?.Value
-               ?? throw new InvalidOperationException("No NavigationRail ancestor was found.");
-    }
+    /// <summary>
+    /// Returns the animation that controls the <see cref="Extended"/> state: 0 when the rail is collapsed, 1 when
+    /// it is extended. Used by the <see cref="Leading"/> and <see cref="Trailing"/> widgets.
+    /// </summary>
+    public static Animation<double> ExtendedAnimation(BuildContext context) =>
+        context.DependOnInheritedWidgetOfExactType<ExtendedNavigationRailAnimation>()!.Animation;
 
     public override State CreateState() => new NavigationRailState();
-
-    private static void ValidatePositiveFinite(double? value, string name)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value <= 0))
-        {
-            throw new ArgumentOutOfRangeException(name, "Value must be positive and finite.");
-        }
-    }
 }
 
 internal sealed class NavigationRailState : State<NavigationRail>
 {
-    private static readonly TimeSpan ThemeAnimationDuration = TimeSpan.FromMilliseconds(200);
-    private AnimationController? _extendedController;
-
-    private NavigationRail CurrentWidget => (NavigationRail)StateWidget;
+    private List<AnimationController> _destinationControllers = null!;
+    private List<Animation<double>> _destinationAnimations = null!;
+    private AnimationController _extendedController = null!;
+    private CurvedAnimation _extendedAnimation = null!;
 
     public override void InitState()
     {
-        _extendedController = new AnimationController(duration: ThemeAnimationDuration, vsync: this)
-        {
-            Curve = Curves.EaseInOut
-        };
-        _extendedController.Changed += HandleExtendedChanged;
-        if (CurrentWidget.Extended) _extendedController.Forward(1);
+        base.InitState();
+        InitControllers();
+    }
+
+    public override void Dispose()
+    {
+        DisposeControllers();
+        base.Dispose();
     }
 
     public override void DidUpdateWidget(NavigationRail oldWidget)
     {
-        var old = (NavigationRail)oldWidget;
-        if (old.Extended != CurrentWidget.Extended)
-        {
-            if (CurrentWidget.Extended) _extendedController!.Forward(); else _extendedController!.Reverse();
-        }
-    }
+        base.DidUpdateWidget(oldWidget);
 
-    public override void Dispose()
-    {
-        if (_extendedController is not null)
+        if (Widget.Extended != oldWidget.Extended)
         {
-            _extendedController.Changed -= HandleExtendedChanged;
-            _extendedController.Dispose();
-            _extendedController = null;
+            if (Widget.Extended)
+            {
+                _extendedController.Forward();
+            }
+            else
+            {
+                _extendedController.Reverse();
+            }
         }
 
-        base.Dispose();
+        // No animated segue if the length of the items list changes.
+        if (Widget.Destinations.Count != oldWidget.Destinations.Count)
+        {
+            ResetState();
+            return;
+        }
+
+        if (Widget.SelectedIndex != oldWidget.SelectedIndex)
+        {
+            if (oldWidget.SelectedIndex is { } oldIndex)
+            {
+                _destinationControllers[oldIndex].Reverse();
+            }
+
+            if (Widget.SelectedIndex is { } index)
+            {
+                _destinationControllers[index].Forward();
+            }
+        }
     }
 
     public override Widget Build(BuildContext context)
     {
-        var widget = CurrentWidget;
-        var theme = Theme.Of(context);
-        var railTheme = NavigationRailTheme.Of(context);
-        var defaults = ResolveDefaults(theme);
-        var backgroundColor = widget.BackgroundColor ?? railTheme.BackgroundColor ?? defaults.BackgroundColor!;
-        double elevation = widget.Elevation ?? railTheme.Elevation ?? defaults.Elevation!.Value;
-        double minWidth = widget.MinWidth ?? railTheme.MinWidth ?? defaults.MinWidth!.Value;
-        double minExtendedWidth = widget.MinExtendedWidth ?? railTheme.MinExtendedWidth ?? defaults.MinExtendedWidth!.Value;
-        double groupAlignment = widget.GroupAlignment ?? railTheme.GroupAlignment ?? defaults.GroupAlignment!.Value;
-        var labelType = widget.LabelType ?? railTheme.LabelType ?? defaults.LabelType!.Value;
-        bool useIndicator = widget.UseIndicator ?? railTheme.UseIndicator ?? defaults.UseIndicator!.Value;
-        var indicatorColor = widget.IndicatorColor ?? railTheme.IndicatorColor ?? defaults.IndicatorColor;
-        var indicatorShape = widget.IndicatorShape ?? railTheme.IndicatorShape ?? defaults.IndicatorShape;
-        var unselectedLabelStyle = widget.UnselectedLabelTextStyle ?? railTheme.UnselectedLabelTextStyle ?? defaults.UnselectedLabelTextStyle!;
-        var selectedLabelStyle = widget.SelectedLabelTextStyle ?? railTheme.SelectedLabelTextStyle ?? defaults.SelectedLabelTextStyle!;
-        IconThemeData unselectedIconTheme = widget.UnselectedIconTheme
-                                            ?? railTheme.UnselectedIconTheme
+        ThemeData theme = Theme.Of(context);
+        NavigationRailThemeData navigationRailTheme = NavigationRailTheme.Of(context);
+        NavigationRailThemeData defaults = theme.UseMaterial3
+            ? NavigationRailDefaults.M3(theme)
+            : NavigationRailDefaults.M2(theme);
+        MaterialLocalizations localizations = MaterialLocalizations.Of(context);
+
+        Color backgroundColor =
+            Widget.BackgroundColor ?? navigationRailTheme.BackgroundColor ?? defaults.BackgroundColor!;
+        double elevation = Widget.Elevation ?? navigationRailTheme.Elevation ?? defaults.Elevation!.Value;
+        double minWidth = Widget.MinWidth ?? navigationRailTheme.MinWidth ?? defaults.MinWidth!.Value;
+        double minExtendedWidth = Widget.MinExtendedWidth
+                                  ?? navigationRailTheme.MinExtendedWidth
+                                  ?? defaults.MinExtendedWidth!.Value;
+        TextStyle unselectedLabelTextStyle = Widget.UnselectedLabelTextStyle
+                                             ?? navigationRailTheme.UnselectedLabelTextStyle
+                                             ?? defaults.UnselectedLabelTextStyle!;
+        TextStyle selectedLabelTextStyle = Widget.SelectedLabelTextStyle
+                                           ?? navigationRailTheme.SelectedLabelTextStyle
+                                           ?? defaults.SelectedLabelTextStyle!;
+        IconThemeData unselectedIconTheme = Widget.UnselectedIconTheme
+                                            ?? navigationRailTheme.UnselectedIconTheme
                                             ?? defaults.UnselectedIconTheme!;
-        if (!theme.UseMaterial3 && !unselectedIconTheme.Opacity.HasValue)
-        {
-            unselectedIconTheme = unselectedIconTheme.CopyWith(
-                opacity: defaults.UnselectedIconTheme!.Opacity);
-        }
+        IconThemeData selectedIconTheme = Widget.SelectedIconTheme
+                                          ?? navigationRailTheme.SelectedIconTheme
+                                          ?? defaults.SelectedIconTheme!;
+        double groupAlignment =
+            Widget.GroupAlignment ?? navigationRailTheme.GroupAlignment ?? defaults.GroupAlignment!.Value;
+        NavigationRailLabelType labelType =
+            Widget.LabelType ?? navigationRailTheme.LabelType ?? defaults.LabelType!.Value;
+        bool useIndicator = Widget.UseIndicator ?? navigationRailTheme.UseIndicator ?? defaults.UseIndicator!.Value;
+        Color? indicatorColor =
+            Widget.IndicatorColor ?? navigationRailTheme.IndicatorColor ?? defaults.IndicatorColor;
+        ShapeBorder? indicatorShape =
+            Widget.IndicatorShape ?? navigationRailTheme.IndicatorShape ?? defaults.IndicatorShape;
 
-        var selectedIconTheme = widget.SelectedIconTheme ?? railTheme.SelectedIconTheme ?? defaults.SelectedIconTheme!;
-        double extendedProgress = _extendedController?.Evaluate() ?? (widget.Extended ? 1 : 0);
-        double effectiveWidth = minWidth + ((minExtendedWidth - minWidth) * extendedProgress);
+        // For backwards compatibility, in M2 the opacity of the unselected icons needs to be set to the default
+        // if it isn't in the given theme. This can be removed when Material 3 is the default.
+        IconThemeData effectiveUnselectedIconTheme = theme.UseMaterial3
+            ? unselectedIconTheme
+            : unselectedIconTheme.CopyWith(
+                opacity: unselectedIconTheme.Opacity ?? defaults.UnselectedIconTheme!.Opacity);
 
-        var mainChildren = new List<Widget>();
-        if (!widget.LeadingAtTop && widget.Leading is not null)
-        {
-            mainChildren.Add(widget.Leading);
-            mainChildren.Add(new SizedBox(height: 8));
-        }
+        bool isRtlDirection = Directionality.Of(context) == TextDirection.Rtl;
 
-        var destinationTiles = new List<Widget>();
-        for (int index = 0; index < widget.Destinations.Count; index++)
+        var destinations = new List<Widget>(Widget.Destinations.Count);
+        for (int i = 0; i < Widget.Destinations.Count; i += 1)
         {
-            var destination = widget.Destinations[index];
-            bool selected = widget.SelectedIndex == index;
-            int capturedIndex = index;
-            destinationTiles.Add(new NavigationRailDestinationTile(
-                destination: destination,
-                selected: selected,
-                onTap: widget.OnDestinationSelected is null ? () => { } : () => widget.OnDestinationSelected(capturedIndex),
-                indexLabel: MaterialLocalizations.Of(context).TabLabel(index + 1, widget.Destinations.Count),
+            int index = i;
+            NavigationRailDestination destination = Widget.Destinations[index];
+            bool selected = Widget.SelectedIndex == index;
+            destinations.Add(new RailDestination(
                 minWidth: minWidth,
                 minExtendedWidth: minExtendedWidth,
-                extendedProgress: extendedProgress,
+                extendedTransitionAnimation: _extendedAnimation,
+                selected: selected,
+                icon: selected ? destination.SelectedIcon : destination.Icon,
+                label: destination.Label,
+                destinationAnimation: _destinationAnimations[index],
                 labelType: labelType,
-                iconTheme: selected ? selectedIconTheme : unselectedIconTheme,
-                labelTextStyle: selected ? selectedLabelStyle : unselectedLabelStyle,
+                iconTheme: selected ? selectedIconTheme : effectiveUnselectedIconTheme,
+                labelTextStyle: selected ? selectedLabelTextStyle : unselectedLabelTextStyle,
+                padding: destination.Padding,
                 useIndicator: useIndicator,
-                indicatorColor: indicatorColor,
-                indicatorShape: indicatorShape,
-                useMaterial3: theme.UseMaterial3,
-                key: new ValueKey<int>(index)));
-        }
-
-        mainChildren.Add(new Semantics(
-            role: SemanticsRole.TabBar,
-            explicitChildNodes: true,
-            container: true,
-            child: new Column(mainAxisSize: MainAxisSize.Min, children: destinationTiles)));
-
-        if (!widget.TrailingAtBottom && widget.Trailing is not null)
-        {
-            mainChildren.Add(widget.Trailing);
+                indicatorColor: useIndicator ? indicatorColor : null,
+                indicatorShape: useIndicator ? indicatorShape : null,
+                onTap: () => Widget.OnDestinationSelected?.Invoke(index),
+                indexLabel: localizations.TabLabel(
+                    tabIndex: index + 1,
+                    tabCount: Widget.Destinations.Count),
+                disabled: destination.Disabled));
         }
 
         Widget mainGroup = new Column(
-            mainAxisSize: widget.MainAxisAlignment.HasValue ? MainAxisSize.Max : MainAxisSize.Min,
-            mainAxisAlignment: widget.MainAxisAlignment ?? MainAxisAlignment.Start,
-            children: mainChildren);
-        if (widget.Scrollable)
+            mainAxisSize: Widget.MainAxisAlignment is not null ? MainAxisSize.Max : MainAxisSize.Min,
+            mainAxisAlignment: Widget.MainAxisAlignment ?? MainAxisAlignment.Start,
+            children:
+            [
+                .. !Widget.LeadingAtTop && Widget.Leading is not null
+                    ? (Widget[])[Widget.Leading, NavigationRailDefaults.VerticalSpacer]
+                    : [],
+                new Semantics(
+                    role: SemanticsRole.TabBar,
+                    explicitChildNodes: true,
+                    container: true,
+                    child: new Column(mainAxisSize: MainAxisSize.Min, children: destinations)),
+                .. !Widget.TrailingAtBottom && Widget.Trailing is not null ? (Widget[])[Widget.Trailing] : [],
+            ]);
+
+        if (Widget.Scrollable)
         {
             mainGroup = new SingleChildScrollView(child: mainGroup);
         }
 
-        var columnChildren = new List<Widget> { new SizedBox(height: 8) };
-        if (widget.LeadingAtTop && widget.Leading is not null)
-        {
-            columnChildren.Add(widget.Leading);
-            columnChildren.Add(new SizedBox(height: 8));
-        }
-
-        columnChildren.Add(new Flexible(
-            child: new Align(
-                alignment: new Alignment(0, groupAlignment),
-                child: mainGroup)));
-        if (widget.TrailingAtBottom && widget.Trailing is not null)
-        {
-            columnChildren.Add(widget.Trailing);
-        }
-
-        Widget content = new ConstrainedBox(
-            constraints: new BoxConstraints(MinWidth: effectiveWidth),
-            child: new Semantics(
-                container: true,
-                explicitChildNodes: true,
-                child: new Column(children: columnChildren)));
-
-        bool isRtl = Directionality.MaybeOf(context) == TextDirection.Rtl;
-        content = new SafeArea(
-            left: !isRtl,
-            right: isRtl,
-            child: content);
-
-        content = new DecoratedBox(
-            decoration: NavigationSurfaceUtilities.CreateDecoration(
-                backgroundColor,
-                elevation,
-                theme.ShadowColor,
-                Colors.Transparent,
-                theme.UseMaterial3),
-            child: content);
-
-        return new NavigationRailExtendedAnimationScope(extendedProgress, content);
+        return new Semantics(
+            container: true,
+            child: new ExtendedNavigationRailAnimation(
+                animation: _extendedAnimation,
+                child: new Semantics(
+                    explicitChildNodes: true,
+                    child: new Material(
+                        elevation: elevation,
+                        color: backgroundColor,
+                        child: new SafeArea(
+                            right: isRtlDirection,
+                            left: !isRtlDirection,
+                            child: new Column(children:
+                            [
+                                NavigationRailDefaults.VerticalSpacer,
+                                .. Widget.LeadingAtTop && Widget.Leading is not null
+                                    ? (Widget[])[Widget.Leading, NavigationRailDefaults.VerticalSpacer]
+                                    : [],
+                                new Flexible(child: new Align(
+                                    alignment: new Alignment(0, groupAlignment),
+                                    child: mainGroup)),
+                                .. Widget.TrailingAtBottom && Widget.Trailing is not null
+                                    ? (Widget[])[Widget.Trailing]
+                                    : [],
+                            ]))))));
     }
 
-    private static NavigationRailThemeData ResolveDefaults(ThemeData theme)
+    private void DisposeControllers()
     {
-        ColorScheme colors = theme.ColorScheme;
-        if (!theme.UseMaterial3)
+        foreach (AnimationController controller in _destinationControllers)
         {
-            return new NavigationRailThemeData(
-                BackgroundColor: colors.Surface,
-                Elevation: 0,
-                UnselectedLabelTextStyle: theme.TextTheme.BodyLarge.CopyWith(
-                    color: NavigationSurfaceUtilities.WithOpacity(colors.OnSurface, 0.64)),
-                SelectedLabelTextStyle: theme.TextTheme.BodyLarge.CopyWith(color: colors.Primary),
-                UnselectedIconTheme: new IconThemeData(
-                    Color: colors.OnSurface,
-                    Size: 24,
-                    Opacity: 0.64),
-                SelectedIconTheme: new IconThemeData(
-                    Color: colors.Primary,
-                    Size: 24,
-                    Opacity: 1.0),
-                GroupAlignment: -1,
-                LabelType: NavigationRailLabelType.None,
-                UseIndicator: false,
-                MinWidth: 72,
-                MinExtendedWidth: 256);
+            controller.Dispose();
         }
 
-        return new NavigationRailThemeData(
-            BackgroundColor: colors.Surface,
-            Elevation: 0,
-            UnselectedLabelTextStyle: theme.TextTheme.LabelMedium.CopyWith(color: colors.OnSurface),
-            SelectedLabelTextStyle: theme.TextTheme.LabelMedium.CopyWith(color: colors.OnSurface),
-            UnselectedIconTheme: new IconThemeData(Color: colors.OnSurfaceVariant, Size: 24),
-            SelectedIconTheme: new IconThemeData(Color: colors.OnSecondaryContainer, Size: 24),
-            GroupAlignment: -1,
-            LabelType: NavigationRailLabelType.None,
-            UseIndicator: true,
-            IndicatorColor: colors.SecondaryContainer,
-            IndicatorShape: new StadiumBorder(),
-            MinWidth: 80,
-            MinExtendedWidth: 256);
+        _extendedController.Dispose();
+        _extendedAnimation.Dispose();
     }
 
-    private void HandleExtendedChanged() => SetState(() => { });
+    private void InitControllers()
+    {
+        _destinationControllers = new List<AnimationController>(Widget.Destinations.Count);
+        for (int index = 0; index < Widget.Destinations.Count; index += 1)
+        {
+            var controller = new AnimationController(
+                duration: MaterialConstants.ThemeAnimationDuration,
+                vsync: this);
+            controller.AddListener(Rebuild);
+            _destinationControllers.Add(controller);
+        }
+
+        _destinationAnimations = _destinationControllers.Select(controller => controller.View).ToList();
+        if (Widget.SelectedIndex is { } selectedIndex)
+        {
+            _destinationControllers[selectedIndex].SetValue(1.0);
+        }
+
+        _extendedController = new AnimationController(
+            duration: MaterialConstants.ThemeAnimationDuration,
+            vsync: this,
+            value: Widget.Extended ? 1.0 : 0.0);
+        _extendedAnimation = new CurvedAnimation(parent: _extendedController, curve: Curves.EaseInOut);
+        _extendedController.AddListener(Rebuild);
+    }
+
+    private void ResetState()
+    {
+        DisposeControllers();
+        InitControllers();
+    }
+
+    private void Rebuild()
+    {
+        SetState(() =>
+        {
+            // Rebuilding when any of the controllers tick, i.e. when the items are animating.
+        });
+    }
 }
 
-internal sealed class NavigationRailDestinationTile : StatefulWidget
+/// <summary>Dart's private <c>_RailDestination</c>.</summary>
+internal sealed class RailDestination : StatefulWidget
 {
-    public NavigationRailDestinationTile(
-        NavigationRailDestination destination,
-        bool selected,
-        Action? onTap,
-        string indexLabel,
+    public RailDestination(
         double minWidth,
         double minExtendedWidth,
-        double extendedProgress,
+        Widget icon,
+        Widget label,
+        Animation<double> destinationAnimation,
+        Animation<double> extendedTransitionAnimation,
         NavigationRailLabelType labelType,
+        bool selected,
         IconThemeData iconTheme,
         TextStyle labelTextStyle,
+        Action onTap,
+        string indexLabel,
         bool useIndicator,
-        Color? indicatorColor,
-        ShapeBorder? indicatorShape,
-        bool useMaterial3,
-        Key? key = null) : base(key)
+        EdgeInsetsGeometry? padding = null,
+        Color? indicatorColor = null,
+        ShapeBorder? indicatorShape = null,
+        bool disabled = false)
     {
-        Destination = destination;
-        Selected = selected;
-        OnTap = onTap;
-        IndexLabel = indexLabel;
         MinWidth = minWidth;
         MinExtendedWidth = minExtendedWidth;
-        ExtendedProgress = extendedProgress;
+        Icon = icon;
+        Label = label;
+        DestinationAnimation = destinationAnimation;
+        ExtendedTransitionAnimation = extendedTransitionAnimation;
         LabelType = labelType;
+        Selected = selected;
         IconTheme = iconTheme;
         LabelTextStyle = labelTextStyle;
+        OnTap = onTap;
+        IndexLabel = indexLabel;
         UseIndicator = useIndicator;
+        Padding = padding;
         IndicatorColor = indicatorColor;
         IndicatorShape = indicatorShape;
-        UseMaterial3 = useMaterial3;
+        Disabled = disabled;
     }
 
-    public NavigationRailDestination Destination { get; }
-    public bool Selected { get; }
-    public Action? OnTap { get; }
-    public string IndexLabel { get; }
     public double MinWidth { get; }
     public double MinExtendedWidth { get; }
-    public double ExtendedProgress { get; }
+    public Widget Icon { get; }
+    public Widget Label { get; }
+    public Animation<double> DestinationAnimation { get; }
     public NavigationRailLabelType LabelType { get; }
+    public bool Selected { get; }
+    public Animation<double> ExtendedTransitionAnimation { get; }
     public IconThemeData IconTheme { get; }
     public TextStyle LabelTextStyle { get; }
+    public Action OnTap { get; }
+    public string IndexLabel { get; }
+    public EdgeInsetsGeometry? Padding { get; }
     public bool UseIndicator { get; }
     public Color? IndicatorColor { get; }
     public ShapeBorder? IndicatorShape { get; }
-    public bool UseMaterial3 { get; }
+    public bool Disabled { get; }
 
-    public override State CreateState() => new NavigationRailDestinationTileState();
+    public override State CreateState() => new RailDestinationState();
 }
 
-internal sealed class NavigationRailDestinationTileState : State<NavigationRailDestinationTile>
+internal sealed class RailDestinationState : State<RailDestination>
 {
-    private static readonly TimeSpan SelectionDuration = TimeSpan.FromMilliseconds(200);
-    private AnimationController? _selectionController;
-    private NavigationRailDestinationTile CurrentWidget => (NavigationRailDestinationTile)StateWidget;
+    private CurvedAnimation _positionAnimation = null!;
 
     public override void InitState()
     {
-        _selectionController = new AnimationController(duration: SelectionDuration, vsync: this)
-        {
-            Curve = Curves.EaseInOut
-        };
-        _selectionController.Changed += HandleSelectionChanged;
-        if (CurrentWidget.Selected) _selectionController.Forward(1);
+        base.InitState();
+        SetPositionAnimation();
     }
 
-    public override void DidUpdateWidget(NavigationRailDestinationTile oldWidget)
+    public override void DidUpdateWidget(RailDestination oldWidget)
     {
-        var old = (NavigationRailDestinationTile)oldWidget;
-        if (old.Selected != CurrentWidget.Selected)
+        base.DidUpdateWidget(oldWidget);
+        if (!ReferenceEquals(Widget.DestinationAnimation, oldWidget.DestinationAnimation))
         {
-            if (CurrentWidget.Selected) _selectionController!.Forward(); else _selectionController!.Reverse();
+            _positionAnimation.Dispose();
+            SetPositionAnimation();
         }
+    }
+
+    private void SetPositionAnimation()
+    {
+        _positionAnimation = new CurvedAnimation(
+            parent: new ReverseAnimation(Widget.DestinationAnimation),
+            curve: Curves.EaseInOut,
+            reverseCurve: Curves.EaseInOut.Flipped);
     }
 
     public override void Dispose()
     {
-        if (_selectionController is not null)
-        {
-            _selectionController.Changed -= HandleSelectionChanged;
-            _selectionController.Dispose();
-            _selectionController = null;
-        }
-
+        _positionAnimation.Dispose();
         base.Dispose();
     }
 
     public override Widget Build(BuildContext context)
     {
-        var widget = CurrentWidget;
-        var destination = widget.Destination;
-        double selectionProgress = _selectionController?.Evaluate() ?? (widget.Selected ? 1 : 0);
-        var icon = widget.Selected ? destination.SelectedIcon : destination.Icon;
-        ColorScheme colors = Theme.Of(context).ColorScheme;
-        Color disabledColor = NavigationSurfaceUtilities.WithOpacity(colors.OnSurface, 0.38);
-        var iconTheme = destination.Disabled
-            ? widget.IconTheme.CopyWith(color: disabledColor)
-            : widget.IconTheme;
-        var labelStyle = destination.Disabled
-            ? widget.LabelTextStyle.CopyWith(color: disabledColor)
-            : widget.LabelTextStyle;
+        DebugAssertions.Assert(
+            Widget.UseIndicator || Widget.IndicatorColor is null,
+            "[NavigationRail.indicatorColor] does not have an effect when [NavigationRail.useIndicator] is false");
 
-        Widget themedIcon = new IconTheme(iconTheme, icon);
-        Widget styledLabel = new DefaultTextStyle(labelStyle, destination.Label);
-        EdgeInsets destinationPadding = (destination.Padding ?? EdgeInsets.Zero).Resolve(Directionality.Of(context));
-        double indicatorVerticalOffset = iconTheme.Size is > 32.0
-            ? (iconTheme.Size.Value - 32.0) / 2.0
-            : 0.0;
+        ThemeData theme = Theme.Of(context);
+        TextDirection textDirection = Directionality.Of(context);
+        bool material3 = theme.UseMaterial3;
+        EdgeInsets destinationPadding = (Widget.Padding ?? EdgeInsets.Zero).Resolve(textDirection);
         Offset indicatorOffset;
         bool applyXOffset = false;
+
+        Widget themedIcon = new IconTheme(
+            data: Widget.Disabled
+                ? Widget.IconTheme.CopyWith(color: theme.ColorScheme.OnSurface.WithOpacity(0.38))
+                : Widget.IconTheme,
+            child: Widget.Icon);
+        Widget styledLabel = new DefaultTextStyle(
+            style: Widget.Disabled
+                ? Widget.LabelTextStyle.CopyWith(color: theme.ColorScheme.OnSurface.WithOpacity(0.38))
+                : Widget.LabelTextStyle,
+            child: Widget.Label);
+
         Widget content;
 
-        switch (widget.LabelType)
+        // The indicator height is fixed and equal to IndicatorHeight. When the icon height is larger than the
+        // indicator height the indicator vertical offset is used to vertically center the indicator.
+        bool isLargeIconSize = Widget.IconTheme.Size > NavigationRailDefaults.IndicatorHeight;
+        double indicatorVerticalOffset = isLargeIconSize
+            ? (Widget.IconTheme.Size!.Value - NavigationRailDefaults.IndicatorHeight) / 2
+            : 0;
+
+        switch (Widget.LabelType)
         {
             case NavigationRailLabelType.None:
             {
-                var iconPartChildren = new List<Widget>();
-                if (widget.UseMaterial3)
-                {
-                    iconPartChildren.Add(new SizedBox(height: 6.0));
-                }
-
-                iconPartChildren.Add(new SizedBox(
-                    width: widget.MinWidth,
-                    height: widget.UseMaterial3 ? null : widget.MinWidth,
-                    child: new Center(BuildIndicator(widget, selectionProgress, themedIcon, isCircular: true))));
-                if (widget.UseMaterial3)
-                {
-                    iconPartChildren.Add(new SizedBox(height: 6.0));
-                }
-
-                Widget iconPart = new Column(children: iconPartChildren);
+                // Split the destination spacing across the top and bottom to keep the icon centered.
+                Widget[] spacing = material3
+                    ? [new SizedBox(height: NavigationRailDefaults.VerticalDestinationSpacingM3 / 2)]
+                    : [];
                 indicatorOffset = new Offset(
-                    (widget.MinWidth / 2.0) + destinationPadding.Left,
-                    6.0 + destinationPadding.Top + indicatorVerticalOffset);
-                if (widget.ExtendedProgress == 0.0)
+                    (Widget.MinWidth / 2) + destinationPadding.Left,
+                    (NavigationRailDefaults.VerticalDestinationSpacingM3 / 2)
+                    + destinationPadding.Top
+                    + indicatorVerticalOffset);
+                Widget iconPart = new Column(children:
+                [
+                    .. spacing,
+                    new SizedBox(
+                        width: Widget.MinWidth,
+                        height: material3 ? null : Widget.MinWidth,
+                        child: new Center(child: new AddIndicator(
+                            addIndicator: Widget.UseIndicator,
+                            indicatorColor: Widget.IndicatorColor,
+                            indicatorShape: Widget.IndicatorShape,
+                            isCircular: !material3,
+                            indicatorAnimation: Widget.DestinationAnimation,
+                            child: themedIcon))),
+                    .. spacing,
+                ]);
+                if (Widget.ExtendedTransitionAnimation.Value == 0)
                 {
                     content = new Padding(
-                        destination.Padding ?? default,
-                        new Stack(
-                            children:
-                            [
-                                iconPart,
-                                new SizedBox(
-                                    width: 0.0,
-                                    height: 0.0,
-                                    child: Visibility.Maintain(destination.Label, visible: false)),
-                            ]));
+                        Widget.Padding ?? EdgeInsets.Zero,
+                        child: new Stack(children:
+                        [
+                            iconPart,
+                            // For semantics when label is not showing,
+                            SizedBox.Shrink(child: Visibility.Maintain(visible: false, child: Widget.Label)),
+                        ]));
                 }
                 else
                 {
+                    Animation<double> labelFadeAnimation = Widget.ExtendedTransitionAnimation.Drive(
+                        new CurveTween(curve: new Interval(0.0, 0.25)));
                     applyXOffset = true;
-                    double labelOpacity = new Interval(0.0, 0.25).Transform(widget.ExtendedProgress);
-                    double effectiveMinWidth = widget.MinWidth
-                                               + ((widget.MinExtendedWidth - widget.MinWidth)
-                                                  * widget.ExtendedProgress);
                     content = new Padding(
-                        destination.Padding ?? default,
-                        new ConstrainedBox(
-                            constraints: new BoxConstraints(MinWidth: effectiveMinWidth),
-                            child: new ClipRect(
-                                child: new Row(
-                                    mainAxisSize: MainAxisSize.Min,
-                                    children:
-                                    [
-                                        iconPart,
-                                        new Flexible(
-                                            child: new Align(
-                                                heightFactor: 1.0,
-                                                widthFactor: widget.ExtendedProgress,
-                                                alignment: AlignmentDirectional.CenterStart,
-                                                child: new Opacity(
-                                                    opacity: labelOpacity,
-                                                    child: styledLabel,
-                                                    alwaysIncludeSemantics: true))),
-                                        new SizedBox(width: 8.0 * widget.ExtendedProgress),
-                                    ]))));
+                        Widget.Padding ?? EdgeInsets.Zero,
+                        child: new ConstrainedBox(
+                            constraints: new BoxConstraints(MinWidth: SizeTween.LerpDouble(
+                                Widget.MinWidth,
+                                Widget.MinExtendedWidth,
+                                Widget.ExtendedTransitionAnimation.Value)),
+                            child: new ClipRect(child: new Row(
+                                mainAxisSize: MainAxisSize.Min,
+                                children:
+                                [
+                                    iconPart,
+                                    new Flexible(child: new Align(
+                                        heightFactor: 1.0,
+                                        widthFactor: Widget.ExtendedTransitionAnimation.Value,
+                                        alignment: AlignmentDirectional.CenterStart,
+                                        child: new FadeTransition(
+                                            alwaysIncludeSemantics: true,
+                                            opacity: labelFadeAnimation,
+                                            child: styledLabel))),
+                                    new SizedBox(width: NavigationRailDefaults.HorizontalDestinationPadding
+                                                        * Widget.ExtendedTransitionAnimation.Value),
+                                ]))));
                 }
 
                 break;
             }
+
             case NavigationRailLabelType.Selected:
             {
-                double appearingAnimationValue = selectionProgress;
-                double verticalPadding = 24.0 + ((16.0 - 24.0) * appearingAnimationValue);
-                double labelOpacity = new Interval(
-                    widget.Selected ? 0.25 : 0.75,
-                    widget.Selected ? 0.75 : 1.0).Transform(
-                    selectionProgress);
-                indicatorOffset = ResolveLabelIndicatorOffset(
-                    widget.MinWidth,
-                    destinationPadding,
-                    indicatorVerticalOffset);
+                double appearingAnimationValue = 1 - _positionAnimation.Value;
+                double verticalPadding = SizeTween.LerpDouble(
+                    NavigationRailDefaults.VerticalDestinationPaddingNoLabel,
+                    NavigationRailDefaults.VerticalDestinationPaddingWithLabel,
+                    appearingAnimationValue);
+                var interval = Widget.Selected ? new Interval(0.25, 0.75) : new Interval(0.75, 1.0);
+                Animation<double> labelFadeAnimation = Widget.DestinationAnimation.Drive(
+                    new CurveTween(curve: interval));
+                double minHeight = material3 ? 0 : Widget.MinWidth;
+                Widget topSpacing = new SizedBox(height: material3 ? 0 : verticalPadding);
+                Widget labelSpacing = new SizedBox(height: material3
+                    ? SizeTween.LerpDouble(
+                        0,
+                        NavigationRailDefaults.VerticalIconLabelSpacingM3,
+                        appearingAnimationValue)
+                    : 0);
+                Widget bottomSpacing = new SizedBox(
+                    height: material3 ? NavigationRailDefaults.VerticalDestinationSpacingM3 : verticalPadding);
+                indicatorOffset = LabelIndicatorOffset(destinationPadding, indicatorVerticalOffset);
                 content = new ConstrainedBox(
-                    constraints: new BoxConstraints(
-                        MinWidth: widget.MinWidth,
-                        MinHeight: widget.UseMaterial3 ? 0.0 : widget.MinWidth),
+                    constraints: new BoxConstraints(MinWidth: Widget.MinWidth, MinHeight: minHeight),
                     child: new Padding(
-                        destination.Padding ?? EdgeInsets.Symmetric(horizontal: 8.0),
-                        new ClipRect(
-                            child: new Column(
-                                mainAxisSize: MainAxisSize.Min,
-                                mainAxisAlignment: MainAxisAlignment.Center,
-                                children:
-                                [
-                                    new SizedBox(height: widget.UseMaterial3 ? 0.0 : verticalPadding),
-                                    BuildIndicator(widget, selectionProgress, themedIcon, isCircular: false),
-                                    new SizedBox(
-                                        height: widget.UseMaterial3 ? 4.0 * appearingAnimationValue : 0.0),
-                                    new Align(
-                                        alignment: Alignment.TopCenter,
-                                        heightFactor: appearingAnimationValue,
-                                        widthFactor: 1.0,
-                                        child: new Opacity(
-                                            opacity: labelOpacity,
-                                            child: styledLabel,
-                                            alwaysIncludeSemantics: true)),
-                                    new SizedBox(height: widget.UseMaterial3 ? 12.0 : verticalPadding),
-                                ]))));
-                break;
-            }
-            case NavigationRailLabelType.All:
-            {
-                indicatorOffset = ResolveLabelIndicatorOffset(
-                    widget.MinWidth,
-                    destinationPadding,
-                    indicatorVerticalOffset);
-                content = new ConstrainedBox(
-                    constraints: new BoxConstraints(
-                        MinWidth: widget.MinWidth,
-                        MinHeight: widget.UseMaterial3 ? 0.0 : widget.MinWidth),
-                    child: new Padding(
-                        destination.Padding ?? EdgeInsets.Symmetric(horizontal: 8.0),
-                        new Column(
+                        Widget.Padding
+                        ?? EdgeInsets.Symmetric(horizontal: NavigationRailDefaults.HorizontalDestinationPadding),
+                        child: new ClipRect(child: new Column(
+                            mainAxisSize: MainAxisSize.Min,
+                            mainAxisAlignment: MainAxisAlignment.Center,
                             children:
                             [
-                                new SizedBox(height: widget.UseMaterial3 ? 0.0 : 16.0),
-                                BuildIndicator(widget, selectionProgress, themedIcon, isCircular: false),
-                                new SizedBox(height: widget.UseMaterial3 ? 4.0 : 0.0),
-                                styledLabel,
-                                new SizedBox(height: widget.UseMaterial3 ? 12.0 : 16.0),
-                            ])));
+                                topSpacing,
+                                new AddIndicator(
+                                    addIndicator: Widget.UseIndicator,
+                                    indicatorColor: Widget.IndicatorColor,
+                                    indicatorShape: Widget.IndicatorShape,
+                                    isCircular: false,
+                                    indicatorAnimation: Widget.DestinationAnimation,
+                                    child: themedIcon),
+                                labelSpacing,
+                                new Align(
+                                    alignment: Alignment.TopCenter,
+                                    heightFactor: appearingAnimationValue,
+                                    widthFactor: 1.0,
+                                    child: new FadeTransition(
+                                        alwaysIncludeSemantics: true,
+                                        opacity: labelFadeAnimation,
+                                        child: styledLabel)),
+                                bottomSpacing,
+                            ]))));
                 break;
             }
+
             default:
-                throw new ArgumentOutOfRangeException();
+            {
+                double minHeight = material3 ? 0 : Widget.MinWidth;
+                Widget topSpacing = new SizedBox(
+                    height: material3 ? 0 : NavigationRailDefaults.VerticalDestinationPaddingWithLabel);
+                Widget labelSpacing = new SizedBox(
+                    height: material3 ? NavigationRailDefaults.VerticalIconLabelSpacingM3 : 0);
+                Widget bottomSpacing = new SizedBox(height: material3
+                    ? NavigationRailDefaults.VerticalDestinationSpacingM3
+                    : NavigationRailDefaults.VerticalDestinationPaddingWithLabel);
+                indicatorOffset = LabelIndicatorOffset(destinationPadding, indicatorVerticalOffset);
+                content = new ConstrainedBox(
+                    constraints: new BoxConstraints(MinWidth: Widget.MinWidth, MinHeight: minHeight),
+                    child: new Padding(
+                        Widget.Padding
+                        ?? EdgeInsets.Symmetric(horizontal: NavigationRailDefaults.HorizontalDestinationPadding),
+                        child: new Column(children:
+                        [
+                            topSpacing,
+                            new AddIndicator(
+                                addIndicator: Widget.UseIndicator,
+                                indicatorColor: Widget.IndicatorColor,
+                                indicatorShape: Widget.IndicatorShape,
+                                isCircular: false,
+                                indicatorAnimation: Widget.DestinationAnimation,
+                                child: themedIcon),
+                            labelSpacing,
+                            styledLabel,
+                            bottomSpacing,
+                        ])));
+                break;
+            }
         }
 
-        Color primary = colors.Primary;
-        bool primaryAlphaModified = primary.Alpha < byte.MaxValue;
-        Color splashColor = primaryAlphaModified
-            ? primary
-            : NavigationSurfaceUtilities.WithOpacity(primary, 0.12);
-        Color hoverColor = primaryAlphaModified
-            ? primary
-            : NavigationSurfaceUtilities.WithOpacity(primary, 0.04);
+        ColorScheme colors = theme.ColorScheme;
+        bool primaryColorAlphaModified = colors.Primary.Alpha < 255.0;
+        Color effectiveSplashColor = primaryColorAlphaModified ? colors.Primary : colors.Primary.WithOpacity(0.12);
+        Color effectiveHoverColor = primaryColorAlphaModified ? colors.Primary : colors.Primary.WithOpacity(0.04);
         return new MergeSemantics(child: new Semantics(
             role: SemanticsRole.Tab,
-            selected: widget.Selected,
-            enabled: destination.Disabled ? false : null,
-            child: new Stack(
-                children:
-                [
-                    new global::Plumix.Material.Material(
-                        type: MaterialType.Transparency,
-                        child: new NavigationRailIndicatorInkWell(
-                            onTap: destination.Disabled ? null : widget.OnTap,
-                            borderRadius: Plumix.Rendering.BorderRadius.Circular(widget.MinWidth / 2.0),
-                            customBorder: widget.IndicatorShape,
-                            splashColor: splashColor,
-                            hoverColor: hoverColor,
-                            useMaterial3: widget.UseMaterial3,
-                            indicatorOffset: indicatorOffset,
-                            applyXOffset: applyXOffset,
-                            textDirection: Directionality.Of(context),
-                            child: content)),
-                    .. Constants.KIsWeb ? (Widget[])[] : [new Semantics(label: widget.IndexLabel)],
-                ])));
-    }
-
-    private static Widget BuildIndicator(
-        NavigationRailDestinationTile widget,
-        double selectionProgress,
-        Widget icon,
-        bool isCircular)
-    {
-        return new Stack(
-            alignment: Alignment.Center,
-            children:
+            selected: Widget.Selected,
+            enabled: Widget.Disabled ? false : null,
+            child: new Stack(children:
             [
-                widget.UseIndicator
-                    ? new NavigationIndicator(
-                        animationValue: selectionProgress,
-                        width: 56.0,
-                        height: isCircular && !widget.UseMaterial3 ? 56.0 : 32.0,
-                        color: widget.IndicatorColor,
-                        shape: widget.IndicatorShape)
-                    : new SizedBox(),
-                icon,
-            ]);
+                new Material(
+                    type: MaterialType.Transparency,
+                    child: new NavigationRailIndicatorInkWell(
+                        onTap: Widget.Disabled ? null : Widget.OnTap,
+                        borderRadius: BorderRadius.Circular(Widget.MinWidth / 2.0),
+                        customBorder: Widget.IndicatorShape,
+                        splashColor: effectiveSplashColor,
+                        hoverColor: effectiveHoverColor,
+                        useMaterial3: material3,
+                        indicatorOffset: indicatorOffset,
+                        applyXOffset: applyXOffset,
+                        textDirection: textDirection,
+                        child: content)),
+                .. Constants.KIsWeb ? (Widget[])[] : [new Semantics(label: Widget.IndexLabel)],
+            ])));
     }
 
-    private static Offset ResolveLabelIndicatorOffset(
-        double minWidth,
-        EdgeInsets padding,
-        double verticalOffset)
+    // The offset Dart computes, identically, in the `selected` and `all` branches.
+    private Offset LabelIndicatorOffset(EdgeInsets destinationPadding, double indicatorVerticalOffset)
     {
-        double horizontalCenter = minWidth < 72.0
-            ? (minWidth / 2.0) + 12.0
-            : (minWidth / 2.0) + (padding.Left / 2.0) - (padding.Right / 2.0);
-        return new Offset(horizontalCenter, padding.Top + verticalOffset);
+        double indicatorHorizontalPadding = (destinationPadding.Left / 2) - (destinationPadding.Right / 2);
+        double indicatorVerticalPadding = destinationPadding.Top;
+        double dx = Widget.MinWidth < NavigationRailDefaults.MinWidthM2
+            ? (Widget.MinWidth / 2) + NavigationRailDefaults.HorizontalDestinationSpacingM3
+            : (Widget.MinWidth / 2) + indicatorHorizontalPadding;
+        return new Offset(dx, indicatorVerticalPadding + indicatorVerticalOffset);
     }
-
-    private void HandleSelectionChanged() => SetState(() => { });
 }
 
+/// <summary>Dart's private <c>_IndicatorInkWell</c> of navigation_rail.dart.</summary>
 internal sealed class NavigationRailIndicatorInkWell : InkResponse
 {
     public NavigationRailIndicatorInkWell(
-        Widget child,
-        Action? onTap,
-        BorderRadius? borderRadius,
-        ShapeBorder? customBorder,
-        Color splashColor,
-        Color hoverColor,
         bool useMaterial3,
         Offset indicatorOffset,
         bool applyXOffset,
-        TextDirection textDirection)
+        TextDirection textDirection,
+        Widget? child = null,
+        Action? onTap = null,
+        ShapeBorder? customBorder = null,
+        BorderRadius? borderRadius = null,
+        Color? splashColor = null,
+        Color? hoverColor = null)
         : base(
             child: child,
             onTap: onTap,
+            splashColor: splashColor,
+            hoverColor: hoverColor,
             containedInkWell: true,
             highlightShape: BoxShape.Rectangle,
             borderRadius: useMaterial3 ? null : borderRadius,
-            customBorder: useMaterial3 ? customBorder : null,
-            splashColor: splashColor,
-            hoverColor: hoverColor)
+            customBorder: useMaterial3 ? customBorder : null)
     {
         UseMaterial3 = useMaterial3;
         IndicatorOffset = indicatorOffset;
@@ -719,45 +694,199 @@ internal sealed class NavigationRailIndicatorInkWell : InkResponse
     }
 
     public bool UseMaterial3 { get; }
+
+    /// <summary>The offset used to position the ink highlight.</summary>
     public Offset IndicatorOffset { get; }
+
+    /// <summary>
+    /// Whether the ink highlight uses the horizontal offset of <see cref="IndicatorOffset"/>; otherwise it is
+    /// centered horizontally.
+    /// </summary>
     public bool ApplyXOffset { get; }
+
+    /// <summary>The text direction used to adjust the indicator horizontal offset.</summary>
     public TextDirection TextDirection { get; }
 
     public override RectCallback? GetRectCallback(RenderBox referenceBox)
     {
-        ArgumentNullException.ThrowIfNull(referenceBox);
         if (!UseMaterial3)
         {
             return null;
         }
 
-        return () =>
+        double boxWidth = referenceBox.Size.Width;
+        double indicatorHorizontalCenter = ApplyXOffset ? IndicatorOffset.Dx : boxWidth / 2;
+        if (TextDirection == TextDirection.Rtl)
         {
-            double horizontalCenter = ApplyXOffset ? IndicatorOffset.Dx : referenceBox.Size.Width / 2.0;
-            if (TextDirection == TextDirection.Rtl)
-            {
-                horizontalCenter = referenceBox.Size.Width - horizontalCenter;
-            }
+            indicatorHorizontalCenter = boxWidth - indicatorHorizontalCenter;
+        }
 
-            return Rect.FromLTWH(
-                horizontalCenter - 28.0,
-                IndicatorOffset.Dy,
-                56.0,
-                32.0);
-        };
+        return () => Rect.FromLTWH(
+            indicatorHorizontalCenter - (NavigationRailDefaults.CircularIndicatorDiameter / 2),
+            IndicatorOffset.Dy,
+            NavigationRailDefaults.CircularIndicatorDiameter,
+            NavigationRailDefaults.IndicatorHeight);
     }
 }
 
-internal sealed class NavigationRailExtendedAnimationScope : InheritedWidget
+/// <summary>
+/// Dart's private <c>_AddIndicator</c>: when <see cref="ShouldAddIndicator"/> is true, puts a
+/// <see cref="NavigationIndicator"/> behind the child.
+/// </summary>
+internal sealed class AddIndicator : StatelessWidget
 {
-    public NavigationRailExtendedAnimationScope(double value, Widget child) : base(child)
+    public AddIndicator(
+        bool addIndicator,
+        bool isCircular,
+        Color? indicatorColor,
+        ShapeBorder? indicatorShape,
+        Animation<double> indicatorAnimation,
+        Widget child)
     {
-        Value = value;
+        ShouldAddIndicator = addIndicator;
+        IsCircular = isCircular;
+        IndicatorColor = indicatorColor;
+        IndicatorShape = indicatorShape;
+        IndicatorAnimation = indicatorAnimation;
+        Child = child;
     }
 
-    public double Value { get; }
-    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
+    public bool ShouldAddIndicator { get; }
+    public bool IsCircular { get; }
+    public Color? IndicatorColor { get; }
+    public ShapeBorder? IndicatorShape { get; }
+    public Animation<double> IndicatorAnimation { get; }
+    public Widget Child { get; }
+
+    public override Widget Build(BuildContext context)
     {
-        return Math.Abs(((NavigationRailExtendedAnimationScope)oldWidget).Value - Value) > double.Epsilon;
+        if (!ShouldAddIndicator)
+        {
+            return Child;
+        }
+
+        Widget indicator = IsCircular
+            ? new NavigationIndicator(
+                animation: IndicatorAnimation,
+                height: NavigationRailDefaults.CircularIndicatorDiameter,
+                width: NavigationRailDefaults.CircularIndicatorDiameter,
+                borderRadius: BorderRadius.Circular(NavigationRailDefaults.CircularIndicatorDiameter / 2),
+                color: IndicatorColor)
+            : new NavigationIndicator(
+                animation: IndicatorAnimation,
+                width: NavigationRailDefaults.CircularIndicatorDiameter,
+                shape: IndicatorShape,
+                color: IndicatorColor);
+
+        return new Stack(alignment: Alignment.Center, children: [indicator, Child]);
+    }
+}
+
+/// <summary>Defines the behavior of the labels of a <see cref="NavigationRail"/>.</summary>
+public enum NavigationRailLabelType
+{
+    None,
+    Selected,
+    All,
+}
+
+/// <summary>Defines a <see cref="NavigationRail"/> button that represents one "destination" view.</summary>
+public sealed class NavigationRailDestination
+{
+    public NavigationRailDestination(
+        Widget icon,
+        Widget label,
+        Widget? selectedIcon = null,
+        Color? indicatorColor = null,
+        ShapeBorder? indicatorShape = null,
+        EdgeInsetsGeometry? padding = null,
+        bool disabled = false)
+    {
+        Icon = icon ?? throw new ArgumentNullException(nameof(icon));
+        SelectedIcon = selectedIcon ?? icon;
+        IndicatorColor = indicatorColor;
+        IndicatorShape = indicatorShape;
+        Label = label ?? throw new ArgumentNullException(nameof(label));
+        Padding = padding;
+        Disabled = disabled;
+    }
+
+    public Widget Icon { get; }
+    public Widget SelectedIcon { get; }
+    public Color? IndicatorColor { get; }
+    public ShapeBorder? IndicatorShape { get; }
+    public Widget Label { get; }
+    public EdgeInsetsGeometry? Padding { get; }
+    public bool Disabled { get; }
+}
+
+/// <summary>Dart's private <c>_ExtendedNavigationRailAnimation</c>.</summary>
+internal sealed class ExtendedNavigationRailAnimation : InheritedWidget
+{
+    public ExtendedNavigationRailAnimation(Animation<double> animation, Widget child) : base(child)
+    {
+        Animation = animation;
+    }
+
+    public Animation<double> Animation { get; }
+
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
+        !ReferenceEquals(Animation, ((ExtendedNavigationRailAnimation)oldWidget).Animation);
+}
+
+/// <summary>The file's constants, <c>_NavigationRailDefaultsM2</c> and <c>_NavigationRailDefaultsM3</c>.</summary>
+internal static class NavigationRailDefaults
+{
+    public const double CircularIndicatorDiameter = 56;
+    public const double IndicatorHeight = 32;
+    public const double MinWidthM2 = 72.0;
+
+    // There don't appear to be tokens for these values, but they are shown in the spec.
+    public const double HorizontalDestinationPadding = 8.0;
+    public const double VerticalDestinationPaddingNoLabel = 24.0;
+    public const double VerticalDestinationPaddingWithLabel = 16.0;
+    public const double VerticalIconLabelSpacingM3 = 4.0;
+    public const double VerticalDestinationSpacingM3 = 12.0;
+    public const double HorizontalDestinationSpacingM3 = 12.0;
+
+    public static readonly Widget VerticalSpacer = new SizedBox(height: 8.0);
+
+    // Hand coded defaults based on Material Design 2.
+    public static NavigationRailThemeData M2(ThemeData theme)
+    {
+        ColorScheme colors = theme.ColorScheme;
+        TextStyle bodyLarge = theme.TextTheme.BodyLarge;
+        return new NavigationRailThemeData(
+            Elevation: 0,
+            GroupAlignment: -1,
+            LabelType: NavigationRailLabelType.None,
+            UseIndicator: false,
+            MinWidth: MinWidthM2,
+            MinExtendedWidth: 256,
+            BackgroundColor: colors.Surface,
+            UnselectedLabelTextStyle: bodyLarge.CopyWith(color: colors.OnSurface.WithOpacity(0.64)),
+            SelectedLabelTextStyle: bodyLarge.CopyWith(color: colors.Primary),
+            UnselectedIconTheme: new IconThemeData(Size: 24.0, Color: colors.OnSurface, Opacity: 0.64),
+            SelectedIconTheme: new IconThemeData(Size: 24.0, Color: colors.Primary, Opacity: 1.0));
+    }
+
+    public static NavigationRailThemeData M3(ThemeData theme)
+    {
+        ColorScheme colors = theme.ColorScheme;
+        TextStyle labelMedium = theme.TextTheme.LabelMedium;
+        return new NavigationRailThemeData(
+            Elevation: 0.0,
+            GroupAlignment: -1,
+            LabelType: NavigationRailLabelType.None,
+            UseIndicator: true,
+            MinWidth: 80.0,
+            MinExtendedWidth: 256,
+            BackgroundColor: colors.Surface,
+            UnselectedLabelTextStyle: labelMedium.CopyWith(color: colors.OnSurface),
+            SelectedLabelTextStyle: labelMedium.CopyWith(color: colors.OnSurface),
+            UnselectedIconTheme: new IconThemeData(Size: 24.0, Color: colors.OnSurfaceVariant),
+            SelectedIconTheme: new IconThemeData(Size: 24.0, Color: colors.OnSecondaryContainer),
+            IndicatorColor: colors.SecondaryContainer,
+            IndicatorShape: new StadiumBorder());
     }
 }

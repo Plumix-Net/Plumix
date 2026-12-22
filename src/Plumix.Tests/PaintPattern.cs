@@ -209,6 +209,11 @@ internal sealed class PaintPattern
 
     public PaintPattern ClipPath() => Add("clipPath", _ => null);
 
+    /// <summary><c>..clipPath(pathMatcher: isPathThat(includes: ..., excludes: ...))</c>.</summary>
+    public PaintPattern ClipPath(IEnumerable<Offset> includes, IEnumerable<Offset> excludes) => Add(
+        "clipPath",
+        call => CheckPath(call.Path, includes, excludes));
+
     /// <summary>
     /// <c>..clipPath(pathMatcher: coversSameAreaAs(expected, areaToCompare: ..., sampleSize: ...))</c>.
     /// </summary>
