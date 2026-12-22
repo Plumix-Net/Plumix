@@ -97,6 +97,28 @@ public abstract class UpstreamDartTestBase : IDisposable
     }
 }
 
+internal static class DartMessengerExtensions
+{
+    /// <summary>
+    /// Dart's <c>setMockDecodedMessageHandler</c> for a map-valued channel: maps arrive keyed by string.
+    /// </summary>
+    public static void SetMockDecodedMessageHandler<T>(
+        this FrameworkDartTestBinding binding,
+        BasicMessageChannel<T> channel,
+        Action<object?>? handler)
+    {
+        binding.SetMockMessageHandler(channel.Name, handler is null ? null : message =>
+        {
+            handler(WithStringKeys(channel.Codec.DecodeMessage(message)));
+            return Task.FromResult<ByteData?>(null);
+        });
+    }
+
+    private static object? WithStringKeys(object? value) => value is not System.Collections.IDictionary map
+        ? value
+        : map.Keys.Cast<object>().ToDictionary(key => (string)key, key => WithStringKeys(map[key]));
+}
+
 /// <summary>dart:async's callback registration, which the ported tests use where C# code would await.</summary>
 internal static class DartFutureExtensions
 {

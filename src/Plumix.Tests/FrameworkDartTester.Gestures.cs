@@ -587,8 +587,9 @@ internal sealed class TestGesture
     }
 
     /// <summary>Dart's <c>TestGesture.removePointer</c>.</summary>
-    public void RemovePointer(TimeSpan timeStamp = default)
+    public void RemovePointer(TimeSpan timeStamp = default, Offset? location = null)
     {
+        Location = location ?? Location;
         _isAdded = false;
         Send(new PointerRemovedEvent(
             pointer: Pointer,
