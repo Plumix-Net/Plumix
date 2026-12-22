@@ -212,7 +212,8 @@ public sealed class CupertinoUiDeltaDartParityTests : IDisposable
     [Fact]
     public void ShapeToCircleLerpsCanBeCopied()
     {
-        foreach (ShapeBorder shape in new ShapeBorder[] { new RoundedRectangleBorder(), new RoundedSuperellipseBorder() })
+        ShapeBorder[] shapes = [new RoundedRectangleBorder(), new RoundedSuperellipseBorder()];
+        foreach (ShapeBorder shape in shapes)
         {
             var lerped = Assert.IsAssignableFrom<OutlinedBorder>(ShapeBorder.Lerp(shape, new CircleBorder(), 0.5));
             Assert.Equal(lerped, lerped.CopyWith());
