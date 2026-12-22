@@ -7,6 +7,17 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/data_table_theme.dart
 
+/// <summary>
+/// Signature for a builder function that returns a widget to use as a sorting indicator icon in a
+/// <see cref="DataTable"/> header cell.
+/// </summary>
+/// <param name="context">The context of the table that builds the header cell.</param>
+/// <param name="visible">
+/// Whether the sort icon should be visible (i.e. whether the column is the active sort column).
+/// </param>
+/// <param name="ascending">Whether the sort order is ascending.</param>
+public delegate Widget DataTableSortIconBuilder(BuildContext context, bool visible, bool ascending);
+
 public sealed partial record DataTableThemeData
 {
     public DataTableThemeData(
@@ -25,7 +36,8 @@ public sealed partial record DataTableThemeData
         double? checkboxHorizontalMargin = null,
         IWidgetStateProperty<MouseCursor?>? headingCellCursor = null,
         IWidgetStateProperty<MouseCursor?>? dataRowCursor = null,
-        MainAxisAlignment? headingRowAlignment = null)
+        MainAxisAlignment? headingRowAlignment = null,
+        DataTableSortIconBuilder? sortIconBuilder = null)
     {
         if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
             throw new ArgumentException("dataRowHeight cannot be combined with min/max row heights.");
@@ -51,6 +63,7 @@ public sealed partial record DataTableThemeData
         HeadingCellCursor = headingCellCursor;
         DataRowCursor = dataRowCursor;
         HeadingRowAlignment = headingRowAlignment;
+        SortIconBuilder = sortIconBuilder;
     }
 
     public Decoration? Decoration { get; init; }
@@ -70,6 +83,12 @@ public sealed partial record DataTableThemeData
     public IWidgetStateProperty<MouseCursor?>? DataRowCursor { get; init; }
     public MainAxisAlignment? HeadingRowAlignment { get; init; }
 
+    /// <summary>
+    /// A builder function that returns a widget to use as the sorting indicator icon for the table's
+    /// header cells; see <see cref="DataTable.SortIconBuilder"/>.
+    /// </summary>
+    public DataTableSortIconBuilder? SortIconBuilder { get; init; }
+
     public DataTableThemeData CopyWith(
         Decoration? decoration = null,
         IWidgetStateProperty<Color?>? dataRowColor = null,
@@ -86,7 +105,8 @@ public sealed partial record DataTableThemeData
         double? checkboxHorizontalMargin = null,
         IWidgetStateProperty<MouseCursor?>? headingCellCursor = null,
         IWidgetStateProperty<MouseCursor?>? dataRowCursor = null,
-        MainAxisAlignment? headingRowAlignment = null)
+        MainAxisAlignment? headingRowAlignment = null,
+        DataTableSortIconBuilder? sortIconBuilder = null)
     {
         if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
         {
@@ -109,7 +129,8 @@ public sealed partial record DataTableThemeData
             checkboxHorizontalMargin: checkboxHorizontalMargin ?? CheckboxHorizontalMargin,
             headingCellCursor: headingCellCursor ?? HeadingCellCursor,
             dataRowCursor: dataRowCursor ?? DataRowCursor,
-            headingRowAlignment: headingRowAlignment ?? HeadingRowAlignment);
+            headingRowAlignment: headingRowAlignment ?? HeadingRowAlignment,
+            sortIconBuilder: sortIconBuilder ?? SortIconBuilder);
     }
 }
 

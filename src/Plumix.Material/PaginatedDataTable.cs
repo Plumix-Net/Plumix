@@ -51,6 +51,7 @@ public sealed class PaginatedDataTable : StatefulWidget
         bool? primary = null,
         IWidgetStateProperty<Color?>? headingRowColor = null,
         bool showEmptyRows = true,
+        DataTableSortIconBuilder? sortIconBuilder = null,
         Key? key = null) : base(key)
     {
         if (actions is not null && header is null) throw new ArgumentException("actions require a header.", nameof(actions));
@@ -105,6 +106,7 @@ public sealed class PaginatedDataTable : StatefulWidget
         Primary = primary;
         HeadingRowColor = headingRowColor;
         ShowEmptyRows = showEmptyRows;
+        SortIconBuilder = sortIconBuilder;
     }
 
     public Widget? Header { get; }
@@ -135,6 +137,12 @@ public sealed class PaginatedDataTable : StatefulWidget
     public bool? Primary { get; }
     public IWidgetStateProperty<Color?>? HeadingRowColor { get; }
     public bool ShowEmptyRows { get; }
+
+    /// <summary>
+    /// A builder function that returns a widget to use as the sorting indicator icon for the table's
+    /// header cells; see <see cref="DataTable.SortIconBuilder"/>.
+    /// </summary>
+    public DataTableSortIconBuilder? SortIconBuilder { get; }
 
     public override State CreateState() => new PaginatedDataTableState();
 
@@ -271,7 +279,8 @@ public sealed class PaginatedDataTableState : State<PaginatedDataTable>
                             showCheckboxColumn: widget.ShowCheckboxColumn,
                             showBottomBorder: true,
                             rows: GetRows(_firstRowIndex, widget.RowsPerPage),
-                            headingRowColor: widget.HeadingRowColor))));
+                            headingRowColor: widget.HeadingRowColor,
+                            sortIconBuilder: widget.SortIconBuilder))));
 
                 if (!widget.ShowEmptyRows)
                 {

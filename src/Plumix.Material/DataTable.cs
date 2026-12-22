@@ -150,6 +150,7 @@ public sealed class DataTable : StatelessWidget
         double? checkboxHorizontalMargin = null,
         TableBorder? border = null,
         Clip clipBehavior = Clip.None,
+        DataTableSortIconBuilder? sortIconBuilder = null,
         Key? key = null) : base(key)
     {
         if (columns is null || columns.Count == 0) throw new ArgumentException("DataTable requires at least one column.", nameof(columns));
@@ -192,6 +193,7 @@ public sealed class DataTable : StatelessWidget
         CheckboxHorizontalMargin = checkboxHorizontalMargin;
         Border = border;
         ClipBehavior = clipBehavior;
+        SortIconBuilder = sortIconBuilder;
     }
 
     public IReadOnlyList<DataColumn> Columns { get; }
@@ -216,6 +218,28 @@ public sealed class DataTable : StatelessWidget
     public double? CheckboxHorizontalMargin { get; }
     public TableBorder? Border { get; }
     public Clip ClipBehavior { get; }
+
+    /// <summary>
+    /// A builder function that returns a widget to use as the sorting indicator icon for the table's
+    /// header cells.
+    /// </summary>
+    /// <remarks>
+    /// When providing a custom sort icon via this builder, the default sort arrow's automatic rotation and
+    /// opacity transitions are omitted. To achieve animated transitions for custom icons, wrap the
+    /// returned widget in explicit transition widgets such as <see cref="AnimatedRotation"/> or
+    /// <see cref="AnimatedOpacity"/>.
+    /// <para>
+    /// Custom icons should target a size of approximately 18.0 logical pixels or be wrapped in a
+    /// fixed-size container to maintain visually balanced header labels. For columns whose heading is
+    /// centered, <see cref="DataTable"/> adds a leading spacer to mirror the space occupied by the sort
+    /// icon and its padding, ensuring centered column labels remain properly aligned.
+    /// </para>
+    /// <para>
+    /// If null, <see cref="DataTableThemeData.SortIconBuilder"/> is used. If that is also null, the
+    /// default Material design sort arrow animation is used.
+    /// </para>
+    /// </remarks>
+    public DataTableSortIconBuilder? SortIconBuilder { get; }
 
     public override Widget Build(BuildContext context)
     {
@@ -432,10 +456,13 @@ public sealed class DataTable : StatelessWidget
         content.Add(column.Label);
         if (column.OnSort is not null)
         {
-            content.Add(new SortArrow(
-                visible: sorted,
-                up: sorted ? SortAscending : null,
-                duration: TimeSpan.FromMilliseconds(150)));
+            DataTableSortIconBuilder? effectiveSortIconBuilder = SortIconBuilder ?? tableTheme.SortIconBuilder;
+            content.Add(effectiveSortIconBuilder != null
+                ? effectiveSortIconBuilder(context, sorted, SortAscending)
+                : new SortArrow(
+                    visible: sorted,
+                    up: sorted ? SortAscending : null,
+                    duration: TimeSpan.FromMilliseconds(150)));
             content.Add(new SizedBox(width: 2.0));
         }
         Widget label = new Semantics(

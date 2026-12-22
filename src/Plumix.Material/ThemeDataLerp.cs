@@ -322,6 +322,7 @@ public sealed partial record DataTableThemeData
 
 public sealed partial record MaterialBannerThemeData
 {
+            SortIconBuilder = t < 0.5 ? a.SortIconBuilder : b.SortIconBuilder,
     public static MaterialBannerThemeData Lerp(
         MaterialBannerThemeData? a,
         MaterialBannerThemeData? b,
