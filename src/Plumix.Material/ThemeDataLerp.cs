@@ -62,7 +62,8 @@ public sealed partial record CheckboxThemeData
             MaterialTapTargetSize: t < 0.5 ? a?.MaterialTapTargetSize : b?.MaterialTapTargetSize,
             VisualDensity: t < 0.5 ? a?.VisualDensity : b?.VisualDensity,
             Shape: MaterialThemeLerp.Shape(a?.Shape, b?.Shape, t),
-            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t));
+            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
+            MarkInsets: MaterialThemeLerp.EdgeInsets(a?.MarkInsets, b?.MarkInsets, t));
     }
 }
 

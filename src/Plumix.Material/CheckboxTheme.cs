@@ -16,7 +16,8 @@ public sealed partial record CheckboxThemeData(
     MaterialTapTargetSize? MaterialTapTargetSize = null,
     VisualDensity? VisualDensity = null,
     ShapeBorder? Shape = null,
-    WidgetStateBorderSide? Side = null)
+    WidgetStateBorderSide? Side = null,
+    EdgeInsets? MarkInsets = null)
 {
     public CheckboxThemeData CopyWith(
         IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
@@ -27,7 +28,8 @@ public sealed partial record CheckboxThemeData(
         MaterialTapTargetSize? materialTapTargetSize = null,
         VisualDensity? visualDensity = null,
         ShapeBorder? shape = null,
-        WidgetStateBorderSide? side = null)
+        WidgetStateBorderSide? side = null,
+        EdgeInsets? markInsets = null)
     {
         return new CheckboxThemeData(
             MouseCursor: mouseCursor ?? MouseCursor,
@@ -38,7 +40,8 @@ public sealed partial record CheckboxThemeData(
             MaterialTapTargetSize: materialTapTargetSize ?? MaterialTapTargetSize,
             VisualDensity: visualDensity ?? VisualDensity,
             Shape: shape ?? Shape,
-            Side: side ?? Side);
+            Side: side ?? Side,
+            MarkInsets: markInsets ?? MarkInsets);
     }
 }
 

@@ -41,7 +41,8 @@ public sealed class Checkbox : StatefulWidget
         string? semanticLabel = null,
         FocusNode? focusNode = null,
         bool autofocus = false,
-        Key? key = null) : this(
+        Key? key = null,
+        EdgeInsets? markInsets = null) : this(
             value: value,
             onChanged: onChanged,
             tristate: tristate,
@@ -62,6 +63,7 @@ public sealed class Checkbox : StatefulWidget
             focusNode: focusNode,
             autofocus: autofocus,
             checkboxType: CheckboxType.Material,
+            markInsets: markInsets,
             key: key)
     {
     }
@@ -87,6 +89,7 @@ public sealed class Checkbox : StatefulWidget
         FocusNode? focusNode,
         bool autofocus,
         CheckboxType checkboxType,
+        EdgeInsets? markInsets,
         Key? key) : base(key)
     {
         if (!tristate && value is null)
@@ -115,6 +118,7 @@ public sealed class Checkbox : StatefulWidget
         SemanticLabel = semanticLabel;
         FocusNode = focusNode;
         Autofocus = autofocus;
+        MarkInsets = markInsets;
         _checkboxType = checkboxType;
     }
 
@@ -156,6 +160,31 @@ public sealed class Checkbox : StatefulWidget
 
     public bool Autofocus { get; }
 
+    /// <summary>
+    /// The insets applied around the check mark when the checkbox is checked or in its indeterminate
+    /// (tristate) state.
+    /// </summary>
+    /// <remarks>
+    /// This insets the check mark inward; the size of the checkbox box itself is not affected. The check
+    /// mark and its stroke shrink to fit the remaining space, so the mark stays proportional. Its size is
+    /// the smaller of the remaining width and height, and it is centered in the remaining space, so an
+    /// inset on one axis also shrinks it on the other. For example, <c>EdgeInsets.Only(left: 9.0)</c>
+    /// draws a half-size mark centered in the right half of the box.
+    /// <para>
+    /// On iOS and macOS, when using <see cref="Adaptive"/>, this property has no effect, because the
+    /// checkbox delegates to <see cref="CupertinoCheckbox"/>, which does not support insets.
+    /// </para>
+    /// <para>
+    /// Must be non-negative. If the horizontal or vertical insets are greater than or equal to the
+    /// checkbox size, the check mark or indeterminate dash is not painted.
+    /// </para>
+    /// <para>
+    /// If null, <see cref="CheckboxThemeData.MarkInsets"/> is used. If that is also null, it defaults to
+    /// <see cref="EdgeInsets.Zero"/> and the check mark renders at full size.
+    /// </para>
+    /// </remarks>
+    public EdgeInsets? MarkInsets { get; }
+
     public static Checkbox Adaptive(
         bool? value,
         Action<bool?>? onChanged,
@@ -176,7 +205,8 @@ public sealed class Checkbox : StatefulWidget
         string? semanticLabel = null,
         FocusNode? focusNode = null,
         bool autofocus = false,
-        Key? key = null)
+        Key? key = null,
+        EdgeInsets? markInsets = null)
     {
         return new Checkbox(
             value: value,
@@ -199,6 +229,7 @@ public sealed class Checkbox : StatefulWidget
             focusNode: focusNode,
             autofocus: autofocus,
             checkboxType: CheckboxType.Adaptive,
+            markInsets: markInsets,
             key: key);
     }
 
@@ -323,6 +354,7 @@ public sealed class Checkbox : StatefulWidget
                 activeSide: activeSide,
                 inactiveSide: inactiveSide,
                 shape: shape,
+                markInsets: CurrentWidget.MarkInsets ?? checkboxTheme.MarkInsets ?? EdgeInsets.Zero,
                 splashRadius: splashRadius,
                 reactionColor: activeReactionColor,
                 inactiveReactionColor: inactiveReactionColor,
@@ -706,6 +738,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
     private Color _checkColor = null!;
     private BorderSide? _activeSide;
     private BorderSide? _inactiveSide;
+    private EdgeInsets _markInsets = EdgeInsets.Zero;
     private ShapeBorder _shape = new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(2.0));
 
     public CheckboxPainter(
@@ -740,6 +773,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
         BorderSide? activeSide,
         BorderSide? inactiveSide,
         ShapeBorder shape,
+        EdgeInsets markInsets,
         double splashRadius,
         Color reactionColor,
         Color inactiveReactionColor,
@@ -749,6 +783,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
         bool isFocused,
         bool isHovered)
     {
+        DebugAssertions.Assert(markInsets.IsNonNegative, "markInsets must be non-negative.");
         _value = value;
         _previousValue = previousValue;
         ActiveColor = activeColor;
@@ -757,6 +792,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
         _activeSide = activeSide;
         _inactiveSide = inactiveSide;
         _shape = shape;
+        _markInsets = markInsets;
         SplashRadius = splashRadius;
         ReactionColor = reactionColor;
         InactiveReactionColor = inactiveReactionColor;
@@ -881,19 +917,47 @@ internal sealed class CheckboxPainter : ToggleablePainter
     }
 
     // Dart's `_createStrokePaint`.
-    private Paint CreateStrokePaint() => new()
+    private Paint CreateStrokePaint(Rect square) => new()
     {
         Color = _checkColor,
         Style = PaintingStyle.Stroke,
-        StrokeWidth = StrokeWidth,
+        // Shrink the stroke by the same factor so a smaller mark doesn't look chunky.
+        StrokeWidth = StrokeWidth * (square.Width / EdgeSize),
     };
+
+    // Dart's `_markSquare`: the square that the check mark or the indeterminate dash is drawn in.
+    //
+    // The square is inset by the mark insets and then scaled down uniformly to fit whatever space is left,
+    // so that the mark keeps its aspect ratio no matter how asymmetric the insets are. It is centered in
+    // the space the insets leave behind. Returns null when the insets leave no room to draw in.
+    private Rect? MarkSquare()
+    {
+        double innerWidth = Math.Clamp(EdgeSize - _markInsets.Horizontal, 0.0, EdgeSize);
+        double innerHeight = Math.Clamp(EdgeSize - _markInsets.Vertical, 0.0, EdgeSize);
+        if (innerWidth <= 0.0 || innerHeight <= 0.0)
+        {
+            return null;
+        }
+
+        double side = innerWidth < innerHeight ? innerWidth : innerHeight;
+        return Rect.FromLTWH(
+            _markInsets.Left + ((innerWidth - side) / 2.0),
+            _markInsets.Top + ((innerHeight - side) / 2.0),
+            side,
+            side);
+    }
 
     // Dart's `_drawCheck`: both strokes are one path, so they meet in a miter join.
     private void DrawCheck(PaintingContext context, Offset origin, double t)
     {
-        var start = new Offset(EdgeSize * 0.15, EdgeSize * 0.45);
-        var middle = new Offset(EdgeSize * 0.40, EdgeSize * 0.70);
-        var end = new Offset(EdgeSize * 0.85, EdgeSize * 0.25);
+        if (MarkSquare() is not { } square)
+        {
+            return;
+        }
+
+        var start = new Offset(square.Left + (square.Width * 0.15), square.Top + (square.Height * 0.45));
+        var middle = new Offset(square.Left + (square.Width * 0.40), square.Top + (square.Height * 0.70));
+        var end = new Offset(square.Left + (square.Width * 0.85), square.Top + (square.Height * 0.25));
         var path = new Plumix.UI.Path();
         if (t < 0.5)
         {
@@ -909,21 +973,26 @@ internal sealed class CheckboxPainter : ToggleablePainter
             path.LineTo(origin.Dx + drawEnd.Dx, origin.Dy + drawEnd.Dy);
         }
 
-        context.Canvas.DrawPath(path, CreateStrokePaint());
+        context.Canvas.DrawPath(path, CreateStrokePaint(square));
     }
 
     // Dart's `_drawDash`.
     private void DrawDash(PaintingContext context, Offset origin, double t)
     {
-        var start = new Offset(EdgeSize * 0.20, EdgeSize * 0.50);
-        var middle = new Offset(EdgeSize * 0.50, EdgeSize * 0.50);
-        var end = new Offset(EdgeSize * 0.80, EdgeSize * 0.50);
+        if (MarkSquare() is not { } square)
+        {
+            return;
+        }
+
+        var start = new Offset(square.Left + (square.Width * 0.20), square.Top + (square.Height * 0.50));
+        var middle = new Offset(square.Left + (square.Width * 0.50), square.Top + (square.Height * 0.50));
+        var end = new Offset(square.Left + (square.Width * 0.80), square.Top + (square.Height * 0.50));
         Offset drawStart = LerpPoint(start, middle, 1.0 - t);
         Offset drawEnd = LerpPoint(middle, end, t);
         context.Canvas.DrawLine(
             origin + (Offset)drawStart,
             origin + (Offset)drawEnd,
-            CreateStrokePaint());
+            CreateStrokePaint(square));
     }
 
     private static Offset LerpPoint(Offset from, Offset to, double t)
