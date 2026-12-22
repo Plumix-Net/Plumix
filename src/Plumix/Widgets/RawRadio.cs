@@ -449,13 +449,12 @@ public sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClient
 
     public override Widget Build(BuildContext context)
     {
-        Widget result = CurrentWidget.Builder(context, this);
-        MouseCursor mouseCursor = CurrentWidget.MouseCursor.Resolve(CurrentWidgetStates);
-        result = BuildToggleableChild(
-            child: result,
-            mouseCursor: mouseCursor,
+        Widget result = BuildToggleableChild(
+            child: CurrentWidget.Builder(context, this),
+            mouseCursor: CurrentWidget.MouseCursor,
             onTap: HandleTap,
             focusNode: FocusNode,
+            onFocusChange: null,
             autofocus: CurrentWidget.Autofocus);
 
         bool applePlatform = PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS;
@@ -465,9 +464,7 @@ public sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClient
         return new Semantics(
             child: result,
             inMutuallyExclusiveGroup: true,
-            enabled: IsInteractive ? true : null,
             hint: hint,
-            onTap: IsInteractive ? HandleTap : null,
             @checked: Selected,
             selected: applePlatform ? Selected : null);
     }
@@ -505,13 +502,13 @@ public sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClient
         if (!Selected)
         {
             _registry.OnChanged(CurrentWidget.Value);
-            return;
         }
-
-        if (CurrentWidget.Toggleable)
+        else if (CurrentWidget.Toggleable)
         {
             _registry.OnChanged(default);
         }
+
+        // Dart's `_handleTap` reports the tap whether or not the value changed.
         Context.FindRenderObject()?.SendSemanticsEvent(new TapSemanticEvent());
     }
 }

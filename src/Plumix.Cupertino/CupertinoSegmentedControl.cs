@@ -73,435 +73,448 @@ public sealed class CupertinoSegmentedControl<T> : StatefulWidget where T : notn
 
     public IReadOnlySet<T> DisabledChildren { get; }
 
-    public override State CreateState() => new CupertinoSegmentedControlState<T>();
+    public override State CreateState() => new SegmentedControlState<T>();
 }
 
-internal sealed class CupertinoSegmentedControlState<T> : State<CupertinoSegmentedControl<T>> where T : notnull
+/// <summary>
+/// One segment of a <see cref="CupertinoSegmentedControl{T}"/>, a client of the control's
+/// <see cref="RadioGroup{T}"/>. Dart's <c>_SegmentButton</c>.
+/// </summary>
+internal sealed class SegmentButton<T> : StatefulWidget where T : notnull
 {
-    private static readonly TimeSpan SelectionAnimationDuration = TimeSpan.FromMilliseconds(165.0);
-    private static readonly Color DefaultDisabledTextColor = Color.FromARGB(115, 122, 122, 122);
-
-    private readonly Dictionary<T, LabeledGlobalKey<CupertinoSegmentButtonState<T>>> _segmentKeys = [];
-    private readonly List<AnimationController> _selectionControllers = [];
-    private readonly List<ColorTween> _childTweens = [];
-    private Color _selectedColor = null!;
-    private Color _unselectedColor = null!;
-    private Color _selectedDisabledColor = null!;
-    private Color _unselectedDisabledColor = null!;
-    private Color _borderColor = null!;
-    private Color _pressedColor = null!;
-    private Color _disabledTextColor = null!;
-    private bool _colorsInitialized;
-    private T? _pressedKey;
-    private bool _hasPressedKey;
-
-    private CupertinoSegmentedControl<T> CurrentWidget =>
-        (CupertinoSegmentedControl<T>)StateWidget;
-
-    public override void DidChangeDependencies()
-    {
-        base.DidChangeDependencies();
-        UpdateColors();
-    }
-
-    public override void DidUpdateWidget(CupertinoSegmentedControl<T> oldWidget)
-    {
-        base.DidUpdateWidget(oldWidget);
-        var oldControl = (CupertinoSegmentedControl<T>)oldWidget;
-        bool childCountChanged = oldControl.Children.Count != CurrentWidget.Children.Count;
-        UpdateColors();
-        if (childCountChanged)
-        {
-            ResetSelectionControllers();
-            return;
-        }
-
-        if (!EqualityComparer<T?>.Default.Equals(oldControl.GroupValue, CurrentWidget.GroupValue))
-        {
-            AnimateSelectionChange();
-        }
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        EnsureSelectionControllers();
-        IReadOnlyList<T> keys = CurrentWidget.Children.Keys.ToList();
-        int? selectedIndex = IndexOf(keys, CurrentWidget.GroupValue);
-        int? pressedIndex = _hasPressedKey ? IndexOf(keys, _pressedKey) : null;
-        var backgroundColors = new List<Color>(keys.Count);
-        var children = new List<Widget>(keys.Count);
-        for (int index = 0; index < keys.Count; index++)
-        {
-            T value = keys[index];
-            bool enabled = !CurrentWidget.DisabledChildren.Contains(value);
-            Color textColor = GetTextColor(index, value, enabled);
-            backgroundColors.Add(GetBackgroundColor(index, value, enabled));
-            if (!_segmentKeys.TryGetValue(value, out LabeledGlobalKey<CupertinoSegmentButtonState<T>>? segmentKey))
-            {
-                segmentKey = new LabeledGlobalKey<CupertinoSegmentButtonState<T>>("Segmented control segment");
-                _segmentKeys[value] = segmentKey;
-            }
-
-            Widget child = new Semantics(
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                selected: EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, value),
-                child: new Center(child: CurrentWidget.Children[value]));
-            child = new DefaultTextStyle(
-                style: DefaultTextStyle.Of(context).Style.CopyWith(color: textColor),
-                child: child);
-            child = new IconTheme(
-                data: new IconThemeData(Color: textColor),
-                child: child);
-            child = new GestureDetector(
-                behavior: HitTestBehavior.Opaque,
-                onTapDown: enabled ? _ => HandleTapDown(value) : null,
-                onTapCancel: enabled ? HandleTapCancel : null,
-                onTap: () =>
-                {
-                    if (enabled)
-                    {
-                        segmentKey.CurrentState?.FocusNode.RequestFocus();
-                    }
-                    HandleTap(value);
-                },
-                child: child);
-            child = new MouseRegion(
-                cursor: PlatformDefaults.IsWeb ? SystemMouseCursors.Click : MouseCursor.Defer,
-                child: child);
-            children.Add(new CupertinoSegmentButton<T>(
-                value: value,
-                enabled: enabled,
-                child: child,
-                key: segmentKey));
-        }
-
-        Widget result = new CupertinoSegmentedControlRenderWidget(
-            selectedIndex: selectedIndex,
-            pressedIndex: pressedIndex,
-            backgroundColors: backgroundColors,
-            borderColor: _borderColor,
-            textDirection: Directionality.Of(context),
-            children: children);
-        result = new UnconstrainedBox(
-            constrainedAxis: Axis.Horizontal,
-            child: result);
-        result = new Padding(
-            CurrentWidget.Padding ?? EdgeInsetsGeometry.Symmetric(horizontal: 16.0),
-            result);
-        result = new RadioGroup<T>(
-            groupValue: CurrentWidget.GroupValue,
-            onChanged: value =>
-            {
-                if (value is not null && !CurrentWidget.DisabledChildren.Contains(value))
-                {
-                    CurrentWidget.OnValueChanged(value);
-                }
-            },
-            child: result);
-        return new Actions(
-            actions: new Dictionary<Type, FlutterAction>
-            {
-                [typeof(VoidCallbackIntent)] = new VoidCallbackAction(),
-            },
-            child: result);
-    }
-
-    public override void Dispose()
-    {
-        DisposeSelectionControllers();
-        base.Dispose();
-    }
-
-    private void UpdateColors()
-    {
-        CupertinoThemeData theme = CupertinoTheme.Of(Context);
-        Color selected = CurrentWidget.SelectedColor ?? theme.PrimaryColor;
-        Color unselected = CurrentWidget.UnselectedColor ?? theme.PrimaryContrastingColor;
-        Color selectedDisabled = CurrentWidget.DisabledColor ?? WithOpacity(selected, 0.5);
-        Color unselectedDisabled = CurrentWidget.DisabledColor ?? unselected;
-        Color border = CurrentWidget.BorderColor ?? theme.PrimaryColor;
-        Color pressed = CurrentWidget.PressedColor ?? WithOpacity(theme.PrimaryColor, 0.2);
-        Color disabledText = CurrentWidget.DisabledTextColor ?? DefaultDisabledTextColor;
-        bool changed = !_colorsInitialized
-                       || _selectedColor != selected
-                       || _unselectedColor != unselected
-                       || _selectedDisabledColor != selectedDisabled
-                       || _unselectedDisabledColor != unselectedDisabled
-                       || _borderColor != border
-                       || _pressedColor != pressed
-                       || _disabledTextColor != disabledText;
-        _selectedColor = selected;
-        _unselectedColor = unselected;
-        _selectedDisabledColor = selectedDisabled;
-        _unselectedDisabledColor = unselectedDisabled;
-        _borderColor = border;
-        _pressedColor = pressed;
-        _disabledTextColor = disabledText;
-        _colorsInitialized = true;
-        if (changed)
-        {
-            ResetSelectionControllers();
-        }
-    }
-
-    private void EnsureSelectionControllers()
-    {
-        if (_selectionControllers.Count != CurrentWidget.Children.Count)
-        {
-            ResetSelectionControllers();
-        }
-    }
-
-    private void ResetSelectionControllers()
-    {
-        DisposeSelectionControllers();
-        foreach (T key in CurrentWidget.Children.Keys)
-        {
-            bool selected = EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, key);
-            var controller = new AnimationController(
-                value: selected ? 1.0 : 0.0,
-                duration: SelectionAnimationDuration,
-                vsync: this);
-            controller.Changed += HandleAnimationTick;
-            _selectionControllers.Add(controller);
-            _childTweens.Add(selected ? ReverseBackgroundTween() : ForwardBackgroundTween());
-        }
-    }
-
-    private void DisposeSelectionControllers()
-    {
-        foreach (AnimationController controller in _selectionControllers)
-        {
-            controller.Changed -= HandleAnimationTick;
-            controller.Dispose();
-        }
-        _selectionControllers.Clear();
-        _childTweens.Clear();
-    }
-
-    private void AnimateSelectionChange()
-    {
-        IReadOnlyList<T> keys = CurrentWidget.Children.Keys.ToList();
-        for (int index = 0; index < keys.Count; index++)
-        {
-            if (EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, keys[index]))
-            {
-                _childTweens[index] = ForwardBackgroundTween();
-                _ = _selectionControllers[index].Forward();
-            }
-            else
-            {
-                _childTweens[index] = ReverseBackgroundTween();
-                _ = _selectionControllers[index].Reverse();
-            }
-        }
-    }
-
-    private void HandleTapDown(T key)
-    {
-        if (_hasPressedKey || EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, key))
-        {
-            return;
-        }
-
-        SetState(() =>
-        {
-            _pressedKey = key;
-            _hasPressedKey = true;
-        });
-    }
-
-    private void HandleTapCancel()
-    {
-        SetState(() =>
-        {
-            _pressedKey = default;
-            _hasPressedKey = false;
-        });
-    }
-
-    private void HandleTap(T key)
-    {
-        if (!_hasPressedKey || !EqualityComparer<T?>.Default.Equals(key, _pressedKey))
-        {
-            return;
-        }
-
-        _segmentKeys[key].CurrentState?.FocusNode.RequestFocus();
-        if (!EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, key))
-        {
-            CurrentWidget.OnValueChanged(key);
-        }
-        HandleTapCancel();
-    }
-
-    private Color GetTextColor(int index, T key, bool enabled)
-    {
-        if (!enabled)
-        {
-            return _disabledTextColor;
-        }
-
-        AnimationController controller = _selectionControllers[index];
-        if (controller.IsAnimating)
-        {
-            return TextColorTween().Transform(controller.Value)!;
-        }
-
-        return EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, key)
-            ? _unselectedColor
-            : _selectedColor;
-    }
-
-    private Color GetBackgroundColor(int index, T key, bool enabled)
-    {
-        bool selected = EqualityComparer<T?>.Default.Equals(CurrentWidget.GroupValue, key);
-        if (!enabled)
-        {
-            return selected ? _selectedDisabledColor : _unselectedDisabledColor;
-        }
-
-        AnimationController controller = _selectionControllers[index];
-        if (controller.IsAnimating)
-        {
-            return _childTweens[index].Transform(controller.Value)!;
-        }
-
-        if (selected)
-        {
-            return _selectedColor;
-        }
-
-        return _hasPressedKey && EqualityComparer<T?>.Default.Equals(_pressedKey, key)
-            ? _pressedColor
-            : _unselectedColor;
-    }
-
-    private ColorTween ForwardBackgroundTween() => new(_pressedColor, _selectedColor);
-
-    private ColorTween ReverseBackgroundTween() => new(_unselectedColor, _selectedColor);
-
-    private ColorTween TextColorTween() => new(_selectedColor, _unselectedColor);
-
-    private void HandleAnimationTick()
-    {
-        if (Mounted)
-        {
-            SetState(() => { });
-        }
-    }
-
-    private static int? IndexOf(IReadOnlyList<T> keys, T? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        for (int index = 0; index < keys.Count; index++)
-        {
-            if (EqualityComparer<T>.Default.Equals(keys[index], value))
-            {
-                return index;
-            }
-        }
-        return null;
-    }
-
-    private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
-}
-
-internal sealed class CupertinoSegmentButton<T> : StatefulWidget where T : notnull
-{
-    public CupertinoSegmentButton(T value, bool enabled, Widget child, Key? key = null) : base(key)
+    public SegmentButton(T value, Widget child, bool enabled, Key? key = null) : base(key)
     {
         Value = value;
-        Enabled = enabled;
         Child = child;
+        Enabled = enabled;
     }
 
     public T Value { get; }
 
-    public bool Enabled { get; }
-
     public Widget Child { get; }
 
-    public override State CreateState() => new CupertinoSegmentButtonState<T>();
+    public bool Enabled { get; }
+
+    public override State CreateState() => new SegmentButtonState<T>();
 }
 
-internal sealed class CupertinoSegmentButtonState<T>
-    : State<CupertinoSegmentButton<T>>, RadioClient<T> where T : notnull
+internal sealed class SegmentButtonState<T> : State<SegmentButton<T>>, RadioClient<T> where T : notnull
 {
-    private readonly FocusNode _focusNode = new();
+    private FocusNode? _focusNode;
     private RadioGroupRegistry<T>? _registry;
 
-    private CupertinoSegmentButton<T> CurrentWidget => (CupertinoSegmentButton<T>)StateWidget;
-
-    public bool Tristate => false;
-
-    public T RadioValue => CurrentWidget.Value;
-
-    public bool Enabled => CurrentWidget.Enabled;
-
-    public FocusNode FocusNode => _focusNode;
+    public override void InitState()
+    {
+        base.InitState();
+        _focusNode = new FocusNode(
+            debugLabel: $"CupertinoSegmentedControl<{Diagnostics.DescribeType(typeof(T))}>[{Widget.Value}]");
+    }
 
     public override void DidChangeDependencies()
     {
         base.DidChangeDependencies();
-        SetRegistry(RadioGroup<T>.MaybeOf(Context));
+        Registry = Widget.Enabled ? RadioGroup<T>.MaybeOf(Context) : null;
+    }
+
+    public override void DidUpdateWidget(SegmentButton<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        if (oldWidget.Enabled != Widget.Enabled)
+        {
+            Registry = Widget.Enabled ? RadioGroup<T>.MaybeOf(Context) : null;
+        }
+    }
+
+    public override void Dispose()
+    {
+        Registry = null;
+        _focusNode!.Dispose();
+        base.Dispose();
+    }
+
+    // Dart's `RadioClient.registry` setter.
+    private RadioGroupRegistry<T>? Registry
+    {
+        set
+        {
+            if (ReferenceEquals(_registry, value))
+            {
+                return;
+            }
+
+            _registry?.UnregisterClient(this);
+            _registry = value;
+            _registry?.RegisterClient(this);
+        }
+    }
+
+    public T RadioValue => Widget.Value;
+
+    public FocusNode FocusNode => _focusNode!;
+
+    public bool Tristate => false;
+
+    public bool Enabled => Widget.Enabled;
+
+    public void RequestFocus()
+    {
+        if (Widget.Enabled)
+        {
+            _focusNode!.RequestFocus();
+        }
     }
 
     public override Widget Build(BuildContext context)
     {
         return new Focus(
             focusNode: _focusNode,
-            canRequestFocus: CurrentWidget.Enabled,
+            canRequestFocus: Widget.Enabled,
             onKeyEvent: (_, _) => KeyEventResult.Ignored,
-            child: CurrentWidget.Child);
+            child: Widget.Child);
+    }
+}
+
+/// <summary>Dart's <c>_SegmentedControlState</c> of <c>segmented_control.dart</c>.</summary>
+internal sealed class SegmentedControlState<T> : State<CupertinoSegmentedControl<T>> where T : notnull
+{
+    // Minimum padding from edges of the segmented control to edges of
+    // encompassing widget.
+    private static readonly EdgeInsetsGeometry HorizontalItemPadding =
+        EdgeInsetsGeometry.Symmetric(horizontal: 16.0);
+
+    // The default color used for the text of the disabled segment.
+    private static readonly Color DisableTextColor = Color.FromARGB(115, 122, 122, 122);
+
+    // The duration of the fade animation used to transition when a new widget
+    // is selected.
+    private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(165);
+
+    // Boxed, because `T?` cannot hold Dart's null when `T` is a value type.
+    private object? _pressedKey;
+
+    private readonly List<AnimationController> _selectionControllers = [];
+    private readonly List<ColorTween> _childTweens = [];
+    private readonly Dictionary<T, GlobalKey<SegmentButtonState<T>>> _segmentKeys = [];
+
+    private ColorTween _forwardBackgroundColorTween = null!;
+    private ColorTween _reverseBackgroundColorTween = null!;
+    private ColorTween _textColorTween = null!;
+
+    private Color? _selectedColor;
+    private Color? _unselectedColor;
+    private Color? _borderColor;
+    private Color? _pressedColor;
+    private Color? _selectedDisabledColor;
+    private Color? _unselectedDisabledColor;
+    private Color? _disabledTextColor;
+
+    private AnimationController CreateAnimationController()
+    {
+        var controller = new AnimationController(duration: FadeDuration, vsync: this);
+        controller.AddListener(() => SetState(() =>
+        {
+            // State of background/text colors has changed
+        }));
+        return controller;
+    }
+
+    private bool UpdateColors()
+    {
+        DebugAssertions.Assert(Mounted, "This should only be called after didUpdateDependencies");
+        bool changed = false;
+        Color disabledTextColor = Widget.DisabledTextColor ?? DisableTextColor;
+        if (_disabledTextColor != disabledTextColor)
+        {
+            changed = true;
+            _disabledTextColor = disabledTextColor;
+        }
+
+        Color selectedColor = Widget.SelectedColor ?? CupertinoTheme.Of(Context).PrimaryColor;
+        if (_selectedColor != selectedColor)
+        {
+            changed = true;
+            _selectedColor = selectedColor;
+        }
+
+        Color unselectedColor = Widget.UnselectedColor ?? CupertinoTheme.Of(Context).PrimaryContrastingColor;
+        if (_unselectedColor != unselectedColor)
+        {
+            changed = true;
+            _unselectedColor = unselectedColor;
+        }
+
+        Color selectedDisabledColor = Widget.DisabledColor ?? selectedColor.WithOpacity(0.5);
+        Color unselectedDisabledColor = Widget.DisabledColor ?? unselectedColor;
+        if (_selectedDisabledColor != selectedDisabledColor || _unselectedDisabledColor != unselectedDisabledColor)
+        {
+            changed = true;
+            _selectedDisabledColor = selectedDisabledColor;
+            _unselectedDisabledColor = unselectedDisabledColor;
+        }
+
+        Color borderColor = Widget.BorderColor ?? CupertinoTheme.Of(Context).PrimaryColor;
+        if (_borderColor != borderColor)
+        {
+            changed = true;
+            _borderColor = borderColor;
+        }
+
+        Color pressedColor = Widget.PressedColor ?? CupertinoTheme.Of(Context).PrimaryColor.WithOpacity(0.2);
+        if (_pressedColor != pressedColor)
+        {
+            changed = true;
+            _pressedColor = pressedColor;
+        }
+
+        _forwardBackgroundColorTween = new ColorTween(begin: _pressedColor, end: _selectedColor);
+        _reverseBackgroundColorTween = new ColorTween(begin: _unselectedColor, end: _selectedColor);
+        _textColorTween = new ColorTween(begin: _selectedColor, end: _unselectedColor);
+        return changed;
+    }
+
+    private void UpdateAnimationControllers()
+    {
+        DebugAssertions.Assert(Mounted, "This should only be called after didUpdateDependencies");
+        foreach (AnimationController controller in _selectionControllers)
+        {
+            controller.Dispose();
+        }
+
+        _selectionControllers.Clear();
+        _childTweens.Clear();
+
+        foreach (T key in Widget.Children.Keys)
+        {
+            AnimationController animationController = CreateAnimationController();
+            if (Equals(Widget.GroupValue, key))
+            {
+                _childTweens.Add(_reverseBackgroundColorTween);
+                animationController.SetValue(1.0);
+            }
+            else
+            {
+                _childTweens.Add(_forwardBackgroundColorTween);
+            }
+
+            _selectionControllers.Add(animationController);
+        }
+    }
+
+    public override void DidChangeDependencies()
+    {
+        base.DidChangeDependencies();
+
+        if (UpdateColors())
+        {
+            UpdateAnimationControllers();
+        }
+    }
+
+    public override void DidUpdateWidget(CupertinoSegmentedControl<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+
+        if (UpdateColors() || oldWidget.Children.Count != Widget.Children.Count)
+        {
+            UpdateAnimationControllers();
+        }
+
+        if (!Equals(oldWidget.GroupValue, Widget.GroupValue))
+        {
+            int index = 0;
+            foreach (T key in Widget.Children.Keys)
+            {
+                if (Equals(Widget.GroupValue, key))
+                {
+                    _childTweens[index] = _forwardBackgroundColorTween;
+                    _selectionControllers[index].Forward();
+                }
+                else
+                {
+                    _childTweens[index] = _reverseBackgroundColorTween;
+                    _selectionControllers[index].Reverse();
+                }
+
+                index += 1;
+            }
+        }
     }
 
     public override void Dispose()
     {
-        SetRegistry(null);
-        _focusNode.Dispose();
+        foreach (AnimationController animationController in _selectionControllers)
+        {
+            animationController.Dispose();
+        }
+
         base.Dispose();
     }
 
-    private void SetRegistry(RadioGroupRegistry<T>? registry)
+    private void OnTapDown(T currentKey)
     {
-        if (ReferenceEquals(_registry, registry))
+        if (_pressedKey is null && !Equals(currentKey, Widget.GroupValue))
+        {
+            SetState(() => _pressedKey = currentKey);
+        }
+    }
+
+    private void OnTapCancel() => SetState(() => _pressedKey = null);
+
+    private void OnTap(T currentKey)
+    {
+        if (!Equals(currentKey, _pressedKey))
         {
             return;
         }
 
-        _registry?.UnregisterClient(this);
-        _registry = registry;
-        _registry?.RegisterClient(this);
+        if (!Widget.DisabledChildren.Contains(currentKey))
+        {
+            _segmentKeys.GetValueOrDefault(currentKey)?.CurrentState?.RequestFocus();
+
+            if (!Equals(currentKey, Widget.GroupValue))
+            {
+                Widget.OnValueChanged(currentKey);
+            }
+        }
+
+        SetState(() => _pressedKey = null);
+    }
+
+    internal Color? GetTextColor(int index, T currentKey)
+    {
+        if (Widget.DisabledChildren.Contains(currentKey))
+        {
+            return _disabledTextColor;
+        }
+
+        if (_selectionControllers[index].IsAnimating)
+        {
+            return _textColorTween.Evaluate(_selectionControllers[index]);
+        }
+
+        return Equals(Widget.GroupValue, currentKey) ? _unselectedColor : _selectedColor;
+    }
+
+    internal Color? GetBackgroundColor(int index, T currentKey)
+    {
+        if (Widget.DisabledChildren.Contains(currentKey))
+        {
+            return Equals(Widget.GroupValue, currentKey) ? _selectedDisabledColor : _unselectedDisabledColor;
+        }
+
+        if (_selectionControllers[index].IsAnimating)
+        {
+            return _childTweens[index].Evaluate(_selectionControllers[index]);
+        }
+
+        if (Equals(Widget.GroupValue, currentKey))
+        {
+            return _selectedColor;
+        }
+
+        return Equals(_pressedKey, currentKey) ? _pressedColor : _unselectedColor;
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        var gestureChildren = new List<Widget>();
+        var backgroundColors = new List<Color>();
+        int index = 0;
+        int? selectedIndex = null;
+        int? pressedIndex = null;
+        foreach (T currentKey in Widget.Children.Keys)
+        {
+            selectedIndex = Equals(Widget.GroupValue, currentKey) ? index : selectedIndex;
+            pressedIndex = Equals(_pressedKey, currentKey) ? index : pressedIndex;
+
+            TextStyle textStyle = DefaultTextStyle.Of(context).Style
+                .CopyWith(color: GetTextColor(index, currentKey));
+            var iconTheme = new IconThemeData(Color: GetTextColor(index, currentKey));
+
+            Widget child = new Center(child: Widget.Children[currentKey]);
+
+            bool isEnabled = !Widget.DisabledChildren.Contains(currentKey);
+
+            if (!_segmentKeys.TryGetValue(currentKey, out GlobalKey<SegmentButtonState<T>>? segmentKey))
+            {
+                segmentKey = new LabeledGlobalKey<SegmentButtonState<T>>(null);
+                _segmentKeys[currentKey] = segmentKey;
+            }
+
+            child = new SegmentButton<T>(
+                key: segmentKey,
+                value: currentKey,
+                enabled: isEnabled,
+                child: new MouseRegion(
+                    cursor: PlatformDefaults.IsWeb ? SystemMouseCursors.Click : MouseCursor.Defer,
+                    child: new GestureDetector(
+                        behavior: HitTestBehavior.Opaque,
+                        onTapDown: isEnabled ? _ => OnTapDown(currentKey) : null,
+                        onTapCancel: isEnabled ? OnTapCancel : null,
+                        onTap: () =>
+                        {
+                            if (isEnabled)
+                            {
+                                _segmentKeys.GetValueOrDefault(currentKey)?.CurrentState?.RequestFocus();
+                            }
+
+                            OnTap(currentKey);
+                        },
+                        child: new IconTheme(
+                            data: iconTheme,
+                            child: new DefaultTextStyle(
+                                style: textStyle,
+                                child: new Semantics(
+                                    button: true,
+                                    inMutuallyExclusiveGroup: true,
+                                    selected: Equals(Widget.GroupValue, currentKey),
+                                    child: child))))));
+
+            backgroundColors.Add(GetBackgroundColor(index, currentKey)!);
+            gestureChildren.Add(child);
+            index += 1;
+        }
+
+        Widget box = new SegmentedControlRenderWidget<T>(
+            selectedIndex: selectedIndex,
+            pressedIndex: pressedIndex,
+            backgroundColors: backgroundColors,
+            borderColor: _borderColor!,
+            children: gestureChildren);
+
+        return new Actions(
+            actions: new Dictionary<Type, FlutterAction>
+            {
+                [typeof(VoidCallbackIntent)] = new VoidCallbackAction(),
+            },
+            child: new RadioGroup<T>(
+                groupValue: Widget.GroupValue,
+                onChanged: value =>
+                {
+                    if (value is not null && !Widget.DisabledChildren.Contains(value))
+                    {
+                        Widget.OnValueChanged(value);
+                    }
+                },
+                child: new Padding(
+                    Widget.Padding ?? HorizontalItemPadding,
+                    new UnconstrainedBox(constrainedAxis: Axis.Horizontal, child: box))));
     }
 }
 
-internal sealed class CupertinoSegmentedControlParentData : ContainerBoxParentData<RenderBox>
+internal sealed class SegmentedControlRenderWidget<T> : MultiChildRenderObjectWidget where T : notnull
 {
-    public RSuperellipse SurroundingRect { get; set; }
-}
-
-internal sealed class CupertinoSegmentedControlRenderWidget : MultiChildRenderObjectWidget
-{
-    public CupertinoSegmentedControlRenderWidget(
+    public SegmentedControlRenderWidget(
+        IReadOnlyList<Widget> children,
         int? selectedIndex,
         int? pressedIndex,
         IReadOnlyList<Color> backgroundColors,
-        Color borderColor,
-        TextDirection textDirection,
-        IReadOnlyList<Widget> children,
-        Key? key = null) : base(children, key)
+        Color borderColor) : base(children)
     {
         SelectedIndex = selectedIndex;
         PressedIndex = pressedIndex;
         BackgroundColors = backgroundColors;
         BorderColor = borderColor;
-        TextDirection = textDirection;
     }
 
     public int? SelectedIndex { get; }
@@ -512,53 +525,57 @@ internal sealed class CupertinoSegmentedControlRenderWidget : MultiChildRenderOb
 
     public Color BorderColor { get; }
 
-    public TextDirection TextDirection { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context) => new RenderCupertinoSegmentedControl(
+    public override RenderObject CreateRenderObject(BuildContext context) => new RenderSegmentedControl<T>(
+        textDirection: Directionality.Of(context),
         selectedIndex: SelectedIndex,
         pressedIndex: PressedIndex,
         backgroundColors: BackgroundColors,
-        borderColor: BorderColor,
-        textDirection: TextDirection);
+        borderColor: BorderColor);
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var segmentedControl = (RenderCupertinoSegmentedControl)renderObject;
+        var segmentedControl = (RenderSegmentedControl<T>)renderObject;
+        segmentedControl.TextDirection = Directionality.Of(context);
         segmentedControl.SelectedIndex = SelectedIndex;
         segmentedControl.PressedIndex = PressedIndex;
         segmentedControl.BackgroundColors = BackgroundColors;
         segmentedControl.BorderColor = BorderColor;
-        segmentedControl.TextDirection = TextDirection;
     }
 }
 
-internal sealed class RenderCupertinoSegmentedControl : RenderBox,
-    IRenderBoxContainerDefaultsMixin<RenderBox, CupertinoSegmentedControlParentData>,
-    IRenderObjectContainer
+internal sealed class SegmentedControlContainerBoxParentData : ContainerBoxParentData<RenderBox>
 {
-    private const double MinimumHeight = 28.0;
-    private const double CornerRadius = 3.0;
+    public RSuperellipse? SurroundingRect { get; set; }
+}
 
-    private readonly RenderBoxContainerDefaultsMixin<RenderBox, CupertinoSegmentedControlParentData> _children;
+/// <summary>Dart's <c>_RenderSegmentedControl</c> of <c>segmented_control.dart</c>.</summary>
+internal sealed class RenderSegmentedControl<T> : RenderBox,
+    IRenderBoxContainerDefaultsMixin<RenderBox, SegmentedControlContainerBoxParentData>,
+    IRenderObjectContainer where T : notnull
+{
+    // Minimum height of the segmented control.
+    private const double MinSegmentedControlHeight = 28.0;
+
+    private readonly RenderBoxContainerDefaultsMixin<RenderBox, SegmentedControlContainerBoxParentData> _children;
     private int? _selectedIndex;
     private int? _pressedIndex;
+    private TextDirection _textDirection;
     private IReadOnlyList<Color> _backgroundColors;
     private Color _borderColor;
-    private TextDirection _textDirection;
 
-    public RenderCupertinoSegmentedControl(
+    public RenderSegmentedControl(
         int? selectedIndex,
         int? pressedIndex,
+        TextDirection textDirection,
         IReadOnlyList<Color> backgroundColors,
-        Color borderColor,
-        TextDirection textDirection)
+        Color borderColor)
     {
-        _children = new RenderBoxContainerDefaultsMixin<RenderBox, CupertinoSegmentedControlParentData>(this);
+        _children = new RenderBoxContainerDefaultsMixin<RenderBox, SegmentedControlContainerBoxParentData>(this);
         _selectedIndex = selectedIndex;
         _pressedIndex = pressedIndex;
+        _textDirection = textDirection;
         _backgroundColors = backgroundColors;
         _borderColor = borderColor;
-        _textDirection = textDirection;
     }
 
     public int? SelectedIndex
@@ -570,6 +587,7 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
             {
                 return;
             }
+
             _selectedIndex = value;
             MarkNeedsPaint();
         }
@@ -584,8 +602,24 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
             {
                 return;
             }
+
             _pressedIndex = value;
             MarkNeedsPaint();
+        }
+    }
+
+    public TextDirection TextDirection
+    {
+        get => _textDirection;
+        set
+        {
+            if (_textDirection == value)
+            {
+                return;
+            }
+
+            _textDirection = value;
+            MarkNeedsLayout();
         }
     }
 
@@ -594,10 +628,11 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
         get => _backgroundColors;
         set
         {
-            if (_backgroundColors.SequenceEqual(value))
+            if (ReferenceEquals(_backgroundColors, value))
             {
                 return;
             }
+
             _backgroundColors = value;
             MarkNeedsPaint();
         }
@@ -612,23 +647,214 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
             {
                 return;
             }
+
             _borderColor = value;
             MarkNeedsPaint();
         }
     }
 
-    public TextDirection TextDirection
+    protected override double ComputeMinIntrinsicWidth(double height)
     {
-        get => _textDirection;
-        set
+        double minWidth = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
         {
-            if (_textDirection == value)
-            {
-                return;
-            }
-            _textDirection = value;
-            MarkNeedsLayout();
+            minWidth = Math.Max(minWidth, child.GetMinIntrinsicWidth(height));
         }
+
+        return minWidth * ChildCount;
+    }
+
+    protected override double ComputeMaxIntrinsicWidth(double height)
+    {
+        double maxWidth = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            maxWidth = Math.Max(maxWidth, child.GetMaxIntrinsicWidth(height));
+        }
+
+        return maxWidth * ChildCount;
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width)
+    {
+        double minHeight = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            minHeight = Math.Max(minHeight, child.GetMinIntrinsicHeight(width));
+        }
+
+        return minHeight;
+    }
+
+    protected override double ComputeMaxIntrinsicHeight(double width)
+    {
+        double maxHeight = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            maxHeight = Math.Max(maxHeight, child.GetMaxIntrinsicHeight(width));
+        }
+
+        return maxHeight;
+    }
+
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline) =>
+        _children.DefaultComputeDistanceToHighestActualBaseline(baseline);
+
+    public override void SetupParentData(RenderObject child)
+    {
+        if (child.parentData is not SegmentedControlContainerBoxParentData)
+        {
+            child.parentData = new SegmentedControlContainerBoxParentData();
+        }
+    }
+
+    private void LayoutRects(Func<RenderBox, RenderBox?> nextChild, RenderBox? leftChild, RenderBox? rightChild)
+    {
+        RenderBox? child = leftChild;
+        double start = 0.0;
+        while (child is not null)
+        {
+            var childParentData = (SegmentedControlContainerBoxParentData)child.parentData!;
+            childParentData.offset = new Offset(start, 0.0);
+            Rect childRect = Rect.FromLTWH(start, 0.0, child.Size.Width, child.Size.Height);
+            RSuperellipse rChildRect;
+            if (ReferenceEquals(child, leftChild))
+            {
+                rChildRect = RSuperellipse.FromRectAndCorners(
+                    childRect,
+                    topLeft: Radius.Circular(3.0),
+                    bottomLeft: Radius.Circular(3.0));
+            }
+            else if (ReferenceEquals(child, rightChild))
+            {
+                rChildRect = RSuperellipse.FromRectAndCorners(
+                    childRect,
+                    topRight: Radius.Circular(3.0),
+                    bottomRight: Radius.Circular(3.0));
+            }
+            else
+            {
+                rChildRect = RSuperellipse.FromRectAndCorners(childRect);
+            }
+
+            childParentData.SurroundingRect = rChildRect;
+            start += child.Size.Width;
+            child = nextChild(child);
+        }
+    }
+
+    private Size CalculateChildSize(BoxConstraints constraints)
+    {
+        double maxHeight = MinSegmentedControlHeight;
+        double childWidth = constraints.MinWidth / ChildCount;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            childWidth = Math.Max(childWidth, child.GetMaxIntrinsicWidth(double.PositiveInfinity));
+        }
+
+        childWidth = Math.Min(childWidth, constraints.MaxWidth / ChildCount);
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            maxHeight = Math.Max(maxHeight, child.GetMaxIntrinsicHeight(childWidth));
+        }
+
+        return new Size(childWidth, maxHeight);
+    }
+
+    // Dart reads the render object's own `constraints` here even for a dry layout, which throws before
+    // the first layout; the constraints of the pass are used instead.
+    private Size ComputeOverallSizeFromChildSize(Size childSize, BoxConstraints constraints) =>
+        constraints.Constrain(new Size(childSize.Width * ChildCount, childSize.Height));
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        Size childSize = CalculateChildSize(constraints);
+        BoxConstraints childConstraints = BoxConstraints.Tight(childSize);
+
+        BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            baselineOffset = baselineOffset.MinOf(
+                new BaselineOffset(child.GetDryBaseline(childConstraints, baseline)));
+        }
+
+        return baselineOffset.Offset;
+    }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        ComputeOverallSizeFromChildSize(CalculateChildSize(constraints), constraints);
+
+    protected override void PerformLayout()
+    {
+        BoxConstraints constraints = Constraints;
+        Size childSize = CalculateChildSize(constraints);
+
+        BoxConstraints childConstraints = BoxConstraints.TightFor(
+            width: childSize.Width,
+            height: childSize.Height);
+
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            child.Layout(childConstraints, parentUsesSize: true);
+        }
+
+        switch (TextDirection)
+        {
+            case TextDirection.Rtl:
+                LayoutRects(ChildBefore, LastChild, FirstChild);
+                break;
+            case TextDirection.Ltr:
+                LayoutRects(ChildAfter, FirstChild, LastChild);
+                break;
+        }
+
+        Size = ComputeOverallSizeFromChildSize(childSize, constraints);
+    }
+
+    public override void Paint(PaintingContext context, Offset offset)
+    {
+        int index = 0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            PaintChild(context, offset, child, index);
+            index += 1;
+        }
+    }
+
+    private void PaintChild(PaintingContext context, Offset offset, RenderBox child, int childIndex)
+    {
+        var childParentData = (SegmentedControlContainerBoxParentData)child.parentData!;
+
+        context.Canvas.DrawRSuperellipse(
+            childParentData.SurroundingRect!.Value.Shift(offset),
+            new Paint { Color = BackgroundColors[childIndex], Style = PaintingStyle.Fill });
+        context.Canvas.DrawRSuperellipse(
+            childParentData.SurroundingRect!.Value.Shift(offset),
+            new Paint { Color = BorderColor, StrokeWidth = 1.0, Style = PaintingStyle.Stroke });
+
+        context.PaintChild(child, childParentData.offset + offset);
+    }
+
+    protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
+    {
+        for (RenderBox? child = LastChild; child is not null; child = ChildBefore(child))
+        {
+            var childParentData = (SegmentedControlContainerBoxParentData)child.parentData!;
+            if (childParentData.SurroundingRect!.Value.OuterRect.Contains(position))
+            {
+                RenderBox hitChild = child;
+                return result.AddWithPaintOffset(
+                    childParentData.offset,
+                    position,
+                    (boxResult, localOffset) =>
+                    {
+                        DebugAssertions.Assert(localOffset == position - childParentData.offset);
+                        return hitChild.HitTest(boxResult, localOffset);
+                    });
+            }
+        }
+
+        return false;
     }
 
     public int ChildCount => _children.ChildCount;
@@ -636,132 +862,6 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
     public RenderBox? FirstChild => _children.FirstChild;
 
     public RenderBox? LastChild => _children.LastChild;
-
-    public override void SetupParentData(RenderObject child)
-    {
-        if (child.parentData is not CupertinoSegmentedControlParentData)
-        {
-            child.parentData = new CupertinoSegmentedControlParentData();
-        }
-    }
-
-    protected override double ComputeMinIntrinsicWidth(double height) =>
-        ChildCount * MaximumIntrinsic(static (child, extent) => child.GetMinIntrinsicWidth(extent), height);
-
-    protected override double ComputeMaxIntrinsicWidth(double height) =>
-        ChildCount * MaximumIntrinsic(static (child, extent) => child.GetMaxIntrinsicWidth(extent), height);
-
-    protected override double ComputeMinIntrinsicHeight(double width) =>
-        MaximumIntrinsic(static (child, extent) => child.GetMinIntrinsicHeight(extent), width);
-
-    protected override double ComputeMaxIntrinsicHeight(double width) =>
-        MaximumIntrinsic(static (child, extent) => child.GetMaxIntrinsicHeight(extent), width);
-
-    protected override Size ComputeDryLayout(BoxConstraints constraints)
-    {
-        Size childSize = CalculateChildSize(constraints);
-        return constraints.Constrain(new Size(childSize.Width * ChildCount, childSize.Height));
-    }
-
-    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
-    {
-        Size childSize = CalculateChildSize(constraints);
-        BoxConstraints childConstraints = BoxConstraints.Tight(childSize);
-        double? result = null;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            double? childBaseline = child.GetDryBaseline(childConstraints, baseline);
-            if (childBaseline.HasValue)
-            {
-                result = !result.HasValue ? childBaseline : Math.Min(result.Value, childBaseline.Value);
-            }
-        }
-        return result;
-    }
-
-    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
-    {
-        double? result = null;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            double? childBaseline = child.GetDistanceToActualBaseline(baseline);
-            if (!childBaseline.HasValue)
-            {
-                continue;
-            }
-
-            var data = (CupertinoSegmentedControlParentData)child.parentData!;
-            double positionedBaseline = data.offset.Dy + childBaseline.Value;
-            result = !result.HasValue ? positionedBaseline : Math.Min(result.Value, positionedBaseline);
-        }
-        return result;
-    }
-
-    protected override void PerformLayout()
-    {
-        Size childSize = CalculateChildSize(Constraints);
-        BoxConstraints childConstraints = BoxConstraints.TightFor(
-            width: childSize.Width,
-            height: childSize.Height);
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            child.Layout(childConstraints, parentUsesSize: true);
-        }
-
-        Size = Constraints.Constrain(new Size(childSize.Width * ChildCount, childSize.Height));
-        double position = 0.0;
-        RenderBox? positionedChild = TextDirection == TextDirection.Ltr ? FirstChild : LastChild;
-        while (positionedChild is not null)
-        {
-            var data = (CupertinoSegmentedControlParentData)positionedChild.parentData!;
-            data.offset = new Offset(position, 0.0);
-            bool firstPhysical = position == 0.0;
-            bool lastPhysical = position + childSize.Width == Size.Width;
-            data.SurroundingRect = RSuperellipse.FromRectAndCorners(
-                (data.offset & childSize),
-                topLeft: firstPhysical ? Radius.Circular(CornerRadius) : Radius.Zero,
-                topRight: lastPhysical ? Radius.Circular(CornerRadius) : Radius.Zero,
-                bottomRight: lastPhysical ? Radius.Circular(CornerRadius) : Radius.Zero,
-                bottomLeft: firstPhysical ? Radius.Circular(CornerRadius) : Radius.Zero);
-            position += childSize.Width;
-            positionedChild = TextDirection == TextDirection.Ltr
-                ? ChildAfter(positionedChild)
-                : ChildBefore(positionedChild);
-        }
-    }
-
-    public override void Paint(PaintingContext context, Offset offset)
-    {
-        int childIndex = 0;
-        var borderPaint = new Paint { Color = BorderColor, Style = PaintingStyle.Stroke, StrokeWidth = 1.0 };
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            var data = (CupertinoSegmentedControlParentData)child.parentData!;
-            RSuperellipse shape = data.SurroundingRect.Shift(offset);
-            context.Canvas.DrawRSuperellipse(shape, new Paint { Color = BackgroundColors[childIndex] });
-            context.Canvas.DrawRSuperellipse(shape, borderPaint);
-            context.PaintChild(child, offset + (Offset)data.offset);
-            childIndex++;
-        }
-    }
-
-    protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
-    {
-        for (RenderBox? child = LastChild; child is not null; child = ChildBefore(child))
-        {
-            var data = (CupertinoSegmentedControlParentData)child.parentData!;
-            if (!data.SurroundingRect.OuterRect.Contains(position))
-            {
-                continue;
-            }
-
-            return result.AddWithPaintOffset(
-                data.offset,
-                position,
-                (boxResult, localPosition) => child.HitTest(boxResult, localPosition));
-        }
-        return false;
-    }
 
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
 
@@ -799,37 +899,6 @@ internal sealed class RenderCupertinoSegmentedControl : RenderBox,
         Move((RenderBox)child, after as RenderBox);
 
     void IRenderObjectContainer.Remove(RenderObject child) => Remove((RenderBox)child);
-
-    private Size CalculateChildSize(BoxConstraints constraints)
-    {
-        if (ChildCount == 0)
-        {
-            return constraints.Smallest;
-        }
-
-        double childWidth = constraints.MinWidth / ChildCount;
-        double maxHeight = MinimumHeight;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            childWidth = Math.Max(childWidth, child.GetMaxIntrinsicWidth(double.PositiveInfinity));
-        }
-        childWidth = Math.Min(childWidth, constraints.MaxWidth / ChildCount);
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            maxHeight = Math.Max(maxHeight, child.GetMaxIntrinsicHeight(childWidth));
-        }
-        return new Size(childWidth, maxHeight);
-    }
-
-    private double MaximumIntrinsic(Func<RenderBox, double, double> query, double extent)
-    {
-        double maximum = 0.0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            maximum = Math.Max(maximum, query(child, extent));
-        }
-        return maximum;
-    }
 }
 
 internal sealed class EmptyReadOnlySet<T> : IReadOnlySet<T>

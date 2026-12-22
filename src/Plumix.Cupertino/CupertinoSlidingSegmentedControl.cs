@@ -10,16 +10,318 @@ namespace Plumix.Cupertino;
 
 // Dart parity source: cupertino_ui/lib/src/sliding_segmented_control.dart
 
+// Default values have been updated to match iOS 17 figma file:
+// https://www.figma.com/community/file/1248375255495415511.
+//
+// Dart gives this file's private `_SegmentedControlState`, `_SegmentedControlRenderWidget`,
+// `_RenderSegmentedControl` and `_SegmentedControlContainerBoxParentData` the names segmented_control.dart
+// uses too; here they carry a `Sliding` prefix.
+
+/// <summary>Dart's file-level constants of <c>sliding_segmented_control.dart</c>.</summary>
+internal static class SlidingSegmentedControlConstants
+{
+    // The corner radius of the segmented control.
+    public static readonly Radius CornerRadius = Radius.Circular(9.0);
+
+    // The corner radius of the thumb.
+    public static readonly Radius ThumbRadius = Radius.Circular(7.0);
+
+    // The amount of space by which to expand the thumb from the size of the currently
+    // selected child.
+    public static readonly EdgeInsets ThumbInsets = EdgeInsets.Symmetric(horizontal: 1.0);
+
+    // Minimum height of the segmented control.
+    public const double MinSegmentedControlHeight = 28.0;
+
+    public static readonly Color SeparatorColor = new(0x4D8E8E93);
+
+    // The amount of space by which to inset each separator.
+    public static readonly EdgeInsets SeparatorInset = EdgeInsets.Symmetric(vertical: 5.0);
+    public const double SeparatorWidth = 1.0;
+    public static readonly Radius SeparatorRadius = Radius.Circular(SeparatorWidth / 2.0);
+
+    // The minimum scale factor of the thumb, when being pressed on for a sufficient
+    // amount of time.
+    public const double MinThumbScale = 0.95;
+
+    // The peak scale factor of the thumb during the pressing animation of a
+    // momentary variant.
+    public const double MaxThumbScaleForMomentary = 1.05;
+
+    // The minimum horizontal distance between the edges of the separator and the
+    // closest child.
+    public const double SegmentMinPadding = 10.0;
+
+    // The threshold value used in hasDraggedTooFar, for checking against the square
+    // L2 distance from the location of the current drag pointer, to the closest
+    // vertex of the CupertinoSlidingSegmentedControl's Rect.
+    //
+    // Both the mechanism and the value are speculated.
+    public const double TouchYDistanceThreshold = 50.0 * 50.0;
+
+    // The minimum opacity of an unselected segment, when the user presses on the
+    // segment and it starts to fadeout.
+    //
+    // Inspected from iOS 17.5 simulator.
+    public const double ContentPressedMinOpacity = 0.2;
+
+    // Inspected from iOS 17.5 simulator.
+    public const double FontSize = 13.0;
+
+    // Inspected from iOS 17.5 simulator.
+    public static readonly FontWeight FontWeight = FontWeight.W500;
+
+    // Inspected from iOS 17.5 simulator.
+    public static readonly FontWeight HighlightedFontWeight = FontWeight.W600;
+
+    // Inspected from iOS 17.5 simulator
+    public static readonly Color DisabledContentColor = Color.FromARGB(115, 122, 122, 122);
+
+    // The spring animation used when the thumb changes its rect.
+    public static readonly SpringSimulation ThumbSpringAnimationSimulation = new(
+        new SpringDescription(mass: 1.0, stiffness: 503.551, damping: 44.8799),
+        start: 0.0,
+        end: 1.0,
+        velocity: 0.0); // Every time a new spring animation starts the previous animation stops.
+
+    public static readonly TimeSpan SpringAnimationDuration = TimeSpan.FromMilliseconds(412);
+
+    public static readonly TimeSpan OpacityAnimationDuration = TimeSpan.FromMilliseconds(470);
+
+    public static readonly TimeSpan HighlightAnimationDuration = TimeSpan.FromMilliseconds(200);
+}
+
+/// <summary>One segment's content with its press fade and scale animations. Dart's <c>_Segment</c>.</summary>
+internal sealed class Segment<T> : StatefulWidget where T : notnull
+{
+    public Segment(
+        ValueKey<T> key,
+        Widget child,
+        bool pressed,
+        bool highlighted,
+        bool isDragging,
+        bool enabled,
+        SegmentLocation segmentLocation,
+        bool isMomentary) : base(key)
+    {
+        Child = child;
+        Pressed = pressed;
+        Highlighted = highlighted;
+        IsDragging = isDragging;
+        Enabled = enabled;
+        SegmentLocation = segmentLocation;
+        IsMomentary = isMomentary;
+    }
+
+    public Widget Child { get; }
+
+    public bool Pressed { get; }
+
+    public bool Highlighted { get; }
+
+    public bool Enabled { get; }
+
+    public SegmentLocation SegmentLocation { get; }
+
+    public bool IsMomentary { get; }
+
+    // Whether the thumb of the parent widget (CupertinoSlidingSegmentedControl)
+    // is currently being dragged.
+    public bool IsDragging { get; }
+
+    public bool ShouldFadeoutContent => Pressed && !Highlighted && Enabled && !IsMomentary;
+
+    public bool ShouldScaleContent => Pressed && Enabled && ((Highlighted && IsDragging) || IsMomentary);
+
+    public bool ShouldHighlightContent => Highlighted && !IsMomentary;
+
+    public override State CreateState() => new SegmentState<T>();
+}
+
+internal sealed class SegmentState<T> : State<Segment<T>> where T : notnull
+{
+    private AnimationController _highlightPressScaleController = null!;
+    private Animation<double> _highlightPressScaleAnimation = null!;
+
+    public override void InitState()
+    {
+        base.InitState();
+        _highlightPressScaleController = new AnimationController(
+            duration: SlidingSegmentedControlConstants.OpacityAnimationDuration,
+            value: Widget.ShouldScaleContent ? 1.0 : 0.0,
+            vsync: this);
+
+        _highlightPressScaleAnimation = _highlightPressScaleController.Drive(
+            new DoubleTween(begin: 1.0, end: SlidingSegmentedControlConstants.MinThumbScale));
+    }
+
+    public override void DidUpdateWidget(Segment<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        DebugAssertions.Assert(Equals(oldWidget.Key, Widget.Key));
+
+        if (oldWidget.ShouldScaleContent != Widget.ShouldScaleContent)
+        {
+            Animatable<double> scaleAnimation = Widget.IsMomentary && Widget.ShouldScaleContent
+                ? new TweenSequence<double>(
+                [
+                    new TweenSequenceItem<double>(
+                        tween: new DoubleTween(
+                            begin: _highlightPressScaleAnimation.Value,
+                            end: SlidingSegmentedControlConstants.MaxThumbScaleForMomentary),
+                        weight: 50.0),
+                    new TweenSequenceItem<double>(
+                        tween: new DoubleTween(
+                            begin: SlidingSegmentedControlConstants.MaxThumbScaleForMomentary,
+                            end: 1.0),
+                        weight: 50.0),
+                ])
+                : new DoubleTween(
+                    begin: _highlightPressScaleAnimation.Value,
+                    end: Widget.ShouldScaleContent ? SlidingSegmentedControlConstants.MinThumbScale : 1.0);
+            _highlightPressScaleAnimation = _highlightPressScaleController.Drive(scaleAnimation);
+            _highlightPressScaleController.AnimateWith(
+                SlidingSegmentedControlConstants.ThumbSpringAnimationSimulation);
+        }
+    }
+
+    public override void Dispose()
+    {
+        _highlightPressScaleController.Dispose();
+        base.Dispose();
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        Alignment scaleAlignment = Widget.SegmentLocation switch
+        {
+            SegmentLocation.Leftmost => Alignment.CenterLeft,
+            SegmentLocation.Rightmost => Alignment.CenterRight,
+            _ => Alignment.Center,
+        };
+
+        return new MetaData(
+            // Expand the hitTest area of this widget.
+            behavior: HitTestBehavior.Opaque,
+            child: new IndexedStack(
+                alignment: Alignment.Center,
+                children:
+                [
+                    new AnimatedOpacity(
+                        opacity: Widget.ShouldFadeoutContent
+                            ? SlidingSegmentedControlConstants.ContentPressedMinOpacity
+                            : 1.0,
+                        duration: SlidingSegmentedControlConstants.OpacityAnimationDuration,
+                        curve: Curves.Ease,
+                        child: new AnimatedDefaultTextStyle(
+                            style: DefaultTextStyle.Of(context).Style.Merge(new TextStyle(
+                                FontWeight: Widget.ShouldHighlightContent
+                                    ? SlidingSegmentedControlConstants.HighlightedFontWeight
+                                    : SlidingSegmentedControlConstants.FontWeight,
+                                FontSize: SlidingSegmentedControlConstants.FontSize,
+                                Color: Widget.Enabled
+                                    ? null
+                                    : SlidingSegmentedControlConstants.DisabledContentColor)),
+                            duration: SlidingSegmentedControlConstants.HighlightAnimationDuration,
+                            curve: Curves.Ease,
+                            child: new ScaleTransition(
+                                alignment: scaleAlignment,
+                                scale: _highlightPressScaleAnimation,
+                                child: Widget.Child))),
+
+                    // The entire widget will assume the size of this widget, so when a
+                    // segment's "highlight" animation plays the size of the parent stays
+                    // the same and will always be greater than equal to that of the
+                    // visible child (at index 0), to keep the size of the entire
+                    // SegmentedControl widget consistent throughout the animation.
+                    DefaultTextStyle.Merge(
+                        style: new TextStyle(
+                            FontWeight: SlidingSegmentedControlConstants.HighlightedFontWeight,
+                            FontSize: SlidingSegmentedControlConstants.FontSize),
+                        child: Widget.Child),
+                ]));
+    }
+}
+
+/// <summary>
+/// Fadeout the separator when either adjacent segment is highlighted. Dart's <c>_SegmentSeparator</c>.
+/// </summary>
+internal sealed class SegmentSeparator : StatefulWidget
+{
+    public SegmentSeparator(ValueKey<int> key, bool highlighted) : base(key)
+    {
+        Highlighted = highlighted;
+    }
+
+    public bool Highlighted { get; }
+
+    public override State CreateState() => new SegmentSeparatorState();
+}
+
+internal sealed class SegmentSeparatorState : State<SegmentSeparator>
+{
+    private AnimationController _separatorOpacityController = null!;
+
+    public override void InitState()
+    {
+        base.InitState();
+
+        _separatorOpacityController = new AnimationController(
+            duration: SlidingSegmentedControlConstants.SpringAnimationDuration,
+            value: Widget.Highlighted ? 0.0 : 1.0,
+            vsync: this);
+    }
+
+    public override void DidUpdateWidget(SegmentSeparator oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        DebugAssertions.Assert(Equals(oldWidget.Key, Widget.Key));
+
+        if (oldWidget.Highlighted != Widget.Highlighted)
+        {
+            _separatorOpacityController.AnimateTo(
+                Widget.Highlighted ? 0.0 : 1.0,
+                duration: SlidingSegmentedControlConstants.SpringAnimationDuration,
+                curve: Curves.Ease);
+        }
+    }
+
+    public override void Dispose()
+    {
+        _separatorOpacityController.Dispose();
+        base.Dispose();
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        return new AnimatedBuilder(
+            animation: _separatorOpacityController,
+            child: new SizedBox(width: SlidingSegmentedControlConstants.SeparatorWidth),
+            builder: (_, child) => new Padding(
+                SlidingSegmentedControlConstants.SeparatorInset,
+                new DecoratedBox(
+                    decoration: new BoxDecoration(
+                        Color: SlidingSegmentedControlConstants.SeparatorColor.WithOpacity(
+                            SlidingSegmentedControlConstants.SeparatorColor.Opacity
+                            * _separatorOpacityController.Value),
+                        // Use RRect instead of RSuperellipse here since the radius is too
+                        // small to make enough visual difference.
+                        BorderRadius: BorderRadius.All(SlidingSegmentedControlConstants.SeparatorRadius)),
+                    child: child)));
+    }
+}
+
 /// <summary>An iOS sliding segmented control with a spring-animated selection thumb.</summary>
 public sealed class CupertinoSlidingSegmentedControl<T> : StatefulWidget where T : notnull
 {
+    // Minimum padding from edges of the segmented control to edges of
+    // encompassing widget.
     internal static readonly EdgeInsetsGeometry DefaultPadding =
         EdgeInsetsGeometry.Symmetric(horizontal: 3.0, vertical: 2.0);
 
     internal static readonly CupertinoDynamicColor DefaultThumbColor = CupertinoDynamicColor.WithBrightness(
-        new Color(0xFFFFFFFF),
-        new Color(0xFF636366),
-        debugLabel: "CupertinoSlidingSegmentedControl.thumbColor");
+        color: new Color(0xFFFFFFFF),
+        darkColor: new Color(0xFF636366));
 
     public CupertinoSlidingSegmentedControl(
         IReadOnlyDictionary<T, Widget> children,
@@ -78,711 +380,94 @@ public sealed class CupertinoSlidingSegmentedControl<T> : StatefulWidget where T
 
     public bool IsMomentary { get; }
 
-    public override State CreateState() => new CupertinoSlidingSegmentedControlState<T>();
+    public override State CreateState() => new SlidingSegmentedControlState<T>();
 }
 
-internal sealed class CupertinoSlidingSegmentedControlState<T>
-    : State<CupertinoSlidingSegmentedControl<T>> where T : notnull
+/// <summary>
+/// One segment as a client of the control's <see cref="RadioGroup{T}"/>. Dart's
+/// <c>_SlidingSegmentButton</c>.
+/// </summary>
+internal sealed class SlidingSegmentButton<T> : StatefulWidget where T : notnull
 {
-    internal static readonly TimeSpan SpringAnimationDuration = TimeSpan.FromMilliseconds(412.0);
-    private static readonly SpringDescription ThumbSpring = new(
-        mass: 1.0,
-        stiffness: 503.551,
-        damping: 44.8799);
-
-    private readonly Dictionary<T, LabeledGlobalKey<CupertinoSlidingSegmentButtonState<T>>> _segmentKeys = [];
-    private readonly GlobalKey _renderKey = new SlidingRenderKey(Guid.NewGuid());
-    private AnimationController? _thumbScaleController;
-    private Animation<double>? _thumbScaleAnimation;
-    private AnimationController? _thumbController;
-    private HorizontalDragGestureRecognizer? _drag;
-    private TapGestureRecognizer? _tap;
-    private LongPressGestureRecognizer? _longPress;
-    private T? _highlighted;
-    private T? _pressed;
-    private bool? _startedOnSelectedSegment;
-    private bool _startedOnDisabledSegment;
-
-    private CupertinoSlidingSegmentedControl<T> Current =>
-        (CupertinoSlidingSegmentedControl<T>)StateWidget;
-
-    internal AnimationController ThumbController => _thumbController!;
-
-    internal bool IsThumbDragging =>
-        (_startedOnSelectedSegment ?? false) && !_startedOnDisabledSegment;
-
-    internal T? Highlighted => _highlighted;
-
-    internal T? Pressed => _pressed;
-
-    public override void InitState()
-    {
-        base.InitState();
-        _highlighted = Current.GroupValue;
-        _thumbScaleController = new AnimationController(
-            value: 0.0,
-            duration: SpringAnimationDuration,
-            vsync: this);
-        _thumbScaleAnimation = new DoubleTween(begin: 1.0, end: 0.95)
-            .Animate(_thumbScaleController);
-        _thumbController = new AnimationController(
-            value: 0.0,
-            duration: SpringAnimationDuration,
-            vsync: this);
-
-        _drag = new HorizontalDragGestureRecognizer
-        {
-            OnDown = HandleDragDown,
-            OnUpdate = HandleDragUpdate,
-            OnEnd = _ => HandleDragEnd(),
-            OnCancel = HandleDragCancel,
-        };
-        _tap = new TapGestureRecognizer
-        {
-            OnTapUp = HandleTapUp,
-        };
-        _longPress = new LongPressGestureRecognizer
-        {
-            OnLongPress = () => { },
-        };
-        var team = new GestureArenaTeam { Captain = _drag };
-        _drag.Team = team;
-        _longPress.Team = team;
-    }
-
-    public override void DidUpdateWidget(CupertinoSlidingSegmentedControl<T> oldWidget)
-    {
-        base.DidUpdateWidget(oldWidget);
-        if (IsThumbDragging || ValuesEqual(_highlighted, Current.GroupValue))
-        {
-            return;
-        }
-
-        StartThumbAnimation();
-        _highlighted = Current.GroupValue;
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        IReadOnlyList<KeyValuePair<T, Widget>> entries = Current.Children.ToList();
-        TextDirection direction = Directionality.Of(context);
-        var physicalChildren = new List<Widget>((entries.Count * 2) - 1);
-        for (int index = 0; index < entries.Count; index++)
-        {
-            KeyValuePair<T, Widget> entry = entries[index];
-            bool highlighted = ValuesEqual(_highlighted, entry.Key);
-            if (index > 0)
-            {
-                bool previousHighlighted = ValuesEqual(_highlighted, entries[index - 1].Key);
-                physicalChildren.Add(new SlidingSegmentSeparator(
-                    highlighted: previousHighlighted || highlighted,
-                    key: new ValueKey<int>(index)));
-            }
-
-            if (!_segmentKeys.TryGetValue(
-                    entry.Key,
-                    out LabeledGlobalKey<CupertinoSlidingSegmentButtonState<T>>? segmentKey))
-            {
-                segmentKey = new LabeledGlobalKey<CupertinoSlidingSegmentButtonState<T>>(
-                    "CupertinoSlidingSegmentedControl segment");
-                _segmentKeys[entry.Key] = segmentKey;
-            }
-
-            int physicalSegmentIndex = direction == TextDirection.Ltr
-                ? index
-                : entries.Count - 1 - index;
-            SlidingSegmentLocation location = physicalSegmentIndex switch
-            {
-                0 => SlidingSegmentLocation.Leftmost,
-                _ when physicalSegmentIndex == entries.Count - 1 => SlidingSegmentLocation.Rightmost,
-                _ => SlidingSegmentLocation.InBetween,
-            };
-            bool enabled = !Current.DisabledChildren.Contains(entry.Key);
-            Widget child = new SlidingSegment<T>(
-                child: entry.Value,
-                pressed: ValuesEqual(_pressed, entry.Key),
-                highlighted: highlighted,
-                isDragging: IsThumbDragging,
-                enabled: enabled,
-                location: location,
-                isMomentary: Current.IsMomentary,
-                key: new ValueKey<T>(entry.Key));
-            child = new MouseRegion(
-                cursor: PlatformDefaults.IsWeb ? SystemMouseCursors.Click : MouseCursor.Defer,
-                child: child);
-            var semantics = new Semantics(
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                selected: ValuesEqual(Current.GroupValue, entry.Key),
-                onTap: () =>
-                {
-                    if (!enabled)
-                    {
-                        return;
-                    }
-
-                    segmentKey.CurrentState?.FocusNode.RequestFocus();
-                    Current.OnValueChanged(entry.Key);
-                },
-                child: child);
-            physicalChildren.Add(new CupertinoSlidingSegmentButton<T>(
-                value: entry.Key,
-                enabled: enabled,
-                child: semantics,
-                key: segmentKey));
-        }
-
-        if (direction == TextDirection.Rtl)
-        {
-            physicalChildren.Reverse();
-        }
-
-        int? highlightedIndex = IndexOf(entries, _highlighted);
-        if (direction == TextDirection.Rtl && highlightedIndex.HasValue)
-        {
-            highlightedIndex = entries.Count - 1 - highlightedIndex.Value;
-        }
-
-        Color thumbColor = CupertinoDynamicColor.Resolve(Current.ThumbColor, context);
-        Color backgroundColor = CupertinoDynamicColor.Resolve(Current.BackgroundColor, context);
-        Widget rendered = new AnimatedBuilder(
-            animation: _thumbScaleAnimation!,
-            builder: (_, _) => new CupertinoSlidingSegmentedControlRenderWidget<T>(
-                highlightedIndex: Current.IsMomentary ? null : highlightedIndex,
-                thumbColor: thumbColor,
-                thumbScale: _thumbScaleAnimation!.Value,
-                proportionalWidth: Current.ProportionalWidth,
-                state: this,
-                children: physicalChildren,
-                key: _renderKey));
-        Widget decorated = new Container(
-            padding: Current.Padding,
-            decoration: new ShapeDecoration(
-                Shape: new RoundedSuperellipseBorder(
-                    borderRadius: new BorderRadius(9.0)),
-                Color: backgroundColor),
-            child: rendered);
-        decorated = new ClipRSuperellipse(
-            borderRadius: new BorderRadius(9.0),
-            clipBehavior: Clip.AntiAlias,
-            child: decorated);
-        Widget result = new UnconstrainedBox(
-            constrainedAxis: Axis.Horizontal,
-            child: decorated);
-        result = new RadioGroup<T>(
-            groupValue: Current.GroupValue,
-            onChanged: value =>
-            {
-                if (value is not null && !Current.DisabledChildren.Contains(value))
-                {
-                    Current.OnValueChanged(value);
-                }
-            },
-            child: result);
-        return new Actions(
-            actions: new Dictionary<Type, FlutterAction>
-            {
-                [typeof(VoidCallbackIntent)] = new VoidCallbackAction(),
-            },
-            child: result);
-    }
-
-    public override void Dispose()
-    {
-        _drag?.Dispose();
-        _tap?.Dispose();
-        _longPress?.Dispose();
-        _thumbScaleController?.Dispose();
-        _thumbController?.Dispose();
-        _thumbScaleController = null;
-        _thumbController = null;
-        _drag = null;
-        _tap = null;
-        _longPress = null;
-        base.Dispose();
-    }
-
-    internal void AddPointer(PointerDownEvent @event)
-    {
-        _tap!.AddPointer(@event);
-        _drag!.AddPointer(@event);
-        _longPress!.AddPointer(@event);
-    }
-
-    private void HandleTapUp(TapUpDetails details)
-    {
-        if (IsThumbDragging)
-        {
-            return;
-        }
-
-        T segment = SegmentForXPosition(details.LocalPosition.Dx);
-        SetState(() => _pressed = default);
-        if (Current.DisabledChildren.Contains(segment))
-        {
-            return;
-        }
-
-        RequestFocus(segment);
-        if (!ValuesEqual(segment, Current.GroupValue))
-        {
-            Current.OnValueChanged(segment);
-        }
-    }
-
-    private void HandleDragDown(DragDownDetails details)
-    {
-        T segment = SegmentForXPosition(details.LocalPosition.Dx);
-        _startedOnSelectedSegment = ValuesEqual(segment, _highlighted);
-        _startedOnDisabledSegment = Current.DisabledChildren.Contains(segment);
-        if (_startedOnDisabledSegment)
-        {
-            return;
-        }
-
-        SetState(() => _pressed = segment);
-        if (_startedOnSelectedSegment == true)
-        {
-            AnimateThumbScale(0.95);
-        }
-    }
-
-    private void HandleDragUpdate(DragUpdateDetails details)
-    {
-        if (_startedOnDisabledSegment)
-        {
-            return;
-        }
-
-        T segment = SegmentForXPosition(details.LocalPosition.Dx);
-        if (Current.DisabledChildren.Contains(segment))
-        {
-            return;
-        }
-
-        SetState(() =>
-        {
-            if (IsThumbDragging)
-            {
-                _pressed = segment;
-                if (!ValuesEqual(_highlighted, segment))
-                {
-                    _highlighted = segment;
-                    StartThumbAnimation();
-                }
-            }
-            else
-            {
-                _pressed = HasDraggedTooFar(details.LocalPosition) ? default : segment;
-            }
-        });
-    }
-
-    private void HandleDragEnd()
-    {
-        if (IsThumbDragging)
-        {
-            AnimateThumbScale(1.0);
-            if (!ValuesEqual(_highlighted, Current.GroupValue))
-            {
-                RequestFocus(_highlighted);
-                Current.OnValueChanged(_highlighted);
-            }
-        }
-        else if (_pressed is not null)
-        {
-            T value = _pressed;
-            SetState(() => _highlighted = value);
-            StartThumbAnimation();
-            if (!ValuesEqual(value, Current.GroupValue))
-            {
-                RequestFocus(value);
-                Current.OnValueChanged(value);
-            }
-        }
-
-        SetState(() =>
-        {
-            _pressed = default;
-            _startedOnSelectedSegment = null;
-        });
-    }
-
-    private void HandleDragCancel()
-    {
-        if (IsThumbDragging)
-        {
-            AnimateThumbScale(1.0);
-        }
-
-        SetState(() =>
-        {
-            _pressed = default;
-            _startedOnSelectedSegment = null;
-        });
-    }
-
-    private void AnimateThumbScale(double target)
-    {
-        double currentScale = _thumbScaleAnimation!.Value;
-        _thumbScaleAnimation = new DoubleTween(begin: currentScale, end: target)
-            .Animate(_thumbScaleController!);
-        _thumbScaleController!.AnimateWith(CreateSpringSimulation());
-    }
-
-    private void StartThumbAnimation()
-    {
-        _thumbController!.AnimateWith(CreateSpringSimulation());
-        CurrentRenderObject?.ClearThumbAnimatable();
-    }
-
-    private bool HasDraggedTooFar(Offset position)
-    {
-        RenderCupertinoSlidingSegmentedControl<T>? render = CurrentRenderObject;
-        if (render is null || !render.HasSize)
-        {
-            return false;
-        }
-
-        double xDistance = Math.Max(0.0, Math.Abs(position.Dx - (render.Size.Width / 2.0)) - (render.Size.Width / 2.0));
-        double yDistance = Math.Max(
-            0.0,
-            Math.Abs(position.Dy - (render.Size.Height / 2.0)) - (render.Size.Height / 2.0));
-        return (xDistance * xDistance) + (yDistance * yDistance) > 2500.0;
-    }
-
-    private T SegmentForXPosition(double x)
-    {
-        int physicalIndex = CurrentRenderObject?.GetClosestSegmentIndex(x) ?? 0;
-        int logicalIndex = Directionality.Of(Context) == TextDirection.Rtl
-            ? Current.Children.Count - 1 - physicalIndex
-            : physicalIndex;
-        return Current.Children.Keys.ElementAt(logicalIndex);
-    }
-
-    private void RequestFocus(T? value)
-    {
-        if (value is not null && _segmentKeys.TryGetValue(value, out var key))
-        {
-            key.CurrentState?.FocusNode.RequestFocus();
-        }
-    }
-
-    private RenderCupertinoSlidingSegmentedControl<T>? CurrentRenderObject =>
-        _renderKey.CurrentContext?.FindRenderObject() as RenderCupertinoSlidingSegmentedControl<T>;
-
-    private static SpringSimulation CreateSpringSimulation() => new(
-        ThumbSpring,
-        start: 0.0,
-        end: 1.0,
-        velocity: 0.0);
-
-    private static bool ValuesEqual(T? first, T? second) =>
-        EqualityComparer<T?>.Default.Equals(first, second);
-
-    private static int? IndexOf(IReadOnlyList<KeyValuePair<T, Widget>> entries, T? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        for (int index = 0; index < entries.Count; index++)
-        {
-            if (ValuesEqual(entries[index].Key, value))
-            {
-                return index;
-            }
-        }
-
-        return null;
-    }
-
-    private sealed class SlidingRenderKey(Guid id) : GlobalKey
-    {
-        public Guid Id { get; } = id;
-    }
-}
-
-internal enum SlidingSegmentLocation
-{
-    Leftmost,
-    Rightmost,
-    InBetween,
-}
-
-internal sealed class SlidingSegment<T> : StatefulWidget where T : notnull
-{
-    public SlidingSegment(
-        Widget child,
-        bool pressed,
-        bool highlighted,
-        bool isDragging,
-        bool enabled,
-        SlidingSegmentLocation location,
-        bool isMomentary,
-        Key? key = null) : base(key)
-    {
-        Child = child;
-        Pressed = pressed;
-        Highlighted = highlighted;
-        IsDragging = isDragging;
-        Enabled = enabled;
-        Location = location;
-        IsMomentary = isMomentary;
-    }
-
-    public Widget Child { get; }
-
-    public bool Pressed { get; }
-
-    public bool Highlighted { get; }
-
-    public bool IsDragging { get; }
-
-    public bool Enabled { get; }
-
-    public SlidingSegmentLocation Location { get; }
-
-    public bool IsMomentary { get; }
-
-    public override State CreateState() => new SlidingSegmentState<T>();
-}
-
-internal sealed class SlidingSegmentState<T> : State<SlidingSegment<T>> where T : notnull
-{
-    private static readonly Color DisabledContentColor = Color.FromARGB(115, 122, 122, 122);
-    private AnimationController? _scaleController;
-    private Animation<double>? _scaleAnimation;
-
-    private SlidingSegment<T> Current => (SlidingSegment<T>)StateWidget;
-
-    public override void InitState()
-    {
-        base.InitState();
-        _scaleController = new AnimationController(
-            value: 0.0,
-            duration: CupertinoSlidingSegmentedControlState<T>.SpringAnimationDuration,
-            vsync: this);
-        _scaleAnimation = new DoubleTween(begin: 1.0, end: 1.0).Animate(_scaleController);
-    }
-
-    public override void DidUpdateWidget(SlidingSegment<T> oldWidget)
-    {
-        base.DidUpdateWidget(oldWidget);
-        var oldSegment = (SlidingSegment<T>)oldWidget;
-        bool oldShouldScale = ShouldScale(oldSegment);
-        bool shouldScale = ShouldScale(Current);
-        if (oldShouldScale == shouldScale)
-        {
-            return;
-        }
-
-        double currentScale = _scaleAnimation!.Value;
-        Animatable<double> tween;
-        if (shouldScale && Current.IsMomentary)
-        {
-            tween = new TweenSequence<double>(
-            [
-                new TweenSequenceItem<double>(
-                    new DoubleTween(begin: currentScale, end: 1.05),
-                    weight: 50.0),
-                new TweenSequenceItem<double>(
-                    new DoubleTween(begin: 1.05, end: 1.0),
-                    weight: 50.0),
-            ]);
-        }
-        else
-        {
-            tween = new DoubleTween(
-                begin: currentScale,
-                end: shouldScale ? 0.95 : 1.0);
-        }
-
-        _scaleAnimation = tween.Animate(_scaleController!);
-        _scaleController!.AnimateWith(CreateSpringSimulation());
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        bool shouldFade = Current.Pressed
-                          && !Current.Highlighted
-                          && Current.Enabled
-                          && !Current.IsMomentary;
-        bool shouldHighlight = Current.Highlighted && !Current.IsMomentary;
-        TextStyle style = DefaultTextStyle.Of(context).Style.Merge(new TextStyle(
-            FontSize: 13.0,
-            FontWeight: shouldHighlight ? FontWeight.W600 : FontWeight.W500,
-            Color: Current.Enabled ? null : DisabledContentColor));
-        Alignment alignment = Current.Location switch
-        {
-            SlidingSegmentLocation.Leftmost => Alignment.CenterLeft,
-            SlidingSegmentLocation.Rightmost => Alignment.CenterRight,
-            _ => Alignment.Center,
-        };
-        Widget visible = new ScaleTransition(
-            scale: _scaleAnimation!,
-            alignment: alignment,
-            child: Current.Child);
-        visible = new AnimatedDefaultTextStyle(
-            child: visible,
-            style: style,
-            duration: TimeSpan.FromMilliseconds(200.0),
-            curve: Curves.Ease);
-        visible = new AnimatedOpacity(
-            opacity: shouldFade ? 0.2 : 1.0,
-            duration: TimeSpan.FromMilliseconds(470.0),
-            curve: Curves.Ease,
-            child: visible);
-        Widget sizing = DefaultTextStyle.Merge(
-            child: Current.Child,
-            style: new TextStyle(
-                FontSize: 13.0,
-                FontWeight: FontWeight.W600));
-        return new MetaData(
-            behavior: HitTestBehavior.Opaque,
-            child: new IndexedStack(
-                index: 0,
-                alignment: Alignment.Center,
-                children: [visible, sizing]));
-    }
-
-    public override void Dispose()
-    {
-        _scaleController?.Dispose();
-        _scaleController = null;
-        base.Dispose();
-    }
-
-    private static bool ShouldScale(SlidingSegment<T> segment) =>
-        segment.Pressed
-        && segment.Enabled
-        && ((segment.Highlighted && segment.IsDragging) || segment.IsMomentary);
-
-    private static SpringSimulation CreateSpringSimulation() => new(
-        new SpringDescription(mass: 1.0, stiffness: 503.551, damping: 44.8799),
-        start: 0.0,
-        end: 1.0,
-        velocity: 0.0);
-}
-
-internal sealed class SlidingSegmentSeparator : StatefulWidget
-{
-    public SlidingSegmentSeparator(bool highlighted, Key? key = null) : base(key)
-    {
-        Highlighted = highlighted;
-    }
-
-    public bool Highlighted { get; }
-
-    public override State CreateState() => new SlidingSegmentSeparatorState();
-}
-
-internal sealed class SlidingSegmentSeparatorState : State<SlidingSegmentSeparator>
-{
-    private static readonly Color SeparatorColor = new Color(0x4D8E8E93);
-    private AnimationController? _opacityController;
-
-    private SlidingSegmentSeparator Current => (SlidingSegmentSeparator)StateWidget;
-
-    public override void InitState()
-    {
-        base.InitState();
-        _opacityController = new AnimationController(
-            value: Current.Highlighted ? 0.0 : 1.0,
-            duration: CupertinoSlidingSegmentedControlState<string>.SpringAnimationDuration,
-            vsync: this);
-    }
-
-    public override void DidUpdateWidget(SlidingSegmentSeparator oldWidget)
-    {
-        base.DidUpdateWidget(oldWidget);
-        if (((SlidingSegmentSeparator)oldWidget).Highlighted == Current.Highlighted)
-        {
-            return;
-        }
-
-        _opacityController!.AnimateTo(
-            Current.Highlighted ? 0.0 : 1.0,
-            duration: TimeSpan.FromMilliseconds(412.0),
-            curve: Curves.Ease);
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        return new AnimatedBuilder(
-            animation: _opacityController!,
-            builder: (_, _) => new Padding(
-                EdgeInsetsGeometry.Symmetric(vertical: 5.0),
-                new DecoratedBox(
-                    decoration: new ShapeDecoration(
-                        Shape: new RoundedRectangleBorder(
-                            borderRadius: new BorderRadius(0.5)),
-                        Color: WithOpacity(SeparatorColor, _opacityController!.Value)),
-                    child: new SizedBox(width: 1.0))));
-    }
-
-    public override void Dispose()
-    {
-        _opacityController?.Dispose();
-        _opacityController = null;
-        base.Dispose();
-    }
-
-    private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(color.Opacity * opacity);
-}
-
-internal sealed class CupertinoSlidingSegmentButton<T> : StatefulWidget where T : notnull
-{
-    public CupertinoSlidingSegmentButton(
-        T value,
-        bool enabled,
-        Widget child,
-        Key? key = null) : base(key)
+    public SlidingSegmentButton(T value, Widget child, bool enabled, Key? key = null) : base(key)
     {
         Value = value;
-        Enabled = enabled;
         Child = child;
+        Enabled = enabled;
     }
 
     public T Value { get; }
 
-    public bool Enabled { get; }
-
     public Widget Child { get; }
 
-    public override State CreateState() => new CupertinoSlidingSegmentButtonState<T>();
+    public bool Enabled { get; }
+
+    public override State CreateState() => new SlidingSegmentButtonState<T>();
 }
 
-internal sealed class CupertinoSlidingSegmentButtonState<T>
-    : State<CupertinoSlidingSegmentButton<T>>, RadioClient<T> where T : notnull
+internal sealed class SlidingSegmentButtonState<T> : State<SlidingSegmentButton<T>>, RadioClient<T> where T : notnull
 {
-    private readonly FocusNode _focusNode = new();
+    private FocusNode? _focusNode;
     private RadioGroupRegistry<T>? _registry;
 
-    private CupertinoSlidingSegmentButton<T> Current =>
-        (CupertinoSlidingSegmentButton<T>)StateWidget;
-
-    public bool Tristate => false;
-
-    public T RadioValue => Current.Value;
-
-    public bool Enabled => Current.Enabled;
-
-    public FocusNode FocusNode => _focusNode;
+    public override void InitState()
+    {
+        base.InitState();
+        _focusNode = new FocusNode(
+            debugLabel: $"CupertinoSlidingSegmentedControl<{Diagnostics.DescribeType(typeof(T))}>[{Widget.Value}]");
+    }
 
     public override void DidChangeDependencies()
     {
         base.DidChangeDependencies();
-        UpdateRegistry();
+        Registry = Widget.Enabled ? RadioGroup<T>.MaybeOf(Context) : null;
     }
 
-    public override void DidUpdateWidget(CupertinoSlidingSegmentButton<T> oldWidget)
+    public override void DidUpdateWidget(SlidingSegmentButton<T> oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        if (((CupertinoSlidingSegmentButton<T>)oldWidget).Enabled != Current.Enabled)
+        if (oldWidget.Enabled != Widget.Enabled)
         {
-            UpdateRegistry();
+            Registry = Widget.Enabled ? RadioGroup<T>.MaybeOf(Context) : null;
+        }
+    }
+
+    public override void Dispose()
+    {
+        Registry = null;
+        _focusNode!.Dispose();
+        base.Dispose();
+    }
+
+    // Dart's `RadioClient.registry` setter.
+    private RadioGroupRegistry<T>? Registry
+    {
+        set
+        {
+            if (ReferenceEquals(_registry, value))
+            {
+                return;
+            }
+
+            _registry?.UnregisterClient(this);
+            _registry = value;
+            _registry?.RegisterClient(this);
+        }
+    }
+
+    public bool Enabled => Widget.Enabled;
+
+    public T RadioValue => Widget.Value;
+
+    public FocusNode FocusNode => _focusNode!;
+
+    public bool Tristate => false;
+
+    public void RequestFocus()
+    {
+        if (Widget.Enabled)
+        {
+            _focusNode!.RequestFocus();
         }
     }
 
@@ -790,50 +475,441 @@ internal sealed class CupertinoSlidingSegmentButtonState<T>
     {
         return new Focus(
             focusNode: _focusNode,
-            canRequestFocus: Current.Enabled,
+            canRequestFocus: Widget.Enabled,
             onKeyEvent: (_, _) => KeyEventResult.Ignored,
-            child: Current.Child);
+            child: Widget.Child);
+    }
+}
+
+/// <summary>Dart's <c>_SegmentedControlState</c> of <c>sliding_segmented_control.dart</c>.</summary>
+internal sealed class SlidingSegmentedControlState<T> : State<CupertinoSlidingSegmentedControl<T>> where T : notnull
+{
+    internal AnimationController ThumbController { get; private set; } = null!;
+
+    internal Animatable<Rect?>? ThumbAnimatable { get; set; }
+
+    private AnimationController _thumbScaleController = null!;
+    private Animation<double> _thumbScaleAnimation = null!;
+
+    internal TapGestureRecognizer Tap { get; } = new();
+
+    internal HorizontalDragGestureRecognizer Drag { get; } = new();
+
+    internal LongPressGestureRecognizer LongPress { get; } = new();
+
+    private readonly GlobalKey _segmentedControlRenderWidgetKey = new LabeledGlobalKey<State>(null);
+    private readonly Dictionary<T, GlobalKey<SlidingSegmentButtonState<T>>> _segmentKeys = [];
+
+    public override void InitState()
+    {
+        base.InitState();
+
+        ThumbController = new AnimationController(
+            duration: SlidingSegmentedControlConstants.SpringAnimationDuration,
+            value: 0.0,
+            vsync: this);
+        _thumbScaleController = new AnimationController(
+            duration: SlidingSegmentedControlConstants.SpringAnimationDuration,
+            value: 0.0,
+            vsync: this);
+        _thumbScaleAnimation = _thumbScaleController.Drive(
+            new DoubleTween(begin: 1.0, end: SlidingSegmentedControlConstants.MinThumbScale));
+
+        // If the long press or horizontal drag recognizer gets accepted, we know for
+        // sure the gesture is meant for the segmented control. Hand everything to
+        // the drag gesture recognizer.
+        var team = new GestureArenaTeam();
+        LongPress.Team = team;
+        Drag.Team = team;
+        team.Captain = Drag;
+
+        Drag.OnDown = OnDown;
+        Drag.OnUpdate = OnUpdate;
+        Drag.OnEnd = OnEnd;
+        Drag.OnCancel = OnCancel;
+
+        Tap.OnTapUp = OnTapUp;
+
+        // Empty callback to enable the long press recognizer.
+        LongPress.OnLongPress = () => { };
+
+        Highlighted = Widget.GroupValue;
+    }
+
+    public override void DidUpdateWidget(CupertinoSlidingSegmentedControl<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+
+        // Temporarily ignore highlight changes from the widget when the thumb is
+        // being dragged. When the drag gesture finishes the widget will be forced
+        // to build (see the onEnd method), and didUpdateWidget will be called again.
+        if (!IsThumbDragging && !Equals(Highlighted, Widget.GroupValue))
+        {
+            ThumbController.AnimateWith(SlidingSegmentedControlConstants.ThumbSpringAnimationSimulation);
+            ThumbAnimatable = null;
+            Highlighted = Widget.GroupValue;
+        }
     }
 
     public override void Dispose()
     {
-        SetRegistry(null);
-        _focusNode.Dispose();
+        _thumbScaleController.Dispose();
+        ThumbController.Dispose();
+
+        Drag.Dispose();
+        Tap.Dispose();
+        LongPress.Dispose();
+
         base.Dispose();
     }
 
-    private void UpdateRegistry()
+    // Whether the current drag gesture started on a selected segment. When this
+    // flag is false, the `onUpdate` method does not update `highlighted`.
+    // Otherwise the thumb can be dragged around in an ongoing drag gesture.
+    private bool? _startedOnSelectedSegment;
+
+    // Whether the current drag gesture started on a disabled segment. When this
+    // flag is true, drag gestures will be ignored.
+    private bool _startedOnDisabledSegment;
+
+    // Whether an ongoing horizontal drag gesture that started on the thumb is
+    // present. When true, defer/ignore changes to the `highlighted` variable
+    // from other sources (except for semantics) until the gesture ends, preventing
+    // them from interfering with the active drag gesture.
+    internal bool IsThumbDragging => (_startedOnSelectedSegment ?? false) && !_startedOnDisabledSegment;
+
+    // Converts local coordinate to segments.
+    private T SegmentForXPosition(double dx)
     {
-        SetRegistry(Current.Enabled ? RadioGroup<T>.MaybeOf(Context) : null);
+        BuildContext currentContext = _segmentedControlRenderWidgetKey.CurrentContext!;
+        var renderBox = (RenderSlidingSegmentedControl<T>)currentContext.FindRenderObject()!;
+
+        int numOfChildren = Widget.Children.Count;
+        DebugAssertions.Assert(renderBox.HasSize);
+        DebugAssertions.Assert(numOfChildren >= 2);
+
+        int segmentIndex = renderBox.GetClosestSegmentIndex(dx);
+
+        if (Directionality.Of(Context) == TextDirection.Rtl)
+        {
+            segmentIndex = numOfChildren - 1 - segmentIndex;
+        }
+
+        return Widget.Children.Keys.ElementAt(segmentIndex);
     }
 
-    private void SetRegistry(RadioGroupRegistry<T>? registry)
+    private bool HasDraggedTooFar(DragUpdateDetails details)
     {
-        if (ReferenceEquals(_registry, registry))
+        var renderBox = (RenderBox)Context.FindRenderObject()!;
+        DebugAssertions.Assert(renderBox.HasSize);
+        Size size = renderBox.Size;
+        Offset offCenter = details.LocalPosition - new Offset(size.Width / 2.0, size.Height / 2.0);
+        double l2 = Math.Pow(Math.Max(0.0, Math.Abs(offCenter.Dx) - (size.Width / 2.0)), 2.0)
+                    + Math.Pow(Math.Max(0.0, Math.Abs(offCenter.Dy) - (size.Height / 2.0)), 2.0);
+        return l2 > SlidingSegmentedControlConstants.TouchYDistanceThreshold;
+    }
+
+    // The thumb shrinks when the user presses on it, and starts expanding when
+    // the user lets go.
+    // This animation must be synced with the segment scale animation (see the
+    // Segment widget) to make the overall animation look natural when the thumb
+    // is not sliding.
+    private void PlayThumbScaleAnimation(bool isExpanding)
+    {
+        _thumbScaleAnimation = _thumbScaleController.Drive(new DoubleTween(
+            begin: _thumbScaleAnimation.Value,
+            end: isExpanding ? 1.0 : SlidingSegmentedControlConstants.MinThumbScale));
+        _thumbScaleController.AnimateWith(SlidingSegmentedControlConstants.ThumbSpringAnimationSimulation);
+    }
+
+    private void OnHighlightChangedByGesture(object newValue)
+    {
+        if (Equals(Highlighted, newValue))
         {
             return;
         }
 
-        _registry?.UnregisterClient(this);
-        _registry = registry;
-        _registry?.RegisterClient(this);
+        SetState(() => Highlighted = newValue);
+
+        // Additionally, start the thumb animation if the highlighted segment
+        // changes. If the thumbController is already running, the render object's
+        // paint method will create a new tween to drive the animation with.
+        // TODO(LongCatIsLooong): https://github.com/flutter/flutter/issues/74356:
+        // the current thumb will be painted at the same location twice (before and
+        // after the new animation starts).
+        ThumbController.AnimateWith(SlidingSegmentedControlConstants.ThumbSpringAnimationSimulation);
+        ThumbAnimatable = null;
+    }
+
+    private void OnPressedChangedByGesture(object? newValue)
+    {
+        if (!Equals(Pressed, newValue))
+        {
+            SetState(() => Pressed = newValue);
+        }
+    }
+
+    private void OnTapUp(TapUpDetails details)
+    {
+        // No gesture should interfere with an ongoing thumb drag.
+        if (IsThumbDragging)
+        {
+            return;
+        }
+
+        T segment = SegmentForXPosition(details.LocalPosition.Dx);
+        OnPressedChangedByGesture(null);
+
+        if (!Widget.DisabledChildren.Contains(segment))
+        {
+            RequestFocus(segment);
+
+            if (!Equals(segment, Widget.GroupValue))
+            {
+                Widget.OnValueChanged(segment);
+            }
+        }
+    }
+
+    private void OnDown(DragDownDetails details)
+    {
+        T touchDownSegment = SegmentForXPosition(details.LocalPosition.Dx);
+        _startedOnSelectedSegment = Equals(touchDownSegment, Highlighted);
+        _startedOnDisabledSegment = Widget.DisabledChildren.Contains(touchDownSegment);
+        if (Widget.DisabledChildren.Contains(touchDownSegment))
+        {
+            return;
+        }
+
+        OnPressedChangedByGesture(touchDownSegment);
+
+        if (IsThumbDragging)
+        {
+            PlayThumbScaleAnimation(isExpanding: false);
+        }
+    }
+
+    private void OnUpdate(DragUpdateDetails details)
+    {
+        // If drag gesture starts on disabled segment, no update needed.
+        if (_startedOnDisabledSegment)
+        {
+            return;
+        }
+
+        // If drag gesture starts on enabled segment and dragging on disabled segment,
+        // no update needed.
+        T touchDownSegment = SegmentForXPosition(details.LocalPosition.Dx);
+        if (Widget.DisabledChildren.Contains(touchDownSegment))
+        {
+            return;
+        }
+
+        if (IsThumbDragging)
+        {
+            OnPressedChangedByGesture(touchDownSegment);
+            OnHighlightChangedByGesture(touchDownSegment);
+        }
+        else
+        {
+            object? segment = HasDraggedTooFar(details)
+                ? null
+                : SegmentForXPosition(details.LocalPosition.Dx);
+            OnPressedChangedByGesture(segment);
+        }
+    }
+
+    private void OnEnd(DragEndDetails details)
+    {
+        object? pressed = Pressed;
+        if (IsThumbDragging)
+        {
+            PlayThumbScaleAnimation(isExpanding: true);
+            if (!Equals(Highlighted, Widget.GroupValue))
+            {
+                RequestFocus(Highlighted);
+                Widget.OnValueChanged((T?)Highlighted);
+            }
+        }
+        else if (pressed is not null)
+        {
+            OnHighlightChangedByGesture(pressed);
+            DebugAssertions.Assert(Equals(pressed, Highlighted));
+            if (!Equals(Highlighted, Widget.GroupValue))
+            {
+                RequestFocus(Highlighted);
+                Widget.OnValueChanged((T?)Highlighted);
+            }
+        }
+
+        OnPressedChangedByGesture(null);
+        _startedOnSelectedSegment = null;
+    }
+
+    private void OnCancel()
+    {
+        if (IsThumbDragging)
+        {
+            PlayThumbScaleAnimation(isExpanding: true);
+        }
+
+        OnPressedChangedByGesture(null);
+        _startedOnSelectedSegment = null;
+    }
+
+    private void RequestFocus(object? segment)
+    {
+        if (segment is T key)
+        {
+            _segmentKeys.GetValueOrDefault(key)?.CurrentState?.RequestFocus();
+        }
+    }
+
+    // The segment the sliding thumb is currently located at, or animating to. It
+    // may have a different value from widget.groupValue, since this widget does
+    // not report a selection change via `onValueChanged` until the user stops
+    // interacting with the widget (onTapUp). For example, the user can drag the
+    // thumb around, and the `onValueChanged` callback will not be invoked until
+    // the thumb is let go.
+    //
+    // Boxed, because `T?` cannot hold Dart's null when `T` is a value type.
+    internal object? Highlighted { get; private set; }
+
+    // The segment the user is currently pressing.
+    internal object? Pressed { get; private set; }
+
+    public override Widget Build(BuildContext context)
+    {
+        DebugAssertions.Assert(Widget.Children.Count >= 2);
+        var children = new List<Widget>();
+        bool isPreviousSegmentHighlighted = false;
+
+        int index = 0;
+        int? highlightedIndex = null;
+        foreach (KeyValuePair<T, Widget> entry in Widget.Children)
+        {
+            bool isHighlighted = Equals(Highlighted, entry.Key);
+            if (isHighlighted)
+            {
+                highlightedIndex = index;
+            }
+
+            if (index != 0)
+            {
+                children.Add(new SegmentSeparator(
+                    // Let separators be TextDirection-invariant. If the TextDirection
+                    // changes, the separators should mostly stay where they were.
+                    key: new ValueKey<int>(index),
+                    highlighted: isPreviousSegmentHighlighted || isHighlighted));
+            }
+
+            TextDirection textDirection = Directionality.Of(context);
+            SegmentLocation segmentLocation = textDirection switch
+            {
+                TextDirection.Ltr when index == 0 => SegmentLocation.Leftmost,
+                TextDirection.Ltr when index == Widget.Children.Count - 1 => SegmentLocation.Rightmost,
+                TextDirection.Rtl when index == Widget.Children.Count - 1 => SegmentLocation.Leftmost,
+                TextDirection.Rtl when index == 0 => SegmentLocation.Rightmost,
+                _ => SegmentLocation.Inbetween,
+            };
+            if (!_segmentKeys.TryGetValue(entry.Key, out GlobalKey<SlidingSegmentButtonState<T>>? segmentKey))
+            {
+                segmentKey = new LabeledGlobalKey<SlidingSegmentButtonState<T>>(null);
+                _segmentKeys[entry.Key] = segmentKey;
+            }
+
+            children.Add(new SlidingSegmentButton<T>(
+                key: segmentKey,
+                value: entry.Key,
+                enabled: !Widget.DisabledChildren.Contains(entry.Key),
+                child: new Semantics(
+                    button: true,
+                    onTap: () =>
+                    {
+                        if (Widget.DisabledChildren.Contains(entry.Key))
+                        {
+                            return;
+                        }
+
+                        RequestFocus(entry.Key);
+                        Widget.OnValueChanged(entry.Key);
+                    },
+                    inMutuallyExclusiveGroup: true,
+                    selected: Equals(Widget.GroupValue, entry.Key),
+                    child: new MouseRegion(
+                        cursor: PlatformDefaults.IsWeb ? SystemMouseCursors.Click : MouseCursor.Defer,
+                        child: new Segment<T>(
+                            key: new ValueKey<T>(entry.Key),
+                            highlighted: isHighlighted,
+                            pressed: Equals(Pressed, entry.Key),
+                            isDragging: IsThumbDragging,
+                            enabled: !Widget.DisabledChildren.Contains(entry.Key),
+                            segmentLocation: segmentLocation,
+                            isMomentary: Widget.IsMomentary,
+                            child: entry.Value)))));
+
+            index += 1;
+            isPreviousSegmentHighlighted = isHighlighted;
+        }
+
+        DebugAssertions.Assert((highlightedIndex is null) == (Highlighted is null));
+
+        if (Directionality.Of(context) == TextDirection.Rtl)
+        {
+            children.Reverse();
+            if (highlightedIndex is { } logicalIndex)
+            {
+                highlightedIndex = index - 1 - logicalIndex;
+            }
+        }
+
+        return new Actions(
+            actions: new Dictionary<Type, FlutterAction>
+            {
+                [typeof(VoidCallbackIntent)] = new VoidCallbackAction(),
+            },
+            child: new RadioGroup<T>(
+                groupValue: Widget.GroupValue,
+                onChanged: value =>
+                {
+                    if (value is not null && !Widget.DisabledChildren.Contains(value))
+                    {
+                        Widget.OnValueChanged(value);
+                    }
+                },
+                child: new UnconstrainedBox(
+                    constrainedAxis: Axis.Horizontal,
+                    child: new Container(
+                        // Clip the thumb shadow if it is outside of the segmented control. This
+                        // behavior is eyeballed by the iOS 17.5 simulator.
+                        clipBehavior: Clip.AntiAlias,
+                        padding: Widget.Padding.Resolve(Directionality.Of(context)),
+                        decoration: new ShapeDecoration(
+                            Shape: new RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.All(SlidingSegmentedControlConstants.CornerRadius)),
+                            Color: CupertinoDynamicColor.Resolve(Widget.BackgroundColor, context)),
+                        child: new AnimatedBuilder(
+                            animation: _thumbScaleAnimation,
+                            builder: (builderContext, _) => new SlidingSegmentedControlRenderWidget<T>(
+                                key: _segmentedControlRenderWidgetKey,
+                                highlightedIndex: Widget.IsMomentary ? null : highlightedIndex,
+                                thumbColor: CupertinoDynamicColor.Resolve(Widget.ThumbColor, builderContext),
+                                thumbScale: _thumbScaleAnimation.Value,
+                                proportionalWidth: Widget.ProportionalWidth,
+                                state: this,
+                                children: children))))));
     }
 }
 
-internal sealed class CupertinoSlidingSegmentedControlParentData : ContainerBoxParentData<RenderBox>
+internal sealed class SlidingSegmentedControlRenderWidget<T> : MultiChildRenderObjectWidget where T : notnull
 {
-}
-
-internal sealed class CupertinoSlidingSegmentedControlRenderWidget<T> : MultiChildRenderObjectWidget
-    where T : notnull
-{
-    public CupertinoSlidingSegmentedControlRenderWidget(
+    public SlidingSegmentedControlRenderWidget(
+        IReadOnlyList<Widget> children,
         int? highlightedIndex,
         Color thumbColor,
         double thumbScale,
         bool proportionalWidth,
-        CupertinoSlidingSegmentedControlState<T> state,
-        IReadOnlyList<Widget> children,
+        SlidingSegmentedControlState<T> state,
         Key? key = null) : base(children, key)
     {
         HighlightedIndex = highlightedIndex;
@@ -851,67 +927,136 @@ internal sealed class CupertinoSlidingSegmentedControlRenderWidget<T> : MultiChi
 
     public bool ProportionalWidth { get; }
 
-    public CupertinoSlidingSegmentedControlState<T> State { get; }
+    public SlidingSegmentedControlState<T> State { get; }
 
-    public override RenderObject CreateRenderObject(BuildContext context) =>
-        new RenderCupertinoSlidingSegmentedControl<T>(
-            highlightedIndex: HighlightedIndex,
-            thumbColor: ThumbColor,
-            thumbScale: ThumbScale,
-            proportionalWidth: ProportionalWidth,
-            state: State);
+    public override RenderObject CreateRenderObject(BuildContext context) => new RenderSlidingSegmentedControl<T>(
+        highlightedIndex: HighlightedIndex,
+        thumbColor: ThumbColor,
+        thumbScale: ThumbScale,
+        proportionalWidth: ProportionalWidth,
+        state: State);
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var control = (RenderCupertinoSlidingSegmentedControl<T>)renderObject;
-        control.HighlightedIndex = HighlightedIndex;
+        var control = (RenderSlidingSegmentedControl<T>)renderObject;
+        DebugAssertions.Assert(ReferenceEquals(control.State, State));
         control.ThumbColor = ThumbColor;
         control.ThumbScale = ThumbScale;
+        control.HighlightedIndex = HighlightedIndex;
         control.ProportionalWidth = ProportionalWidth;
-        control.ControlState = State;
     }
 }
 
-internal sealed class RenderCupertinoSlidingSegmentedControl<T> : RenderBox,
-    IRenderBoxContainerDefaultsMixin<RenderBox, CupertinoSlidingSegmentedControlParentData>,
-    IRenderObjectContainer
-    where T : notnull
+internal sealed class SlidingSegmentedControlContainerBoxParentData : ContainerBoxParentData<RenderBox>
 {
-    private static readonly IReadOnlyList<BoxShadow> ThumbShadows =
+}
+
+internal enum SegmentLocation
+{
+    Leftmost,
+    Rightmost,
+    Inbetween,
+}
+
+// The behavior of a UISegmentedControl as observed on iOS 13.1:
+//
+// 1. Tap up inside events will set the current selected index to the index of the
+//    segment at the tap up location instantaneously (there might be animation but
+//    the index change seems to happen before animation finishes), unless the tap
+//    down event from the same touch event didn't happen within the segmented
+//    control, in which case the touch event will be ignored entirely (will be
+//    referring to these touch events as invalid touch events below).
+//
+// 2. A valid tap up event will also trigger the sliding CASpringAnimation (even
+//    when it lands on the current segment), starting from the current `frame`
+//    of the thumb. The previous sliding animation, if still playing, will be
+//    removed and its velocity reset to 0. The sliding animation has a fixed
+//    duration, regardless of the distance or transform.
+//
+// 3. When the sliding animation plays two other animations take place. In one animation
+//    the content of the current segment gradually becomes "highlighted", turning the
+//    font weight to semibold (CABasicAnimation, timingFunction = default, duration = 0.2).
+//    The other is the separator fadein/fadeout animation (duration = 0.41).
+//
+// 4. A tap down event on the segment pointed to by the current selected
+//    index will trigger a CABasicAnimation that shrinks the thumb to 95% of its
+//    original size, even if the sliding animation is still playing.
+//
+// 5. A tap down event on other segments will trigger a CABasicAnimation
+//    (timingFunction = default, duration = 0.47.) that fades out the content
+//    from its current alpha, eventually reducing the alpha of that segment to
+//    20% unless interrupted by a tap up event or the pointer moves out of the
+//    region (either outside of the segmented control's vicinity or to a
+//    different segment). The reverse animation has the same duration and timing
+//    function.
+internal sealed class RenderSlidingSegmentedControl<T> : RenderBox,
+    IRenderBoxContainerDefaultsMixin<RenderBox, SlidingSegmentedControlContainerBoxParentData>,
+    IRenderObjectContainer where T : notnull
+{
+    // Colors extracted from https://developer.apple.com/design/resources/.
+    private static readonly BoxShadow[] ThumbShadow =
     [
-        new BoxShadow(
-            color: new Color(0x1F000000),
-            offset: new Offset(0.0, 3.0),
-            blurRadius: 8.0),
-        new BoxShadow(
-            color: new Color(0x0A000000),
-            offset: new Offset(0.0, 3.0),
-            blurRadius: 1.0),
+        new(color: new Color(0x1F000000), offset: new Offset(0.0, 3.0), blurRadius: 8.0),
+        new(color: new Color(0x0A000000), offset: new Offset(0.0, 3.0), blurRadius: 1.0),
     ];
 
-    private readonly RenderBoxContainerDefaultsMixin<RenderBox, CupertinoSlidingSegmentedControlParentData>
+    private readonly RenderBoxContainerDefaultsMixin<RenderBox, SlidingSegmentedControlContainerBoxParentData>
         _children;
+
+    private double _thumbScale;
     private int? _highlightedIndex;
     private Color _thumbColor;
-    private double _thumbScale;
     private bool _proportionalWidth;
-    private CupertinoSlidingSegmentedControlState<T> _state;
-    private Animatable<Rect?>? _thumbAnimatable;
-    private Rect? _thumbAnimatableEnd;
 
-    public RenderCupertinoSlidingSegmentedControl(
+    public RenderSlidingSegmentedControl(
         int? highlightedIndex,
         Color thumbColor,
         double thumbScale,
         bool proportionalWidth,
-        CupertinoSlidingSegmentedControlState<T> state)
+        SlidingSegmentedControlState<T> state)
     {
-        _children = new RenderBoxContainerDefaultsMixin<RenderBox, CupertinoSlidingSegmentedControlParentData>(this);
+        _children = new RenderBoxContainerDefaultsMixin<RenderBox, SlidingSegmentedControlContainerBoxParentData>(
+            this);
         _highlightedIndex = highlightedIndex;
         _thumbColor = thumbColor;
         _thumbScale = thumbScale;
         _proportionalWidth = proportionalWidth;
-        _state = state;
+        State = state;
+    }
+
+    public SlidingSegmentedControlState<T> State { get; }
+
+    // The current **Unscaled** Thumb Rect in this RenderBox's coordinate space.
+    public Rect? CurrentThumbRect { get; private set; }
+
+    protected override void OnAttach()
+    {
+        base.OnAttach();
+        State.ThumbController.AddListener(MarkNeedsPaint);
+    }
+
+    protected override void OnDetach()
+    {
+        State.ThumbController.RemoveListener(MarkNeedsPaint);
+        base.OnDetach();
+    }
+
+    public double ThumbScale
+    {
+        get => _thumbScale;
+        set
+        {
+            if (_thumbScale == value)
+            {
+                return;
+            }
+
+            _thumbScale = value;
+            if (State.Highlighted is not null)
+            {
+                MarkNeedsPaint();
+            }
+        }
     }
 
     public int? HighlightedIndex
@@ -944,21 +1089,6 @@ internal sealed class RenderCupertinoSlidingSegmentedControl<T> : RenderBox,
         }
     }
 
-    public double ThumbScale
-    {
-        get => _thumbScale;
-        set
-        {
-            if (_thumbScale == value)
-            {
-                return;
-            }
-
-            _thumbScale = value;
-            MarkNeedsPaint();
-        }
-    }
-
     public bool ProportionalWidth
     {
         get => _proportionalWidth;
@@ -974,210 +1104,411 @@ internal sealed class RenderCupertinoSlidingSegmentedControl<T> : RenderBox,
         }
     }
 
-    public CupertinoSlidingSegmentedControlState<T> ControlState
+    public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
-        get => _state;
-        set => _state = value;
+        DebugHandleEvent(@event, entry);
+        // No gesture should interfere with an ongoing thumb drag.
+        if (@event is PointerDownEvent down && !State.IsThumbDragging)
+        {
+            State.Tap.AddPointer(down);
+            State.LongPress.AddPointer(down);
+            State.Drag.AddPointer(down);
+        }
     }
 
-    public Rect? CurrentThumbRect { get; private set; }
+    // Intrinsic Dimensions
+    private static double SeparatorWidth =>
+        SlidingSegmentedControlConstants.SeparatorInset.Horizontal + SlidingSegmentedControlConstants.SeparatorWidth;
 
-    public int ChildCount => _children.ChildCount;
+    private double TotalSeparatorWidth => SeparatorWidth * (ChildCount / 2);
 
-    public RenderBox? FirstChild => _children.FirstChild;
-
-    public RenderBox? LastChild => _children.LastChild;
-
-    private int SegmentCount => (ChildCount / 2) + 1;
-
-    protected override void OnAttach()
+    public int GetClosestSegmentIndex(double dx)
     {
-        base.OnAttach();
-        _state.ThumbController.Changed += HandleThumbAnimationTick;
+        int index = 0;
+        RenderBox? child = FirstChild;
+        while (child is not null)
+        {
+            var childParentData = (SlidingSegmentedControlContainerBoxParentData)child.parentData!;
+            double clampX = Math.Clamp(
+                dx,
+                childParentData.offset.Dx,
+                child.Size.Width + childParentData.offset.Dx);
+
+            if (dx <= clampX)
+            {
+                break;
+            }
+
+            index++;
+            child = NonSeparatorChildAfter(child);
+        }
+
+        int segmentCount = (ChildCount / 2) + 1;
+        // When the thumb is dragging out of bounds, the return result must be
+        // smaller than segment count.
+        return Math.Min(index, segmentCount - 1);
     }
 
-    protected override void OnDetach()
+    private RenderBox? NonSeparatorChildAfter(RenderBox child)
     {
-        _state.ThumbController.Changed -= HandleThumbAnimationTick;
-        base.OnDetach();
+        RenderBox? nextChild = ChildAfter(child);
+        return nextChild is null ? null : ChildAfter(nextChild);
     }
+
+    protected override double ComputeMinIntrinsicWidth(double height)
+    {
+        int childCount = (ChildCount / 2) + 1;
+        double maxMinChildWidth = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            maxMinChildWidth = Math.Max(maxMinChildWidth, child.GetMinIntrinsicWidth(height));
+        }
+
+        return ((maxMinChildWidth + (2.0 * SlidingSegmentedControlConstants.SegmentMinPadding)) * childCount)
+               + TotalSeparatorWidth;
+    }
+
+    protected override double ComputeMaxIntrinsicWidth(double height)
+    {
+        int childCount = (ChildCount / 2) + 1;
+        double maxMaxChildWidth = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            maxMaxChildWidth = Math.Max(maxMaxChildWidth, child.GetMaxIntrinsicWidth(height));
+        }
+
+        return ((maxMaxChildWidth + (2.0 * SlidingSegmentedControlConstants.SegmentMinPadding)) * childCount)
+               + TotalSeparatorWidth;
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width)
+    {
+        double maxMinChildHeight = SlidingSegmentedControlConstants.MinSegmentedControlHeight;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            maxMinChildHeight = Math.Max(maxMinChildHeight, child.GetMinIntrinsicHeight(width));
+        }
+
+        return maxMinChildHeight;
+    }
+
+    protected override double ComputeMaxIntrinsicHeight(double width)
+    {
+        double maxMaxChildHeight = SlidingSegmentedControlConstants.MinSegmentedControlHeight;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            maxMaxChildHeight = Math.Max(maxMaxChildHeight, child.GetMaxIntrinsicHeight(width));
+        }
+
+        return maxMaxChildHeight;
+    }
+
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline) =>
+        _children.DefaultComputeDistanceToHighestActualBaseline(baseline);
 
     public override void SetupParentData(RenderObject child)
     {
-        if (child.parentData is not CupertinoSlidingSegmentedControlParentData)
+        if (child.parentData is not SlidingSegmentedControlContainerBoxParentData)
         {
-            child.parentData = new CupertinoSlidingSegmentedControlParentData();
+            child.parentData = new SlidingSegmentedControlContainerBoxParentData();
         }
     }
 
-    protected override double ComputeMinIntrinsicWidth(double height) =>
-        IntrinsicWidth(height, static (child, extent) => child.GetMinIntrinsicWidth(extent));
+    private double GetMaxChildWidth(BoxConstraints constraints)
+    {
+        int childCount = (ChildCount / 2) + 1;
+        double childWidth = (constraints.MinWidth - TotalSeparatorWidth) / childCount;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            childWidth = Math.Max(
+                childWidth,
+                child.GetMaxIntrinsicWidth(double.PositiveInfinity)
+                + (2.0 * SlidingSegmentedControlConstants.SegmentMinPadding));
+        }
 
-    protected override double ComputeMaxIntrinsicWidth(double height) =>
-        IntrinsicWidth(height, static (child, extent) => child.GetMaxIntrinsicWidth(extent));
+        return Math.Min(childWidth, (constraints.MaxWidth - TotalSeparatorWidth) / childCount);
+    }
 
-    protected override double ComputeMinIntrinsicHeight(double width) =>
-        IntrinsicHeight(width, static (child, extent) => child.GetMinIntrinsicHeight(extent));
+    private double GetMaxChildHeight(double childWidth)
+    {
+        double maxHeight = SlidingSegmentedControlConstants.MinSegmentedControlHeight;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            maxHeight = Math.Max(maxHeight, child.GetMaxIntrinsicHeight(childWidth));
+        }
 
-    protected override double ComputeMaxIntrinsicHeight(double width) =>
-        IntrinsicHeight(width, static (child, extent) => child.GetMaxIntrinsicHeight(extent));
+        return maxHeight;
+    }
 
-    protected override Size ComputeDryLayout(BoxConstraints constraints) => ComputeOverallSize(constraints);
+    private double[] GetChildWidths(BoxConstraints constraints)
+    {
+        double[] segmentWidths = new double[(ChildCount / 2) + 1];
+        if (!ProportionalWidth)
+        {
+            Array.Fill(segmentWidths, GetMaxChildWidth(constraints));
+            return segmentWidths;
+        }
+
+        int index = 0;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            segmentWidths[index++] = child.GetMaxIntrinsicWidth(double.PositiveInfinity)
+                                     + (2.0 * SlidingSegmentedControlConstants.SegmentMinPadding);
+        }
+
+        double totalWidth = segmentWidths.Sum();
+
+        // If the sum of the children's width is larger than the allowed max width,
+        // each segment width should scale down until the overall size can fit in
+        // the parent constraints; similarly, if the sum of the children's width is
+        // smaller than the allowed min width, each segment width should scale up
+        // until the overall size can fit in the parent constraints.
+        double allowedMaxWidth = constraints.MaxWidth - TotalSeparatorWidth;
+        double allowedMinWidth = constraints.MinWidth - TotalSeparatorWidth;
+
+        double scale = Math.Clamp(totalWidth, allowedMinWidth, allowedMaxWidth) / totalWidth;
+        if (scale != 1.0)
+        {
+            for (int i = 0; i < segmentWidths.Length; i++)
+            {
+                segmentWidths[i] *= scale;
+            }
+        }
+
+        return segmentWidths;
+    }
+
+    private Size ComputeOverallSize(BoxConstraints constraints)
+    {
+        double maxChildHeight = GetMaxChildHeight(constraints.MaxWidth);
+        return constraints.Constrain(
+            new Size(GetChildWidths(constraints).Sum() + TotalSeparatorWidth, maxChildHeight));
+    }
 
     protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
     {
-        IReadOnlyList<double> widths = ComputeSegmentWidths(constraints);
-        double height = GetMaxChildHeight(constraints.MaxWidth);
-        double? result = null;
-        int segmentIndex = 0;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 != 0)
-            {
-                continue;
-            }
+        double[] segmentWidths = GetChildWidths(constraints);
+        double childHeight = GetMaxChildHeight(constraints.MaxWidth);
 
-            BoxConstraints childConstraints = BoxConstraints.TightFor(
-                width: widths[segmentIndex++],
-                height: height);
-            double? childBaseline = child.GetDryBaseline(childConstraints, baseline);
-            if (childBaseline.HasValue)
-            {
-                result = !result.HasValue ? childBaseline : Math.Min(result.Value, childBaseline.Value);
-            }
+        int index = 0;
+        BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
+        for (RenderBox? child = FirstChild; child is not null; child = NonSeparatorChildAfter(child))
+        {
+            BoxConstraints childConstraints = BoxConstraints.Tight(new Size(segmentWidths[index], childHeight));
+            baselineOffset = baselineOffset.MinOf(
+                new BaselineOffset(child.GetDryBaseline(childConstraints, baseline)));
+            index++;
         }
 
-        return result;
+        return baselineOffset.Offset;
     }
 
-    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
-    {
-        double? result = null;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 != 0)
-            {
-                continue;
-            }
-
-            double? childBaseline = child.GetDistanceToActualBaseline(baseline);
-            if (childBaseline.HasValue)
-            {
-                result = !result.HasValue ? childBaseline : Math.Min(result.Value, childBaseline.Value);
-            }
-        }
-
-        return result;
-    }
+    protected override Size ComputeDryLayout(BoxConstraints constraints) => ComputeOverallSize(constraints);
 
     protected override void PerformLayout()
     {
-        IReadOnlyList<double> widths = ComputeSegmentWidths(Constraints);
+        BoxConstraints constraints = Constraints;
+        double[] segmentWidths = GetChildWidths(constraints);
+
         double childHeight = GetMaxChildHeight(double.PositiveInfinity);
-        BoxConstraints separatorConstraints = BoxConstraints.TightFor(height: childHeight);
+        var separatorConstraints = new BoxConstraints(MinHeight: childHeight, MaxHeight: childHeight);
+        int index = 0;
         double start = 0.0;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
         {
-            bool isSegment = childIndex % 2 == 0;
-            child.Layout(
-                isSegment
-                    ? BoxConstraints.TightFor(width: widths[childIndex / 2], height: childHeight)
-                    : separatorConstraints,
-                parentUsesSize: true);
-            var data = (CupertinoSlidingSegmentedControlParentData)child.parentData!;
-            data.offset = new Offset(start, 0.0);
+            BoxConstraints childConstraints = BoxConstraints.Tight(new Size(segmentWidths[index / 2], childHeight));
+            child.Layout(int.IsEvenInteger(index) ? childConstraints : separatorConstraints, parentUsesSize: true);
+            var childParentData = (SlidingSegmentedControlContainerBoxParentData)child.parentData!;
+            childParentData.offset = new Offset(start, 0.0);
             start += child.Size.Width;
+            DebugAssertions.Assert(
+                int.IsEvenInteger(index) || child.Size.Width == SeparatorWidth,
+                $"{child.Size.Width} != {SeparatorWidth}");
+            index += 1;
         }
 
-        Size = ComputeOverallSize(Constraints);
-        if (HighlightedIndex.HasValue)
+        Size = ComputeOverallSize(constraints);
+    }
+
+    // This method is used to convert the original unscaled thumb rect painted in
+    // the previous frame, to a Rect that is within the valid boundary defined by
+    // the child segments.
+    //
+    // The overall size does not include that of the thumb. That is, if the thumb
+    // is located at the first or the last segment, the thumb can get cut off if
+    // one of the values in ThumbInsets is positive.
+    private Rect? MoveThumbRectInBound(Rect? thumbRect, List<RenderBox> children)
+    {
+        DebugAssertions.Assert(HasSize);
+        DebugAssertions.Assert(children.Count >= 2);
+        if (thumbRect is not { } rect)
         {
-            Rect? target = SegmentRect(HighlightedIndex.Value);
-            if (target.HasValue)
-            {
-                if (CurrentThumbRect is null || !_state.ThumbController.IsAnimating)
-                {
-                    CurrentThumbRect = MoveThumbRectInBounds(InflateHorizontally(target.Value, 1.0));
-                    _thumbAnimatable = null;
-                    _thumbAnimatableEnd = null;
-                }
-                else
-                {
-                    CurrentThumbRect = MoveThumbRectInBounds(CurrentThumbRect.Value);
-                }
-            }
+            return null;
         }
+
+        EdgeInsets thumbInsets = SlidingSegmentedControlConstants.ThumbInsets;
+        Offset firstChildOffset = ((SlidingSegmentedControlContainerBoxParentData)children[0].parentData!).offset;
+        double leftMost = firstChildOffset.Dx;
+        double rightMost = ((SlidingSegmentedControlContainerBoxParentData)children[^1].parentData!).offset.Dx
+                           + children[^1].Size.Width;
+        DebugAssertions.Assert(rightMost > leftMost);
+
+        // Ignore the horizontal position and the height of `thumbRect`, and
+        // calculates them from `children`.
+        return Rect.FromLTRB(
+            Math.Max(rect.Left, leftMost - thumbInsets.Left),
+            firstChildOffset.Dy - thumbInsets.Top,
+            Math.Min(rect.Right, rightMost + thumbInsets.Right),
+            firstChildOffset.Dy + children[0].Size.Height + thumbInsets.Bottom);
     }
 
     public override void Paint(PaintingContext context, Offset offset)
     {
-        PaintChildrenByParity(context, offset, even: false);
-        PaintThumb(context, offset);
-        PaintChildrenByParity(context, offset, even: true);
+        List<RenderBox> children = _children.GetChildrenAsList();
+
+        // Children contains both segment and separator and the order is segment ->
+        // separator -> segment. So to paint separators, index should start from 1 and
+        // the step should be 2.
+        for (int index = 1; index < ChildCount; index += 2)
+        {
+            PaintSeparator(context, offset, children[index]);
+        }
+
+        // Paint thumb if there's a highlighted segment.
+        if (HighlightedIndex is { } highlightedChildIndex)
+        {
+            RenderBox selectedChild = children[highlightedChildIndex * 2];
+
+            var childParentData = (SlidingSegmentedControlContainerBoxParentData)selectedChild.parentData!;
+            Rect newThumbRect = SlidingSegmentedControlConstants.ThumbInsets.InflateRect(
+                childParentData.offset & selectedChild.Size);
+
+            // Update thumb animation's tween, in case the end rect changed (e.g., a
+            // new segment is added during the animation).
+            if (State.ThumbController.IsAnimating)
+            {
+                Animatable<Rect?>? thumbTween = State.ThumbAnimatable;
+                if (thumbTween is null)
+                {
+                    // This is the first frame of the animation.
+                    Rect startingRect = MoveThumbRectInBound(CurrentThumbRect, children) ?? newThumbRect;
+                    State.ThumbAnimatable = new RectTween(begin: startingRect, end: newThumbRect);
+                }
+                else if (newThumbRect != thumbTween.Transform(1.0))
+                {
+                    // The thumbTween of the running sliding animation needs updating,
+                    // without restarting the animation.
+                    Rect startingRect = MoveThumbRectInBound(CurrentThumbRect, children) ?? newThumbRect;
+                    State.ThumbAnimatable = new RectTween(begin: startingRect, end: newThumbRect)
+                        .Chain(new CurveTween(curve: new Interval(State.ThumbController.Value, 1.0)));
+                }
+            }
+            else
+            {
+                State.ThumbAnimatable = null;
+            }
+
+            Rect unscaledThumbRect = State.ThumbAnimatable?.Evaluate(State.ThumbController) ?? newThumbRect;
+            CurrentThumbRect = unscaledThumbRect;
+
+            SegmentLocation childLocation;
+            if (highlightedChildIndex == 0)
+            {
+                childLocation = SegmentLocation.Leftmost;
+            }
+            else if (highlightedChildIndex == children.Count / 2)
+            {
+                childLocation = SegmentLocation.Rightmost;
+            }
+            else
+            {
+                childLocation = SegmentLocation.Inbetween;
+            }
+
+            double delta = childLocation switch
+            {
+                SegmentLocation.Leftmost => unscaledThumbRect.Width - (unscaledThumbRect.Width * ThumbScale),
+                SegmentLocation.Rightmost => (unscaledThumbRect.Width * ThumbScale) - unscaledThumbRect.Width,
+                _ => 0.0,
+            };
+
+            Rect thumbRect = Rect.FromCenter(
+                center: unscaledThumbRect.Center - new Offset(delta / 2.0, 0.0),
+                width: unscaledThumbRect.Width * ThumbScale,
+                height: unscaledThumbRect.Height * ThumbScale);
+
+            PaintThumb(context, offset, thumbRect);
+        }
+        else
+        {
+            CurrentThumbRect = null;
+        }
+
+        for (int index = 0; index < children.Count; index += 2)
+        {
+            // Children contains both segment and separator and the order is segment ->
+            // separator -> segment. So to paint segments, index should start from 0 and
+            // the step should be 2.
+            PaintChild(context, offset, children[index]);
+        }
     }
 
-    public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
+    // Paint the separator to the right of the given child.
+    private static void PaintSeparator(PaintingContext context, Offset offset, RenderBox child)
     {
-        DebugHandleEvent(@event, entry);
-        if (@event is PointerDownEvent down && !_state.IsThumbDragging)
+        var childParentData = (SlidingSegmentedControlContainerBoxParentData)child.parentData!;
+        context.PaintChild(child, offset + childParentData.offset);
+    }
+
+    private static void PaintChild(PaintingContext context, Offset offset, RenderBox child)
+    {
+        var childParentData = (SlidingSegmentedControlContainerBoxParentData)child.parentData!;
+        context.PaintChild(child, childParentData.offset + offset);
+    }
+
+    private void PaintThumb(PaintingContext context, Offset offset, Rect thumbRect)
+    {
+        RSuperellipse thumbShape = RSuperellipse.FromRectAndRadius(
+            thumbRect.Shift(offset),
+            SlidingSegmentedControlConstants.ThumbRadius);
+
+        foreach (BoxShadow shadow in ThumbShadow)
         {
-            _state.AddPointer(down);
+            context.Canvas.DrawRSuperellipse(thumbShape.Shift(shadow.Offset), shadow.ToPaint());
         }
+
+        context.Canvas.DrawRSuperellipse(thumbShape.Inflate(0.5), new Paint { Color = new Color(0x0A000000) });
+
+        context.Canvas.DrawRSuperellipse(thumbShape, new Paint { Color = ThumbColor });
     }
 
     protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
     {
         for (RenderBox? child = LastChild; child is not null; child = ChildBefore(child))
         {
-            var data = (CupertinoSlidingSegmentedControlParentData)child.parentData!;
-            Rect childRect = data.offset & child.Size;
-            if (!childRect.Contains(position))
+            var childParentData = (SlidingSegmentedControlContainerBoxParentData)child.parentData!;
+            if ((childParentData.offset & child.Size).Contains(position))
             {
-                continue;
+                RenderBox hitChild = child;
+                return result.AddWithPaintOffset(
+                    childParentData.offset,
+                    position,
+                    (boxResult, localOffset) =>
+                    {
+                        DebugAssertions.Assert(localOffset == position - childParentData.offset);
+                        return hitChild.HitTest(boxResult, localOffset);
+                    });
             }
-
-            return result.AddWithPaintOffset(
-                data.offset,
-                position,
-                (boxResult, localPosition) => child.HitTest(boxResult, localPosition));
         }
 
         return false;
     }
 
-    public int GetClosestSegmentIndex(double dx)
-    {
-        int segmentIndex = 0;
-        int childIndex = 0;
-        RenderBox? lastSegment = null;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 != 0)
-            {
-                continue;
-            }
+    public int ChildCount => _children.ChildCount;
 
-            lastSegment = child;
-            var data = (CupertinoSlidingSegmentedControlParentData)child.parentData!;
-            if (dx <= data.offset.Dx + child.Size.Width)
-            {
-                return segmentIndex;
-            }
+    public RenderBox? FirstChild => _children.FirstChild;
 
-            segmentIndex++;
-        }
-
-        return lastSegment is null ? 0 : Math.Max(0, SegmentCount - 1);
-    }
-
-    public void ClearThumbAnimatable()
-    {
-        _thumbAnimatable = null;
-        _thumbAnimatableEnd = null;
-    }
+    public RenderBox? LastChild => _children.LastChild;
 
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
 
@@ -1215,251 +1546,4 @@ internal sealed class RenderCupertinoSlidingSegmentedControl<T> : RenderBox,
         Move((RenderBox)child, after as RenderBox);
 
     void IRenderObjectContainer.Remove(RenderObject child) => Remove((RenderBox)child);
-
-    private double IntrinsicWidth(double height, Func<RenderBox, double, double> getter)
-    {
-        double maximum = 0.0;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 == 0)
-            {
-                maximum = Math.Max(maximum, getter(child, height));
-            }
-        }
-
-        return ((maximum + 20.0) * SegmentCount) + TotalSeparatorWidth;
-    }
-
-    private double IntrinsicHeight(double width, Func<RenderBox, double, double> getter)
-    {
-        double maximum = 28.0;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 == 0)
-            {
-                maximum = Math.Max(maximum, getter(child, width));
-            }
-        }
-
-        return maximum;
-    }
-
-    private IReadOnlyList<double> ComputeSegmentWidths(BoxConstraints constraints)
-    {
-        int count = SegmentCount;
-        if (count <= 0)
-        {
-            return [];
-        }
-
-        double availableMin = Math.Max(0.0, constraints.MinWidth - TotalSeparatorWidth);
-        double availableMax = double.IsPositiveInfinity(constraints.MaxWidth)
-            ? double.PositiveInfinity
-            : Math.Max(0.0, constraints.MaxWidth - TotalSeparatorWidth);
-        var rawWidths = new List<double>(count);
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 == 0)
-            {
-                rawWidths.Add(child.GetMaxIntrinsicWidth(double.PositiveInfinity) + 20.0);
-            }
-        }
-
-        if (ProportionalWidth)
-        {
-            double total = rawWidths.Sum();
-            double target = Math.Clamp(total, availableMin, availableMax);
-            double scale = total <= 0.0 ? 1.0 : target / total;
-            return rawWidths.Select(width => width * scale).ToList();
-        }
-
-        double childWidth = availableMin / count;
-        foreach (double width in rawWidths)
-        {
-            childWidth = Math.Max(childWidth, width);
-        }
-
-        childWidth = Math.Min(childWidth, availableMax / count);
-        childWidth = Math.Max(0.0, childWidth);
-        return Enumerable.Repeat(childWidth, count).ToList();
-    }
-
-    private double GetMaxChildHeight(double childWidth)
-    {
-        double height = 28.0;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex % 2 == 0)
-            {
-                height = Math.Max(height, child.GetMaxIntrinsicHeight(childWidth));
-            }
-        }
-
-        return height;
-    }
-
-    private Size ComputeOverallSize(BoxConstraints constraints)
-    {
-        IReadOnlyList<double> widths = ComputeSegmentWidths(constraints);
-        double height = GetMaxChildHeight(constraints.MaxWidth);
-        return constraints.Constrain(new Size(widths.Sum() + TotalSeparatorWidth, height));
-    }
-
-    private double TotalSeparatorWidth => ChildCount / 2;
-
-    private void PaintChildrenByParity(PaintingContext context, Offset offset, bool even)
-    {
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if ((childIndex % 2 == 0) != even)
-            {
-                continue;
-            }
-
-            var data = (CupertinoSlidingSegmentedControlParentData)child.parentData!;
-            context.PaintChild(child, offset + (Offset)data.offset);
-        }
-    }
-
-    private void PaintThumb(PaintingContext context, Offset offset)
-    {
-        if (!HighlightedIndex.HasValue)
-        {
-            CurrentThumbRect = null;
-            return;
-        }
-
-        Rect? target = SegmentRect(HighlightedIndex.Value);
-        if (!target.HasValue)
-        {
-            CurrentThumbRect = null;
-            return;
-        }
-
-        Rect boundedTarget = MoveThumbRectInBounds(InflateHorizontally(target.Value, 1.0));
-        AnimationController controller = _state.ThumbController;
-        UpdateThumbAnimation(boundedTarget, controller);
-
-        Rect unscaled = MoveThumbRectInBounds(
-            _thumbAnimatable?.Transform(controller.Value) ?? boundedTarget);
-        CurrentThumbRect = unscaled;
-        Rect thumbRect = ScaleThumbRect(unscaled, HighlightedIndex.Value, ThumbScale);
-        RSuperellipse shape = RSuperellipse.FromRectAndRadius(
-            (thumbRect.TopLeft + (Offset)offset & thumbRect.Size),
-            Radius.Circular(7.0));
-        foreach (BoxShadow shadow in ThumbShadows)
-        {
-            context.Canvas.DrawRSuperellipseShadow(shape, shadow);
-        }
-
-        context.Canvas.DrawRSuperellipse(
-            shape.Inflate(0.5),
-            new Paint { Color = new Color(0x0A000000) });
-        context.Canvas.DrawRSuperellipse(shape, new Paint { Color = ThumbColor });
-    }
-
-    private void HandleThumbAnimationTick()
-    {
-        if (HighlightedIndex.HasValue)
-        {
-            Rect? target = SegmentRect(HighlightedIndex.Value);
-            if (target.HasValue)
-            {
-                Rect boundedTarget = MoveThumbRectInBounds(InflateHorizontally(target.Value, 1.0));
-                UpdateThumbAnimation(boundedTarget, _state.ThumbController);
-                CurrentThumbRect = MoveThumbRectInBounds(
-                    _thumbAnimatable?.Transform(_state.ThumbController.Value) ?? boundedTarget);
-            }
-        }
-
-        MarkNeedsPaint();
-    }
-
-    private void UpdateThumbAnimation(Rect boundedTarget, AnimationController controller)
-    {
-        if (controller.IsAnimating && _thumbAnimatable is null)
-        {
-            Rect begin = MoveThumbRectInBounds(CurrentThumbRect ?? boundedTarget);
-            _thumbAnimatable = new RectTween(begin: begin, end: boundedTarget);
-            _thumbAnimatableEnd = boundedTarget;
-        }
-        else if (controller.IsAnimating && _thumbAnimatableEnd != boundedTarget)
-        {
-            Rect begin = MoveThumbRectInBounds(CurrentThumbRect ?? boundedTarget);
-            _thumbAnimatable = new RectTween(begin: begin, end: boundedTarget)
-                .Chain(new CurveTween(new Interval(controller.Value, 1.0)));
-            _thumbAnimatableEnd = boundedTarget;
-        }
-        else if (!controller.IsAnimating)
-        {
-            _thumbAnimatable = null;
-            _thumbAnimatableEnd = null;
-        }
-    }
-
-    private Rect? SegmentRect(int segmentIndex)
-    {
-        int targetChildIndex = segmentIndex * 2;
-        int childIndex = 0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child), childIndex++)
-        {
-            if (childIndex != targetChildIndex)
-            {
-                continue;
-            }
-
-            var data = (CupertinoSlidingSegmentedControlParentData)child.parentData!;
-            return data.offset & child.Size;
-        }
-
-        return null;
-    }
-
-    private Rect MoveThumbRectInBounds(Rect rect)
-    {
-        Rect? first = SegmentRect(0);
-        Rect? last = SegmentRect(Math.Max(0, SegmentCount - 1));
-        if (!first.HasValue || !last.HasValue)
-        {
-            return rect;
-        }
-
-        double minimumLeft = first.Value.Left - 1.0;
-        double maximumRight = last.Value.Right + 1.0;
-        double left = Math.Clamp(rect.Left, minimumLeft, maximumRight);
-        double right = Math.Clamp(rect.Right, minimumLeft, maximumRight);
-        return Rect.FromLTWH(
-            left,
-            first.Value.Top,
-            Math.Max(0.0, right - left),
-            first.Value.Height);
-    }
-
-    private Rect ScaleThumbRect(Rect rect, int highlightedIndex, double scale)
-    {
-        double width = rect.Width * scale;
-        double height = rect.Height * scale;
-        double left = highlightedIndex switch
-        {
-            0 => rect.Left,
-            _ when highlightedIndex == SegmentCount - 1 => rect.Right - width,
-            _ => rect.Center.Dx - (width / 2.0),
-        };
-        return Rect.FromLTWH(
-            left,
-            rect.Center.Dy - (height / 2.0),
-            width,
-            height);
-    }
-
-    private static Rect InflateHorizontally(Rect rect, double amount) => Rect.FromLTWH(
-        rect.Left - amount,
-        rect.Top,
-        rect.Width + (amount * 2.0),
-        rect.Height);
 }

@@ -26,7 +26,7 @@ internal sealed class CupertinoMenuImplicitDivider : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        double pixelRatio = MediaQuery.MaybeOf(context)?.DevicePixelRatio ?? 1.0;
+        double pixelRatio = MediaQuery.MaybeDevicePixelRatioOf(context) ?? 1.0;
         return new CustomPaint(
             size: new Size(double.PositiveInfinity, 1.0 / pixelRatio),
             painter: new CupertinoMenuDividerPainter(
@@ -58,7 +58,7 @@ internal sealed class CupertinoMenuDividerPainter : CustomPainter
         var end = new Offset(size.Width, size.Height / 2.0);
 
         // BlendMode.overlay is not supported on the web.
-        if (!Constants.KIsWeb)
+        if (!PlatformDefaults.IsWeb)
         {
             var overlayPainter = new Plumix.UI.Paint
             {
@@ -141,7 +141,7 @@ public sealed class CupertinoMenuItem : StatelessWidget, CupertinoMenuEntry
 
     private static readonly WidgetStateProperty<MouseCursor> KDefaultCursor =
         WidgetStateProperty<MouseCursor>.ResolveWith(states =>
-            !states.Contains(WidgetState.Disabled) && OperatingSystem.IsBrowser()
+            !states.Contains(WidgetState.Disabled) && PlatformDefaults.IsWeb
                 ? SystemMouseCursors.Click
                 : Plumix.UI.MouseCursor.Defer);
 
@@ -308,6 +308,44 @@ public sealed class CupertinoMenuItem : StatelessWidget, CupertinoMenuEntry
     }
 
     /// <summary>Dart parity source: <c>CupertinoMenuItem._resolveDefaultTextStyle</c>.</summary>
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<Widget>("child", Child));
+        properties.Add(new FlagProperty(
+            "requestCloseOnActivate",
+            value: RequestCloseOnActivate,
+            ifTrue: "closes on press",
+            ifFalse: "does not close on press",
+            defaultValue: true));
+        properties.Add(new FlagProperty(
+            "requestFocusOnHover",
+            value: RequestFocusOnHover,
+            ifFalse: "does not request focus on hover",
+            ifTrue: "requests focus on hover",
+            defaultValue: true));
+        properties.Add(new EnumProperty<HitTestBehavior>("hitTestBehavior", Behavior));
+        properties.Add(new DiagnosticsProperty<FocusNode>(
+            "focusNode",
+            FocusNode,
+            defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty("enabled", value: OnPressed is not null, ifFalse: "DISABLED"));
+        if (Subtitle is not null)
+        {
+            properties.Add(new DiagnosticsProperty<Widget>("subtitle", Subtitle));
+        }
+
+        if (Leading is not null)
+        {
+            properties.Add(new DiagnosticsProperty<Widget>("leading", Leading));
+        }
+
+        if (Trailing is not null)
+        {
+            properties.Add(new DiagnosticsProperty<Widget>("trailing", Trailing));
+        }
+    }
+
     internal TextStyle ResolveDefaultTextStyle(BuildContext context, TextScaler textScaler)
     {
         Color color = OnPressed is null
@@ -425,7 +463,7 @@ internal sealed class CupertinoMenuItemLabel : StatelessWidget
     {
         TextDirection textDirection = Directionality.MaybeOf(context) ?? TextDirection.Ltr;
         TextScaler textScaler = MediaQuery.MaybeTextScalerOf(context) ?? TextScaler.NoScaling;
-        double pixelRatio = MediaQuery.MaybeOf(context)?.DevicePixelRatio ?? 1.0;
+        double pixelRatio = MediaQuery.MaybeDevicePixelRatioOf(context) ?? 1.0;
         TextStyle dynamicBodyText = CupertinoDynamicTypeStyle.Body.ResolveTextStyle(textScaler);
         double lineHeight = dynamicBodyText.FontSize!.Value * dynamicBodyText.Height!.Value;
         bool showLeadingWidget = Leading is not null
@@ -686,7 +724,7 @@ internal sealed class CupertinoMenuItemInteractionHandlerState : State<Cupertino
             IsFocused = EffectiveFocusNode.HasPrimaryFocus;
         }
 
-        if (!ReferenceEquals(previous.OnPressed, Current.OnPressed))
+        if (previous.OnPressed != Current.OnPressed)
         {
             if (Current.OnPressed is null)
             {
@@ -777,7 +815,7 @@ internal sealed class CupertinoMenuItemInteractionHandlerState : State<Cupertino
             child: new DecoratedBox(
                 decoration.CopyWith(
                     color: CupertinoDynamicColor.MaybeResolve(decoration.Color, context),
-                    backgroundBlendMode: Constants.KIsWeb
+                    backgroundBlendMode: PlatformDefaults.IsWeb
                                          || !hasBackground
                                          || decoration.BackgroundBlendMode is not null
                         ? decoration.BackgroundBlendMode
@@ -823,8 +861,7 @@ internal sealed class CupertinoMenuItemInteractionHandlerState : State<Cupertino
         if (Current.RequestFocusOnHover)
         {
             EffectiveFocusNode.RequestFocus();
-            FocusTraversalGroup.Of(Context).InvalidateScopeData(
-                FocusScope.MaybeOf(Context) ?? FocusManager.Instance.RootScope);
+            FocusTraversalGroup.Of(Context).InvalidateScopeData(FocusScope.Of(Context));
         }
     }
 

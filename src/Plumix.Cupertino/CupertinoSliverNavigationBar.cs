@@ -246,14 +246,6 @@ public sealed class CupertinoSliverNavigationBar : StatefulWidget
         }
 
         HeroTag = heroTag ?? NavBarStatics.DefaultHeroTag;
-        if (transitionBetweenRoutes && !ReferenceEquals(HeroTag, NavBarStatics.DefaultHeroTag))
-        {
-            throw new ArgumentException(
-                "Cannot specify a heroTag override if this navigation bar does not transition due to "
-                + "transitionBetweenRoutes = false.",
-                nameof(heroTag));
-        }
-
         Searchable = searchable;
         SearchField = searchField;
         OnSearchableBottomTap = onSearchableBottomTap;
@@ -538,7 +530,7 @@ internal sealed class CupertinoSliverNavigationBarState : State<CupertinoSliverN
                 ? new Visibility(visible: !_searchIsActive, child: CurrentWidget.Trailing)
                 : null,
             userLargeTitle: CurrentWidget.LargeTitle,
-            userBottom: userBottom ?? new SizedBox(width: 0.0, height: 0.0),
+            userBottom: userBottom ?? SizedBox.Shrink(),
             padding: CurrentWidget.Padding,
             large: _isPortrait,
             staticBar: false, // This one scrolls.
@@ -556,16 +548,12 @@ internal sealed class CupertinoSliverNavigationBarState : State<CupertinoSliverN
                         userMiddle: _effectiveMiddle,
                         backgroundColor:
                             CupertinoDynamicColor.MaybeResolve(CurrentWidget.BackgroundColor, builderContext)
-                            ?? CupertinoDynamicColor.Resolve(
-                                CupertinoTheme.Of(builderContext).BarBackgroundColor,
-                                builderContext),
+                            ?? CupertinoTheme.Of(builderContext).BarBackgroundColor,
                         automaticBackgroundVisibility: CurrentWidget.AutomaticBackgroundVisibility,
                         brightness: CurrentWidget.Brightness,
                         border: CurrentWidget.Border,
                         padding: CurrentWidget.Padding,
-                        actionsForegroundColor: CupertinoDynamicColor.Resolve(
-                            CupertinoTheme.Of(builderContext).PrimaryColor,
-                            builderContext),
+                        actionsForegroundColor: CupertinoTheme.Of(builderContext).PrimaryColor,
                         transitionBetweenRoutes: CurrentWidget.TransitionBetweenRoutes,
                         heroTag: CurrentWidget.HeroTag,
                         persistentHeight:

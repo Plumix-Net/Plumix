@@ -134,7 +134,7 @@ internal sealed class CupertinoTabScaffoldState : RestorationState<CupertinoTabS
         MediaQueryData existingMediaQuery = MediaQuery.Of(context);
         MediaQueryData newMediaQuery = existingMediaQuery;
 
-        Widget content = new CupertinoTabSwitchingView(
+        Widget content = new TabSwitchingView(
             currentTabIndex: Controller.Index,
             tabCount: CurrentWidget.TabBar.Items.Count,
             tabBuilder: CurrentWidget.TabBuilder);
@@ -160,7 +160,7 @@ internal sealed class CupertinoTabScaffoldState : RestorationState<CupertinoTabS
             else
             {
                 newMediaQuery = newMediaQuery.CopyWith(
-                    padding: CopyBottom(newMediaQuery.Padding, bottomPadding));
+                    padding: newMediaQuery.Padding.CopyWith(bottom: bottomPadding));
             }
         }
 
@@ -257,16 +257,13 @@ internal sealed class CupertinoTabScaffoldState : RestorationState<CupertinoTabS
         Controller.Index = newIndex;
         CurrentWidget.TabBar.OnTap?.Invoke(newIndex);
     }
-
-    private static EdgeInsets CopyBottom(EdgeInsets source, double bottom)
-    {
-        return EdgeInsets.FromLTRB(source.Left, source.Top, source.Right, bottom);
-    }
 }
 
-internal sealed class CupertinoTabSwitchingView : StatefulWidget
+/// <summary>Dart's <c>_TabSwitchingView</c>: a widget laying out multiple tabs with only one active tab being
+/// built at a time and on stage. Off stage tabs' animations are stopped.</summary>
+internal sealed class TabSwitchingView : StatefulWidget
 {
-    public CupertinoTabSwitchingView(
+    public TabSwitchingView(
         int currentTabIndex,
         int tabCount,
         IndexedWidgetBuilder tabBuilder,
@@ -288,16 +285,16 @@ internal sealed class CupertinoTabSwitchingView : StatefulWidget
 
     public IndexedWidgetBuilder TabBuilder { get; }
 
-    public override State CreateState() => new CupertinoTabSwitchingViewState();
+    public override State CreateState() => new TabSwitchingViewState();
 }
 
-internal sealed class CupertinoTabSwitchingViewState : State<CupertinoTabSwitchingView>
+internal sealed class TabSwitchingViewState : State<TabSwitchingView>
 {
     private readonly List<bool> _shouldBuildTab = [];
     private readonly List<FocusScopeNode> _tabFocusNodes = [];
     private readonly List<FocusScopeNode> _discardedNodes = [];
 
-    private CupertinoTabSwitchingView CurrentWidget => (CupertinoTabSwitchingView)StateWidget;
+    private TabSwitchingView CurrentWidget => (TabSwitchingView)StateWidget;
 
     public override void InitState()
     {
@@ -311,7 +308,7 @@ internal sealed class CupertinoTabSwitchingViewState : State<CupertinoTabSwitchi
         FocusActiveTab();
     }
 
-    public override void DidUpdateWidget(CupertinoTabSwitchingView oldWidget)
+    public override void DidUpdateWidget(TabSwitchingView oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
 
@@ -347,7 +344,7 @@ internal sealed class CupertinoTabSwitchingViewState : State<CupertinoTabSwitchi
                             focusScopeNode: _tabFocusNodes[tabIndex],
                             child: new Builder(context => _shouldBuildTab[tabIndex]
                                 ? CurrentWidget.TabBuilder(context, tabIndex)
-                                : new SizedBox(width: 0.0, height: 0.0)))))));
+                                : SizedBox.Shrink()))))));
         }
 
         return new Stack(
@@ -388,13 +385,13 @@ internal sealed class CupertinoTabSwitchingViewState : State<CupertinoTabSwitchi
                 int nodesToAdd = CurrentWidget.TabCount - _tabFocusNodes.Count;
                 for (int index = 0; index < nodesToAdd; index++)
                 {
-                    _tabFocusNodes.Add(new FocusScopeNode());
+                    _tabFocusNodes.Add(new FocusScopeNode(
+                        debugLabel: $"{nameof(CupertinoTabScaffold)} Tab {_tabFocusNodes.Count}"));
                 }
             }
         }
 
-        FocusScopeNode parentScope = FocusScope.MaybeOf(Context) ?? FocusManager.Instance.RootScope;
-        parentScope.SetFirstFocus(_tabFocusNodes[CurrentWidget.CurrentTabIndex]);
+        FocusScope.Of(Context).SetFirstFocus(_tabFocusNodes[CurrentWidget.CurrentTabIndex]);
     }
 }
 

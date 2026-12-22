@@ -53,7 +53,7 @@ public sealed class CupertinoSegmentedControlTests : IDisposable
     {
         using var light = new CupertinoThemeTestHarness(Wrap(Control(groupValue: "one")));
         light.Pump(ViewSize);
-        RenderCupertinoSegmentedControl lightRender = FindRender(light);
+        RenderSegmentedControl<string> lightRender = FindRender(light);
         Assert.Equal(0xFF007AFFu, lightRender.BorderColor.ToARGB32());
         Assert.Equal([0xFF007AFFu, 0xFFFFFFFFu], ColorsOf(lightRender));
 
@@ -61,7 +61,7 @@ public sealed class CupertinoSegmentedControlTests : IDisposable
             Control(groupValue: "one"),
             brightness: Brightness.Dark));
         dark.Pump(ViewSize);
-        RenderCupertinoSegmentedControl darkRender = FindRender(dark);
+        RenderSegmentedControl<string> darkRender = FindRender(dark);
         Assert.Equal(0xFF0A84FFu, darkRender.BorderColor.ToARGB32());
         Assert.Equal([0xFF0A84FFu, 0xFFFFFFFFu], ColorsOf(darkRender));
 
@@ -96,7 +96,7 @@ public sealed class CupertinoSegmentedControlTests : IDisposable
 
         harness.Pump(ViewSize);
 
-        RenderCupertinoSegmentedControl render = FindRender(harness);
+        RenderSegmentedControl<string> render = FindRender(harness);
         Assert.Equal(Colors.Purple, render.BorderColor);
         Assert.Equal([Colors.Gray.ToARGB32(), Colors.Beige.ToARGB32()], ColorsOf(render));
         Padding padding = Assert.Single(harness.FindWidgets<Padding>());
@@ -197,15 +197,15 @@ public sealed class CupertinoSegmentedControlTests : IDisposable
             _ => { },
             groupValue: "one")));
         ltr.Pump(new Size(640.0, 160.0));
-        RenderCupertinoSegmentedControl ltrRender = FindRender(ltr);
+        RenderSegmentedControl<string> ltrRender = FindRender(ltr);
 
         Assert.Equal(new Size(300.0, 80.0), ltrRender.Size);
         IReadOnlyList<RenderBox> ltrChildren = DirectChildren(ltrRender);
         Assert.All(ltrChildren, child => Assert.Equal(new Size(100.0, 80.0), child.Size));
         Assert.Equal(0.0, ParentData(ltrChildren[0]).offset.Dx);
         Assert.Equal(200.0, ParentData(ltrChildren[2]).offset.Dx);
-        Assert.Equal(Radius.Circular(3.0), ParentData(ltrChildren[0]).SurroundingRect.TopLeft);
-        Assert.Equal(Radius.Circular(3.0), ParentData(ltrChildren[2]).SurroundingRect.TopRight);
+        Assert.Equal(Radius.Circular(3.0), ParentData(ltrChildren[0]).SurroundingRect!.Value.TopLeft);
+        Assert.Equal(Radius.Circular(3.0), ParentData(ltrChildren[2]).SurroundingRect!.Value.TopRight);
 
         using var rtl = new CupertinoThemeTestHarness(Wrap(new CupertinoSegmentedControl<string>(
             children,
@@ -327,23 +327,23 @@ public sealed class CupertinoSegmentedControlTests : IDisposable
                     new Align(alignment: Alignment.TopLeft, child: child))));
     }
 
-    private static RenderCupertinoSegmentedControl FindRender(CupertinoThemeTestHarness harness)
+    private static RenderSegmentedControl<string> FindRender(CupertinoThemeTestHarness harness)
     {
-        return Assert.Single(FindAll<RenderCupertinoSegmentedControl>(harness.RenderView));
+        return Assert.Single(FindAll<RenderSegmentedControl<string>>(harness.RenderView));
     }
 
-    private static uint[] ColorsOf(RenderCupertinoSegmentedControl render) =>
+    private static uint[] ColorsOf(RenderSegmentedControl<string> render) =>
         render.BackgroundColors.Select(color => color.ToARGB32()).ToArray();
 
-    private static IReadOnlyList<RenderBox> DirectChildren(RenderCupertinoSegmentedControl render)
+    private static IReadOnlyList<RenderBox> DirectChildren(RenderSegmentedControl<string> render)
     {
         var result = new List<RenderBox>();
         render.VisitChildren(child => result.Add((RenderBox)child));
         return result;
     }
 
-    private static CupertinoSegmentedControlParentData ParentData(RenderBox child) =>
-        Assert.IsType<CupertinoSegmentedControlParentData>(child.parentData);
+    private static SegmentedControlContainerBoxParentData ParentData(RenderBox child) =>
+        Assert.IsType<SegmentedControlContainerBoxParentData>(child.parentData);
 
     private static IReadOnlyList<T> FindAll<T>(RenderObject? root) where T : RenderObject
     {

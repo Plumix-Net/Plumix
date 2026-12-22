@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -371,7 +372,7 @@ public sealed class CupertinoNavigationBarTests : IDisposable
     [Fact]
     public void BackButton_ThrowsWhenRouteCannotBePopped()
     {
-        BuildErrors.Throws<InvalidOperationException>(() =>
+        BuildErrors.Throws<AssertionError>(() =>
         {
             using var harness = new WidgetRenderHarness(Wrap(new CupertinoNavigationBarBackButton()));
             harness.Pump(new Size(400, 600));

@@ -187,6 +187,7 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
 
     public override void InitState()
     {
+        base.InitState();
         if (Current.Controller is null)
         {
             CreateLocalController();
@@ -195,7 +196,6 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
         {
             _focusNode = new FocusNode();
         }
-        EffectiveFocusNode.AddListener(HandleFocusChanged);
     }
 
     public override void DidChangeDependencies()
@@ -209,32 +209,25 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
     public override void DidUpdateWidget(CupertinoSearchTextField oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var old = (CupertinoSearchTextField)oldWidget;
-        if (Current.Controller is null && old.Controller is not null)
+        if (Current.Controller is null && oldWidget.Controller is not null)
         {
-            CreateLocalController(old.Controller.Value);
+            CreateLocalController(oldWidget.Controller.Value);
         }
-        else if (Current.Controller is not null && old.Controller is null)
+        else if (Current.Controller is not null && oldWidget.Controller is null)
         {
             UnregisterFromRestoration(_controller!);
             _controller!.Dispose();
             _controller = null;
         }
 
-        if (!ReferenceEquals(Current.FocusNode, old.FocusNode))
+        if (Current.FocusNode is null && oldWidget.FocusNode is not null)
         {
-            FocusNode oldEffectiveFocusNode = old.FocusNode ?? _focusNode!;
-            oldEffectiveFocusNode.RemoveListener(HandleFocusChanged);
-            if (Current.FocusNode is null && old.FocusNode is not null)
-            {
-                _focusNode = new FocusNode();
-            }
-            else if (Current.FocusNode is not null && old.FocusNode is null)
-            {
-                _focusNode!.Dispose();
-                _focusNode = null;
-            }
-            EffectiveFocusNode.AddListener(HandleFocusChanged);
+            _focusNode = new FocusNode();
+        }
+        else if (Current.FocusNode is not null && oldWidget.FocusNode is null)
+        {
+            _focusNode!.Dispose();
+            _focusNode = null;
         }
     }
 
@@ -250,7 +243,6 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
     {
         _scrollNotificationObserver?.RemoveListener(HandleScrollNotification);
         _scrollNotificationObserver = null;
-        EffectiveFocusNode.RemoveListener(HandleFocusChanged);
         if (Current.FocusNode is null)
         {
             _focusNode?.Dispose();
@@ -267,22 +259,14 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
         string placeholder = Current.Placeholder
                              ?? CupertinoLocalizations.Of(context).SearchTextFieldPlaceholderLabel;
         Color defaultPlaceholderColor = CupertinoDynamicColor.Resolve(CupertinoColors.SecondaryLabel, context);
-        byte placeholderAlpha = (byte)Math.Clamp(
-            (int)Math.Round(defaultPlaceholderColor.Alpha * (1.0 - _fadeExtent)),
-            0,
-            255);
         TextStyle placeholderStyle = Current.PlaceholderStyle ?? new TextStyle(
-            Color: Color.FromARGB(
-                placeholderAlpha,
-                defaultPlaceholderColor.Red,
-                defaultPlaceholderColor.Green,
-                defaultPlaceholderColor.Blue));
+            Color: defaultPlaceholderColor.WithAlpha(
+                (int)Math.Round(255 * (defaultPlaceholderColor.A * (1 - _fadeExtent)), MidpointRounding.AwayFromZero)));
 
         _scaledIconSize = MediaQuery.TextScalerOf(context).Scale(Current.ItemSize);
 
-        Color backgroundColor = Current.BackgroundColor ?? CupertinoColors.TertiarySystemFill;
         BoxDecoration decoration = Current.Decoration ?? new BoxDecoration(
-            Color: CupertinoDynamicColor.Resolve(backgroundColor, context),
+            Color: Current.BackgroundColor ?? CupertinoColors.TertiarySystemFill,
             BorderRadius: Current.BorderRadius ?? DefaultBorderRadius);
 
         Color iconColor = CupertinoDynamicColor.Resolve(Current.ItemColor, context);
@@ -364,14 +348,6 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
         }
     }
 
-    private void HandleFocusChanged()
-    {
-        if (Mounted)
-        {
-            SetState(() => { });
-        }
-    }
-
     private void HandleScrollNotification(ScrollNotification notification)
     {
         if (notification is not ScrollUpdateNotification)
@@ -405,12 +381,10 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
     private EdgeInsetsGeometry AnimatedInsets(BuildContext context, EdgeInsetsGeometry insets)
     {
         EdgeInsets currentInsets = insets.Resolve(Directionality.Of(context));
-        var collapsedInsets = EdgeInsets.FromLTRB(
-            currentInsets.Left,
-            currentInsets.Top / 2.0,
-            currentInsets.Right,
-            currentInsets.Bottom);
-        EdgeInsetsGeometry? animatedInsets = EdgeInsetsGeometry.Lerp(insets, collapsedInsets, _fadeExtent);
+        EdgeInsetsGeometry? animatedInsets = EdgeInsetsGeometry.Lerp(
+            insets,
+            currentInsets.CopyWith(top: currentInsets.Top / 2),
+            _fadeExtent);
         return animatedInsets ?? insets;
     }
 }

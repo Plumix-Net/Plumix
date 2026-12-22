@@ -169,7 +169,7 @@ internal sealed class CupertinoMenuSwipeRegionState : State<CupertinoMenuSwipeRe
     {
         _position = position;
         return new CupertinoMenuSwipeHandle(
-            viewId: View.MaybeOf(Context)?.ViewId ?? 0,
+            viewId: View.Of(Context).ViewId,
             initialPosition: position,
             onSwipeUpdate: HandleSwipeUpdate,
             onSwipeEnd: HandleSwipeEnd,
@@ -179,8 +179,8 @@ internal sealed class CupertinoMenuSwipeRegionState : State<CupertinoMenuSwipeRe
     /// <summary>Dart parity source: <c>_SwipeRegionState._handleSwipeUpdate</c>.</summary>
     private void HandleSwipeUpdate(DragUpdateDetails details)
     {
-        _position = (_position ?? default) + details.Delta;
-        double minimumSquaredDistance = double.PositiveInfinity;
+        _position = _position!.Value + details.Delta;
+        double minimumSquaredDistance = double.MaxValue;
         for (int index = 0; index < _surfaces.Count; index++)
         {
             double squaredDistance = CupertinoMenuMetrics.ComputeSquaredDistanceToRect(
@@ -196,7 +196,7 @@ internal sealed class CupertinoMenuSwipeRegionState : State<CupertinoMenuSwipeRe
         }
 
         Current.OnDistanceChanged(
-            double.IsPositiveInfinity(minimumSquaredDistance) ? 0.0 : Math.Sqrt(minimumSquaredDistance));
+            minimumSquaredDistance == 0.0 ? 0.0 : Math.Sqrt(minimumSquaredDistance));
     }
 
     private void HandleSwipeEnd(DragEndDetails details) => CompleteSwipe();

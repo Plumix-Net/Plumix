@@ -121,7 +121,8 @@ public sealed class CupertinoSlider : StatefulWidget
 
         private void HandleChanged(double value, bool isFastDrag)
         {
-            double lerpValue = Lerp(CurrentWidget.Min, CurrentWidget.Max, value);
+            DebugAssertions.Assert(CurrentWidget.OnChanged is not null);
+            double lerpValue = CurveFormat.LerpDouble(CurrentWidget.Min, CurrentWidget.Max, value);
             bool isAtEdge = lerpValue == CurrentWidget.Max || lerpValue == CurrentWidget.Min;
 
             if (lerpValue != CurrentWidget.Value)
@@ -137,12 +138,14 @@ public sealed class CupertinoSlider : StatefulWidget
 
         private void HandleDragStart(double value)
         {
-            CurrentWidget.OnChangeStart!(Lerp(CurrentWidget.Min, CurrentWidget.Max, value));
+            DebugAssertions.Assert(CurrentWidget.OnChangeStart is not null);
+            CurrentWidget.OnChangeStart!(CurveFormat.LerpDouble(CurrentWidget.Min, CurrentWidget.Max, value));
         }
 
         private void HandleDragEnd(double value)
         {
-            CurrentWidget.OnChangeEnd!(Lerp(CurrentWidget.Min, CurrentWidget.Max, value));
+            DebugAssertions.Assert(CurrentWidget.OnChangeEnd is not null);
+            CurrentWidget.OnChangeEnd!(CurveFormat.LerpDouble(CurrentWidget.Min, CurrentWidget.Max, value));
         }
 
         private static void EmitHapticFeedback(bool isFastDrag)
@@ -169,8 +172,6 @@ public sealed class CupertinoSlider : StatefulWidget
                     break;
             }
         }
-
-        private static double Lerp(double a, double b, double t) => a + ((b - a) * t);
     }
 }
 
@@ -241,16 +242,13 @@ internal sealed class CupertinoSliderRenderWidget : LeafRenderObjectWidget
     }
 }
 
-internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
+internal sealed class RenderCupertinoSlider : RenderConstrainedBox, IMouseTrackerAnnotation
 {
     private const double Padding = 8.0;
     private const double SliderHeight = 2.0 * (CupertinoThumbPainter.Radius + Padding);
     private const double SliderWidth = 176.0; // Matches Material Design slider.
     private const double AdjustmentUnit = 0.1; // Matches iOS implementation of material slider.
     private static readonly TimeSpan DiscreteTransitionDuration = TimeSpan.FromMilliseconds(500.0);
-
-    private static readonly BoxConstraints AdditionalConstraints =
-        BoxConstraints.TightFor(width: SliderWidth, height: SliderHeight);
 
     private readonly AnimationController _position;
     private readonly HorizontalDragGestureRecognizer _drag;
@@ -278,6 +276,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         ITickerProvider vsync,
         TextDirection textDirection,
         MouseCursor? cursor = null)
+        : base(additionalConstraints: BoxConstraints.TightFor(width: SliderWidth, height: SliderHeight))
     {
         if (!(value >= 0.0 && value <= 1.0))
         {
@@ -300,8 +299,6 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
             OnUpdate = HandleDragUpdate,
             OnEnd = HandleDragEnd,
         };
-        // The ticker this controller runs on belongs to the hosting state, which disposes it when
-        // the state is disposed; Plumix's `RenderObject` has no `dispose` hook of its own.
         _position = new AnimationController(
             value: value,
             duration: DiscreteTransitionDuration,
@@ -470,7 +467,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
     {
         get
         {
-            double dragValue = Math.Clamp(_currentDragValue, 0.0, 1.0);
+            double dragValue = BoxConstraints.ClampDouble(_currentDragValue, 0.0, 1.0);
             if (Divisions is { } divisions)
             {
                 dragValue = Math.Round(dragValue * divisions, MidpointRounding.AwayFromZero) / divisions;
@@ -489,7 +486,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         get
         {
             double visualPosition = TextDirection == TextDirection.Rtl ? 1.0 - _value : _value;
-            return Lerp(
+            return CurveFormat.LerpDouble(
                 TrackLeft + CupertinoThumbPainter.Radius,
                 TrackRight - CupertinoThumbPainter.Radius,
                 visualPosition);
@@ -502,27 +499,6 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
     {
         return Math.Abs(position.Dx - ThumbCenter) < CupertinoThumbPainter.Radius + Padding;
     }
-
-    // Dart derives the render object from `RenderConstrainedBox`, whose childless layout is exactly
-    // `additionalConstraints.enforce(constraints).constrain(Size.zero)`; Plumix's
-    // `RenderConstrainedBox` is sealed, so the same formula is applied here directly.
-    protected override void PerformLayout()
-    {
-        Size = AdditionalConstraints.Enforce(Constraints).Constrain(new Size());
-    }
-
-    protected override Size ComputeDryLayout(BoxConstraints constraints)
-    {
-        return AdditionalConstraints.Enforce(constraints).Smallest;
-    }
-
-    protected override double ComputeMinIntrinsicWidth(double height) => AdditionalConstraints.MinWidth;
-
-    protected override double ComputeMaxIntrinsicWidth(double height) => AdditionalConstraints.MinWidth;
-
-    protected override double ComputeMinIntrinsicHeight(double width) => AdditionalConstraints.MinHeight;
-
-    protected override double ComputeMaxIntrinsicHeight(double width) => AdditionalConstraints.MinHeight;
 
     public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
@@ -577,11 +553,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         var thumbCenter = new Offset(trackActive, trackCenter);
         new CupertinoThumbPainter(color: ThumbColor).Paint(
             context,
-            Rect.FromLTWH(
-                thumbCenter.Dx - CupertinoThumbPainter.Radius,
-                thumbCenter.Dy - CupertinoThumbPainter.Radius,
-                2.0 * CupertinoThumbPainter.Radius,
-                2.0 * CupertinoThumbPainter.Radius));
+            Rect.FromCircle(center: thumbCenter, radius: CupertinoThumbPainter.Radius));
     }
 
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
@@ -599,8 +571,8 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         configuration.AddActionHandler(SemanticsActions.Increase, IncreaseAction);
         configuration.AddActionHandler(SemanticsActions.Decrease, DecreaseAction);
         configuration.Value = Percent(Value);
-        configuration.IncreasedValue = Percent(Math.Clamp(Value + SemanticActionUnit, 0.0, 1.0));
-        configuration.DecreasedValue = Percent(Math.Clamp(Value - SemanticActionUnit, 0.0, 1.0));
+        configuration.IncreasedValue = Percent(BoxConstraints.ClampDouble(Value + SemanticActionUnit, 0.0, 1.0));
+        configuration.DecreasedValue = Percent(BoxConstraints.ClampDouble(Value - SemanticActionUnit, 0.0, 1.0));
     }
 
     private void HandleDragStart(DragStartDetails details) => StartInteraction(details);
@@ -615,7 +587,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         double extent = Math.Max(
             Padding,
             Size.Width - (2.0 * (Padding + CupertinoThumbPainter.Radius)));
-        double valueDelta = (details.PrimaryDelta ?? 0.0) / extent;
+        double valueDelta = details.PrimaryDelta!.Value / extent;
         _currentDragValue += TextDirection == TextDirection.Rtl ? -valueDelta : valueDelta;
 
         // Default to false if no source timestamp is available.
@@ -623,7 +595,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         DateTime? currentTimestamp = details.SourceTimeStampUtc;
         if (currentTimestamp is { } current && _lastUpdateTimestamp is { } last)
         {
-            double timeDelta = (long)(current - last).TotalMilliseconds;
+            long timeDelta = (long)(current - last).TotalMilliseconds;
             double velocity = Math.Abs(valueDelta) * 1000.0 / timeDelta;
             // Velocity is in units of slider extent per second. A value of 0.5 means the user is
             // dragging at 50% of the slider extent per second.
@@ -662,7 +634,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
     {
         if (IsInteractive)
         {
-            OnChanged!(Math.Clamp(Value + SemanticActionUnit, 0.0, 1.0), false);
+            OnChanged!(BoxConstraints.ClampDouble(Value + SemanticActionUnit, 0.0, 1.0), false);
         }
     }
 
@@ -670,7 +642,7 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
     {
         if (IsInteractive)
         {
-            OnChanged!(Math.Clamp(Value - SemanticActionUnit, 0.0, 1.0), false);
+            OnChanged!(BoxConstraints.ClampDouble(Value - SemanticActionUnit, 0.0, 1.0), false);
         }
     }
 
@@ -679,5 +651,10 @@ internal sealed class RenderCupertinoSlider : RenderBox, IMouseTrackerAnnotation
         return $"{Math.Round(value * 100.0, MidpointRounding.AwayFromZero)}%";
     }
 
-    private static double Lerp(double a, double b, double t) => a + ((b - a) * t);
+    public override void Dispose()
+    {
+        _drag.Dispose();
+        _position.Dispose();
+        base.Dispose();
+    }
 }

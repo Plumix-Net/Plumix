@@ -225,22 +225,20 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
                 child: panel);
         }
 
-        MediaQueryData? mediaQuery = MediaQuery.MaybeOf(context);
-        IReadOnlyList<Rect> avoidBounds = mediaQuery is null
-            ? []
-            : DisplayFeatureSubScreen.AvoidBounds(mediaQuery);
         EdgeInsets overlayPadding = Current.OverlayPadding.Resolve(_textDirection);
 
         Widget layout = new ValueListenableBuilder<double>(
             valueListenable: _sizeAnimation,
             child: panel,
-            builder: (_, value, child) => new CustomSingleChildLayout(
+            builder: (builderContext, value, child) => new CustomSingleChildLayout(
                 layoutDelegate: new CupertinoMenuLayoutDelegate(
                     anchorRect: Current.AnchorPosition.HasValue
                         ? (_attachmentPoint & new Size())
                         : Current.AnchorRect,
                     attachmentPoint: _attachmentPoint,
-                    avoidBounds: avoidBounds,
+                    avoidBounds: MediaQuery.MaybeDisplayFeaturesOf(builderContext) is { } displayFeatures
+                        ? AvoidBounds(displayFeatures)
+                        : [],
                     heightFactor: value,
                     menuAlignment: _menuAlignment,
                     overlayPadding: overlayPadding),
@@ -269,6 +267,24 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
     }
 
     /// <summary>Dart parity source: <c>_MenuOverlayState._resolveChildren</c>.</summary>
+    // Returns the set of bounds that should be avoided when positioning the menu.
+    //
+    // This is copied from DisplayFeatureSubScreen.
+    private static List<Rect> AvoidBounds(IReadOnlyList<DisplayFeature> displayFeatures)
+    {
+        var bounds = new List<Rect>();
+        foreach (DisplayFeature feature in displayFeatures)
+        {
+            if (feature.Bounds.ShortestSide > 0.0
+                || feature.State == DisplayFeatureState.PostureHalfOpened)
+            {
+                bounds.Add(feature.Bounds);
+            }
+        }
+
+        return bounds;
+    }
+
     private void ResolveChildren()
     {
         if (Current.Children.Count == 0)
@@ -278,18 +294,23 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
         }
 
         var children = new List<Widget>();
+        Widget child = Current.Children[0];
         for (int index = 0; index < Current.Children.Count; index++)
         {
-            Widget child = Current.Children[index];
             children.Add(child);
-            if (index == Current.Children.Count - 1)
+            if (ReferenceEquals(child, Current.Children[^1]))
             {
                 break;
             }
 
-            bool previousIsDivider = child is CupertinoMenuEntry { IsDivider: true };
-            bool nextIsDivider = Current.Children[index + 1] is CupertinoMenuEntry { IsDivider: true };
-            if (previousIsDivider || nextIsDivider)
+            if (child is CupertinoMenuEntry { IsDivider: true })
+            {
+                child = Current.Children[index + 1];
+                continue;
+            }
+
+            child = Current.Children[index + 1];
+            if (child is CupertinoMenuEntry { IsDivider: true })
             {
                 continue;
             }
@@ -340,12 +361,8 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
         Offset anchorMidpoint = Current.AnchorPosition.HasValue
             ? Current.AnchorRect.TopLeft + Current.AnchorPosition.Value
             : Current.AnchorRect.Center;
-        double xMidpointRatio = Current.OverlaySize.Width == 0.0
-            ? 0.5
-            : anchorMidpoint.Dx / Current.OverlaySize.Width;
-        double yMidpointRatio = Current.OverlaySize.Height == 0.0
-            ? 0.5
-            : anchorMidpoint.Dy / Current.OverlaySize.Height;
+        double xMidpointRatio = anchorMidpoint.Dx / Current.OverlaySize.Width;
+        double yMidpointRatio = anchorMidpoint.Dy / Current.OverlaySize.Height;
         double dy = yMidpointRatio < 0.55 ? 1.0 : -1.0;
         double dx = xMidpointRatio < 0.4 ? -1.0 : xMidpointRatio > 0.6 ? 1.0 : 0.0;
         _menuAlignment = new Alignment(dx, -dy);
@@ -364,12 +381,8 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
         }
 
         _attachmentPointAlignment = new Alignment(
-            Current.OverlaySize.Width == 0.0
-                ? 0.0
-                : (transformOrigin.Dx / Current.OverlaySize.Width * 2.0) - 1.0,
-            Current.OverlaySize.Height == 0.0
-                ? 0.0
-                : (transformOrigin.Dy / Current.OverlaySize.Height * 2.0) - 1.0);
+            (transformOrigin.Dx / Current.OverlaySize.Width * 2.0) - 1.0,
+            (transformOrigin.Dy / Current.OverlaySize.Height * 2.0) - 1.0);
     }
 
     private Widget BuildAlign(BuildContext context, Widget? child) => new Align(
@@ -514,7 +527,7 @@ internal sealed class CupertinoMenuLayoutDelegate : SingleChildLayoutDelegate
         double finalHeight = Math.Min(childSize.Height * inverseHeightFactor, size.Height);
         var finalSize = new Size(childSize.Width, finalHeight);
         Offset desired = AttachmentPoint - MenuAlignment.AlongSize(finalSize);
-        Rect screen = ClosestScreen(size);
+        Rect screen = FindClosestScreen(size, AnchorRect.Center, AvoidBounds);
         Offset finalPosition = PositionChild(screen, finalSize, desired, AnchorRect);
         double x = finalPosition.Dx;
         double y = finalPosition.Dy;
@@ -543,23 +556,31 @@ internal sealed class CupertinoMenuLayoutDelegate : SingleChildLayoutDelegate
                || !old.AvoidBounds.SequenceEqual(AvoidBounds);
     }
 
-    private Rect ClosestScreen(Size size)
+    // Finds the closest screen to the anchor position.
+    private static Rect FindClosestScreen(Size parentSize, Offset point, IReadOnlyList<Rect> avoidBounds)
     {
-        List<Rect> screens = DisplayFeatureSubScreen.SubScreensInBounds((Offset.Zero & size), AvoidBounds);
-        Offset anchor = AnchorRect.Center;
-        Rect closest = screens.Count == 0 ? (Offset.Zero & size) : screens[0];
-        double closestDistance = CupertinoMenuMetrics.ComputeSquaredDistanceToRect(anchor, closest);
-        foreach (Rect screen in screens.Skip(1))
+        List<Rect> screens = DisplayFeatureSubScreen.SubScreensInBounds(Offset.Zero & parentSize, avoidBounds);
+        Rect? closest = null;
+        double closestSquaredDistance = 0.0;
+        foreach (Rect screen in screens)
         {
-            double distance = CupertinoMenuMetrics.ComputeSquaredDistanceToRect(anchor, screen);
-            if (distance < closestDistance)
+            // If the point is inside the screen, return that screen.
+            if (screen.Contains(point))
+            {
+                return screen;
+            }
+
+            // Otherwise, find the closest screen by calculating the distance from the
+            // point to the screen.
+            double squaredDistance = CupertinoMenuMetrics.ComputeSquaredDistanceToRect(point, screen);
+            if (closest is null || squaredDistance < closestSquaredDistance)
             {
                 closest = screen;
-                closestDistance = distance;
+                closestSquaredDistance = squaredDistance;
             }
         }
 
-        return closest;
+        return closest!.Value;
     }
 
     private Offset PositionChild(Rect screen, Size childSize, Offset position, Rect anchor)

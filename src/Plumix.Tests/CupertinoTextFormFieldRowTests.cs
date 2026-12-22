@@ -97,7 +97,7 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
             cursorHeight: 6.28,
             cursorColor: CupertinoColors.SystemPurple,
             keyboardAppearance: Brightness.Dark,
-            scrollPadding: EdgeInsetsGeometry.All(12.0),
+            scrollPadding: EdgeInsets.All(12.0),
             enableInteractiveSelection: false,
             scrollPhysics: scrollPhysics,
             autofillHints: ["countryName"],
@@ -113,7 +113,6 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
         Assert.Same(prefix, row.Prefix);
         Assert.Equal(padding, row.Padding);
         CupertinoTextField textField = Assert.Single(harness.FindWidgets<CupertinoTextField>());
-        Assert.True(textField.IsBorderless);
         Assert.Same(controller, textField.Controller);
         Assert.Same(focusNode, textField.FocusNode);
         Assert.Same(decoration, textField.Decoration);

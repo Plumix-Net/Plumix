@@ -400,7 +400,7 @@ public sealed class CupertinoRadioTests
                 .WithLightness(CupertinoConstants.CupertinoFocusColorBrightness)
                 .WithSaturation(CupertinoConstants.CupertinoFocusColorSaturation)
                 .ToColor();
-            Assert.Equal(expected, painter.EffectiveFocusColor);
+            Assert.Equal(expected, painter.FocusColor);
 
             var custom = new FocusNode();
             Color testFocusColor = new Color(0x0000000A);
@@ -414,7 +414,7 @@ public sealed class CupertinoRadioTests
             SchedulerBinding.PumpFrameForTests();
             custom.RequestFocus();
             customHarness.Pump(ViewSize);
-            Assert.Equal(testFocusColor, Painter(customHarness).EffectiveFocusColor);
+            Assert.Equal(testFocusColor, Painter(customHarness).FocusColor);
         }
         finally
         {
