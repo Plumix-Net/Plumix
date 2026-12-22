@@ -20,6 +20,7 @@ public sealed class ElevatedButton : ButtonStyleButton
         bool autofocus = false,
         Clip? clipBehavior = null,
         WidgetStatesController? statesController = null,
+        bool? isSelected = null,
         Key? key = null) : this(
             child: child,
             onPressed: onPressed,
@@ -31,6 +32,7 @@ public sealed class ElevatedButton : ButtonStyleButton
             autofocus: autofocus,
             clipBehavior: clipBehavior,
             statesController: statesController,
+            isSelected: isSelected,
             addPadding: false,
             key: key)
     {
@@ -47,6 +49,7 @@ public sealed class ElevatedButton : ButtonStyleButton
         bool autofocus,
         Clip? clipBehavior,
         WidgetStatesController? statesController,
+        bool? isSelected,
         bool addPadding,
         Key? key) : base(
             onPressed: onPressed,
@@ -59,6 +62,7 @@ public sealed class ElevatedButton : ButtonStyleButton
             clipBehavior: clipBehavior,
             child: child,
             statesController: statesController,
+            isSelected: isSelected,
             key: key)
     {
         AddPadding = addPadding;
@@ -80,6 +84,7 @@ public sealed class ElevatedButton : ButtonStyleButton
         Clip clipBehavior = Clip.None,
         WidgetStatesController? statesController = null,
         IconAlignment? iconAlignment = null,
+        bool? isSelected = null,
         Key? key = null)
     {
         return new ElevatedButton(
@@ -99,6 +104,7 @@ public sealed class ElevatedButton : ButtonStyleButton
             autofocus: autofocus,
             clipBehavior: clipBehavior,
             statesController: statesController,
+            isSelected: isSelected,
             addPadding: icon is not null,
             key: key);
     }
@@ -133,7 +139,9 @@ public sealed class ElevatedButton : ButtonStyleButton
         AlignmentGeometry? alignment = null,
         InteractiveInkFeatureFactory? splashFactory = null,
         ButtonLayerBuilder? backgroundBuilder = null,
-        ButtonLayerBuilder? foregroundBuilder = null)
+        ButtonLayerBuilder? foregroundBuilder = null,
+        ButtonSizeVariant? sizeVariant = null,
+        ButtonShapeVariant? shapeVariant = null)
     {
         return new ButtonStyle(
             TextStyle: WidgetStateProperty<TextStyle?>.All(textStyle),
@@ -160,7 +168,9 @@ public sealed class ElevatedButton : ButtonStyleButton
             Alignment: alignment,
             SplashFactory: splashFactory,
             BackgroundBuilder: backgroundBuilder,
-            ForegroundBuilder: foregroundBuilder);
+            ForegroundBuilder: foregroundBuilder,
+            SizeVariant: sizeVariant,
+            ShapeVariant: shapeVariant);
     }
 
     protected internal override ButtonStyle? ThemeStyleOf(BuildContext context)
@@ -172,6 +182,17 @@ public sealed class ElevatedButton : ButtonStyleButton
     {
         ThemeData theme = Theme.Of(context);
         ColorScheme colors = theme.ColorScheme;
+        // The Material 3 Expressive defaults use the same padding with or without an icon.
+        if (theme.UseMaterial3 && ElevatedButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive)
+        {
+            ButtonStyle? themeStyle = ElevatedButtonTheme.Of(context).Style;
+            return ElevatedButtonDefaultsM3E.Create(
+                theme,
+                toggleable: IsSelected is not null,
+                sizeVariant: Style?.SizeVariant ?? themeStyle?.SizeVariant,
+                shapeVariant: Style?.ShapeVariant ?? themeStyle?.ShapeVariant);
+        }
+
         ButtonStyle buttonStyle = theme.UseMaterial3
             ? ElevatedButtonDefaultsM3(context, theme, colors)
             : StyleFrom(
@@ -322,10 +343,23 @@ internal sealed class ElevatedButtonWithIconChild : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
+        ButtonStyle? themeStyle = ElevatedButtonTheme.Of(context).Style;
+        bool useExpressive = Theme.Of(context).UseMaterial3
+                             && ElevatedButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive;
+        double? spacing = useExpressive
+            ? ElevatedButtonDefaultsM3E.IconLabelSpace(
+                ButtonStyle?.SizeVariant ?? themeStyle?.SizeVariant ?? ButtonSizeVariant.Small)
+            : null;
         IconAlignment effectiveIconAlignment = IconAlignment
-                                               ?? ElevatedButtonTheme.Of(context).Style?.IconAlignment
+                                               ?? themeStyle?.IconAlignment
                                                ?? ButtonStyle?.IconAlignment
                                                ?? ButtonStyleButton.DefaultIconAlignment;
-        return ButtonStyleButton.BuildIconChild(context, ButtonStyle, Icon, Label, effectiveIconAlignment);
+        return ButtonStyleButton.BuildIconChild(
+            context,
+            ButtonStyle,
+            Icon,
+            Label,
+            effectiveIconAlignment,
+            spacing);
     }
 }

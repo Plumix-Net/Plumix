@@ -7,6 +7,51 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/button_style.dart
 
+/// <summary>
+/// Defines size variants for Material 3 Expressive button components. Each one is a named visual scale: a
+/// Material 3 Expressive <see cref="IconButton"/> uses it to choose its container size, icon size and padding.
+/// </summary>
+public enum ButtonSizeVariant
+{
+    /// <summary>The smallest button size.</summary>
+    XSmall,
+
+    /// <summary>A small button size.</summary>
+    Small,
+
+    /// <summary>A medium button size.</summary>
+    Medium,
+
+    /// <summary>A large button size.</summary>
+    Large,
+
+    /// <summary>The largest button size.</summary>
+    XLarge,
+}
+
+/// <summary>Defines the width variants for Material 3 Expressive <see cref="IconButton"/>.</summary>
+public enum IconButtonWidthVariant
+{
+    /// <summary>A narrower icon button.</summary>
+    Narrow,
+
+    /// <summary>The standard icon button width.</summary>
+    Standard,
+
+    /// <summary>A wider icon button.</summary>
+    Wide,
+}
+
+/// <summary>Defines shape variants for Material 3 Expressive button components.</summary>
+public enum ButtonShapeVariant
+{
+    /// <summary>A rounded button shape, with rounder default container shapes.</summary>
+    Round,
+
+    /// <summary>A squared button shape, with more squared default container shapes.</summary>
+    Square,
+}
+
 public delegate Widget ButtonLayerBuilder(
     BuildContext context,
     IReadOnlySet<WidgetState> states,
@@ -16,6 +61,20 @@ public delegate Widget ButtonLayerBuilder(
 /// Dart parity: `ButtonStyle`. Field order, `CopyWith`, `Merge`, `Lerp`, `==`/`GetHashCode` and
 /// `DebugFillProperties` follow `material_ui/lib/src/button_style.dart` exactly.
 /// </summary>
+/// <param name="SizeVariant">
+/// The Material 3 Expressive size variant: selects a component-defined token set (container size, padding, icon
+/// size) for a button that uses <see cref="StyleVariant.Material3Expressive"/>. Use the individual size and
+/// padding properties to override those tokens directly.
+/// </param>
+/// <param name="IconButtonWidth">
+/// The Material 3 Expressive width variant of an <see cref="IconButton"/>: selects its default horizontal padding
+/// and minimum width, not its height or icon size. Other buttons do not use it.
+/// </param>
+/// <param name="ShapeVariant">
+/// The Material 3 Expressive shape variant: selects the round or the square token family. State-specific tokens,
+/// such as the pressed shape, are still resolved by the component defaults. Use <paramref name="Shape"/> to
+/// provide a specific border instead.
+/// </param>
 public sealed record ButtonStyle(
     IWidgetStateProperty<TextStyle?>? TextStyle = null,
     IWidgetStateProperty<Color?>? BackgroundColor = null,
@@ -41,7 +100,10 @@ public sealed record ButtonStyle(
     AlignmentGeometry? Alignment = null,
     InteractiveInkFeatureFactory? SplashFactory = null,
     ButtonLayerBuilder? BackgroundBuilder = null,
-    ButtonLayerBuilder? ForegroundBuilder = null) : IDiagnosticable
+    ButtonLayerBuilder? ForegroundBuilder = null,
+    ButtonSizeVariant? SizeVariant = null,
+    IconButtonWidthVariant? IconButtonWidth = null,
+    ButtonShapeVariant? ShapeVariant = null) : IDiagnosticable
 {
     /// Dart's `ButtonStyle.copyWith`: a null argument keeps the current value, it never clears one.
     public ButtonStyle CopyWith(
@@ -69,7 +131,10 @@ public sealed record ButtonStyle(
         AlignmentGeometry? alignment = null,
         InteractiveInkFeatureFactory? splashFactory = null,
         ButtonLayerBuilder? backgroundBuilder = null,
-        ButtonLayerBuilder? foregroundBuilder = null)
+        ButtonLayerBuilder? foregroundBuilder = null,
+        ButtonSizeVariant? sizeVariant = null,
+        IconButtonWidthVariant? iconButtonWidth = null,
+        ButtonShapeVariant? shapeVariant = null)
     {
         return new ButtonStyle(
             TextStyle: textStyle ?? TextStyle,
@@ -96,7 +161,10 @@ public sealed record ButtonStyle(
             Alignment: alignment ?? Alignment,
             SplashFactory: splashFactory ?? SplashFactory,
             BackgroundBuilder: backgroundBuilder ?? BackgroundBuilder,
-            ForegroundBuilder: foregroundBuilder ?? ForegroundBuilder);
+            ForegroundBuilder: foregroundBuilder ?? ForegroundBuilder,
+            SizeVariant: sizeVariant ?? SizeVariant,
+            IconButtonWidth: iconButtonWidth ?? IconButtonWidth,
+            ShapeVariant: shapeVariant ?? ShapeVariant);
     }
 
     /// Dart's `ButtonStyle.merge`: this style wins on every field, `style` only fills its nulls.
@@ -133,7 +201,10 @@ public sealed record ButtonStyle(
             alignment: Alignment ?? style.Alignment,
             splashFactory: SplashFactory ?? style.SplashFactory,
             backgroundBuilder: BackgroundBuilder ?? style.BackgroundBuilder,
-            foregroundBuilder: ForegroundBuilder ?? style.ForegroundBuilder);
+            foregroundBuilder: ForegroundBuilder ?? style.ForegroundBuilder,
+            sizeVariant: SizeVariant ?? style.SizeVariant,
+            iconButtonWidth: IconButtonWidth ?? style.IconButtonWidth,
+            shapeVariant: ShapeVariant ?? style.ShapeVariant);
     }
 
     /// Dart's `ButtonStyle.lerp`. `t` is not clamped, and `identical(a, b)` returns `a` — including
@@ -182,7 +253,10 @@ public sealed record ButtonStyle(
             Alignment: AlignmentGeometry.Lerp(a?.Alignment, b?.Alignment, t),
             SplashFactory: t < 0.5 ? a?.SplashFactory : b?.SplashFactory,
             BackgroundBuilder: t < 0.5 ? a?.BackgroundBuilder : b?.BackgroundBuilder,
-            ForegroundBuilder: t < 0.5 ? a?.ForegroundBuilder : b?.ForegroundBuilder);
+            ForegroundBuilder: t < 0.5 ? a?.ForegroundBuilder : b?.ForegroundBuilder,
+            SizeVariant: t < 0.5 ? a?.SizeVariant : b?.SizeVariant,
+            IconButtonWidth: t < 0.5 ? a?.IconButtonWidth : b?.IconButtonWidth,
+            ShapeVariant: t < 0.5 ? a?.ShapeVariant : b?.ShapeVariant);
     }
 
     /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
@@ -250,7 +324,7 @@ public sealed record ButtonStyle(
             "iconSize",
             IconSize,
             defaultValue: nullDefault));
-        properties.Add(new DiagnosticsProperty<IconAlignment?>(
+        properties.Add(new EnumProperty<IconAlignment>(
             "iconAlignment",
             IconAlignment,
             defaultValue: nullDefault));
@@ -270,7 +344,7 @@ public sealed record ButtonStyle(
             "visualDensity",
             VisualDensity,
             defaultValue: nullDefault));
-        properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
+        properties.Add(new EnumProperty<MaterialTapTargetSize>(
             "tapTargetSize",
             TapTargetSize,
             defaultValue: nullDefault));
@@ -293,6 +367,18 @@ public sealed record ButtonStyle(
         properties.Add(new DiagnosticsProperty<ButtonLayerBuilder?>(
             "foregroundBuilder",
             ForegroundBuilder,
+            defaultValue: nullDefault));
+        properties.Add(new EnumProperty<ButtonSizeVariant>(
+            "sizeVariant",
+            SizeVariant,
+            defaultValue: nullDefault));
+        properties.Add(new EnumProperty<IconButtonWidthVariant>(
+            "iconButtonWidth",
+            IconButtonWidth,
+            defaultValue: nullDefault));
+        properties.Add(new EnumProperty<ButtonShapeVariant>(
+            "shapeVariant",
+            ShapeVariant,
             defaultValue: nullDefault));
     }
 
