@@ -544,13 +544,13 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
     }
 
     // Published C# editing helpers remain extensions of the Dart controller contract.
-    public TextRange Composing
+    internal TextRange Composing
     {
         get => Value.Composing;
         set => Value = Value.CopyWith(composing: value);
     }
 
-    public void SetValue(
+    internal void SetValue(
         string text,
         TextSelection? selection = null,
         TextRange? composing = null) =>
@@ -596,12 +596,12 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         ? _selection.Clamp(_text.Length)
         : TextSelection.Collapsed(_text.Length);
 
-    public bool SelectAll()
+    internal bool SelectAll()
     {
         return UpdateSelection(new TextSelection(0, _text.Length));
     }
 
-    public bool MoveCaretLeft(bool extendSelection = false)
+    internal bool MoveCaretLeft(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -615,7 +615,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretRight(bool extendSelection = false)
+    internal bool MoveCaretRight(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -629,7 +629,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToStart(bool extendSelection = false)
+    internal bool MoveCaretToStart(bool extendSelection = false)
     {
         var nextSelection = extendSelection
             ? new TextSelection(_editingSelection.BaseOffset, 0)
@@ -637,7 +637,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToEnd(bool extendSelection = false)
+    internal bool MoveCaretToEnd(bool extendSelection = false)
     {
         var nextSelection = extendSelection
             ? new TextSelection(_editingSelection.BaseOffset, _text.Length)
@@ -645,7 +645,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToPreviousWord(bool extendSelection = false)
+    internal bool MoveCaretToPreviousWord(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -659,7 +659,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToNextWord(bool extendSelection = false)
+    internal bool MoveCaretToNextWord(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -673,7 +673,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToParagraphStart(bool extendSelection = false)
+    internal bool MoveCaretToParagraphStart(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -687,7 +687,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool MoveCaretToParagraphEnd(bool extendSelection = false)
+    internal bool MoveCaretToParagraphEnd(bool extendSelection = false)
     {
         if (!extendSelection && !_editingSelection.IsCollapsed)
         {
@@ -701,7 +701,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return UpdateSelection(nextSelection);
     }
 
-    public bool Insert(string text)
+    internal bool Insert(string text)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -718,7 +718,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public bool SetComposing(string text)
+    internal bool SetComposing(string text)
     {
         string composingText = text ?? string.Empty;
         int rangeStart = _composing.IsValid ? _composing.Start : _editingSelection.Start;
@@ -733,7 +733,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return ApplyAndReportChange(nextText, collapsedSelection, nextComposing);
     }
 
-    public bool CommitComposing(string text)
+    internal bool CommitComposing(string text)
     {
         if (!_composing.IsValid)
         {
@@ -754,7 +754,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return previousValue != Value;
     }
 
-    public bool DeleteBackward()
+    internal bool DeleteBackward()
     {
         if (_editingSelection.IsCollapsed && _editingSelection.ExtentOffset <= 0)
         {
@@ -775,7 +775,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public bool DeleteBackwardByWord()
+    internal bool DeleteBackwardByWord()
     {
         if (!_editingSelection.IsCollapsed)
         {
@@ -801,7 +801,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public bool DeleteForward()
+    internal bool DeleteForward()
     {
         if (_editingSelection.IsCollapsed && _editingSelection.ExtentOffset >= _text.Length)
         {
@@ -822,7 +822,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public bool DeleteForwardByWord()
+    internal bool DeleteForwardByWord()
     {
         if (!_editingSelection.IsCollapsed)
         {
@@ -856,7 +856,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public string SelectedText
+    internal string SelectedText
     {
         get
         {
@@ -1819,7 +1819,7 @@ public sealed partial class EditableText : StatefulWidget
         }
         private bool _didAutoFocus;
 
-        public bool ContextMenuIsVisible => _selectionOverlay?.ToolbarIsVisible ?? false;
+        internal bool ContextMenuIsVisible => _selectionOverlay?.ToolbarIsVisible ?? false;
 
         public TextEditingValue CurrentTextEditingValue => _controller!.Value;
 

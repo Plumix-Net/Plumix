@@ -480,7 +480,7 @@ public sealed class MaterialFloatingActionButtonTests
         var constrainedBox = FindSizingConstrainedBox(renderRoot);
         var paddings = FindDescendants<RenderPadding>(renderRoot);
         bool hasExpectedPadding = paddings.Any(
-            p => p.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 20));
+            p => p.Padding == EdgeInsetsGeometry.Directional(start: 16, end: 20));
         var label = FindDescendants<RenderParagraph>(renderRoot).FirstOrDefault(p => p.PlainText == "Create");
 
         Assert.NotNull(constrainedBox);
@@ -507,7 +507,7 @@ public sealed class MaterialFloatingActionButtonTests
 
         var paddings = FindDescendants<RenderPadding>(RequireRenderObject<RenderObject>(root.ChildElement));
         bool hasExpectedPadding = paddings.Any(
-            p => p.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 20, end: 20));
+            p => p.Padding == EdgeInsetsGeometry.Directional(start: 20, end: 20));
         Assert.True(hasExpectedPadding);
     }
 
@@ -794,7 +794,7 @@ public sealed class MaterialFloatingActionButtonTests
         Assert.Null(FindParagraphByText(renderRoot, "Create"));
         Assert.Contains(
             FindDescendants<RenderPadding>(renderRoot),
-            padding => padding.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 20));
+            padding => padding.Padding == EdgeInsetsGeometry.Directional(start: 16, end: 20));
     }
 
     [Fact]

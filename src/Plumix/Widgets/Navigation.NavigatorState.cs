@@ -74,7 +74,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
         }
     }
 
-    public Route? CurrentRoute => LastRouteEntryWhereOrNull(RouteEntry.IsPresentPredicate)?.Route;
+    internal Route? CurrentRoute => LastRouteEntryWhereOrNull(RouteEntry.IsPresentPredicate)?.Route;
 
     public bool UserGestureInProgress => _userGestureCount > 0;
 
@@ -692,7 +692,7 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
         AfterNavigation(entry.Route);
     }
 
-    public Task<bool> MaybePopFromUserGesture(object? result = null)
+    internal Task<bool> MaybePopFromUserGesture(object? result = null)
     {
         using EventLoop.FrameworkThreadScope scope = EventLoop.EnterFrameworkThread();
         return PopFromUserGestureCore(result);

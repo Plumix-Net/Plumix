@@ -13,7 +13,7 @@ internal partial struct SkDCubic
     public const int KPointLast = KPointCount - 1;
     public const int KMaxIntersections = 9;
 
-    public enum SearchAxis
+    internal enum SearchAxis
     {
         XAxis,
         YAxis,

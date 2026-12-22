@@ -948,7 +948,7 @@ public sealed partial class RenderParagraph : RenderBox,
         };
     }
 
-    protected override void ClearOwnSemantics()
+    private protected override void ClearOwnSemantics()
     {
         base.ClearOwnSemantics();
         _cachedChildNodes = null;

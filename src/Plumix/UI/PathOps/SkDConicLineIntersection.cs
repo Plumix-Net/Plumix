@@ -7,7 +7,7 @@ namespace Plumix.UI.PathOps;
 
 file struct LineConicIntersections
 {
-    public enum PinTPoint
+    internal enum PinTPoint
     {
         PointUninitialized,
         PointInitialized,

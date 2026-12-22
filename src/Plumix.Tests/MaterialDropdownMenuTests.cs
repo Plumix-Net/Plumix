@@ -347,7 +347,7 @@ public sealed class MaterialDropdownMenuTests : IDisposable
     {
         var menu = new DropdownMenu<string>(
             Entries("I0"),
-            expandedInsets: EdgeInsetsGeometry.DirectionalOnly(start: 35, top: 50, end: 20));
+            expandedInsets: EdgeInsetsGeometry.Directional(start: 35, top: 50, end: 20));
         using var harness = new WidgetRenderHarness(Wrap(new SizedBox(width: 500, child: menu)));
         harness.Pump(new Size(500, 360));
         var padding = Assert.Single(FindWidgets<Padding>(harness.RootElement)

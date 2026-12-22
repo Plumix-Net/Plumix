@@ -27,7 +27,7 @@ public sealed class ScrollPhysicsDemoPage : StatelessWidget
                     height: 64,
                     child: new SingleChildScrollView(
                         scrollDirection: Axis.Horizontal,
-                        padding: EdgeInsetsGeometry.DirectionalOnly(start: 24, end: 8),
+                        padding: EdgeInsetsGeometry.Directional(start: 24, end: 8),
                         clipBehavior: Plumix.UI.Clip.AntiAlias,
                         child: new Row(
                             spacing: 8,

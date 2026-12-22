@@ -170,7 +170,7 @@ public class MethodChannel
 
     /// <summary>The shared body of <see cref="InvokeMethod{T}"/> and
     /// <see cref="OptionalMethodChannel.InvokeMethod{T}"/>.</summary>
-    protected async Task<T?> InvokeMethodInternal<T>(string method, bool missingOk, object? arguments)
+    private protected async Task<T?> InvokeMethodInternal<T>(string method, bool missingOk, object? arguments)
     {
         ArgumentNullException.ThrowIfNull(method);
         ByteData input = Codec.EncodeMethodCall(new MethodCall(method, arguments));

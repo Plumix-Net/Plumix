@@ -123,7 +123,7 @@ public interface IScrollMetrics
 public static class ScrollMetricsUtils
 {
     /// <summary>Dart parity: <c>ScrollMetrics.axis</c>.</summary>
-    public static Axis AxisOf(IScrollMetrics metrics)
+    internal static Axis AxisOf(IScrollMetrics metrics)
     {
         return ScrollDirectionUtils.AxisDirectionToAxis(metrics.AxisDirection);
     }

@@ -13,7 +13,7 @@ namespace Plumix;
 /// <see cref="PlatformDispatcher.ScheduleFrame"/> by calling <see cref="PlatformDispatcher.OnBeginFrame"/>
 /// and then <see cref="PlatformDispatcher.OnDrawFrame"/> on the next timer tick.
 /// </summary>
-public static class FrameClock
+internal static class FrameClock
 {
     private static readonly Stopwatch _sw = Stopwatch.StartNew();
     private static readonly DateTime _anchorUtc = DateTime.UtcNow;

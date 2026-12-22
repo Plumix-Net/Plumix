@@ -34,7 +34,7 @@ namespace Plumix.UI;
 /// to <see cref="HandleKeyEvent"/>; it reads <see cref="ActiveModel"/> and
 /// <see cref="GetCaretRect"/> to answer the platform IME.
 /// </remarks>
-public sealed class HostTextInputPlugin
+internal sealed class HostTextInputPlugin
 {
     private const string MultilineInputType = "TextInputType.multiline";
     private const string InputActionNewline = "TextInputAction.newline";
@@ -1022,7 +1022,7 @@ public sealed class HostTextInputPlugin
 /// (<c>flutter_test/lib/src/test_text_input_key_handler.dart</c>), which Flutter's own macOS text
 /// editing tests run against.
 /// </summary>
-public static class MacOSStandardKeyBindings
+internal static class MacOSStandardKeyBindings
 {
     private const int Control = 1;
     private const int Shift = 2;

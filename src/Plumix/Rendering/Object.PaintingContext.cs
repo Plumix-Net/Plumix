@@ -555,7 +555,7 @@ public class PaintingContext : ClipContext
     }
 
     /// <summary>Plumix-only: paints through a magnifier layer, which has no Flutter counterpart.</summary>
-    public MagnifierLayer PushMagnifier(
+    internal MagnifierLayer PushMagnifier(
         Rect lensRect,
         Offset focalPointOffset,
         double magnificationScale,

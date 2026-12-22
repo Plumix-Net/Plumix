@@ -379,7 +379,7 @@ public sealed class FramePipelineTests
         {
         }
 
-        protected override void PerformUpdateCompositingBits()
+        private protected override void PerformUpdateCompositingBits()
         {
             CompositingUpdateCount += 1;
         }

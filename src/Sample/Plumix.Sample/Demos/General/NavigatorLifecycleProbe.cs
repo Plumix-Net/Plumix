@@ -85,7 +85,14 @@ internal sealed class NavigatorLifecycleProbe : StatefulWidget
                     }),
                     ActionButton("Add local history", () =>
                     {
-                        _navigatorKey.CurrentState!.CurrentRoute!.AddLocalHistoryEntry(new LocalHistoryEntry(() =>
+                        // The route is owned by this nested navigator, including its initial home page.
+                        Route? current = null;
+                        _navigatorKey.CurrentState!.PopUntil(route =>
+                        {
+                            current = route;
+                            return true;
+                        });
+                        current!.AddLocalHistoryEntry(new LocalHistoryEntry(() =>
                         {
                             if (Mounted) SetState(() => _localEntries--);
                         }));

@@ -12,7 +12,7 @@ namespace Plumix.UI;
 /// Platform key code tables mapping each embedding's native key codes to
 /// <see cref="LogicalKeyboardKey"/> and <see cref="PhysicalKeyboardKey"/> values.
 /// </summary>
-public static class KeyboardMaps
+internal static class KeyboardMaps
 {
     /// <summary>
     /// Maps Android-specific key codes to the matching <see cref="LogicalKeyboardKey"/>.

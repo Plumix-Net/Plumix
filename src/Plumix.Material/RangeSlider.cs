@@ -2298,7 +2298,7 @@ internal sealed class RenderRangeSlider : RenderBox
     }
 
     /// <remarks>Dart overrides <c>clearSemantics</c>; Plumix's per-object half of it is overridable.</remarks>
-    protected override void ClearOwnSemantics()
+    private protected override void ClearOwnSemantics()
     {
         base.ClearOwnSemantics();
         _startSemanticsNode = null;

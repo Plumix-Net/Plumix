@@ -172,7 +172,7 @@ public abstract class MultiDragPointerState : IDisposable
     }
 
     /// <summary>The Euclidean magnitude of a delta, like Dart's `Offset.distance`.</summary>
-    protected static double DeltaDistance(Offset delta) =>
+    private protected static double DeltaDistance(Offset delta) =>
         Math.Sqrt((delta.Dx * delta.Dx) + (delta.Dy * delta.Dy));
 }
 

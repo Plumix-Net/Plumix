@@ -206,9 +206,9 @@ public sealed class OutlinedButton : ButtonStyleButton
         double defaultFontSize = buttonStyle.TextStyle?.Resolve(new HashSet<WidgetState>())?.FontSize ?? 14.0;
         double effectiveTextScale = EffectiveTextScale(context, defaultFontSize);
         EdgeInsetsGeometry iconPadding = ScaledPadding(
-            EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 24),
-            EdgeInsetsGeometry.DirectionalOnly(start: 8, end: 12),
-            EdgeInsetsGeometry.DirectionalOnly(start: 4, end: 6),
+            EdgeInsetsGeometry.Directional(start: 16, end: 24),
+            EdgeInsetsGeometry.Directional(start: 8, end: 12),
+            EdgeInsetsGeometry.Directional(start: 4, end: 6),
             effectiveTextScale);
         return buttonStyle.CopyWith(padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(iconPadding));
     }

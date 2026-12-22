@@ -10,7 +10,7 @@ namespace Plumix.Accessibility;
 
 /// <summary>The role the desktop accessibility bridges give a semantics node.</summary>
 /// <remarks>The <c>ax::mojom::Role</c> values the engine's <c>SetRoleFromFlutterUpdate</c> produces.</remarks>
-public enum AccessibilityRole
+internal enum AccessibilityRole
 {
     /// <summary>A node with children and no more specific role.</summary>
     Group,
@@ -48,7 +48,7 @@ public enum AccessibilityRole
 
 /// <summary>The checked state the accessibility bridges report for a node.</summary>
 /// <remarks>The engine's <c>ax::mojom::CheckedState</c>.</remarks>
-public enum AccessibilityCheckedState
+internal enum AccessibilityCheckedState
 {
     /// <summary>The node is neither checkable nor toggleable.</summary>
     None,
@@ -72,7 +72,7 @@ public enum AccessibilityCheckedState
 /// <see cref="SemanticsNodeUpdate.ChildrenInTraversalOrder"/>, as in every engine bridge; geometry is
 /// the update's rect under its (traversal) transform, in the view's physical pixels.
 /// </remarks>
-public sealed class AccessibilityNode
+internal sealed class AccessibilityNode
 {
     private static readonly IReadOnlyList<AccessibilityNode> NoChildren = [];
     private static readonly IReadOnlyList<int> NoIds = [];

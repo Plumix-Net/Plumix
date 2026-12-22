@@ -1316,7 +1316,7 @@ public abstract class Element : DiagnosticableTree, BuildContext
     /// <see cref="DeactivateChild"/> for it. <see cref="Unmount"/> itself is not that entry point:
     /// like Dart's, it only takes this one element from inactive to defunct.
     /// </remarks>
-    public void UnmountRoot()
+    internal void UnmountRoot()
     {
         if (Parent is not null)
         {
@@ -2585,7 +2585,7 @@ public sealed class InheritedModelElement<TAspect> : InheritedElement
     }
 }
 
-public sealed class InheritedNotifierElement<TNotifier> : InheritedElement where TNotifier : class, IListenable
+internal sealed class InheritedNotifierElement<TNotifier> : InheritedElement where TNotifier : class, IListenable
 {
     private bool _dirty;
 

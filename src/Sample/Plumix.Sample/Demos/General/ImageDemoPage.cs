@@ -266,7 +266,8 @@ internal sealed class ImageDemoPageState : State
                     _rawImage is null
                         ? "Raw image: decoding..."
                         : $"Raw image: {_rawImage.Width} × {_rawImage.Height} px; "
-                          + $"cache: {ImageCache.Shared.CurrentSize}; live: {ImageCache.Shared.LiveImageCount}",
+                          + $"cache: {PaintingBinding.Instance.ImageCache.CurrentSize}; "
+                          + $"live: {PaintingBinding.Instance.ImageCache.LiveImageCount}",
                     style: new TextStyle(FontSize: 12, Color: MaterialColors.BlueGrey)),
             ]);
         return new Directionality(_rtl ? Plumix.UI.TextDirection.Rtl : Plumix.UI.TextDirection.Ltr, content);

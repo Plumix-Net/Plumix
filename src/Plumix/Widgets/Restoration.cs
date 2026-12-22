@@ -249,7 +249,7 @@ public abstract class RestorableProperty : ChangeNotifier
     }
 
     /// <summary>Throws unless this property is registered; used by the typed value accessors.</summary>
-    protected void AssertRegistered()
+    private protected void AssertRegistered()
     {
         if (!IsRegistered)
         {

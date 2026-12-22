@@ -83,7 +83,7 @@ public abstract record ShapeBorder
 }
 
 /// Represents the addition of two otherwise-incompatible borders.
-public sealed record CompoundBorder : ShapeBorder
+internal sealed record CompoundBorder : ShapeBorder
 {
     public CompoundBorder(IReadOnlyList<ShapeBorder> borders)
     {
@@ -302,7 +302,7 @@ public abstract record OutlinedBorder : ShapeBorder
 }
 
 /// Paints a border around the given rectangle, one side at a time.
-public static class BorderPainting
+internal static class BorderPainting
 {
     // Dart parity source: flutter/packages/flutter/lib/src/painting/borders.dart paintBorder.
     public static void PaintBorder(

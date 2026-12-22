@@ -124,5 +124,5 @@ public sealed class ContextMenuController
     }
 
     /// <summary>Alias for <see cref="Remove"/>.</summary>
-    public void Hide() => Remove();
+    internal void Hide() => Remove();
 }

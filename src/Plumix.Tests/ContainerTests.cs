@@ -130,8 +130,8 @@ public sealed class ContainerTests
             new Directionality(
                 TextDirection.Rtl,
                 new Container(
-                    padding: EdgeInsetsGeometry.DirectionalOnly(start: 9, top: 2, end: 3, bottom: 4),
-                    margin: EdgeInsetsGeometry.DirectionalOnly(start: 7, end: 1),
+                    padding: EdgeInsetsGeometry.Directional(start: 9, top: 2, end: 3, bottom: 4),
+                    margin: EdgeInsetsGeometry.Directional(start: 7, end: 1),
                     child: new SizedBox(width: 8, height: 6))));
 
         root.Attach(owner);

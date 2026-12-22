@@ -85,7 +85,7 @@ Thus, if the slope of the line tends towards vertical, we use:
 
 file struct LineQuadraticIntersections
 {
-    public enum PinTPoint
+    internal enum PinTPoint
     {
         PointUninitialized,
         PointInitialized,

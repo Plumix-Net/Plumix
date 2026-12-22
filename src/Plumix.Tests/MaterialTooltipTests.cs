@@ -106,7 +106,7 @@ public sealed class MaterialTooltipTests
         var shape = new ShapeDecoration(new StadiumBorder(), Color: Colors.Teal);
         var source = new TooltipThemeData(
             Height: 20,
-            Padding: EdgeInsetsGeometry.DirectionalOnly(start: 4, end: 12),
+            Padding: EdgeInsetsGeometry.Directional(start: 4, end: 12),
             Margin: EdgeInsetsGeometry.All(3),
             VerticalOffset: 6,
             PreferBelow: false,
@@ -212,8 +212,8 @@ public sealed class MaterialTooltipTests
                     new Tooltip(
                         message: "Directional",
                         decoration: decoration,
-                        padding: EdgeInsetsGeometry.DirectionalOnly(start: 12, top: 3, end: 2, bottom: 4),
-                        margin: EdgeInsetsGeometry.DirectionalOnly(start: 7, end: 1),
+                        padding: EdgeInsetsGeometry.Directional(start: 12, top: 3, end: 2, bottom: 4),
+                        margin: EdgeInsetsGeometry.Directional(start: 7, end: 1),
                         child: new SizedBox(width: 24, height: 24)))));
         harness.Pump(new Size(220, 100));
         Assert.True(harness.FindState<TooltipState>().EnsureTooltipVisible());

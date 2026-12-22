@@ -293,13 +293,13 @@ public sealed class MaterialListTileTests
             Dense: true,
             IconColor: Colors.Black,
             TextColor: Colors.Red,
-            ContentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 8, end: 12),
+            ContentPadding: EdgeInsetsGeometry.Directional(start: 8, end: 12),
             MinTileHeight: 48);
         ListTileThemeData copy = start.CopyWith(minTileHeight: 64);
         var end = new ListTileThemeData(
             IconColor: Colors.White,
             TextColor: Colors.Blue,
-            ContentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 24),
+            ContentPadding: EdgeInsetsGeometry.Directional(start: 16, end: 24),
             MinTileHeight: 72);
 
         Assert.True(copy.Dense);

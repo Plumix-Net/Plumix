@@ -411,7 +411,7 @@ public sealed class CupertinoPickerDefaultSelectionOverlay : StatelessWidget
         double startRadius = CapStartEdge ? DefaultRadius : 0.0;
         double endRadius = CapEndEdge ? DefaultRadius : 0.0;
         return new Container(
-            margin: EdgeInsetsGeometry.DirectionalOnly(
+            margin: EdgeInsetsGeometry.Directional(
                 start: CapStartEdge ? DefaultHorizontalMargin : 0.0,
                 end: CapEndEdge ? DefaultHorizontalMargin : 0.0),
             decoration: new ShapeDecoration(

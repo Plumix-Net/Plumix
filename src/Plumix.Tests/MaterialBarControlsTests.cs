@@ -403,7 +403,7 @@ public sealed class MaterialBarControlsTests
             ButtonTextTheme: ButtonTextTheme.Accent,
             ButtonMinWidth: 70,
             ButtonHeight: 42,
-            ButtonPadding: EdgeInsetsGeometry.DirectionalOnly(start: 14, top: 2, end: 6, bottom: 2),
+            ButtonPadding: EdgeInsetsGeometry.Directional(start: 14, top: 2, end: 6, bottom: 2),
             ButtonAlignedDropdown: true,
             LayoutBehavior: ButtonBarLayoutBehavior.Constrained,
             OverflowDirection: VerticalDirection.Up);
@@ -427,7 +427,7 @@ public sealed class MaterialBarControlsTests
                     buttonTextTheme: ButtonTextTheme.Primary,
                     buttonMinWidth: 90,
                     buttonHeight: 48,
-                    buttonPadding: EdgeInsetsGeometry.DirectionalOnly(start: 16, top: 4, end: 8, bottom: 4),
+                    buttonPadding: EdgeInsetsGeometry.Directional(start: 16, top: 4, end: 8, bottom: 4),
                     buttonAlignedDropdown: false,
                     layoutBehavior: ButtonBarLayoutBehavior.Padded,
                     children: [new ButtonThemeProbe(value => widgetCaptured = value)]))));

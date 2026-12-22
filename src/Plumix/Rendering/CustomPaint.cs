@@ -389,7 +389,7 @@ public class RenderCustomPaint : RenderProxyBox
             [.. _backgroundSemanticsNodes, .. children, .. _foregroundSemanticsNodes]);
     }
 
-    protected override void ClearOwnSemantics()
+    private protected override void ClearOwnSemantics()
     {
         base.ClearOwnSemantics();
         _backgroundSemanticsNodes = null;

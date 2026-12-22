@@ -75,7 +75,7 @@ public class KeySet<T> : IEquatable<KeySet<T>> where T : notnull
         return hash;
     }
 
-    protected IReadOnlySet<T> InternalKeys => _keys;
+    private protected IReadOnlySet<T> InternalKeys => _keys;
 
     private void AddOptionalUnique(T? key)
     {
@@ -691,7 +691,7 @@ public sealed class Shortcuts : StatefulWidget
 
     public IReadOnlyDictionary<ShortcutActivator, Intent> ShortcutsMap { get; }
 
-    public IReadOnlyDictionary<ShortcutActivator, Intent> EffectiveShortcuts =>
+    internal IReadOnlyDictionary<ShortcutActivator, Intent> EffectiveShortcuts =>
         Manager?.Shortcuts ?? ShortcutsMap;
 
     public Widget Child { get; }

@@ -146,13 +146,13 @@ public sealed class Picture
     internal IReadOnlyList<CanvasCall> DebugCalls { get; }
 
     /// <summary>An empty picture, the state of a <see cref="PictureLayer"/> that never recorded.</summary>
-    public static Picture Empty { get; } = new([]);
+    internal static Picture Empty { get; } = new([]);
 
     /// <summary>The number of recorded entries; Plumix-only, used by tests and diagnostics.</summary>
-    public int CommandCount => _commands.Count;
+    internal int CommandCount => _commands.Count;
 
     /// <summary>The number of recorded draw calls, ignoring clip/transform/save entries.</summary>
-    public int DrawCommandCount
+    internal int DrawCommandCount
     {
         get
         {
@@ -170,7 +170,7 @@ public sealed class Picture
     }
 
     /// <summary>Whether nothing was recorded into this picture.</summary>
-    public bool IsEmpty => _commands.Count == 0;
+    internal bool IsEmpty => _commands.Count == 0;
 
     /// <summary>Whether <see cref="Dispose"/> has been called.</summary>
     /// <remarks>Dart's <c>Picture.debugDisposed</c>; only available in debug builds.</remarks>

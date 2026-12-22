@@ -962,14 +962,14 @@ public sealed class MaterialScrollbarTests
             color: Colors.Crimson,
             fadeoutOpacityAnimation: new ConstantAnimation<double>(1),
             textDirection: TextDirection.Ltr,
-            padding: EdgeInsetsGeometry.DirectionalOnly(start: 1, top: 2, end: 3, bottom: 4));
+            padding: EdgeInsetsGeometry.Directional(start: 1, top: 2, end: 3, bottom: 4));
         painter.Update(TestScrollMetrics(0, 0, 340, 80), AxisDirection.Down);
         painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
         Assert.Equal(Rect.FromLTWH(51, 2, 6, 74), painter.Geometry!.Value.TrackRect);
         painter.TextDirection = TextDirection.Rtl;
         painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
         Assert.Equal(Rect.FromLTWH(3, 2, 6, 74), painter.Geometry!.Value.TrackRect);
-        painter.Padding = EdgeInsetsGeometry.DirectionalOnly(start: 5, end: 9);
+        painter.Padding = EdgeInsetsGeometry.Directional(start: 5, end: 9);
         painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
         Assert.Equal(9, painter.Geometry!.Value.TrackRect.Left);
     }
@@ -980,7 +980,7 @@ public sealed class MaterialScrollbarTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsets.All(-1)));
         Assert.Throws<FlutterError>(() => new ScrollbarPainter(
-            Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsetsGeometry.DirectionalOnly(start: 1)));
+            Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsetsGeometry.Directional(start: 1)));
         using var painter = new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), shape: new CircleBorder());
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
@@ -1303,7 +1303,7 @@ public sealed class MaterialScrollbarTests
             painter => painter.Radius = Radius.Elliptical(4, 8),
             painter => painter.TrackRadius = Radius.Elliptical(8, 4),
             painter => painter.Shape = new CircleBorder(),
-            painter => painter.Padding = EdgeInsetsGeometry.DirectionalOnly(start: 9),
+            painter => painter.Padding = EdgeInsetsGeometry.Directional(start: 9),
             painter => painter.MinLength = 24,
             painter => painter.MinOverscrollLength = 8,
             painter => painter.ScrollbarOrientation = ScrollbarOrientation.Left,

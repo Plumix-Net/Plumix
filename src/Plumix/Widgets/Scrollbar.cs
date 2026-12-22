@@ -17,7 +17,7 @@ public enum ScrollbarOrientation
     Bottom,
 }
 
-public readonly record struct ScrollbarGeometry(
+internal readonly record struct ScrollbarGeometry(
     Rect TrackRect,
     Rect ThumbRect,
     Axis Axis,
@@ -272,7 +272,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         set => SetField(ref _ignorePointer, value);
     }
 
-    public ScrollbarGeometry? Geometry { get; private set; }
+    internal ScrollbarGeometry? Geometry { get; private set; }
 
     public void Update(IScrollMetrics metrics, AxisDirection axisDirection)
     {
@@ -937,7 +937,7 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
     private Axis? _axis;
 
     /// <summary>The widget this state is for, typed to the concrete scrollbar subclass.</summary>
-    protected T CurrentWidget => (T)StateWidget;
+    private protected T CurrentWidget => (T)StateWidget;
 
     private ScrollController? EffectiveScrollController =>
         CurrentWidget.Controller ?? PrimaryScrollController.MaybeOf(Context);

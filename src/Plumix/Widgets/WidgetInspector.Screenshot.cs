@@ -165,12 +165,12 @@ internal sealed class InspectorMulticastCanvas : Canvas
     }
 
 
-    public override void DrawRSuperellipseShadow(RSuperellipse rsuperellipse, Plumix.Rendering.BoxShadow shadow)
+    internal override void DrawRSuperellipseShadow(RSuperellipse rsuperellipse, Plumix.Rendering.BoxShadow shadow)
     {
         throw NoSuchMethod("DrawRSuperellipse");
     }
 
-    public override void DrawRSuperellipseBlur(RSuperellipse rsuperellipse, Color color, double blurSigma)
+    internal override void DrawRSuperellipseBlur(RSuperellipse rsuperellipse, Color color, double blurSigma)
     {
         throw NoSuchMethod("DrawRSuperellipse");
     }

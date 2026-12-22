@@ -9,7 +9,7 @@ public static class SystemNavigator
     /// Compatibility access to the route the host launched the application with.
     /// New hosts should assign <see cref="PlatformDispatcher.DefaultRouteName"/> before mounting the app.
     /// </summary>
-    public static string DefaultRouteName
+    internal static string DefaultRouteName
     {
         get => PlatformDispatcher.Instance.DefaultRouteName;
         set => PlatformDispatcher.Instance.DefaultRouteName = value;

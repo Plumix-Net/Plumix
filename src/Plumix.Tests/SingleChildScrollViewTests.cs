@@ -139,7 +139,7 @@ public sealed class SingleChildScrollViewTests
                 scrollDirection: Axis.Horizontal,
                 reverse: reverse,
                 clipBehavior: clip,
-                padding: EdgeInsetsGeometry.DirectionalOnly(start: 10, end: 30),
+                padding: EdgeInsetsGeometry.Directional(start: 10, end: 30),
                 child: new SizedBox(width: 500, height: 50)));
         using var harness = new FocusLayoutHarness(Build(first, Clip.HardEdge, false));
         harness.Layout(new Size(100, 100));

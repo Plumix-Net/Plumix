@@ -38,7 +38,7 @@ public interface PipelineManifold : IListenable
 /// <c>SemanticsBinding.semanticsEnabled</c> and <c>RendererBinding.ensureVisualUpdate</c>. Plumix has
 /// no binding layer, so a host constructs this instead and drives both itself.
 /// </remarks>
-public sealed class HostPipelineManifold : ChangeNotifier, PipelineManifold
+internal sealed class HostPipelineManifold : ChangeNotifier, PipelineManifold
 {
     private bool _semanticsEnabled;
 

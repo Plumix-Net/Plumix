@@ -11,7 +11,7 @@ namespace Plumix.UI.PathOps;
 [StructLayout(LayoutKind.Explicit)]
 internal struct SkReduceOrder
 {
-    public enum Quadratics
+    internal enum Quadratics
     {
         No,
         Allow,

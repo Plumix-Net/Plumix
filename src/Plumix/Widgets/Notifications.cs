@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 public abstract class Notification
 {
-    public BuildContext? Context { get; private set; }
+    internal BuildContext? Context { get; private set; }
 
     public override string ToString()
     {
@@ -35,7 +35,7 @@ public abstract class Notification
         target.DispatchNotification(this);
     }
 
-    protected void SetContext(BuildContext target)
+    private protected void SetContext(BuildContext target)
     {
         Context ??= target;
     }

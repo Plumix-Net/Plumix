@@ -76,7 +76,7 @@ public readonly record struct EdgeInsetsGeometry
         new(0.0, top, 0.0, bottom, start, end);
 
     /// <remarks>Dart's <c>EdgeInsetsGeometry.directional</c>.</remarks>
-    public static EdgeInsetsGeometry DirectionalOnly(
+    public static EdgeInsetsGeometry Directional(
         double start = 0.0,
         double top = 0.0,
         double end = 0.0,
@@ -86,7 +86,7 @@ public readonly record struct EdgeInsetsGeometry
     }
 
     /// <summary>Dart's `EdgeInsetsDirectional.symmetric`.</summary>
-    public static EdgeInsetsGeometry DirectionalSymmetric(
+    internal static EdgeInsetsGeometry DirectionalSymmetric(
         double horizontal = 0.0,
         double vertical = 0.0)
     {
@@ -104,7 +104,7 @@ public readonly record struct EdgeInsetsGeometry
     /// Whether resolving these insets needs a text direction, mirroring the assert Dart's
     /// `EdgeInsetsDirectional.resolve` and `_MixedEdgeInsets.resolve` share.
     /// </summary>
-    public bool RequiresTextDirection => Start != 0.0 || End != 0.0;
+    internal bool RequiresTextDirection => Start != 0.0 || End != 0.0;
 
     /// <summary>Whether every dimension is non-negative. Dart's `EdgeInsetsGeometry.isNonNegative`.</summary>
     public bool IsNonNegative =>
@@ -269,7 +269,7 @@ public readonly record struct EdgeInsetsGeometry
 
     public static implicit operator EdgeInsetsGeometry(EdgeInsetsDirectional value)
     {
-        return DirectionalOnly(value.Start, value.Top, value.End, value.Bottom);
+        return Directional(value.Start, value.Top, value.End, value.Bottom);
     }
 
     /// <summary>Dart's <c>EdgeInsetsGeometry.toString</c>.</summary>

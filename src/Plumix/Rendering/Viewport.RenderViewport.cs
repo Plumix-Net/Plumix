@@ -774,13 +774,13 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
     /// Tags every semantics node below a viewport, so the enclosing scroll semantics boundary can tell
     /// that it is looking at viewport children and split them into a scrolling and a non-scrolling pane.
     /// </summary>
-    public static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
+    internal static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
 
     /// <summary>
     /// Tags the semantics nodes of viewport children that must not scroll with the viewport's content,
     /// such as a pinned header. They become siblings of the scrolling node instead of its children.
     /// </summary>
-    public static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
+    internal static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
 
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {

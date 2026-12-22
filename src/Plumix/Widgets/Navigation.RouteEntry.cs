@@ -869,7 +869,7 @@ internal sealed class NavigatorReplaceObservation : NavigatorObservation
 /// while still presenting the Flutter-shaped <see cref="IReadOnlyDictionary{TKey,TValue}"/> contract to a
 /// <see cref="TransitionDelegate"/>.
 /// </summary>
-public sealed class RouteRecordMap<TKey, TValue> : IReadOnlyDictionary<TKey?, TValue>
+internal sealed class RouteRecordMap<TKey, TValue> : IReadOnlyDictionary<TKey?, TValue>
     where TKey : class
 {
     private readonly Dictionary<TKey, TValue> _entries = [];

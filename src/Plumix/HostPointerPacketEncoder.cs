@@ -17,7 +17,7 @@ namespace Plumix;
 /// One encoder serves one host: it remembers each pointer's last position so move and hover entries
 /// carry the delta from the previous report, as the engine's do.
 /// </remarks>
-public sealed class HostPointerPacketEncoder
+internal sealed class HostPointerPacketEncoder
 {
     private readonly Dictionary<int, Offset> _lastPositions = [];
     private readonly Dictionary<int, int> _pointerIdentifiers = [];

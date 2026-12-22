@@ -206,7 +206,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
     public FocusOnKeyEventCallback? OnKeyEvent { get; set; }
 
     /// <summary>C#-only override of <see cref="Rect"/> for nodes whose render object is not the focus box.</summary>
-    public Rect? TraversalRect { get; set; }
+    internal Rect? TraversalRect { get; set; }
 
     internal FocusManager? Manager { get; private set; }
 
@@ -893,7 +893,7 @@ public sealed class FocusScopeNode : FocusNode
     public FocusNode? FocusedChild => _focusedChildren.Count == 0 ? null : _focusedChildren[^1];
 
     /// <summary>Alias kept for call sites written against the pre-tree model.</summary>
-    public bool HasFocusInScope => HasFocus;
+    internal bool HasFocusInScope => HasFocus;
 
     public override IEnumerable<FocusNode> TraversalChildren =>
         CanRequestFocus ? base.TraversalChildren : [];
@@ -1203,7 +1203,7 @@ public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
     /// C#-only: attaches <paramref name="node"/> under <paramref name="scope"/> without going through a
     /// <see cref="FocusAttachment"/>, for nodes that have no widget of their own.
     /// </summary>
-    public void RegisterNode(FocusNode node, FocusScopeNode? scope = null)
+    internal void RegisterNode(FocusNode node, FocusScopeNode? scope = null)
     {
         ArgumentNullException.ThrowIfNull(node);
         FocusScopeNode effectiveScope = scope ?? _rootScope;
@@ -1216,7 +1216,7 @@ public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
     }
 
     /// <summary>C#-only counterpart of <see cref="RegisterNode"/>.</summary>
-    public void UnregisterNode(FocusNode node)
+    internal void UnregisterNode(FocusNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.HasPrimaryFocus || ReferenceEquals(MarkedForFocus, node))
@@ -1229,7 +1229,7 @@ public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
     }
 
     /// <summary>C#-only convenience wrapper around <see cref="FocusNode.RequestFocus()"/>.</summary>
-    public void RequestFocus(FocusNode node)
+    internal void RequestFocus(FocusNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.Parent == null && !ReferenceEquals(node, _rootScope))
@@ -1241,17 +1241,17 @@ public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
     }
 
     /// <summary>C#-only convenience wrapper around <see cref="FocusNode.Unfocus"/>.</summary>
-    public void Unfocus(FocusNode node)
+    internal void Unfocus(FocusNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
         node.Unfocus();
     }
 
-    public bool FocusNext() => TraversalOrigin().NextFocus();
+    internal bool FocusNext() => TraversalOrigin().NextFocus();
 
-    public bool FocusPrevious() => TraversalOrigin().PreviousFocus();
+    internal bool FocusPrevious() => TraversalOrigin().PreviousFocus();
 
-    public bool FocusInDirection(TraversalDirection direction) =>
+    internal bool FocusInDirection(TraversalDirection direction) =>
         TraversalOrigin().FocusInDirection(direction);
 
     /// <summary>
@@ -1429,7 +1429,7 @@ public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
     /// tree. The host goes through <see cref="KeyEventManager"/> instead, which records the event
     /// itself and then calls <see cref="RouteKeyEvent"/>.
     /// </summary>
-    public bool HandleKeyEvent(KeyEvent @event)
+    internal bool HandleKeyEvent(KeyEvent @event)
     {
         if (HardwareKeyboard.Instance.HandleKeyEvent(@event))
         {

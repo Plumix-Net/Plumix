@@ -492,7 +492,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 ? _leadingPadding ?? DropdownMenu<T>.DefaultHorizontalPadding
                 : DropdownMenu<T>.DefaultHorizontalPadding;
             EdgeInsetsGeometry itemPadding = EdgeInsetsGeometry
-                .DirectionalOnly(start: padding, end: DropdownMenu<T>.DefaultHorizontalPadding);
+                .Directional(start: padding, end: DropdownMenu<T>.DefaultHorizontalPadding);
             var effectiveStyle = entry.Style
                                  ?? new ButtonStyle(
                                      Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(itemPadding));
@@ -567,7 +567,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 onPressed: entry.Enabled && Current.Enabled ? () => HandleEntryPressed(entry, index) : null,
                 requestFocusOnHover: false,
                 child: new Padding(
-                    insets: EdgeInsetsGeometry.DirectionalOnly(start: effectiveInputStartGap).Resolve(textDirection),
+                    insets: EdgeInsetsGeometry.Directional(start: effectiveInputStartGap).Resolve(textDirection),
                     child: label));
 
             result.Add(new ExcludeFocus(
@@ -775,7 +775,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             var clamped = expandedInsets.Clamp(
                 EdgeInsetsGeometry.Zero,
                 EdgeInsetsGeometry.Only(left: double.PositiveInfinity, right: double.PositiveInfinity)
-                    .Add(EdgeInsetsGeometry.DirectionalOnly(
+                    .Add(EdgeInsetsGeometry.Directional(
                         start: double.PositiveInfinity,
                         end: double.PositiveInfinity)));
             menuAnchor = new Padding(insets: clamped, child: menuAnchor);

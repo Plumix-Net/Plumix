@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Plumix.UI;
 
 /// Word segmentation supplied by the text backend.
-public static class TextSegmentation
+internal static class TextSegmentation
 {
     private static readonly Lazy<IcuApi?> NativeApi = new(LoadNativeApi);
 

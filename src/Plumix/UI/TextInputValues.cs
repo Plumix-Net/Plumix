@@ -172,7 +172,7 @@ public sealed class TextInputStyle : Diagnosticable, IEquatable<TextInputStyle>
     /// <remarks>Plumix has no Flutter-shaped <c>FontWeight</c>; Avalonia's enum carries the numeric
     /// weight (<c>Normal == 400</c>), so the index is <c>weight / 100 - 1</c>, clamped to Dart's
     /// <c>w100</c>-<c>w900</c> range.</remarks>
-    public static int FontWeightIndex(FontWeight weight) =>
+    internal static int FontWeightIndex(FontWeight weight) =>
         Math.Clamp(weight.Value / 100 - 1, 0, 8);
 
     /// <inheritdoc/>

@@ -589,7 +589,7 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
     public void ExpansionTileTheme_CopyLerpAndCapture_AreSourceShaped()
     {
         var first = new ExpansionTileThemeData(
-            TilePadding: EdgeInsetsGeometry.DirectionalOnly(start: 4.0),
+            TilePadding: EdgeInsetsGeometry.Directional(start: 4.0),
             ExpandedAlignment: AlignmentDirectional.CenterStart,
             Shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(4.0)),
             ClipBehavior: Clip.None,
@@ -718,7 +718,7 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
                 title: new Text("RTL tile"),
                 initiallyExpanded: true,
                 expandedAlignment: AlignmentDirectional.CenterStart,
-                childrenPadding: EdgeInsetsGeometry.DirectionalOnly(start: 10.0, end: 20.0),
+                childrenPadding: EdgeInsetsGeometry.Directional(start: 10.0, end: 20.0),
                 children: [new SizedBox(width: 40, height: 20)]))));
 
         harness.Pump(new Size(360, 160));

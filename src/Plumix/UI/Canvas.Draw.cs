@@ -255,7 +255,7 @@ public partial class Canvas
     /// Plumix-only shorthand for Dart's <c>drawRSuperellipse(shape.inflate(spread).shift(offset),
     /// shadow.toPaint())</c>.
     /// </remarks>
-    public virtual void DrawRSuperellipseShadow(RSuperellipse rsuperellipse, Plumix.Rendering.BoxShadow shadow)
+    internal virtual void DrawRSuperellipseShadow(RSuperellipse rsuperellipse, Plumix.Rendering.BoxShadow shadow)
     {
         ArgumentNullException.ThrowIfNull(shadow);
         RSuperellipse shadowShape = rsuperellipse
@@ -272,7 +272,7 @@ public partial class Canvas
     /// Plumix-only shorthand for Dart's <c>Canvas.drawRSuperellipse</c> with a <c>Paint.maskFilter</c> of
     /// <c>MaskFilter.blur(BlurStyle.normal, sigma)</c>.
     /// </remarks>
-    public virtual void DrawRSuperellipseBlur(RSuperellipse rsuperellipse, Color color, double blurSigma)
+    internal virtual void DrawRSuperellipseBlur(RSuperellipse rsuperellipse, Color color, double blurSigma)
     {
         DrawRSuperellipse(rsuperellipse, new Paint
         {

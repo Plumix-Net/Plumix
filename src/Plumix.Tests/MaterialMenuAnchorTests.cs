@@ -411,7 +411,7 @@ public sealed class MaterialMenuAnchorTests
     {
         var style = new MenuStyle(
             padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(
-                EdgeInsetsGeometry.DirectionalOnly(start: 10, top: 12, end: 11, bottom: 13)));
+                EdgeInsetsGeometry.Directional(start: 10, top: 12, end: 11, bottom: 13)));
 
         EdgeInsetsGeometry padding = style.Padding!.Resolve(new HashSet<WidgetState>())!.Value;
 

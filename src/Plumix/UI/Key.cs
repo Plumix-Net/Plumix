@@ -42,7 +42,7 @@ public enum KeyEventDeviceType
 
 /// <summary>Dart's enhanced-enum <c>label</c> getters of <see cref="KeyEventType"/> and
 /// <see cref="KeyEventDeviceType"/>.</summary>
-public static class KeyEventTypeLabels
+internal static class KeyEventTypeLabels
 {
     /// <summary>Dart's <c>KeyEventType.label</c>.</summary>
     public static string Label(this KeyEventType type) => type switch

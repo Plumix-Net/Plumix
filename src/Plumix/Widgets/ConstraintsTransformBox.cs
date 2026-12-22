@@ -34,7 +34,7 @@ public sealed class ConstraintsTransformBox : SingleChildRenderObjectWidget
 
     public Clip ClipBehavior { get; }
 
-    public string DebugTransformType { get; }
+    internal string DebugTransformType { get; }
 
     public static BoxConstraints Unmodified(BoxConstraints constraints)
     {

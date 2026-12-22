@@ -64,7 +64,7 @@ public abstract record TextScaler
 }
 
 /// A [TextScaler] that clamps the scaled font size of an inner scaler.
-public sealed record ClampedTextScaler(TextScaler Inner, double MinScale, double MaxScale) : TextScaler
+internal sealed record ClampedTextScaler(TextScaler Inner, double MinScale, double MaxScale) : TextScaler
 {
     public override double Scale(double fontSize) => Math.Clamp(
         Inner.Scale(fontSize),
@@ -79,7 +79,7 @@ public sealed record ClampedTextScaler(TextScaler Inner, double MinScale, double
 }
 
 /// A [TextScaler] that scales the incoming font size by a constant factor.
-public sealed record LinearTextScaler(double TextScaleFactorValue) : TextScaler
+internal sealed record LinearTextScaler(double TextScaleFactorValue) : TextScaler
 {
     public override double Scale(double fontSize)
     {

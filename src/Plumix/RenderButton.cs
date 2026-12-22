@@ -7,7 +7,7 @@ using Plumix.Widgets;
 
 namespace Plumix;
 
-public sealed class RenderButton : RenderBox
+internal sealed class RenderButton : RenderBox
 {
     private string _label;
     private Action? _onPressed;

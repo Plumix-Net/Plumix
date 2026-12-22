@@ -237,7 +237,7 @@ public enum SmartQuotesType
 }
 
 /// <summary>Translates between <see cref="TextInputActionType"/> and its wire encoding.</summary>
-public static class TextInputActions
+internal static class TextInputActions
 {
     private static readonly Dictionary<string, TextInputActionType> ByName = new(StringComparer.Ordinal)
     {
@@ -394,7 +394,7 @@ public class TextInputConfiguration : IEquatable<TextInputConfiguration>
     /// <summary>Whether the field accepts more than one line.</summary>
     /// <remarks>Dart derives this the same way, from <c>inputType == TextInputType.multiline</c>.
     /// </remarks>
-    public bool IsMultiline => InputType == TextInputType.Multiline;
+    internal bool IsMultiline => InputType == TextInputType.Multiline;
 
     /// <summary>Creates a copy of this configuration with the given fields replaced.</summary>
     public TextInputConfiguration CopyWith(

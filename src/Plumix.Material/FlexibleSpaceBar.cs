@@ -183,7 +183,7 @@ internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
                 bool effectiveCenterTitle = GetEffectiveCenterTitle(widget, theme);
                 double leadingPadding = (settings.HasLeading ?? true) ? 72.0 : 0.0;
                 EdgeInsetsGeometry padding = widget.TitlePadding
-                    ?? EdgeInsetsGeometry.DirectionalOnly(
+                    ?? EdgeInsetsGeometry.Directional(
                         start: effectiveCenterTitle ? 0.0 : leadingPadding,
                         bottom: 16.0);
                 double scaleValue = widget.ExpandedTitleScale

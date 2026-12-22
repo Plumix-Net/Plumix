@@ -284,19 +284,19 @@ public readonly record struct BorderRadiusGeometry
     private BorderRadiusGeometry(BorderRadius physical, BorderRadiusDirectional directional)
     {
         Physical = physical;
-        Directional = directional;
+        DirectionalPart = directional;
     }
 
     /// <summary>The part expressed in left/right terms.</summary>
-    public BorderRadius Physical { get; }
+    internal BorderRadius Physical { get; }
 
     /// <summary>The part expressed in start/end terms.</summary>
-    public BorderRadiusDirectional Directional { get; }
+    internal BorderRadiusDirectional DirectionalPart { get; }
 
     /// <summary>A border radius with all zero radii.</summary>
     public static BorderRadiusGeometry Zero => default;
 
-    public bool IsZero => this == default;
+    internal bool IsZero => this == default;
 
     /// <summary>Creates a border radius where all radii are <paramref name="radius"/>.</summary>
     public static BorderRadiusGeometry All(Radius radius) => BorderRadius.All(radius);
@@ -334,9 +334,9 @@ public readonly record struct BorderRadiusGeometry
 
     /// <summary>Creates a directional border radius with only the given non-zero values.</summary>
     /// <remarks>
-    /// Dart's <c>BorderRadiusGeometry.directional</c>; C# has <see cref="Directional"/> under that name.
+    /// Dart's <c>BorderRadiusGeometry.directional</c>.
     /// </remarks>
-    public static BorderRadiusGeometry DirectionalOnly(
+    public static BorderRadiusGeometry Directional(
         Radius topStart = default,
         Radius topEnd = default,
         Radius bottomEnd = default,
@@ -358,29 +358,29 @@ public readonly record struct BorderRadiusGeometry
     /// non-null.
     /// </remarks>
     public BorderRadius Resolve(TextDirection? direction) =>
-        Directional == default ? Physical : Physical + Directional.Resolve(direction);
+        DirectionalPart == default ? Physical : Physical + DirectionalPart.Resolve(direction);
 
     public static BorderRadiusGeometry operator -(BorderRadiusGeometry a, BorderRadiusGeometry b) =>
-        new(a.Physical - b.Physical, a.Directional - b.Directional);
+        new(a.Physical - b.Physical, a.DirectionalPart - b.DirectionalPart);
 
     public static BorderRadiusGeometry operator +(BorderRadiusGeometry a, BorderRadiusGeometry b) =>
-        new(a.Physical + b.Physical, a.Directional + b.Directional);
+        new(a.Physical + b.Physical, a.DirectionalPart + b.DirectionalPart);
 
     public static BorderRadiusGeometry operator -(BorderRadiusGeometry value) =>
-        new(-value.Physical, -value.Directional);
+        new(-value.Physical, -value.DirectionalPart);
 
     public static BorderRadiusGeometry operator *(BorderRadiusGeometry value, double factor) =>
-        new(value.Physical * factor, value.Directional * factor);
+        new(value.Physical * factor, value.DirectionalPart * factor);
 
     public static BorderRadiusGeometry operator /(BorderRadiusGeometry value, double divisor) =>
-        new(value.Physical / divisor, value.Directional / divisor);
+        new(value.Physical / divisor, value.DirectionalPart / divisor);
 
     public static BorderRadiusGeometry operator %(BorderRadiusGeometry value, double divisor) =>
-        new(value.Physical % divisor, value.Directional % divisor);
+        new(value.Physical % divisor, value.DirectionalPart % divisor);
 
     /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
     public BorderRadiusGeometry TruncateDivide(double divisor) =>
-        new(Physical.TruncateDivide(divisor), Directional.TruncateDivide(divisor));
+        new(Physical.TruncateDivide(divisor), DirectionalPart.TruncateDivide(divisor));
 
     /// <summary>Linearly interpolates between two radii, treating a null side as zero.</summary>
     public static BorderRadiusGeometry? Lerp(BorderRadiusGeometry? a, BorderRadiusGeometry? b, double t)
@@ -415,10 +415,10 @@ public readonly record struct BorderRadiusGeometry
             ("bottomRight", Physical.BottomRight));
         string? logical = Describe(
             "BorderRadiusDirectional",
-            ("topStart", Directional.TopStart),
-            ("topEnd", Directional.TopEnd),
-            ("bottomStart", Directional.BottomStart),
-            ("bottomEnd", Directional.BottomEnd));
+            ("topStart", DirectionalPart.TopStart),
+            ("topEnd", DirectionalPart.TopEnd),
+            ("bottomStart", DirectionalPart.BottomStart),
+            ("bottomEnd", DirectionalPart.BottomEnd));
         if (visual is not null && logical is not null)
         {
             return $"{visual} + {logical}";

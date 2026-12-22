@@ -8,7 +8,7 @@ public abstract partial class TransitionRoute
     private Action? _trainHoppingListenerRemover;
 
     /// <summary>Preserves the typed Dart result on C# route subclasses.</summary>
-    protected static Task<T?> ResultAs<T>(Task<object?> future) => future.ContinueWith(
+    private protected static Task<T?> ResultAs<T>(Task<object?> future) => future.ContinueWith(
         static completed =>
         {
             object? result = completed.GetAwaiter().GetResult();

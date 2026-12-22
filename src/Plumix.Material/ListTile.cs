@@ -470,7 +470,7 @@ public sealed class ListTile : StatelessWidget
                 SubtitleTextStyle: theme.TextTheme.BodyMedium.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
                 LeadingAndTrailingTextStyle:
                     theme.TextTheme.LabelSmall.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
-                ContentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 16.0, end: 24.0),
+                ContentPadding: EdgeInsetsGeometry.Directional(start: 16.0, end: 24.0),
                 TileColor: Colors.Transparent,
                 MinLeadingWidth: 24.0,
                 MinVerticalPadding: 8.0);

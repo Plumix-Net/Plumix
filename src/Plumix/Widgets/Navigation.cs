@@ -63,7 +63,7 @@ public delegate Task<bool> WillPopCallback();
 /// Flutter's <c>_ModalRouteAspect</c>: the piece of route status a <see cref="ModalRoute"/> dependent reads.
 /// Depending on one aspect rebuilds the dependent only when that aspect changes.
 /// </summary>
-public enum ModalRouteAspect
+internal enum ModalRouteAspect
 {
     IsCurrent,
     CanPop,
@@ -344,7 +344,7 @@ public abstract class Route
 
     public NavigatorState? Navigator { get; private set; }
 
-    public virtual bool ImpliesAppBarDismissal
+    internal virtual bool ImpliesAppBarDismissal
     {
         get
         {
@@ -371,15 +371,15 @@ public abstract class Route
     {
     }
 
-    protected virtual void Uninstall()
+    private protected virtual void Uninstall()
     {
     }
 
-    protected virtual void OnAttach()
+    private protected virtual void OnAttach()
     {
     }
 
-    protected virtual void OnDetach()
+    private protected virtual void OnDetach()
     {
     }
 
@@ -477,7 +477,7 @@ public abstract class Route
     }
 
     /// <summary>Consumes a local entry before starting the route's reverse transition.</summary>
-    protected bool PopLocalHistory()
+    private protected bool PopLocalHistory()
     {
         if (_localHistoryEntries is not { Count: > 0 })
         {
@@ -533,7 +533,7 @@ public abstract class Route
         }
     }
 
-    protected virtual void OnLocalHistoryChanged()
+    private protected virtual void OnLocalHistoryChanged()
     {
         ChangedInternalState();
     }
@@ -543,7 +543,7 @@ public abstract class Route
     /// from route-owned animations rely on this, so it maps to <see cref="ChangedExternalState"/>, which
     /// invalidates the cached page; the internal lifecycle hooks use <see cref="ChangedInternalState"/>.
     /// </summary>
-    protected void NotifyRouteChanged()
+    private protected void NotifyRouteChanged()
     {
         ChangedExternalState();
     }
@@ -747,7 +747,7 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     private protected Animation<double> RawSecondaryAnimation => _secondaryAnimation;
 
-    protected override void Uninstall()
+    private protected override void Uninstall()
     {
         if (_controller is not null)
         {
@@ -1623,7 +1623,7 @@ public abstract class PopupRoute : ModalRoute
     public override bool AllowSnapshotting => false;
 }
 
-public sealed class BuilderPageRoute : PageRoute
+internal sealed class BuilderPageRoute : PageRoute
 {
     private readonly Func<BuildContext, Widget> _builder;
 
@@ -2046,7 +2046,7 @@ public sealed partial class Navigator : StatefulWidget
 
     public string? InitialRouteName { get; }
 
-    public RouteData? InitialRouteData { get; }
+    internal RouteData? InitialRouteData { get; }
 
     public RouteFactory? OnGenerateRoute { get; }
 
@@ -2237,7 +2237,7 @@ public sealed partial class Navigator : StatefulWidget
         Of(context).RemoveRouteBelow(anchorRoute, result);
     }
 
-    public static Task<bool> MaybePopFromUserGesture(BuildContext context, object? result = null)
+    internal static Task<bool> MaybePopFromUserGesture(BuildContext context, object? result = null)
     {
         return Of(context).MaybePopFromUserGesture(result);
     }

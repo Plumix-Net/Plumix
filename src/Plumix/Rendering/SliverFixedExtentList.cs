@@ -20,7 +20,7 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
     /// The sentinel Flutter passes to the deprecated <c>itemExtent</c> parameter of the layout
     /// hooks. No override reads it; the extent is available through <see cref="ItemExtent"/>.
     /// </summary>
-    protected const double DeprecatedExtraItemExtent = -1;
+    private protected const double DeprecatedExtraItemExtent = -1;
 
     private SliverLayoutDimensions? _currentLayoutDimensions;
 
@@ -324,7 +324,7 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
     /// <see cref="PerformLayout"/> so that subclasses whose leading/trailing offsets differ
     /// (Flutter's <c>_RenderSliverWeightedCarousel</c>) can reuse the tail of the algorithm.
     /// </summary>
-    protected SliverGeometry BuildGeometry(
+    private protected SliverGeometry BuildGeometry(
         SliverConstraints constraints,
         double itemExtent,
         int firstIndex,
@@ -364,13 +364,13 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
     }
 
     /// <summary>Records the viewport geometry the current layout pass runs against.</summary>
-    protected void SetLayoutDimensions(SliverConstraints constraints)
+    private protected void SetLayoutDimensions(SliverConstraints constraints)
     {
         _currentLayoutDimensions = DimensionsFor(constraints);
     }
 
     /// <summary>The tight box constraints the child at <paramref name="index"/> is laid out with.</summary>
-    protected BoxConstraints ChildConstraintsForIndex(SliverConstraints constraints, int index)
+    private protected BoxConstraints ChildConstraintsForIndex(SliverConstraints constraints, int index)
     {
         double extent = ItemExtentBuilder is { } builder
             ? builder(index, LayoutDimensions) ?? 0
@@ -383,14 +383,14 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
     /// Flutter writes <c>childParentData.layoutOffset</c> inline in <c>performLayout</c>; the paint
     /// position follows from it through <c>RenderSliverMultiBoxAdaptor.paint</c>.
     /// </remarks>
-    protected static void SetChildGeometry(RenderBox child, double layoutOffset)
+    private protected static void SetChildGeometry(RenderBox child, double layoutOffset)
     {
         var data = (SliverMultiBoxAdaptorParentData)child.parentData!;
         data.LayoutOffset = layoutOffset;
     }
 
     /// <summary>Dart's <c>double.round()</c>, which rounds halves away from zero.</summary>
-    protected static int RoundHalfAwayFromZero(double value)
+    private protected static int RoundHalfAwayFromZero(double value)
     {
         return (int)Math.Round(value, MidpointRounding.AwayFromZero);
     }
@@ -460,7 +460,7 @@ public class RenderSliverFixedExtentList : RenderSliverFixedExtentBoxAdaptor
     /// overridden getter-only property, so the mutable half is a method (see
     /// <c>docs/ai/DIVERGENCES.md</c>).
     /// </remarks>
-    public void SetItemExtent(double value)
+    internal void SetItemExtent(double value)
     {
         if (_itemExtent == value)
         {
@@ -500,7 +500,7 @@ public class RenderSliverVariedExtentList : RenderSliverFixedExtentBoxAdaptor
     /// Dart's <c>itemExtentBuilder</c> setter; the method spelling is explained on
     /// <see cref="RenderSliverFixedExtentList.SetItemExtent"/>.
     /// </remarks>
-    public void SetItemExtentBuilder(ItemExtentBuilder value)
+    internal void SetItemExtentBuilder(ItemExtentBuilder value)
     {
         ArgumentNullException.ThrowIfNull(value);
         if (ReferenceEquals(_itemExtentBuilder, value))

@@ -663,7 +663,7 @@ public sealed class OverlayEntry : IListenable, IDisposable
     internal OverlayEntryWidgetState? WidgetState => _widgetState;
 
     /// <summary>Whether this entry currently belongs to an overlay.</summary>
-    public bool IsInserted => _overlay is not null;
+    internal bool IsInserted => _overlay is not null;
 
     internal OverlayState? Owner => _overlay;
 

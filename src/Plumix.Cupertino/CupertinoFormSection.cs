@@ -11,7 +11,7 @@ namespace Plumix.Cupertino;
 public sealed class CupertinoFormSection : StatelessWidget
 {
     private static readonly EdgeInsetsGeometry DefaultInsetGroupedRowsMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 10.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0);
 
     private CupertinoFormSection(
         CupertinoListSectionType type,

@@ -23,7 +23,7 @@ public sealed class DefaultAssetBundle : InheritedWidget
         return MaybeOf(context) ?? PlatformAssetBundle.Root;
     }
 
-    public static AssetBundle? MaybeOf(BuildContext context)
+    internal static AssetBundle? MaybeOf(BuildContext context)
     {
         return context.DependOnInheritedWidgetOfExactType<DefaultAssetBundle>()?.Bundle;
     }

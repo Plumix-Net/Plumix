@@ -103,7 +103,7 @@ public readonly record struct BoxConstraints(
     /// C#'s <c>new BoxConstraints()</c> bypasses the primary constructor's defaults and yields a
     /// tight 0x0 constraint instead, so every port of Dart's default constructor must use this.
     /// </remarks>
-    public static BoxConstraints Unbounded => new(
+    internal static BoxConstraints Unbounded => new(
         MinWidth: 0.0,
         MaxWidth: double.PositiveInfinity,
         MinHeight: 0.0,

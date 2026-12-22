@@ -516,7 +516,7 @@ public class RestorationBucket
     /// Called by the manager once the data of this bucket has been sent to the host.
     /// </summary>
     /// <remarks>Dart names this <c>finalize</c>; C# reserves <c>Finalize</c> for destructors.</remarks>
-    public void FinalizeBucket()
+    internal void FinalizeBucket()
     {
         AssertNotDisposed();
         if (!_needsSerialization)

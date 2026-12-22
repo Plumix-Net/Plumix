@@ -98,7 +98,7 @@ public sealed class ScrollStartNotification : ScrollNotification
 
     public DragStartDetails? DragDetails { get; }
 
-    public bool HasDragDetails => DragDetails.HasValue;
+    internal bool HasDragDetails => DragDetails.HasValue;
 }
 
 public sealed class ScrollUpdateNotification : ScrollNotification
@@ -132,7 +132,7 @@ public sealed class ScrollUpdateNotification : ScrollNotification
 
     public double? ScrollDelta { get; }
 
-    public bool HasDragDetails => DragDetails.HasValue;
+    internal bool HasDragDetails => DragDetails.HasValue;
 }
 
 public sealed class OverscrollNotification : ScrollNotification
@@ -181,7 +181,7 @@ public sealed class OverscrollNotification : ScrollNotification
 
     public double Velocity { get; }
 
-    public bool HasDragDetails => DragDetails.HasValue;
+    internal bool HasDragDetails => DragDetails.HasValue;
 }
 
 public sealed class ScrollEndNotification : ScrollNotification
@@ -236,9 +236,9 @@ public sealed class KeepAliveHandle : ChangeNotifier
 {
     private bool _released;
 
-    public bool IsReleased => _released;
+    internal bool IsReleased => _released;
 
-    public void Release()
+    internal void Release()
     {
         if (_released)
         {
@@ -603,7 +603,7 @@ public class ScrollController : ChangeNotifier
 
     public double Offset => _positions.Count == 0 ? InitialScrollOffset : _positions[0].Pixels;
 
-    public ScrollPosition? PrimaryPosition => _positions.Count == 0 ? null : _positions[0];
+    internal ScrollPosition? PrimaryPosition => _positions.Count == 0 ? null : _positions[0];
 
     public ScrollPosition Position => _positions.Count == 1
         ? _positions[0]

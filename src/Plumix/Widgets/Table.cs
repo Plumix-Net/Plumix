@@ -182,7 +182,7 @@ public sealed class Table : RenderObjectWidget
     public TextBaseline? TextBaseline { get; }
 
     /// The number of columns the table has, derived from its first row.
-    public int ColumnCount => Children.Count > 0 ? Children[0].Children.Count : 0;
+    internal int ColumnCount => Children.Count > 0 ? Children[0].Children.Count : 0;
 
     internal IReadOnlyList<Decoration?>? RowDecorations => _rowDecorations;
 
@@ -216,7 +216,7 @@ public sealed class Table : RenderObjectWidget
 
 /// The element for a [Table], which reconciles its children one [TableRow] at a
 /// time so that keyed rows keep their state when they move.
-public sealed class TableElement : RenderObjectElement
+internal sealed class TableElement : RenderObjectElement
 {
     private IReadOnlyList<TableElementRow> _children = [];
     private bool _doingMountOrUpdate;
@@ -371,10 +371,10 @@ public sealed class TableElement : RenderObjectElement
 }
 
 /// One row of elements owned by a [TableElement].
-public sealed record TableElementRow(Key? Key, List<Element> Children);
+internal sealed record TableElementRow(Key? Key, List<Element> Children);
 
 /// The slot a [Table] cell occupies, identified by its column and row.
-public sealed record TableSlot(int Column, int Row);
+internal sealed record TableSlot(int Column, int Row);
 
 /// A widget that controls how a child of a [Table] is aligned.
 ///

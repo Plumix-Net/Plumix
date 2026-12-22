@@ -12,7 +12,7 @@ namespace Plumix.Accessibility;
 /// <remarks>
 /// The engine's <c>AccessibilityBridge::CreateObject</c> choice; a change of kind replaces the object.
 /// </remarks>
-public enum IOSSemanticsObjectKind
+internal enum IOSSemanticsObjectKind
 {
     /// <summary>A <c>FlutterSemanticsObject</c>.</summary>
     Plain,
@@ -29,7 +29,7 @@ public enum IOSSemanticsObjectKind
 
 /// <summary>UIKit's <c>UIAccessibilityTraits</c> bits the iOS bridge sets.</summary>
 [Flags]
-public enum IOSAccessibilityTraits : long
+internal enum IOSAccessibilityTraits : long
 {
     /// <summary><c>UIAccessibilityTraitNone</c>.</summary>
     None = 0,
@@ -66,7 +66,7 @@ public enum IOSAccessibilityTraits : long
 }
 
 /// <summary><c>UIAccessibilityScrollDirection</c>, in UIKit's numbering.</summary>
-public enum IOSAccessibilityScrollDirection
+internal enum IOSAccessibilityScrollDirection
 {
     /// <summary><c>UIAccessibilityScrollDirectionRight</c>.</summary>
     Right = 1,
@@ -89,7 +89,7 @@ public enum IOSAccessibilityScrollDirection
 
 /// <summary>What the iOS bridge reads and does for one semantics node.</summary>
 /// <remarks>The engine's <c>SemanticsObject</c>/<c>FlutterSemanticsObject</c> property and action overrides.</remarks>
-public static class IOSSemanticsObject
+internal static class IOSSemanticsObject
 {
     private const SemanticsActions SystemActions =
         SemanticsActions.DidGainAccessibilityFocus | SemanticsActions.DidLoseAccessibilityFocus;
@@ -400,7 +400,7 @@ public static class IOSSemanticsObject
 /// <param name="PageScrolled">Whether to post <c>UIAccessibilityPageScrolledNotification</c>.</param>
 /// <param name="FocusTarget">The layout-changed or page-scrolled argument: the element to focus, or none.</param>
 /// <param name="Announcements">Live-region labels to announce, queued.</param>
-public sealed record IOSAccessibilityNotifications(
+internal sealed record IOSAccessibilityNotifications(
     bool ScreenChanged,
     string? RouteName,
     bool LayoutChanged,
@@ -410,7 +410,7 @@ public sealed record IOSAccessibilityNotifications(
 
 /// <summary>The route and focus bookkeeping the iOS bridge keeps across commits.</summary>
 /// <remarks>The notification half of the engine's <c>AccessibilityBridge::UpdateSemantics</c>.</remarks>
-public sealed class IOSAccessibilityNotifier
+internal sealed class IOSAccessibilityNotifier
 {
     private List<int> _previousRoutes = [];
     private int _previousRouteId;

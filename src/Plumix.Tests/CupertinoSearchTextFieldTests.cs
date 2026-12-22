@@ -30,16 +30,16 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
         Assert.Null(field.BorderRadius);
         Assert.Equal(TextInputType.Text, field.KeyboardType);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 5.5, top: 8.0, end: 5.5, bottom: 8.0),
+            EdgeInsetsGeometry.Directional(start: 5.5, top: 8.0, end: 5.5, bottom: 8.0),
             field.Padding);
         Assert.Same(CupertinoColors.SecondaryLabel, field.ItemColor);
         Assert.Equal(20.0, field.ItemSize);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 6.0, top: 8.0, bottom: 8.0),
+            EdgeInsetsGeometry.Directional(start: 6.0, top: 8.0, bottom: 8.0),
             field.PrefixInsets);
         Assert.Equal(CupertinoIcons.Search, Assert.IsType<Icon>(field.PrefixIcon).IconData);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(top: 8.0, end: 5.0, bottom: 8.0),
+            EdgeInsetsGeometry.Directional(top: 8.0, end: 5.0, bottom: 8.0),
             field.SuffixInsets);
         Assert.Equal(CupertinoIcons.XmarkCircleFill, field.SuffixIcon.IconData);
         Assert.Equal(OverlayVisibilityMode.Editing, field.SuffixMode);
@@ -166,8 +166,8 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
         var decoration = new BoxDecoration(
             Color: new Color(0xFF123456),
             BorderRadius: BorderRadius.Zero);
-        EdgeInsetsGeometry prefixInsets = EdgeInsetsGeometry.DirectionalOnly(start: 1.0, end: 2.0);
-        EdgeInsetsGeometry suffixInsets = EdgeInsetsGeometry.DirectionalOnly(start: 3.0, end: 4.0);
+        EdgeInsetsGeometry prefixInsets = EdgeInsetsGeometry.Directional(start: 1.0, end: 2.0);
+        EdgeInsetsGeometry suffixInsets = EdgeInsetsGeometry.Directional(start: 3.0, end: 4.0);
         using var harness = new CupertinoThemeTestHarness(Wrap(new CupertinoSearchTextField(
             controller: new TextEditingController("query"),
             decoration: decoration,

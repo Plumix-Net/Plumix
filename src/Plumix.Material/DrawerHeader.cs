@@ -154,7 +154,7 @@ public sealed class UserAccountsDrawerHeader : StatefulWidget
                 child: new DrawerHeader(
                     decoration: decoration,
                     margin: widget.Margin,
-                    padding: EdgeInsetsGeometry.DirectionalOnly(start: 16.0, top: 16.0),
+                    padding: EdgeInsetsGeometry.Directional(start: 16.0, top: 16.0),
                     child: new SafeArea(
                         bottom: false,
                         child: new Column(
@@ -163,7 +163,7 @@ public sealed class UserAccountsDrawerHeader : StatefulWidget
                             [
                                 new Expanded(
                                     child: new Padding(
-                                        insets: EdgeInsetsGeometry.DirectionalOnly(end: 16.0),
+                                        insets: EdgeInsetsGeometry.Directional(end: 16.0),
                                         child: BuildAccountPictures(widget))),
                                 new AccountDetails(
                                     accountName: widget.AccountName,
@@ -186,7 +186,7 @@ public sealed class UserAccountsDrawerHeader : StatefulWidget
             var otherPictures = widget.OtherAccountsPictures?.Take(3).ToList() ?? [];
             var rowChildren = otherPictures
                 .Select(picture => (Widget)new Padding(
-                    insets: EdgeInsetsGeometry.DirectionalOnly(start: 8.0),
+                    insets: EdgeInsetsGeometry.Directional(start: 8.0),
                     child: new Semantics(
                         container: true,
                         child: new Padding(

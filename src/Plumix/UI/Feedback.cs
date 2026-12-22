@@ -4,7 +4,7 @@ namespace Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/feedback.dart
 
-public enum FeedbackType
+internal enum FeedbackType
 {
     Tap,
     LongPress,
@@ -72,7 +72,7 @@ public static class Feedback
     }
 
     // Context-free helpers are retained for the existing host feedback hook.
-    public static event Action<FeedbackType>? FeedbackTriggered
+    internal static event Action<FeedbackType>? FeedbackTriggered
     {
         add => _feedbackTriggered += value;
         remove => _feedbackTriggered -= value;
@@ -88,7 +88,7 @@ public static class Feedback
         _feedbackTriggered?.Invoke(FeedbackType.LongPress);
     }
 
-    public static void ForSelectionClick()
+    internal static void ForSelectionClick()
     {
         _feedbackTriggered?.Invoke(FeedbackType.SelectionClick);
     }

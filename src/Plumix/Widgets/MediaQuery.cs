@@ -147,7 +147,7 @@ public sealed record MediaQueryData
 
     public bool SupportsAnnounce { get; init; }
 
-    public int ViewId { get; init; }
+    internal int ViewId { get; init; }
 
     public BorderRadius? DisplayCornerRadii { get; init; }
 
@@ -202,7 +202,7 @@ public sealed record MediaQueryData
     /// The dimensions of the view in physical pixels: <see cref="Size"/> scaled by
     /// <see cref="DevicePixelRatio"/>.
     /// </summary>
-    public Size PhysicalSize => new(Size.Width * DevicePixelRatio, Size.Height * DevicePixelRatio);
+    internal Size PhysicalSize => new(Size.Width * DevicePixelRatio, Size.Height * DevicePixelRatio);
 
     public MediaQueryData CopyWith(
         Size? size = null,
@@ -524,7 +524,7 @@ public sealed record MediaQueryData
                                       ?? platformDispatcher.ParagraphSpacingOverride);
     }
 
-    public static EdgeInsets ComputePadding(EdgeInsets viewPadding, EdgeInsets viewInsets)
+    internal static EdgeInsets ComputePadding(EdgeInsets viewPadding, EdgeInsets viewInsets)
     {
         return EdgeInsets.FromLTRB(
             Math.Max(0.0, viewPadding.Left - viewInsets.Left),
@@ -891,7 +891,7 @@ public sealed class MediaQuery : InheritedModel<object>
         MaybeOf(context, Aspect.DisplayCornerRadii)?.DisplayCornerRadii;
 
     /// <summary>C#-only: the nearest ancestor's <see cref="MediaQueryData.ViewId"/>.</summary>
-    public static int ViewIdOf(BuildContext context) => Of(context).ViewId;
+    internal static int ViewIdOf(BuildContext context) => Of(context).ViewId;
 
     /// <summary>
     /// Dart's <c>MediaQuery.withClampedTextScaling</c>: wraps <paramref name="child"/> in a

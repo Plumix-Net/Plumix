@@ -596,7 +596,7 @@ public sealed class DefaultTextEditingShortcuts : StatelessWidget
 /// Maps a macOS NSStandardKeyBindingResponding selector to the [Intent] that implements it, or null
 /// when the selector is unknown.
 /// </summary>
-public static class MacOsSelectors
+internal static class MacOsSelectors
 {
     private static readonly Dictionary<string, Intent> Selectors = new(StringComparer.Ordinal)
     {

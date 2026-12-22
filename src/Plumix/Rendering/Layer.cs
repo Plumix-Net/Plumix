@@ -540,7 +540,7 @@ public class ContainerLayer : Layer
     /// <remarks>
     /// Plumix-only indexed view over the <see cref="FirstChild"/>/<see cref="Layer.NextSibling"/> chain.
     /// </remarks>
-    public IReadOnlyList<Layer> Children => _children;
+    internal IReadOnlyList<Layer> Children => _children;
 
     /// <summary>The first composited layer in this layer's child list.</summary>
     public Layer? FirstChild => _firstChild;
@@ -872,7 +872,7 @@ public class ContainerLayer : Layer
 
     /// <summary>Removes the given child layer, if it is a child of this layer.</summary>
     /// <remarks>Plumix-only convenience for <c>child.remove()</c> that tolerates a non-child.</remarks>
-    public void Remove(Layer child)
+    internal void Remove(Layer child)
     {
         if (ReferenceEquals(child.Parent, this))
         {
@@ -1593,7 +1593,7 @@ public sealed class AnnotatedRegionLayer<T> : ContainerLayer where T : notnull
 /// Plumix-only: the lens of a magnifier, drawing a magnified copy of the scene behind it
 /// (docs/ai/DIVERGENCES.md, magnifier row).
 /// </summary>
-public sealed class MagnifierLayer : ContainerLayer
+internal sealed class MagnifierLayer : ContainerLayer
 {
     private Rect _lensRect;
     private Offset _focalPointOffset;
@@ -1686,7 +1686,7 @@ public class OffsetLayer : ContainerLayer
         return FindAnnotationsInChildren(result, localPosition - Offset, onlyFirst);
     }
 
-    protected bool FindAnnotationsInChildren<T>(
+    private protected bool FindAnnotationsInChildren<T>(
         AnnotationResult<T> result,
         Offset localPosition,
         bool onlyFirst)
@@ -1902,7 +1902,7 @@ public sealed class ColorFilterLayer : ContainerLayer
     /// Plumix-only: the region, in this layer's coordinates, the CPU filter backend rasterizes the
     /// children into before filtering them (docs/ai/DIVERGENCES.md, filter-layer row).
     /// </summary>
-    public Rect FilterBounds
+    internal Rect FilterBounds
     {
         get => _filterBounds;
         set
@@ -1974,7 +1974,7 @@ public sealed class ImageFilterLayer : OffsetLayer
     /// Plumix-only: the region, in the children's coordinates, the CPU filter backend rasterizes the
     /// children into before filtering them (docs/ai/DIVERGENCES.md, filter-layer row).
     /// </summary>
-    public Rect FilterBounds
+    internal Rect FilterBounds
     {
         get => _filterBounds;
         set
@@ -2743,7 +2743,7 @@ public sealed class PictureLayer : Layer
         }
     }
 
-    public bool IsEmpty => Picture is null || Picture.IsEmpty;
+    internal bool IsEmpty => Picture is null || Picture.IsEmpty;
 
     /// <inheritdoc />
     protected internal override void Dispose()

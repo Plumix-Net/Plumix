@@ -29,7 +29,7 @@ public sealed class CupertinoFormSectionTests
 
         CupertinoFormSection inset = CupertinoFormSection.InsetGrouped(children: [child]);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 10.0),
+            EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0),
             inset.Margin);
         Assert.Equal(Clip.None, inset.ClipBehavior);
 

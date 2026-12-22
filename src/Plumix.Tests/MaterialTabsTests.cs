@@ -365,7 +365,7 @@ public sealed class MaterialTabsTests
         // Directional insets mirror with the text direction.
         var directional = new UnderlineTabIndicator(
             borderSide: new BorderSide(Colors.Red, 2),
-            insets: EdgeInsetsGeometry.DirectionalOnly(start: 100));
+            insets: EdgeInsetsGeometry.Directional(start: 100));
         Assert.Equal(100, directional.IndicatorRectFor(Rect.FromLTWH(0, 0, 200, 50), TextDirection.Ltr).Left);
         Assert.Equal(0, directional.IndicatorRectFor(Rect.FromLTWH(0, 0, 200, 50), TextDirection.Rtl).Left);
 

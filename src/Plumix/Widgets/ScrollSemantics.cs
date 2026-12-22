@@ -162,7 +162,7 @@ internal sealed class RenderScrollSemantics : RenderProxyBox
         _position.JumpTo(Axis == Axis.Horizontal ? targetOffset.Dx : targetOffset.Dy);
     }
 
-    protected override void ClearOwnSemantics()
+    private protected override void ClearOwnSemantics()
     {
         base.ClearOwnSemantics();
         _innerNode = null;

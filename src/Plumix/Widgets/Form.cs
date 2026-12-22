@@ -360,7 +360,7 @@ public abstract class FormFieldState : RestorationState
         base.Dispose();
     }
 
-    protected void RegisterWithForm(BuildContext context)
+    private protected void RegisterWithForm(BuildContext context)
     {
         var form = Form.MaybeOf(context);
         if (ReferenceEquals(form, _registeredForm)) return;
@@ -369,7 +369,7 @@ public abstract class FormFieldState : RestorationState
         _registeredForm?.Register(this);
     }
 
-    protected FormState? RegisteredForm => _registeredForm;
+    private protected FormState? RegisteredForm => _registeredForm;
     protected abstract AutovalidateMode EffectiveAutovalidateMode { get; }
     protected abstract bool FieldEnabled { get; }
 
@@ -447,7 +447,7 @@ public class FormFieldState<T> : FormFieldState
     private RestorableStringN _errorText = null!;
     private T? _value;
 
-    protected FormField<T> CurrentField => (FormField<T>)StateWidget;
+    private protected FormField<T> CurrentField => (FormField<T>)StateWidget;
 
     public FormField<T> Widget => CurrentField;
 

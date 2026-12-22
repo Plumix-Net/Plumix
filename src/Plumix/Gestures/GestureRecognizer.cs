@@ -50,11 +50,11 @@ public abstract class GestureRecognizer : DiagnosticableTree, IGestureArenaMembe
         }
     }
 
-    protected GestureBinding Binding { get; }
+    private protected GestureBinding Binding { get; }
 
-    protected PointerRouter PointerRouter => Binding.PointerRouter;
+    private protected PointerRouter PointerRouter => Binding.PointerRouter;
 
-    protected GestureArenaManager GestureArena => Binding.GestureArena;
+    private protected GestureArenaManager GestureArena => Binding.GestureArena;
 
     /// <summary>The recognizer's owner, used only for diagnostics.</summary>
     public object? DebugOwner { get; init; }

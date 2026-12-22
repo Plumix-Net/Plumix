@@ -662,7 +662,7 @@ internal static class FloatingActionButtonDefaults
     }
 
     private static EdgeInsetsGeometry ExtendedPadding(FloatingActionButtonType type, bool hasChild) =>
-        EdgeInsetsGeometry.DirectionalOnly(
+        EdgeInsetsGeometry.Directional(
             start: hasChild && type == FloatingActionButtonType.Extended ? 16.0 : 20.0,
             end: 20.0);
 }

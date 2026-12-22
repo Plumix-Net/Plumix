@@ -6,7 +6,7 @@ using Plumix.Foundation;
 namespace Plumix.UI;
 
 /// <summary>Top-level functions of <c>raw_keyboard_macos.dart</c>.</summary>
-public static class RawKeyboardMacOs
+internal static class RawKeyboardMacOs
 {
     /// <summary>Convert a UTF32 rune to its lower case.</summary>
     public static int RuneToLowerCase(int rune)

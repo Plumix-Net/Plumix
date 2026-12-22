@@ -13,7 +13,7 @@ namespace Plumix.UI;
 /// <c>flutter::TextInputModel</c>.
 /// </summary>
 /// <remarks>Ignores special states like "insert mode", as the engine does.</remarks>
-public sealed class TextInputModel
+internal sealed class TextInputModel
 {
     private string _text = string.Empty;
     private Range _selection = new(0);

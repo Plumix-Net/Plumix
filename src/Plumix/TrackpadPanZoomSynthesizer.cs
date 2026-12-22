@@ -17,7 +17,7 @@ namespace Plumix;
 /// <see cref="PointerPanZoomStartEvent"/> / <see cref="PointerPanZoomUpdateEvent"/> /
 /// <see cref="PointerPanZoomEndEvent"/> sequence the framework expects.
 /// </summary>
-public sealed class TrackpadPanZoomSynthesizer
+internal sealed class TrackpadPanZoomSynthesizer
 {
     /// <summary>
     /// How long the synthesizer waits for another delta before ending the gesture. Long enough to

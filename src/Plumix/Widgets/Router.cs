@@ -114,7 +114,7 @@ public static class Router
     /// <c>Router.of&lt;Object?&gt;(context)</c>; C# generics are invariant, so a router configured with a
     /// concrete type cannot be widened to <c>Router&lt;object&gt;</c> and the dispatcher gets its own accessor.
     /// </summary>
-    public static BackButtonDispatcher? BackButtonDispatcherOf(BuildContext context)
+    internal static BackButtonDispatcher? BackButtonDispatcherOf(BuildContext context)
     {
         return RequireScope(context).BackButtonDispatcher;
     }

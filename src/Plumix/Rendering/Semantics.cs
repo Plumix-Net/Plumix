@@ -607,10 +607,10 @@ public sealed class SemanticsConfiguration
     private SemanticsHintOverrides? _hintOverrides;
 
     /// <summary>The tap hint from <see cref="HintOverrides"/>, if any.</summary>
-    public string? OnTapHint => _hintOverrides?.OnTapHint;
+    internal string? OnTapHint => _hintOverrides?.OnTapHint;
 
     /// <summary>The long-press hint from <see cref="HintOverrides"/>, if any.</summary>
-    public string? OnLongPressHint => _hintOverrides?.OnLongPressHint;
+    internal string? OnLongPressHint => _hintOverrides?.OnLongPressHint;
 
     public string Tooltip
     {
@@ -1420,14 +1420,14 @@ public sealed class SemanticsConfiguration
         IsBlockingUserActions ? Actions & UnblockedUserActions : Actions;
 
     /// <remarks>Flutter's <c>SemanticsConfiguration._addArgumentlessAction</c>.</remarks>
-    public void AddActionHandler(SemanticsActions action, Action handler)
+    internal void AddActionHandler(SemanticsActions action, Action handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         AddActionHandler(action, _ => handler());
     }
 
     /// <remarks>Flutter's <c>SemanticsConfiguration._addAction</c>.</remarks>
-    public void AddActionHandler(SemanticsActions action, SemanticsActionHandler handler)
+    internal void AddActionHandler(SemanticsActions action, SemanticsActionHandler handler)
     {
         if (action == SemanticsActions.None)
         {
@@ -1964,7 +1964,7 @@ public sealed class SemanticsConfiguration
         }
     }
 
-    public void AddCustomActionHandler(CustomSemanticsAction action, Action handler)
+    internal void AddCustomActionHandler(CustomSemanticsAction action, Action handler)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(handler);
@@ -2443,7 +2443,7 @@ public sealed partial class SemanticsNode
 
     /// <summary>The name of the render object that produced this node, for diagnostics.</summary>
     /// <remarks>Flutter's <c>SemanticsNode.debugOwner</c>.</remarks>
-    public string? DebugOwner { get; }
+    internal string? DebugOwner { get; }
 
     /// <summary>Uniquely identifies this node in the list of sibling nodes.</summary>
     /// <remarks>Flutter's <c>SemanticsNode.key</c>: unused for nodes a render object owns itself.</remarks>
@@ -2590,7 +2590,7 @@ public sealed partial class SemanticsNode
     /// walking down from the root. Plumix keeps it because callers and tests routinely want the
     /// absolute box of a single node.
     /// </remarks>
-    public Rect GlobalRect
+    internal Rect GlobalRect
     {
         get
         {
@@ -2639,10 +2639,10 @@ public sealed partial class SemanticsNode
     public SemanticsHintOverrides? HintOverrides { get; internal set; }
 
     /// <summary>The tap hint from <see cref="HintOverrides"/>, if any.</summary>
-    public string? OnTapHint => HintOverrides?.OnTapHint;
+    internal string? OnTapHint => HintOverrides?.OnTapHint;
 
     /// <summary>The long-press hint from <see cref="HintOverrides"/>, if any.</summary>
-    public string? OnLongPressHint => HintOverrides?.OnLongPressHint;
+    internal string? OnLongPressHint => HintOverrides?.OnLongPressHint;
 
     public string Tooltip { get; internal set; } = string.Empty;
 
@@ -3106,7 +3106,7 @@ public sealed partial class SemanticsOwner : ChangeNotifier
     /// so under a <c>RenderView</c> the result still carries its root device-pixel-ratio transform;
     /// the binding (and a host's own wrapper) undoes that.
     /// </remarks>
-    public Rect? GetRectOfSemanticsNode(int nodeId) => GetSemanticsNode(nodeId)?.GlobalRect;
+    internal Rect? GetRectOfSemanticsNode(int nodeId) => GetSemanticsNode(nodeId)?.GlobalRect;
 
     public bool PerformAction(int nodeId, SemanticsActions action, object? args = null)
     {
@@ -3156,7 +3156,7 @@ public sealed partial class SemanticsOwner : ChangeNotifier
         return true;
     }
 
-    public bool PerformCustomAction(int nodeId, CustomSemanticsAction action)
+    internal bool PerformCustomAction(int nodeId, CustomSemanticsAction action)
     {
         ArgumentNullException.ThrowIfNull(action);
         return PerformAction(nodeId, SemanticsActions.CustomAction, CustomSemanticsAction.GetIdentifier(action));
@@ -3261,7 +3261,7 @@ public sealed partial class SemanticsOwner : ChangeNotifier
         return node.GetActionHandler(action);
     }
 
-    public string DebugDumpTree()
+    internal string DebugDumpTree()
     {
         if (RootNode == null)
         {

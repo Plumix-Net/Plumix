@@ -61,8 +61,8 @@ internal sealed class StepperDemoPageState : State
                     connectorColor: WidgetStateProperty<Color>.ResolveWith(states =>
                         states.Contains(WidgetState.Selected) ? colors.Primary : colors.OutlineVariant),
                     connectorThickness: 2,
-                    headerPadding: EdgeInsetsGeometry.DirectionalOnly(start: 20, end: 20),
-                    contentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 56, end: 20, bottom: 20),
+                    headerPadding: EdgeInsetsGeometry.Directional(start: 20, end: 20),
+                    contentPadding: EdgeInsetsGeometry.Directional(start: 56, end: 20, bottom: 20),
                     steps: BuildSteps(colors))),
             ]);
     }

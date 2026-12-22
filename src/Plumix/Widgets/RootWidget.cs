@@ -91,7 +91,7 @@ public class RootElement : Element
     }
 
     /// <summary>The element this root inflated from <see cref="RootWidget.Child"/>.</summary>
-    public Element? ChildElement => _child;
+    internal Element? ChildElement => _child;
 
     /// <inheritdoc />
     public override Element? RenderObjectAttachingChild => _child;
@@ -113,7 +113,7 @@ public class RootElement : Element
     /// Dart's <c>RootElementMixin.assignOwner</c>. Only root elements may have their owner set
     /// explicitly, and it must happen before <see cref="Element.Mount"/>, which reads it.
     /// </remarks>
-    public void AssignOwner(BuildOwner owner)
+    internal void AssignOwner(BuildOwner owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
         Attach(owner);

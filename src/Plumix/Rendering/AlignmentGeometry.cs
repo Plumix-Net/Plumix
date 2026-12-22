@@ -120,7 +120,7 @@ public readonly record struct AlignmentGeometry
     /// `alignment is AlignmentDirectional` check. A value lerped between the two kinds is mixed,
     /// and reports <see langword="false"/> just as Dart's `_MixedAlignment` does.
     /// </summary>
-    public bool IsDirectional { get; }
+    internal bool IsDirectional { get; }
 
     private bool IsMixed { get; }
 
@@ -128,7 +128,7 @@ public readonly record struct AlignmentGeometry
     /// Whether resolving this value needs a text direction, mirroring the assert Dart's
     /// `AlignmentDirectional.resolve` and `_MixedAlignment.resolve` share.
     /// </summary>
-    public bool RequiresTextDirection => IsDirectional || IsMixed;
+    internal bool RequiresTextDirection => IsDirectional || IsMixed;
 
     public static AlignmentGeometry TopLeft => Alignment.TopLeft;
     public static AlignmentGeometry TopCenter => Alignment.TopCenter;

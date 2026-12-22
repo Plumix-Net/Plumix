@@ -68,9 +68,9 @@ public sealed class MaterialLegacyButtonTests
         Assert.Equal(EdgeInsetsGeometry.Symmetric(horizontal: 24), defaults.GetPadding(primary));
 
         var explicitPadding = new ButtonThemeData(
-            Padding: EdgeInsetsGeometry.DirectionalOnly(start: 14, end: 6));
+            Padding: EdgeInsetsGeometry.Directional(start: 14, end: 6));
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 14, end: 6),
+            EdgeInsetsGeometry.Directional(start: 14, end: 6),
             explicitPadding.GetPadding(primary));
     }
 
@@ -245,13 +245,13 @@ public sealed class MaterialLegacyButtonTests
                 data: ThemeData.Light,
                 child: new ButtonTheme(
                     data: new ButtonThemeData(
-                        Padding: EdgeInsetsGeometry.DirectionalOnly(start: 14, end: 6)),
+                        Padding: EdgeInsetsGeometry.Directional(start: 14, end: 6)),
                     child: new MaterialButton(
                         onPressed: () => { },
                         child: new Text("Directional"))))));
 
         var raw = Assert.IsType<RawMaterialButton>(tree.FindWidget<RawMaterialButton>());
-        Assert.Equal(EdgeInsetsGeometry.DirectionalOnly(start: 14, end: 6), raw.Padding);
+        Assert.Equal(EdgeInsetsGeometry.Directional(start: 14, end: 6), raw.Padding);
         Assert.Equal(
             EdgeInsets.FromLTRB(expectedLeft, 0, expectedRight, 0),
             FindButtonContentPadding(tree.RenderRoot).Resolve(textDirection));

@@ -137,7 +137,7 @@ public sealed class TextSelectionToolbarTextButton : StatelessWidget
 
         double start = index == 0 ? EndPadding : MiddlePadding;
         double end = index == total - 1 ? EndPadding : MiddlePadding;
-        return EdgeInsetsGeometry.DirectionalOnly(start: start, end: end);
+        return EdgeInsetsGeometry.Directional(start: start, end: end);
     }
 
     public TextSelectionToolbarTextButton CopyWith(

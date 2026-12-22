@@ -213,7 +213,7 @@ public sealed class ShapeBorderTests
             start: new BorderSide(Green, 2.0),
             end: new BorderSide(Green, 7.0),
             bottom: new BorderSide(Green, 5.0));
-        Assert.Equal(EdgeInsetsGeometry.DirectionalOnly(2, 3, 7, 5), directional.Dimensions);
+        Assert.Equal(EdgeInsetsGeometry.Directional(2, 3, 7, 5), directional.Dimensions);
 
         var rect = Rect.FromLTWH(50, 60, 60, 130);
         Assert.Equal(rect, directional.GetOuterPath(rect, TextDirection.Rtl).GetBounds());

@@ -527,7 +527,7 @@ public class FocusScope : Focus
     }
 
     /// <summary>The enclosing scope node, or <c>null</c> when there is no <see cref="Focus"/> ancestor.</summary>
-    public static FocusScopeNode? MaybeOf(BuildContext context)
+    internal static FocusScopeNode? MaybeOf(BuildContext context)
     {
         return Focus.MaybeOf(context, scopeOk: true)?.NearestScope;
     }

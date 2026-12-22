@@ -125,14 +125,14 @@ public abstract class RenderObjectElement : Element, IRenderObjectHost
     }
 
     /// <summary>Kept for existing callers; identical to <see cref="RenderObject"/>.</summary>
-    protected RenderObject RequireRenderObject() => RenderObject;
+    private protected RenderObject RequireRenderObject() => RenderObject;
 
     public override Element? RenderObjectAttachingChild => null;
 
     /// <inheritdoc />
     public override bool DebugDoingBuild => _debugDoingBuild;
 
-    protected RenderObjectWidget RenderObjectWidget => (RenderObjectWidget)Widget;
+    private protected RenderObjectWidget RenderObjectWidget => (RenderObjectWidget)Widget;
 
     /// <summary>
     /// Dart's <c>RenderObjectElement._findAncestorRenderObjectElement</c>: the nearest ancestor

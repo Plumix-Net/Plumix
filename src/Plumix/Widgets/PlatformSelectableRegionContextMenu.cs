@@ -37,7 +37,7 @@ public sealed class PlatformSelectableRegionContextMenu : SingleChildRenderObjec
 
     /// <summary>The host's synchronous DOM mousedown entry point, in view logical coordinates.
     /// A null result leaves the browser event alone; otherwise prevent its default action.</summary>
-    public static PlatformSelectionContextMenuResult? HandleMouseDown(RenderView view, Offset position, int button)
+    internal static PlatformSelectionContextMenuResult? HandleMouseDown(RenderView view, Offset position, int button)
     {
         CheckWeb();
         using var scope = EventLoop.EnterFrameworkThread();

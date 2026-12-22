@@ -82,7 +82,7 @@ public readonly record struct RRect
         : b is { } end ? new RRect(end._geometry.LerpTo(null, 1 - t)) : null;
     public override string ToString() => _geometry.Format(nameof(RRect));
 
-    public BorderRadius Radii => new(TopLeft, TopRight, BottomRight, BottomLeft);
+    internal BorderRadius Radii => new(TopLeft, TopRight, BottomRight, BottomLeft);
     public static RRect FromRectAndCorners(Rect rect, BorderRadius borderRadius) => new(
         rect, borderRadius.TopLeft.Clamp(minimum: Radius.Zero),
         borderRadius.TopRight.Clamp(minimum: Radius.Zero),

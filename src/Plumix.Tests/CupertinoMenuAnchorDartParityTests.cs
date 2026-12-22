@@ -678,6 +678,7 @@ public sealed class CupertinoMenuAnchorDartParityTests : IDisposable
         }
 
         _tester.PumpWidget(new SizedBox());
+        entry.Remove();
         entry.Dispose();
     }
 
@@ -994,7 +995,7 @@ public sealed class CupertinoMenuAnchorDartParityTests : IDisposable
             new CupertinoMenuAnchor(
                 controller: _controller,
                 constrainCrossAxis: true,
-                overlayPadding: EdgeInsetsGeometry.DirectionalOnly(
+                overlayPadding: EdgeInsetsGeometry.Directional(
                     start: 21.0,
                     top: 11.0,
                     end: appPadding ? 600.0 : 650.0,
@@ -1672,7 +1673,7 @@ public sealed class CupertinoMenuAnchorDartParityTests : IDisposable
     {
         PumpItem(
             new CupertinoMenuItem(
-                padding: EdgeInsetsGeometry.DirectionalOnly(start: 7.0, top: 17.0, end: 13.0, bottom: 11.0),
+                padding: EdgeInsetsGeometry.Directional(start: 7.0, top: 17.0, end: 13.0, bottom: 11.0),
                 leadingWidth: leadingWidth,
                 trailingWidth: trailingWidth,
                 onPressed: () => { },

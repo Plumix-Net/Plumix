@@ -309,7 +309,7 @@ public sealed class Path
         }
     }
 
-    public void AddRoundedRect(Rect rect, double radius) => AddRRect(RRect.FromRectXY(rect, radius, radius));
+    internal void AddRoundedRect(Rect rect, double radius) => AddRRect(RRect.FromRectXY(rect, radius, radius));
 
     public void AddRRect(RRect rrect)
     {

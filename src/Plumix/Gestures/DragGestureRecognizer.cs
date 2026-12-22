@@ -79,7 +79,7 @@ public abstract class DragGestureRecognizer : OneSequenceGestureRecognizer
     }
 
     /// <summary>Dart's `_defaultBuilder`: a plain velocity tracker for the event's device kind.</summary>
-    public static GestureVelocityTrackerBuilder DefaultVelocityTrackerBuilder { get; } =
+    internal static GestureVelocityTrackerBuilder DefaultVelocityTrackerBuilder { get; } =
         @event => new VelocityTracker(@event.Kind);
 
     /// <summary>Called when a pointer contacts the screen and might begin a drag.</summary>
@@ -171,13 +171,13 @@ public abstract class DragGestureRecognizer : OneSequenceGestureRecognizer
     internal virtual DragDirection? GetPrimaryDragAxis() => null;
 
     /// <summary>The fling velocity floor: the recognizer's own value, or the framework default.</summary>
-    protected double EffectiveMinFlingVelocity => MinFlingVelocity ?? KMinFlingVelocity;
+    private protected double EffectiveMinFlingVelocity => MinFlingVelocity ?? KMinFlingVelocity;
 
     /// <summary>The fling velocity ceiling: the recognizer's own value, or the framework default.</summary>
-    protected double EffectiveMaxFlingVelocity => MaxFlingVelocity ?? KMaxFlingVelocity;
+    private protected double EffectiveMaxFlingVelocity => MaxFlingVelocity ?? KMaxFlingVelocity;
 
     /// <summary>The fling distance floor: the recognizer's own value, or the device's hit slop.</summary>
-    protected double EffectiveMinFlingDistance(PointerDeviceKind kind)
+    private protected double EffectiveMinFlingDistance(PointerDeviceKind kind)
     {
         return MinFlingDistance ?? PointerEventUtils.ComputeHitSlop(kind, GestureSettings);
     }

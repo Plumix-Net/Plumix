@@ -14,11 +14,11 @@ internal static class DropdownConstants
     public const double DenseButtonHeight = 24.0;
     public static readonly EdgeInsetsGeometry MenuItemPadding = EdgeInsetsGeometry.Symmetric(horizontal: 16.0);
     public static readonly EdgeInsetsGeometry AlignedButtonPadding =
-        EdgeInsetsGeometry.DirectionalOnly(start: 16.0, end: 4.0);
+        EdgeInsetsGeometry.Directional(start: 16.0, end: 4.0);
     public static readonly EdgeInsetsGeometry UnalignedButtonPadding = EdgeInsetsGeometry.Zero;
     public static readonly EdgeInsetsGeometry AlignedMenuMargin = EdgeInsetsGeometry.Zero;
     public static readonly EdgeInsetsGeometry UnalignedMenuMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 16.0, end: 24.0);
+        EdgeInsetsGeometry.Directional(start: 16.0, end: 24.0);
 }
 
 public delegate IReadOnlyList<Widget> DropdownButtonBuilder(BuildContext context);
@@ -1362,7 +1362,7 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
                 MinWidth: widget.IconSize + suffixIconEndMargin,
                 MinHeight: widget.IconSize),
             SuffixIcon = new Padding(
-                EdgeInsetsGeometry.DirectionalOnly(end: suffixIconEndMargin),
+                EdgeInsetsGeometry.Directional(end: suffixIconEndMargin),
                 effectiveSuffixIcon),
         };
 

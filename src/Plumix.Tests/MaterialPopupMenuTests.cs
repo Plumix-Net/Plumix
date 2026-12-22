@@ -403,14 +403,14 @@ public sealed class MaterialPopupMenuTests : IDisposable
     {
         var from = new PopupMenuThemeData(
             Color: Colors.Red,
-            MenuPadding: EdgeInsetsGeometry.DirectionalOnly(start: 4, top: 2, end: 8, bottom: 6),
+            MenuPadding: EdgeInsetsGeometry.Directional(start: 4, top: 2, end: 8, bottom: 6),
             Elevation: 2,
             EnableFeedback: false,
             Position: PopupMenuPosition.Over,
             IconSize: 20);
         var to = new PopupMenuThemeData(
             Color: Colors.Blue,
-            MenuPadding: EdgeInsetsGeometry.DirectionalOnly(start: 12, top: 6, end: 16, bottom: 10),
+            MenuPadding: EdgeInsetsGeometry.Directional(start: 12, top: 6, end: 16, bottom: 10),
             Elevation: 6,
             EnableFeedback: true,
             Position: PopupMenuPosition.Under,
@@ -631,7 +631,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
                     ThemeData.Light,
                     new Navigator(new BuilderPageRoute(_ => new PopupMenuTheme(
                         new PopupMenuThemeData(
-                            MenuPadding: EdgeInsetsGeometry.DirectionalOnly(
+                            MenuPadding: EdgeInsetsGeometry.Directional(
                                 start: 20,
                                 top: 6,
                                 end: 4,

@@ -777,7 +777,7 @@ public sealed class RendererBinding
 /// the implicit <c>View</c> is handed through
 /// <c>View.deprecatedDoNotUseWillBeRemovedWithoutNoticeRenderView</c>. Plumix's hosts each own one.
 /// </remarks>
-public sealed class ReusableRenderView : RenderView
+internal sealed class ReusableRenderView : RenderView
 {
     private bool _initialFramePrepared;
 

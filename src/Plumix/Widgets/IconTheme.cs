@@ -315,7 +315,7 @@ public sealed class IconTheme : InheritedTheme
     }
 }
 
-public sealed class AnimatedIconTheme : StatefulWidget
+internal sealed class AnimatedIconTheme : StatefulWidget
 {
     public AnimatedIconTheme(
         IconThemeData data,

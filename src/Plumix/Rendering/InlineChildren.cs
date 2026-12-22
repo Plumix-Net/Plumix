@@ -22,7 +22,7 @@ public sealed class TextParentData : ContainerBoxParentData<RenderBox>
     public PlaceholderSpan? Span { get; set; }
 
     /// Clears the state a detached child must not retain.
-    public void DetachInline()
+    internal void DetachInline()
     {
         Span = null;
         InlineOffset = null;

@@ -371,8 +371,8 @@ public sealed class MaterialDrawerHeaderTests
     {
         var header = new DrawerHeader(
             child: new Text("Directional"),
-            margin: EdgeInsetsGeometry.DirectionalOnly(start: 3.0, end: 5.0),
-            padding: EdgeInsetsGeometry.DirectionalOnly(start: 7.0, top: 11.0, end: 13.0, bottom: 17.0));
+            margin: EdgeInsetsGeometry.Directional(start: 3.0, end: 5.0),
+            padding: EdgeInsetsGeometry.Directional(start: 7.0, top: 11.0, end: 13.0, bottom: 17.0));
         using var harness = new WidgetRenderHarness(Root(
             header,
             ThemeData.Light,

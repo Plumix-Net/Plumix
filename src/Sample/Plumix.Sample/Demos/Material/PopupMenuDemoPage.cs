@@ -29,7 +29,7 @@ public sealed class PopupMenuDemoPage : StatefulWidget
                 ? new PopupMenuThemeData(
                     Color: new Color(0xFFFFF3E0),
                     Shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(12)),
-                    MenuPadding: EdgeInsetsGeometry.DirectionalOnly(
+                    MenuPadding: EdgeInsetsGeometry.Directional(
                         start: 12,
                         top: 4,
                         end: 4,

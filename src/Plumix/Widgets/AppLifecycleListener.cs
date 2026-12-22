@@ -219,7 +219,7 @@ internal static class DidPushRouteLocation
 public partial class WidgetsBinding
 {
     /// <summary>Schedules cancellation before the next queued pointer event.</summary>
-    public void CancelPointer(int pointer) => Gestures.GestureBinding.Instance.CancelPointer(pointer);
+    internal void CancelPointer(int pointer) => Gestures.GestureBinding.Instance.CancelPointer(pointer);
 
     private static readonly WidgetsBinding SharedInstance;
     private readonly List<WidgetsBindingObserver> _observers = [];

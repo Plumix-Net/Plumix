@@ -58,7 +58,7 @@ public sealed class AttributedString : IEquatable<AttributedString>
     public IReadOnlyList<StringAttribute> Attributes { get; }
 
     /// <summary>The shared empty value Dart writes as <c>AttributedString('')</c>.</summary>
-    public static AttributedString Empty { get; } = new(string.Empty);
+    internal static AttributedString Empty { get; } = new(string.Empty);
 
     /// <summary>
     /// Returns this string followed by <paramref name="other"/>, with <paramref name="other"/>'s

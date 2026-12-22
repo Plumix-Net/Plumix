@@ -199,11 +199,11 @@ public abstract class ImageStreamCompleter
     private bool _disposed;
     private bool _hadErrorListener;
 
-    public static event ImageErrorListener? UnhandledError;
+    internal static event ImageErrorListener? UnhandledError;
 
     public string? DebugLabel { get; set; }
     public bool HasListeners => _listeners.Count > 0;
-    public bool IsDisposed => _disposed;
+    internal bool IsDisposed => _disposed;
     internal bool AddingInitialListeners { get; set; }
     protected ImageInfo? CurrentImage => _currentImage;
 

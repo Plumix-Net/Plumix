@@ -258,7 +258,7 @@ internal sealed class DialTimePickerHeader : StatelessWidget
                     children:
                     [
                         new Padding(
-                            EdgeInsetsGeometry.DirectionalOnly(
+                            EdgeInsetsGeometry.Directional(
                                 bottom: (useMaterial3 ? 20 : 24) - (minInteractiveVerticalPadding / 2)),
                             label),
                         new Row(
@@ -502,7 +502,7 @@ internal sealed class DayPeriodControl : StatelessWidget
         var amShape = resolvedShape;
         var pmShape = resolvedShape;
         if (resolvedShape is RoundedRectangleBorder rounded
-            && rounded.BorderRadius.Directional == default)
+            && rounded.BorderRadius.DirectionalPart == default)
         {
             var radius = rounded.BorderRadius.Physical;
             amShape = orientation == Orientation.Portrait
@@ -998,12 +998,12 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
         if (!use24HourDials && timeOfDayFormat == TimeOfDayFormat.ASpaceHColonMm)
         {
             rowChildren.Add(new Padding(
-                EdgeInsetsGeometry.DirectionalOnly(end: 12),
+                EdgeInsetsGeometry.Directional(end: 12),
                 new DayPeriodControl(HandleDayPeriodChanged)));
         }
 
         rowChildren.Add(new Expanded(new Padding(
-            EdgeInsetsGeometry.DirectionalOnly(top: minInteractiveVerticalPadding / 2),
+            EdgeInsetsGeometry.Directional(top: minInteractiveVerticalPadding / 2),
             new Row(
                 crossAxisAlignment: CrossAxisAlignment.Start,
                 textDirection: TextDirection.Ltr,
@@ -1070,7 +1070,7 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
         if (!use24HourDials && timeOfDayFormat != TimeOfDayFormat.ASpaceHColonMm)
         {
             rowChildren.Add(new Padding(
-                EdgeInsetsGeometry.DirectionalOnly(start: 12),
+                EdgeInsetsGeometry.Directional(start: 12),
                 new DayPeriodControl(HandleDayPeriodChanged)));
         }
 
@@ -1082,7 +1082,7 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
                 children:
                 [
                     new Padding(
-                        EdgeInsetsGeometry.DirectionalOnly(
+                        EdgeInsetsGeometry.Directional(
                             bottom: (useMaterial3 ? 20 : 24) - (minInteractiveVerticalPadding / 2)),
                         new Text(
                             Current.HelpText,
@@ -2207,7 +2207,7 @@ internal sealed class TimePickerBodyState : RestorationState<TimePickerBody>
                 (2 * WidgetConstants.MinInteractiveDimension) - defaultTheme.DayPeriodPortraitSize.Height);
             var dialPadding = orientation == Orientation.Portrait
                 ? EdgeInsetsGeometry.Only(left: 12, right: 12, top: 36 - (portraitAdjustment / 2))
-                : EdgeInsetsGeometry.DirectionalOnly(start: 64);
+                : EdgeInsetsGeometry.Directional(start: 64);
             Widget dial = new Padding(
                 dialPadding,
                 new ExcludeSemantics(new SizedBox(
@@ -2543,7 +2543,7 @@ internal sealed class TimePickerDialogState : RestorationState<TimePickerDialog>
                     ])))));
 
         Widget actions = new Padding(
-            EdgeInsetsGeometry.DirectionalOnly(start: theme.UseMaterial3 ? 0 : 4),
+            EdgeInsetsGeometry.Directional(start: theme.UseMaterial3 ? 0 : 4),
             new Row(children: actionChildren));
 
         double tapTargetHeightOffset = theme.MaterialTapTargetSize == MaterialTapTargetSize.ShrinkWrap ? -12 : 0;

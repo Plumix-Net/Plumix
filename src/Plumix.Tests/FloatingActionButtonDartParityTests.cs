@@ -532,7 +532,7 @@ public sealed class FloatingActionButtonDartParityTests
                 label: new Text("", key: labelKey),
                 icon: new Icon(Icons.Add),
                 extendedIconLabelSpacing: 33.0,
-                extendedPadding: EdgeInsetsGeometry.DirectionalOnly(start: 5.0, end: 6.0),
+                extendedPadding: EdgeInsetsGeometry.Directional(start: 5.0, end: 6.0),
                 extendedTextStyle: style,
                 onPressed: () => { }),
             useMaterial3: false));

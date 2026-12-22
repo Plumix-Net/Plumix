@@ -33,7 +33,7 @@ public class ImageCache
     private long _currentSizeBytes;
 
     /// <summary>The singleton held by the <see cref="Painting.PaintingBinding"/>.</summary>
-    public static ImageCache Shared => Painting.PaintingBinding.Instance.ImageCache;
+    internal static ImageCache Shared => Painting.PaintingBinding.Instance.ImageCache;
 
     /// <summary>Maximum number of entries to store in the cache.</summary>
     public int MaximumSize

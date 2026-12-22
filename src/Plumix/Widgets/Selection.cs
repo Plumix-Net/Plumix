@@ -220,7 +220,7 @@ public sealed class SelectableRegionState
         || _selectionDelegate.Value.EndSelectionPoint is not null;
 
     /// The current selected content, or null when nothing is selected.
-    public SelectedContent? SelectedContent => _selectable?.GetSelectedContent();
+    internal SelectedContent? SelectedContent => _selectable?.GetSelectedContent();
 
     /// The line height at the start of the current selection.
     public double StartGlyphHeight => _selectionDelegate.Value.StartSelectionPoint!.LineHeight;
@@ -229,7 +229,7 @@ public sealed class SelectableRegionState
     public double EndGlyphHeight => _selectionDelegate.Value.EndSelectionPoint!.LineHeight;
 
     /// Whether the context menu is currently shown.
-    public bool ContextMenuIsVisible => _selectionOverlay?.ToolbarIsVisible ?? false;
+    internal bool ContextMenuIsVisible => _selectionOverlay?.ToolbarIsVisible ?? false;
 
     /// The endpoints of the current selection, ordered top to bottom.
     public IReadOnlyList<TextSelectionPoint> SelectionEndpoints

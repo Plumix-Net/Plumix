@@ -36,7 +36,7 @@ public sealed class ClampedSimulation : Simulation
     }
 
     /// <summary>The simulation being clamped.</summary>
-    public Simulation InnerSimulation { get; }
+    internal Simulation InnerSimulation { get; }
 
     public double XMin { get; }
 

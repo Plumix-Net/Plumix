@@ -1264,7 +1264,7 @@ public sealed class SelectionOverlay : IDisposable
 
     /// <summary>Whether the handle overlay entries are inserted. Dart reads its private
     /// <c>_handles != null</c>; Plumix exposes it for <see cref="TextSelectionOverlay"/>.</summary>
-    public bool HandlesAreInserted => _handles is not null;
+    internal bool HandlesAreInserted => _handles is not null;
 
     /// <summary>
     /// Shows the magnifier, and hides the toolbar if it was showing when this was called. Does

@@ -261,14 +261,14 @@ public sealed class FilledButton : ButtonStyleButton
         double effectiveTextScale = EffectiveTextScale(context, defaultFontSize);
         EdgeInsetsGeometry iconPadding = theme.UseMaterial3
             ? ScaledPadding(
-                EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 24),
-                EdgeInsetsGeometry.DirectionalOnly(start: 8, end: 12),
-                EdgeInsetsGeometry.DirectionalOnly(start: 4, end: 6),
+                EdgeInsetsGeometry.Directional(start: 16, end: 24),
+                EdgeInsetsGeometry.Directional(start: 8, end: 12),
+                EdgeInsetsGeometry.Directional(start: 4, end: 6),
                 effectiveTextScale)
             : ScaledPadding(
-                EdgeInsetsGeometry.DirectionalOnly(start: 12, end: 16),
+                EdgeInsetsGeometry.Directional(start: 12, end: 16),
                 EdgeInsetsGeometry.Symmetric(horizontal: 8),
-                EdgeInsetsGeometry.DirectionalOnly(start: 8, end: 4),
+                EdgeInsetsGeometry.Directional(start: 8, end: 4),
                 effectiveTextScale);
         return buttonStyle.CopyWith(padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(iconPadding));
     }

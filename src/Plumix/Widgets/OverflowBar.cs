@@ -81,9 +81,9 @@ public sealed class OverflowBar : MultiChildRenderObjectWidget
     }
 }
 
-public sealed class OverflowBarParentData : ContainerBoxParentData<RenderBox>;
+internal sealed class OverflowBarParentData : ContainerBoxParentData<RenderBox>;
 
-public sealed class RenderOverflowBar : RenderBox,
+internal sealed class RenderOverflowBar : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, OverflowBarParentData>,
     IRenderObjectContainer
 {

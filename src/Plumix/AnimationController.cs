@@ -100,17 +100,17 @@ public sealed class AnimationController : Animation<double>, IDisposable
     }
 
     /// <summary>Fired whenever <see cref="Value"/> changes; an alias for <see cref="AddListener"/>.</summary>
-    public event Action? Changed
+    internal event Action? Changed
     {
         add => AddListener(value!);
         remove => RemoveListener(value!);
     }
 
     /// <summary>Fired when an animation tick drives the status to <see cref="AnimationStatus.Completed"/>.</summary>
-    public event Action? Completed;
+    internal event Action? Completed;
 
     /// <summary>Fired when an animation tick drives the status to <see cref="AnimationStatus.Dismissed"/>.</summary>
-    public event Action? Dismissed;
+    internal event Action? Dismissed;
 
     /// <summary>The value at which this animation is deemed to be dismissed.</summary>
     public double LowerBound { get; }
@@ -135,7 +135,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
     /// The curve <see cref="Evaluate"/> applies to <see cref="Value"/>. Plumix-only convenience for
     /// consumers that read a curved value directly instead of composing a <c>CurvedAnimation</c>.
     /// </summary>
-    public Curve Curve { get; set; } = Curves.Linear;
+    internal Curve Curve { get; set; } = Curves.Linear;
 
     /// <summary>Returns an <see cref="Animation{T}"/> for this controller, so it can be passed around safely.</summary>
     public Animation<double> View => this;
@@ -151,7 +151,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
     public override bool IsAnimating => _ticker is not null && _ticker.IsActive;
 
     /// <summary>Whether this controller's value may leave the <c>[LowerBound, UpperBound]</c> range.</summary>
-    public bool IsUnbounded => double.IsNegativeInfinity(LowerBound) && double.IsPositiveInfinity(UpperBound);
+    internal bool IsUnbounded => double.IsNegativeInfinity(LowerBound) && double.IsPositiveInfinity(UpperBound);
 
     /// <summary>The rate of change of <see cref="Value"/> per second.</summary>
     /// <remarks>
@@ -415,7 +415,7 @@ public sealed class AnimationController : Animation<double>, IDisposable
     }
 
     /// <summary>Evaluates <see cref="Curve"/> at the clamped current value.</summary>
-    public double Evaluate() => Curve.Transform(Math.Clamp(_value, 0.0, 1.0));
+    internal double Evaluate() => Curve.Transform(Math.Clamp(_value, 0.0, 1.0));
 
     public override void AddListener(Action listener)
     {

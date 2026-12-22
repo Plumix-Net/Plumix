@@ -20,7 +20,7 @@ public sealed class ShiftedBoxTests
     {
         var child = new FixedSizeRenderBox(new Size(10, 10));
         var padding = new RenderPadding(
-            EdgeInsetsGeometry.DirectionalOnly(start: 4, end: 8),
+            EdgeInsetsGeometry.Directional(start: 4, end: 8),
             child,
             textDirection: TextDirection.Ltr);
 
@@ -34,7 +34,7 @@ public sealed class ShiftedBoxTests
         Assert.Equal(new Offset(8, 0), ((BoxParentData)child.parentData!).offset);
 
         // The widget-facing property keeps the unresolved geometry, as Dart's `padding` field does.
-        Assert.Equal(EdgeInsetsGeometry.DirectionalOnly(start: 4, end: 8), padding.Padding);
+        Assert.Equal(EdgeInsetsGeometry.Directional(start: 4, end: 8), padding.Padding);
     }
 
     [DebugOnlyFact]

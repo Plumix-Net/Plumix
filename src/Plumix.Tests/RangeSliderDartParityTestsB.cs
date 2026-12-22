@@ -1086,7 +1086,7 @@ public sealed class RangeSliderDartParityTestsB : IDisposable
         const double startPadding = 100;
         const double endPadding = 20;
         tester.PumpWidget(BuildRangeSlider(
-            padding: EdgeInsetsGeometry.DirectionalOnly(start: startPadding, end: endPadding)));
+            padding: EdgeInsetsGeometry.Directional(start: startPadding, end: endPadding)));
         tester.PumpAndSettle();
 
         Assert.Equal(new Size(800 - startPadding - endPadding, 20), SliderRenderBox().Size);
@@ -1117,7 +1117,7 @@ public sealed class RangeSliderDartParityTestsB : IDisposable
         const double bottomPadding = 20;
         const double trackHeight = 20;
         tester.PumpWidget(BuildRangeSlider(
-            padding: EdgeInsetsGeometry.DirectionalOnly(top: topPadding, bottom: bottomPadding)));
+            padding: EdgeInsetsGeometry.Directional(top: topPadding, bottom: bottomPadding)));
         tester.PumpAndSettle();
 
         Assert.Equal(new Size(800, topPadding + trackHeight + bottomPadding), tester.GetSize(SliderElement(tester)));

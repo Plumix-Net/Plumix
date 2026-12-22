@@ -721,7 +721,7 @@ public class SerialTapGestureRecognizer : GestureRecognizer
     public Action<SerialTapUpDetails>? OnSerialTapUp { get; set; }
 
     /// <summary>Whether this recognizer is currently tracking a pointer in contact with the screen.</summary>
-    public bool IsTrackingPointerInSeries => _pendingTap is not null;
+    internal bool IsTrackingPointerInSeries => _pendingTap is not null;
 
     protected override bool IsPointerAllowed(PointerDownEvent @event)
     {

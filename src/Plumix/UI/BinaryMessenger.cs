@@ -58,7 +58,7 @@ public abstract class BinaryMessenger
 /// platform thread. Plumix runs the whole application in one process, so both sides are dictionaries of
 /// handlers and a send completes on the caller's thread whenever the platform handler is synchronous.
 /// </remarks>
-public class PlatformBinaryMessenger : BinaryMessenger
+internal class PlatformBinaryMessenger : BinaryMessenger
 {
     private readonly Dictionary<string, MessageHandler> _handlers = [];
     private readonly Dictionary<string, MessageHandler> _platformHandlers = [];

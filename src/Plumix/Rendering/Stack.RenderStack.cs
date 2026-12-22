@@ -246,7 +246,7 @@ public class RenderStack : RenderBox,
     protected override double ComputeMaxIntrinsicHeight(double width) =>
         GetIntrinsicDimension(this, child => child.GetMaxIntrinsicHeight(width));
 
-    protected BoxConstraints NonPositionedConstraintsFor(BoxConstraints constraints) => Fit switch
+    private protected BoxConstraints NonPositionedConstraintsFor(BoxConstraints constraints) => Fit switch
     {
         StackFit.Loose => constraints.Loosen(),
         StackFit.Expand => BoxConstraints.Tight(constraints.Biggest),

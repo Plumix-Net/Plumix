@@ -1758,7 +1758,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                 bool startOffsetAligned =
                     effectiveTabAlignment == global::Plumix.Material.TabAlignment.StartOffset;
                 EdgeInsetsGeometry? effectivePadding = startOffsetAligned
-                    ? EdgeInsetsGeometry.DirectionalOnly(start: StartOffset)
+                    ? EdgeInsetsGeometry.Directional(start: StartOffset)
                         .Add(Current.Padding ?? EdgeInsetsGeometry.Zero)
                     : Current.Padding;
                 tabBar = new ScrollConfiguration(

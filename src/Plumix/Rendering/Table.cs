@@ -491,10 +491,10 @@ public sealed class RenderTable : RenderBox
     }
 
     /// The resolved widths of the columns after the most recent layout.
-    public IReadOnlyList<double> ResolvedColumnWidths { get; private set; } = [];
+    internal IReadOnlyList<double> ResolvedColumnWidths { get; private set; } = [];
 
     /// The resolved heights of the rows after the most recent layout.
-    public IReadOnlyList<double> ResolvedRowHeights { get; private set; } = [];
+    internal IReadOnlyList<double> ResolvedRowHeights { get; private set; } = [];
 
     public override void SetupParentData(RenderObject child)
     {
@@ -710,7 +710,7 @@ public sealed class RenderTable : RenderBox
     private readonly Dictionary<int, SemanticsNode> _cachedRows = [];
     private readonly Dictionary<CellIndex, SemanticsNode> _cachedCells = [];
 
-    protected override void ClearOwnSemantics()
+    private protected override void ClearOwnSemantics()
     {
         base.ClearOwnSemantics();
         _cachedRows.Clear();

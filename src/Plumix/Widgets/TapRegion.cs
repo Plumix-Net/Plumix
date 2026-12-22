@@ -110,12 +110,12 @@ public class TapRegion : SingleChildRenderObjectWidget
         region.DebugLabel = DebugLabel;
     }
 
-    public static TapRegionRegistry Of(BuildContext context)
+    internal static TapRegionRegistry Of(BuildContext context)
     {
         return TapRegionRegistry.Of(context);
     }
 
-    public static TapRegionRegistry? MaybeOf(BuildContext context) => TapRegionRegistry.MaybeOf(context);
+    internal static TapRegionRegistry? MaybeOf(BuildContext context) => TapRegionRegistry.MaybeOf(context);
 
     private static TapRegionRegistry? MaybeRegistryOf(BuildContext context)
     {

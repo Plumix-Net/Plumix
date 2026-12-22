@@ -363,7 +363,7 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
     public BuildContext StorageContext => Context;
 
     /// <summary>The scrollable's keyboard scroll-distance calculator, if it was given one.</summary>
-    public ScrollIncrementCalculator? IncrementCalculator => CurrentWidget.IncrementCalculator;
+    internal ScrollIncrementCalculator? IncrementCalculator => CurrentWidget.IncrementCalculator;
 
     /// <inheritdoc />
     protected override string? RestorationId => CurrentWidget.RestorationId;

@@ -132,6 +132,8 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: removing an `OverlayEntry` after its `Overlay` was unmounted no longer fails (`overlay.dart`).
 - Fixed: the `SetSelection` semantics action accepts untyped base/extent maps (`semantics.dart`).
 - `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
+- Breaking: about 215 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
+- Breaking: `EdgeInsetsGeometry`/`BorderRadiusGeometry.DirectionalOnly` are now `Directional`, as in Flutter.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

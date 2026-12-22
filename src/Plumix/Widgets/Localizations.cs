@@ -306,7 +306,7 @@ public sealed class Localizations : StatefulWidget
                    $"No localization resource of type {typeof(T).Name} was found.");
     }
 
-    public static T? MaybeOf<T>(BuildContext context) where T : class
+    internal static T? MaybeOf<T>(BuildContext context) where T : class
         => Of<T>(context, typeof(T));
 
     /// <summary>Looks up resources by delegate type, returning null when the scope has none.</summary>
@@ -544,7 +544,7 @@ public sealed class Localizations : StatefulWidget
             !ReferenceEquals(((LocalizationsScope)oldWidget).Resources, Resources);
     }
 
-    public static Locale Resolve(
+    internal static Locale Resolve(
         IReadOnlyList<Locale>? preferredLocales,
         IReadOnlyList<Locale> supportedLocales,
         LocaleListResolutionCallback? localeListResolutionCallback = null,

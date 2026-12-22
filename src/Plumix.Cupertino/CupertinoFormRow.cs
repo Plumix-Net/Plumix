@@ -10,7 +10,7 @@ namespace Plumix.Cupertino;
 public sealed class CupertinoFormRow : StatelessWidget
 {
     private static readonly EdgeInsetsGeometry DefaultPadding =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, top: 6.0, end: 6.0, bottom: 6.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, top: 6.0, end: 6.0, bottom: 6.0);
 
     public CupertinoFormRow(
         Widget child,

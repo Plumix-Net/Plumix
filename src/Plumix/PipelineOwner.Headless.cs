@@ -66,7 +66,7 @@ public partial class PipelineOwner
     /// Plumix-only shorthand for <see cref="RootNode"/> on an owner that manages a view. Flutter
     /// reaches the same object through <c>pipelineOwner.rootNode as RenderView</c>.
     /// </remarks>
-    public RenderView Root => _rootNode as RenderView
+    internal RenderView Root => _rootNode as RenderView
         ?? throw new InvalidOperationException("This PipelineOwner is not managing a RenderView.");
 
     internal bool NeedsPaint => _nodesNeedingPaint.Count > 0;
@@ -100,17 +100,17 @@ public partial class PipelineOwner
 
     /// <summary>Marks the root as needing layout through its normal relayout-boundary contract.</summary>
     /// <remarks>Plumix-only shorthand for <c>RootNode?.MarkNeedsLayout()</c>.</remarks>
-    public void RequestLayout() => _rootNode?.MarkNeedsLayout();
+    internal void RequestLayout() => _rootNode?.MarkNeedsLayout();
 
     /// <summary>Marks the root's compositing bits as needing an update.</summary>
     /// <remarks>Plumix-only shorthand for <c>RootNode?.MarkNeedsCompositingBitsUpdate()</c>.</remarks>
-    public void RequestCompositingBitsUpdate() => _rootNode?.MarkNeedsCompositingBitsUpdate();
+    internal void RequestCompositingBitsUpdate() => _rootNode?.MarkNeedsCompositingBitsUpdate();
 
     /// <summary>Marks the root as needing paint through its normal repaint-boundary contract.</summary>
     /// <remarks>Plumix-only shorthand for <c>RootNode?.MarkNeedsPaint()</c>.</remarks>
-    public void RequestPaint() => _rootNode?.MarkNeedsPaint();
+    internal void RequestPaint() => _rootNode?.MarkNeedsPaint();
 
-    public void RequestSemanticsUpdate()
+    internal void RequestSemanticsUpdate()
     {
         if (_rootNode is not { } root)
         {
@@ -158,7 +158,7 @@ public partial class PipelineOwner
     /// by hand: it builds this owner's root layer into a scene and disposes it, then does the same for
     /// its child owners (one per nested <c>View</c>).
     /// </remarks>
-    public void CompositeFrame()
+    internal void CompositeFrame()
     {
         using EventLoop.FrameworkThreadScope scope = EventLoop.EnterFrameworkThread();
         try

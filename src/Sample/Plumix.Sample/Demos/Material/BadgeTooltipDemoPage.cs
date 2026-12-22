@@ -178,7 +178,7 @@ internal sealed class BadgeTooltipDemoPageState : State
                         Color: new Color(0xFF00695C),
                         BorderRadius: BorderRadius.Circular(6)),
                     TextStyle: new TextStyle(Color: Colors.White, FontSize: 12),
-                    Padding: EdgeInsetsGeometry.DirectionalOnly(start: 12, top: 4, end: 4, bottom: 4),
+                    Padding: EdgeInsetsGeometry.Directional(start: 12, top: 4, end: 4, bottom: 4),
                     WaitDuration: TimeSpan.FromMilliseconds(150),
                     ExitDuration: TimeSpan.FromMilliseconds(200)),
                 child: content));

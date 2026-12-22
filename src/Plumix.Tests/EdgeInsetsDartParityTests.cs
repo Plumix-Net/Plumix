@@ -145,9 +145,9 @@ public sealed class EdgeInsetsDartParityTests
     [Fact]
     public void EdgeInsetsGeometryResolve_ReturnsEdgeInsets()
     {
-        EdgeInsets ltr = EdgeInsetsGeometry.DirectionalOnly(start: 1, top: 2, end: 3, bottom: 4)
+        EdgeInsets ltr = EdgeInsetsGeometry.Directional(start: 1, top: 2, end: 3, bottom: 4)
             .Resolve(TextDirection.Ltr);
-        EdgeInsets rtl = EdgeInsetsGeometry.DirectionalOnly(start: 1, top: 2, end: 3, bottom: 4)
+        EdgeInsets rtl = EdgeInsetsGeometry.Directional(start: 1, top: 2, end: 3, bottom: 4)
             .Resolve(TextDirection.Rtl);
 
         Assert.Equal(EdgeInsets.FromLTRB(1, 2, 3, 4), ltr);
@@ -162,18 +162,18 @@ public sealed class EdgeInsetsDartParityTests
         double five = 5.0;
         Assert.Equal(
             (EdgeInsetsGeometry)EdgeInsets.Only(top: five, bottom: 7.0),
-            EdgeInsetsGeometry.DirectionalOnly(top: five, bottom: 7.0));
+            EdgeInsetsGeometry.Directional(top: five, bottom: 7.0));
         Assert.Equal(EdgeInsets.Only(top: five, bottom: 7.0), EdgeInsets.Only(top: five, bottom: 7.0));
         Assert.NotEqual(
             (EdgeInsetsGeometry)EdgeInsets.Only(left: 5.0),
-            EdgeInsetsGeometry.DirectionalOnly(start: 5.0));
+            EdgeInsetsGeometry.Directional(start: 5.0));
         Assert.NotEqual(
             (EdgeInsetsGeometry)EdgeInsets.Only(right: 5.0),
-            EdgeInsetsGeometry.DirectionalOnly(end: 5.0));
+            EdgeInsetsGeometry.Directional(end: 5.0));
         Assert.Equal(EdgeInsets.Only(left: five), EdgeInsets.Only(left: five));
         Assert.Equal(EdgeInsets.Only(right: five), EdgeInsets.Only(right: five));
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(top: 1.0).Add(EdgeInsets.Only(top: 2.0)),
+            EdgeInsetsGeometry.Directional(top: 1.0).Add(EdgeInsets.Only(top: 2.0)),
             EdgeInsets.Only(top: 3.0));
     }
 
@@ -210,16 +210,16 @@ public sealed class EdgeInsetsDartParityTests
         Assert.Equal("EdgeInsets(5.0, 7.0, 11.0, 13.0)", EdgeInsets.FromLTRB(5, 7, 11, 13).ToString());
         Assert.Equal(
             "EdgeInsetsDirectional(1.0, 1.0, 1.0, 1.0)",
-            EdgeInsetsGeometry.DirectionalOnly(start: 1.01, end: 1.01, top: 1.01, bottom: 1.01).ToString());
+            EdgeInsetsGeometry.Directional(start: 1.01, end: 1.01, top: 1.01, bottom: 1.01).ToString());
         Assert.Equal(
             "EdgeInsetsDirectional(4.0, 3.0, 0.0, 0.0)",
-            EdgeInsetsGeometry.DirectionalOnly(start: 4.0).Add(EdgeInsets.Only(top: 3.0)).ToString());
+            EdgeInsetsGeometry.Directional(start: 4.0).Add(EdgeInsets.Only(top: 3.0)).ToString());
         Assert.Equal(
             "EdgeInsets(0.0, 4.0, 3.0, 0.0)",
-            EdgeInsetsGeometry.DirectionalOnly(top: 4.0).Add(EdgeInsets.Only(right: 3.0)).ToString());
+            EdgeInsetsGeometry.Directional(top: 4.0).Add(EdgeInsets.Only(right: 3.0)).ToString());
         Assert.Equal(
             "EdgeInsets(3.0, 0.0, 0.0, 0.0) + EdgeInsetsDirectional(4.0, 0.0, 0.0, 0.0)",
-            EdgeInsetsGeometry.DirectionalOnly(start: 4.0).Add(EdgeInsets.Only(left: 3.0)).ToString());
+            EdgeInsetsGeometry.Directional(start: 4.0).Add(EdgeInsets.Only(left: 3.0)).ToString());
     }
 
     [Fact]

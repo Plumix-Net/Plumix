@@ -399,11 +399,11 @@ public sealed class SliverAnimatedListState : State<SliverAnimatedList>
 
     private SliverAnimatedList CurrentWidget => (SliverAnimatedList)StateWidget;
 
-    public int ItemsCount => _itemsCount;
+    internal int ItemsCount => _itemsCount;
 
     /// The children still animating out from earlier `RemoveItem` calls. They still count towards
     /// [ItemsCount], so the separated list subtracts them to find the current visible tail.
-    public int OutgoingItemsCount => _outgoingItems.Count;
+    internal int OutgoingItemsCount => _outgoingItems.Count;
 
     public override void InitState()
     {

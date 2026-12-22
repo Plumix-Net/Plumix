@@ -210,7 +210,7 @@ public sealed class MaterialExpandIconTests : IDisposable
     [Fact]
     public void DirectionalPadding_ResolvesThroughIconButton()
     {
-        EdgeInsetsGeometry padding = EdgeInsetsGeometry.DirectionalOnly(
+        EdgeInsetsGeometry padding = EdgeInsetsGeometry.Directional(
             start: 3.0,
             top: 2.0,
             end: 7.0,

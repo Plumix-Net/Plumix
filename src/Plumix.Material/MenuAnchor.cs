@@ -1198,7 +1198,7 @@ internal sealed class MenuItemLabel : StatelessWidget
             MenuConstants.LabelItemMinSpacing,
             MenuConstants.LabelItemDefaultSpacing + (density.Horizontal * 2));
         EdgeInsets leadingPadding = EdgeInsetsGeometry
-            .DirectionalOnly(start: horizontalPadding)
+            .Directional(start: horizontalPadding)
             .Resolve(textDirection);
 
         Widget leadings = BuildLeadings(leadingPadding);

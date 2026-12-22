@@ -148,11 +148,11 @@ public sealed class CupertinoListTile : StatefulWidget
         private const double NotchedSubtitleFontSize = 14.0;
 
         private static readonly EdgeInsetsGeometry DefaultPadding =
-            EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 14.0);
+            EdgeInsetsGeometry.Directional(start: 20.0, end: 14.0);
         private static readonly EdgeInsetsGeometry NotchedPadding =
             EdgeInsetsGeometry.Symmetric(horizontal: 14.0);
         private static readonly EdgeInsetsGeometry NotchedPaddingWithoutLeading =
-            EdgeInsetsGeometry.DirectionalOnly(start: 28.0, top: 10.0, end: 14.0, bottom: 10.0);
+            EdgeInsetsGeometry.Directional(start: 28.0, top: 10.0, end: 14.0, bottom: 10.0);
 
         private bool _tapped;
 

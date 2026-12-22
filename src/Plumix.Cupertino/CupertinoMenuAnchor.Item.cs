@@ -494,7 +494,7 @@ internal sealed class CupertinoMenuItemLabel : StatelessWidget
 
         stackChildren.Add(new Padding(
             EdgeInsetsGeometry
-                .DirectionalOnly(start: resolvedLeadingWidth, end: resolvedTrailingWidth)
+                .Directional(start: resolvedLeadingWidth, end: resolvedTrailingWidth)
                 .Resolve(textDirection),
             Subtitle is null
                 ? new Align(alignment: AlignmentDirectional.CenterStart, child: Child)

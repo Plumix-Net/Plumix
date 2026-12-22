@@ -206,7 +206,7 @@ public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
 
     private SliverAnimatedGrid CurrentWidget => (SliverAnimatedGrid)StateWidget;
 
-    public int ItemsCount => _itemsCount;
+    internal int ItemsCount => _itemsCount;
 
     public override void InitState()
     {

@@ -25,19 +25,19 @@ public sealed class CupertinoListSection : StatelessWidget
     private const double InsetAdditionalDividerMarginWithoutLeading = 14.0;
 
     private static readonly EdgeInsetsGeometry DefaultHeaderMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 6.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 6.0);
     private static readonly EdgeInsetsGeometry InsetGroupedDefaultHeaderMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, top: 16.0, end: 20.0, bottom: 6.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, top: 16.0, end: 20.0, bottom: 6.0);
     private static readonly EdgeInsetsGeometry DefaultFooterMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0);
     private static readonly EdgeInsetsGeometry InsetGroupedDefaultFooterMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 10.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0);
     private static readonly EdgeInsetsGeometry DefaultRowsMargin =
         EdgeInsetsGeometry.Only(bottom: 8.0);
     private static readonly EdgeInsetsGeometry DefaultInsetGroupedRowsMargin =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, top: 20.0, end: 20.0, bottom: 10.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, top: 20.0, end: 20.0, bottom: 10.0);
     private static readonly EdgeInsetsGeometry DefaultInsetGroupedRowsMarginWithHeader =
-        EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 10.0);
+        EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0);
     private static readonly BorderRadius DefaultInsetGroupedBorderRadius = BorderRadius.Circular(10.0);
     private static readonly CupertinoDynamicColor HeaderFooterColor = new(
         color: Color.FromARGB(0xFF, 108, 108, 108),
@@ -178,7 +178,7 @@ public sealed class CupertinoListSection : StatelessWidget
         double dividerHeight = 1.0 / MediaQuery.Of(context).DevicePixelRatio;
         Widget longDivider = new Container(color: dividerColor, height: dividerHeight);
         Widget shortDivider = new Container(
-            margin: EdgeInsetsGeometry.DirectionalOnly(start: DividerMargin + AdditionalDividerMargin),
+            margin: EdgeInsetsGeometry.Directional(start: DividerMargin + AdditionalDividerMargin),
             color: dividerColor,
             height: dividerHeight);
 

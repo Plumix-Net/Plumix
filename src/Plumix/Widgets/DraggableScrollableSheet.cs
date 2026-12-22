@@ -355,7 +355,7 @@ public class DraggableScrollableNotification : Notification, IViewportNotificati
     public double InitialExtent { get; }
 
     /// <summary>The build context of the widget that fired this notification.</summary>
-    public BuildContext SourceContext { get; }
+    internal BuildContext SourceContext { get; }
 
     /// <summary>Whether a listener should close the sheet when the extent reaches the minimum.</summary>
     public bool ShouldCloseOnMinExtent { get; }

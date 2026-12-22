@@ -6,7 +6,7 @@ namespace Plumix.Rendering;
 // framework paint and clip paths that have not migrated to path-based composition. New code should
 // paint through ShapeDecoration and clip through ShapeBorderClipper instead of using these helpers.
 
-public static class ShapeBorderGeometry
+internal static class ShapeBorderGeometry
 {
     /// The outline of an [OutlinedBorder], or [BorderSide.None] for shapes that have no single side.
     public static BorderSide SideOrNone(ShapeBorder? shape)

@@ -710,7 +710,7 @@ public sealed class InputDecorator : StatefulWidget
                 : new MouseRegion(
                     cursor: SystemMouseCursors.Basic,
                     child: new Padding(
-                        EdgeInsetsGeometry.DirectionalOnly(end: 16.0).Resolve(textDirection),
+                        EdgeInsetsGeometry.Directional(end: 16.0).Resolve(textDirection),
                         IconTheme.Merge(
                             new IconThemeData(
                                 Color: WidgetStateProperty<Color?>.ResolveAs(
@@ -1126,7 +1126,7 @@ public sealed class InputDecorator : StatefulWidget
             bool flipHorizontal)
         {
             EdgeInsets resolved = padding.Resolve(textDirection);
-            return EdgeInsetsGeometry.DirectionalOnly(
+            return EdgeInsetsGeometry.Directional(
                 start: flipHorizontal ? resolved.Right : resolved.Left,
                 top: resolved.Top,
                 end: flipHorizontal ? resolved.Left : resolved.Right,
@@ -1159,7 +1159,7 @@ public sealed class InputDecorator : StatefulWidget
                 double vertical = useMaterial3
                     ? isDense ? 4.0 : 8.0
                     : isDense ? 8.0 : 12.0;
-                return EdgeInsetsGeometry.DirectionalOnly(
+                return EdgeInsetsGeometry.Directional(
                     start: horizontal,
                     top: vertical,
                     end: horizontal,
@@ -1168,11 +1168,11 @@ public sealed class InputDecorator : StatefulWidget
 
             return useMaterial3
                 ? isDense
-                    ? EdgeInsetsGeometry.DirectionalOnly(start: 12.0, top: 16.0, end: 12.0, bottom: 8.0)
-                    : EdgeInsetsGeometry.DirectionalOnly(start: 12.0, top: 20.0, end: 12.0, bottom: 12.0)
+                    ? EdgeInsetsGeometry.Directional(start: 12.0, top: 16.0, end: 12.0, bottom: 8.0)
+                    : EdgeInsetsGeometry.Directional(start: 12.0, top: 20.0, end: 12.0, bottom: 12.0)
                 : isDense
-                    ? EdgeInsetsGeometry.DirectionalOnly(start: 12.0, top: 20.0, end: 12.0, bottom: 12.0)
-                    : EdgeInsetsGeometry.DirectionalOnly(start: 12.0, top: 24.0, end: 12.0, bottom: 16.0);
+                    ? EdgeInsetsGeometry.Directional(start: 12.0, top: 20.0, end: 12.0, bottom: 12.0)
+                    : EdgeInsetsGeometry.Directional(start: 12.0, top: 24.0, end: 12.0, bottom: 16.0);
         }
 
         private static Widget Styled(Widget child, TextStyle style) => new DefaultTextStyle(style, child);

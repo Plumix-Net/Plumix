@@ -317,8 +317,8 @@ public sealed class PlatformAssetBundle : CachingAssetBundle
         BaseUri = baseUri;
     }
 
-    public static PlatformAssetBundle Root { get; } = new();
-    public Uri? BaseUri { get; }
+    internal static PlatformAssetBundle Root { get; } = new();
+    internal Uri? BaseUri { get; }
 
     /// <summary>
     /// The assembly that owns the app's relative asset keys, set by a host whose runtime has no entry

@@ -74,7 +74,7 @@ public static class ScrollDirectionUtils
     public static bool AxisDirectionIsReversed(AxisDirection direction) =>
         BasicTypes.AxisDirectionIsReversed(direction);
 
-    public static AxisDirection DefaultAxisDirection(Axis axis)
+    internal static AxisDirection DefaultAxisDirection(Axis axis)
     {
         return axis == Axis.Vertical ? AxisDirection.Down : AxisDirection.Right;
     }

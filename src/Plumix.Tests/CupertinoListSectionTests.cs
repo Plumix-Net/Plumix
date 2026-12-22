@@ -28,7 +28,7 @@ public sealed class CupertinoListSectionTests
         var inset = CupertinoListSection.InsetGrouped(children: [child]);
         Assert.Equal(CupertinoListSectionType.InsetGrouped, inset.Type);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 20.0, top: 20.0, end: 20.0, bottom: 10.0),
+            EdgeInsetsGeometry.Directional(start: 20.0, top: 20.0, end: 20.0, bottom: 10.0),
             inset.Margin);
         Assert.Equal(Clip.HardEdge, inset.ClipBehavior);
         Assert.Equal(14.0, inset.DividerMargin);
@@ -40,7 +40,7 @@ public sealed class CupertinoListSectionTests
             header: new Text("Header"),
             hasLeading: false);
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 20.0, end: 20.0, bottom: 10.0),
+            EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0),
             insetWithoutLeading.Margin);
         Assert.Equal(14.0, insetWithoutLeading.AdditionalDividerMargin);
 
@@ -120,7 +120,7 @@ public sealed class CupertinoListSectionTests
         Assert.Equal(3, dividers.Length);
         Assert.All(dividers, divider => Assert.Equal(0.5, divider.Constraints?.MaxHeight));
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 64.0),
+            EdgeInsetsGeometry.Directional(start: 64.0),
             Assert.Single(dividers, divider => divider.Margin.HasValue).Margin);
     }
 

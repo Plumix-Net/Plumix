@@ -4,7 +4,7 @@ using Plumix.UI;
 
 namespace Plumix.Rendering;
 
-public sealed class RenderColoredBox : RenderProxyBoxWithHitTestBehavior
+internal sealed class RenderColoredBox : RenderProxyBoxWithHitTestBehavior
 {
     private Color _color;
     private bool _isAntiAlias;

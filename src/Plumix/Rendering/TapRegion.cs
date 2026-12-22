@@ -20,9 +20,9 @@ public sealed class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
         _registry = new SurfaceRegistry(this);
     }
 
-    public TapRegionRegistry Registry => _registry;
+    internal TapRegionRegistry Registry => _registry;
 
-    public int RegisteredRegionCount => _registeredRegions.Count;
+    internal int RegisteredRegionCount => _registeredRegions.Count;
 
     protected override void OnAttach()
     {

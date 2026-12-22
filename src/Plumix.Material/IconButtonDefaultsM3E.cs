@@ -172,7 +172,7 @@ internal static class IconButtonDefaultsM3E
             Elevation: WidgetStateProperty<double?>.All(0.0),
             ShadowColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
             SurfaceTintColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
-            Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(EdgeInsetsGeometry.DirectionalOnly(
+            Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(EdgeInsetsGeometry.Directional(
                 start: horizontal,
                 top: vertical,
                 end: horizontal,

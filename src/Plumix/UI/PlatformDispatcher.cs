@@ -54,9 +54,9 @@ public sealed class PlatformDispatcher
     }
 
     /// <summary>The embedder's channel-listening notifications.</summary>
-    public event Action<string, bool>? ChannelUpdate;
+    internal event Action<string, bool>? ChannelUpdate;
 
-    public void SendChannelUpdate(string name, bool listening) => ChannelUpdate?.Invoke(name, listening);
+    internal void SendChannelUpdate(string name, bool listening) => ChannelUpdate?.Invoke(name, listening);
 
     /// <summary>Delivers an engine message, including the channel-buffer control protocol.</summary>
     public void DispatchPlatformMessage(
@@ -330,7 +330,7 @@ public sealed class PlatformDispatcher
     /// The engine-side <c>_updateUserSettingsData</c> for its <c>textScaleFactor</c> key; hosts call it
     /// (Android's <c>Configuration.fontScale</c>, iOS's Dynamic Type size).
     /// </remarks>
-    public void UpdateTextScaleFactor(double textScaleFactor) => UpdateTextScaleFactor(textScaleFactor, null);
+    internal void UpdateTextScaleFactor(double textScaleFactor) => UpdateTextScaleFactor(textScaleFactor, null);
 
     /// <summary>
     /// Records the platform's text scale factor together with the platform's font scaling function for the
@@ -350,7 +350,7 @@ public sealed class PlatformDispatcher
     /// on the UI thread, so the function stands in for the id. The memoized scaled sizes are dropped only
     /// when the factor changed, as Dart's are.
     /// </remarks>
-    public void UpdateTextScaleFactor(double textScaleFactor, Func<double, double>? scaledFontSize)
+    internal void UpdateTextScaleFactor(double textScaleFactor, Func<double, double>? scaledFontSize)
     {
         if (!double.IsFinite(textScaleFactor) || textScaleFactor <= 0)
         {
@@ -511,10 +511,10 @@ public sealed class PlatformDispatcher
     public Action? OnLocaleChanged { get; set; }
 
     /// <summary>The most recently committed locale reported by a Localizations scope.</summary>
-    public Locale? ApplicationLocale { get; private set; }
+    internal Locale? ApplicationLocale { get; private set; }
 
     /// <summary>Lets the host consume dart:ui's application-locale notification.</summary>
-    public event Action<Locale>? ApplicationLocaleChanged;
+    internal event Action<Locale>? ApplicationLocaleChanged;
 
     /// <summary>Reports a resolved application locale to the platform.</summary>
     /// <remarks>dart:ui's <c>PlatformDispatcher.setApplicationLocale</c>.</remarks>
@@ -536,7 +536,7 @@ public sealed class PlatformDispatcher
     /// answer. A host whose platform resolves locales installs it; without one the result is
     /// <see langword="null"/>, as the desktop and web engines answer.
     /// </remarks>
-    public Func<IReadOnlyList<Locale>, Locale?>? PlatformLocaleResolver { get; set; }
+    internal Func<IReadOnlyList<Locale>, Locale?>? PlatformLocaleResolver { get; set; }
 
     /// <summary>
     /// Performs the platform-native locale resolution, or returns <see langword="null"/> when the platform
@@ -592,7 +592,7 @@ public sealed class PlatformDispatcher
     /// Raised by <see cref="RequestViewFocusChange"/>. A host that owns the view named by the event
     /// gives it native focus; a test harness can record the requests.
     /// </summary>
-    public event Action<ViewFocusEvent>? ViewFocusChangeRequested;
+    internal event Action<ViewFocusEvent>? ViewFocusChangeRequested;
 
     /// <summary>Requests that the platform move focus to, or away from, the view <paramref name="viewId"/>.</summary>
     /// <remarks>dart:ui's <c>PlatformDispatcher.requestViewFocusChange</c>.</remarks>
@@ -668,7 +668,7 @@ public sealed class PlatformDispatcher
     /// Delivers a <see cref="KeyData"/> packet to <see cref="OnKeyData"/>, as the engine's
     /// <c>_keyDataListener</c> does; false when no callback is installed.
     /// </summary>
-    public bool DispatchKeyData(KeyData data)
+    internal bool DispatchKeyData(KeyData data)
     {
         ArgumentNullException.ThrowIfNull(data);
         return OnKeyData?.Invoke(data) ?? false;
@@ -696,7 +696,7 @@ public sealed class PlatformDispatcher
 
     /// <summary>The last value passed to <see cref="SetSemanticsTreeEnabled"/>.</summary>
     /// <remarks>Plumix-only observability; dart:ui hands the value straight to the engine.</remarks>
-    public bool SemanticsTreeEnabled { get; private set; }
+    internal bool SemanticsTreeEnabled { get; private set; }
 
     /// <summary>Tells the platform whether the framework is producing a semantics tree.</summary>
     /// <remarks>dart:ui's <c>PlatformDispatcher.setSemanticsTreeEnabled</c>.</remarks>
@@ -802,7 +802,7 @@ public sealed class PlatformDispatcher
     /// <c>_updateUserSettingsData</c> does when the settings message carries the key.</summary>
     /// <remarks>Like the engine, a change of this key alone notifies nobody; the next reader sees
     /// it. Hosts and tests call it.</remarks>
-    public void UpdateBrieflyShowPassword(bool brieflyShowPassword)
+    internal void UpdateBrieflyShowPassword(bool brieflyShowPassword)
     {
         BrieflyShowPassword = brieflyShowPassword;
     }
@@ -839,7 +839,7 @@ public sealed class PlatformDispatcher
     /// <remarks>The key is read with the rest of the user settings, so it notifies through the
     /// platform-configuration change the settings message causes, not on its own. Hosts and tests
     /// call it.</remarks>
-    public void UpdateSupportsShowingSystemContextMenu(bool? supportsShowingSystemContextMenu)
+    internal void UpdateSupportsShowingSystemContextMenu(bool? supportsShowingSystemContextMenu)
     {
         _supportsShowingSystemContextMenu = supportsShowingSystemContextMenu ?? false;
     }
@@ -907,7 +907,7 @@ public sealed class PlatformDispatcher
     /// siblings, then <c>invokeOnMetricsChanged</c> when one of them changed. The native engines never
     /// set them, so the values stay <see langword="null"/> unless a host calls this.
     /// </remarks>
-    public void UpdateTextSpacingOverrides(
+    internal void UpdateTextSpacingOverrides(
         double? lineHeightScaleFactorOverride,
         double? letterSpacingOverride,
         double? wordSpacingOverride,
@@ -1005,7 +1005,7 @@ public sealed class PlatformDispatcher
 
     /// <summary>Delivers a platform semantics action to <see cref="OnSemanticsActionEvent"/>.</summary>
     /// <remarks>The engine-side dispatch of <c>onSemanticsActionEvent</c>; hosts and tests call it.</remarks>
-    public void DispatchSemanticsActionEvent(SemanticsActionEvent action)
+    internal void DispatchSemanticsActionEvent(SemanticsActionEvent action)
     {
         ArgumentNullException.ThrowIfNull(action);
         OnSemanticsActionEvent?.Invoke(action);
@@ -1026,14 +1026,14 @@ public sealed class PlatformDispatcher
     /// Flutter asks the engine for a vsync signal. Plumix has no engine, so <see cref="FrameClock"/>
     /// answers the request, and the request is also published for a host that drives frames itself.
     /// </remarks>
-    public event Action? FrameRequested;
+    internal event Action? FrameRequested;
 
     /// <summary>Raised by <see cref="RequestDartPerformanceMode"/>.</summary>
-    public event Action<DartPerformanceMode>? PerformanceModeRequested;
+    internal event Action<DartPerformanceMode>? PerformanceModeRequested;
 
     /// <summary>The last mode passed to <see cref="RequestDartPerformanceMode"/>, if any.</summary>
     /// <remarks>Plumix-only observability; dart:ui hands the request straight to the VM.</remarks>
-    public DartPerformanceMode? LastRequestedPerformanceMode { get; private set; }
+    internal DartPerformanceMode? LastRequestedPerformanceMode { get; private set; }
 
     /// <summary>Requests that the operating system schedule a new frame.</summary>
     /// <remarks>dart:ui's <c>PlatformDispatcher.scheduleFrame</c>.</remarks>

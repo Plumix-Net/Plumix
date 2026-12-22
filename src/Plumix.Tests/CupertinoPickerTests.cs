@@ -115,7 +115,7 @@ public sealed class CupertinoPickerTests : IDisposable
         Assert.True(overlay.CapEndEdge);
         Container overlayContainer = Assert.Single(harness.FindWidgets<Container>());
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 9.0, end: 9.0),
+            EdgeInsetsGeometry.Directional(start: 9.0, end: 9.0),
             overlayContainer.Margin);
         var shape = Assert.IsType<ShapeDecoration>(overlayContainer.Decoration);
         var rounded = Assert.IsType<RoundedSuperellipseBorder>(shape.Shape);
@@ -195,7 +195,7 @@ public sealed class CupertinoPickerTests : IDisposable
         harness.Pump(ViewSize);
 
         Container container = Assert.Single(harness.FindWidgets<Container>());
-        Assert.Equal(EdgeInsetsGeometry.DirectionalOnly(end: 9.0), container.Margin);
+        Assert.Equal(EdgeInsetsGeometry.Directional(end: 9.0), container.Margin);
         var decoration = Assert.IsType<ShapeDecoration>(container.Decoration);
         Assert.Equal(new Color(0x12345678), decoration.Color);
         var border = Assert.IsType<RoundedSuperellipseBorder>(decoration.Shape);

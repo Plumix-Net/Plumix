@@ -588,7 +588,7 @@ public sealed class DataTable : StatelessWidget
         Widget contents = new Semantics(
             container: true,
             child: new Padding(
-                EdgeInsetsGeometry.DirectionalOnly(start: horizontalStart, end: horizontalEnd),
+                EdgeInsetsGeometry.Directional(start: horizontalStart, end: horizontalEnd),
                 new Center(child: new Checkbox(value, onChanged, tristate: tristate))));
         if (onRowTap is not null)
         {
@@ -629,7 +629,7 @@ public sealed class DataTable : StatelessWidget
             _ => columnSpacing / 2,
         };
         double end = index == Columns.Count - 1 ? horizontalMargin : columnSpacing / 2;
-        return EdgeInsetsGeometry.DirectionalOnly(start: start, end: end);
+        return EdgeInsetsGeometry.Directional(start: start, end: end);
     }
 
     private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);

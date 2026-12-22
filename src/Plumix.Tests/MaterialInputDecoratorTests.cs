@@ -595,7 +595,7 @@ public sealed class MaterialInputDecoratorTests
         var theme = ThemeData.Light with
         {
             InputDecorationTheme = new InputDecorationThemeData(
-                contentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 11, top: 13, end: 15, bottom: 17)),
+                contentPadding: EdgeInsetsGeometry.Directional(start: 11, top: 13, end: 15, bottom: 17)),
         };
 
         using var harness = new DecoratorHarness(

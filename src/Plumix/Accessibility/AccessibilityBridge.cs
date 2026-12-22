@@ -19,7 +19,7 @@ namespace Plumix.Accessibility;
 /// The engine's <c>ui::AXEventGenerator::Event</c> values its bridges act on, plus the bounds, scroll,
 /// hint, enabled and live-region changes the Avalonia, iOS and browser bridges need.
 /// </remarks>
-public enum AccessibilityEventType
+internal enum AccessibilityEventType
 {
     /// <summary>The node is the top of a subtree that joined the tree.</summary>
     SubtreeCreated,
@@ -71,10 +71,10 @@ public enum AccessibilityEventType
 }
 
 /// <summary>A change to one node, produced by an <see cref="AccessibilityBridge"/> commit.</summary>
-public readonly record struct AccessibilityEvent(AccessibilityEventType Type, AccessibilityNode Node);
+internal readonly record struct AccessibilityEvent(AccessibilityEventType Type, AccessibilityNode Node);
 
 /// <summary>What one <see cref="AccessibilityBridge.AddSemanticsUpdate"/> commit changed.</summary>
-public sealed class AccessibilityTreeUpdate
+internal sealed class AccessibilityTreeUpdate
 {
     internal AccessibilityTreeUpdate(
         IReadOnlyList<AccessibilityEvent> events,
@@ -118,7 +118,7 @@ public sealed class AccessibilityTreeUpdate
 
 /// <summary>An announcement the framework asked the platform to make.</summary>
 /// <remarks>The <c>announce</c> message of <c>flutter/accessibility</c>.</remarks>
-public sealed record AccessibilityAnnouncement(
+internal sealed record AccessibilityAnnouncement(
     string Message,
     TextDirection TextDirection,
     Assertiveness Assertiveness);
@@ -139,7 +139,7 @@ public sealed record AccessibilityAnnouncement(
 /// <see cref="DispatchAction"/>.
 /// </para>
 /// </remarks>
-public sealed class AccessibilityBridge
+internal sealed class AccessibilityBridge
 {
     private const string ChannelName = "flutter/accessibility";
 

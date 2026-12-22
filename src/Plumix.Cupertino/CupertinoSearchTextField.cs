@@ -69,14 +69,14 @@ public sealed class CupertinoSearchTextField : StatefulWidget
         BackgroundColor = backgroundColor;
         BorderRadius = borderRadius;
         KeyboardType = keyboardType ?? TextInputType.Text;
-        Padding = padding ?? EdgeInsetsGeometry.DirectionalOnly(start: 5.5, top: 8.0, end: 5.5, bottom: 8.0);
+        Padding = padding ?? EdgeInsetsGeometry.Directional(start: 5.5, top: 8.0, end: 5.5, bottom: 8.0);
         ItemColor = itemColor ?? CupertinoColors.SecondaryLabel;
         ItemSize = itemSize;
         PrefixInsets = prefixInsets
-                       ?? EdgeInsetsGeometry.DirectionalOnly(start: 6.0, top: 8.0, bottom: 8.0);
+                       ?? EdgeInsetsGeometry.Directional(start: 6.0, top: 8.0, bottom: 8.0);
         PrefixIcon = prefixIcon ?? new Icon(CupertinoIcons.Search);
         SuffixInsets = suffixInsets
-                       ?? EdgeInsetsGeometry.DirectionalOnly(top: 8.0, end: 5.0, bottom: 8.0);
+                       ?? EdgeInsetsGeometry.Directional(top: 8.0, end: 5.0, bottom: 8.0);
         SuffixIcon = suffixIcon ?? new Icon(CupertinoIcons.XmarkCircleFill);
         SuffixMode = suffixMode;
         OnSuffixTap = onSuffixTap;

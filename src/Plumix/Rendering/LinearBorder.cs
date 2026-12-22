@@ -118,7 +118,7 @@ public sealed record LinearBorder : OutlinedBorder
         return new LinearBorder(Side.Scale(t));
     }
 
-    public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.DirectionalOnly(
+    public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.Directional(
         Start is null ? 0.0 : Side.Width,
         Top is null ? 0.0 : Side.Width,
         End is null ? 0.0 : Side.Width,

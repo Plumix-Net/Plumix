@@ -41,7 +41,7 @@ public sealed record MagnifierDecoration
     }
 }
 
-public sealed class RenderMagnifier : RenderProxyBox
+internal sealed class RenderMagnifier : RenderProxyBox
 {
     private Size _requestedSize;
     private MagnifierDecoration _decoration;

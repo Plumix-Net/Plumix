@@ -149,7 +149,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
 
     /// <summary>The semantics node this render object produced, or <c>null</c> when it merged up.</summary>
     /// <remarks>Flutter's <c>RenderObject.debugSemantics</c>.</remarks>
-    public SemanticsNode? SemanticsNode => _semantics.Built ? _semantics.CachedSemanticsNode : null;
+    internal SemanticsNode? SemanticsNode => _semantics.Built ? _semantics.CachedSemanticsNode : null;
 
     /// <summary>
     /// The semantics of this render object, outside release builds; <see langword="null"/> when it
@@ -161,7 +161,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     public SemanticsNode? DebugSemantics => Constants.KReleaseMode ? null : SemanticsNode;
 
-    public int? SemanticsNodeId => SemanticsNode?.Id;
+    internal int? SemanticsNodeId => SemanticsNode?.Id;
 
     /// <summary>Sends an event from this object's unmerged semantics node or its first such ancestor.</summary>
     /// <remarks>Flutter's <c>RenderObject.sendSemanticsEvent</c>.</remarks>
@@ -1005,7 +1005,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         }
     }
 
-    protected virtual void PerformUpdateCompositingBits()
+    private protected virtual void PerformUpdateCompositingBits()
     {
         bool needsCompositing = IsRepaintBoundary || AlwaysNeedsCompositing;
 
@@ -1088,7 +1088,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// Override this method if new <see cref="SemanticsNode"/>s are instantiated in an overridden
     /// <see cref="AssembleSemanticsNode"/>, to release those nodes.
     /// </remarks>
-    protected virtual void ClearOwnSemantics()
+    private protected virtual void ClearOwnSemantics()
     {
         _semantics.Clear();
     }
@@ -1148,7 +1148,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public bool DebugNeedsPaint => Constants.KDebugMode && _needsPaint;
 
     /// <remarks>Flutter's <c>RenderObject.debugNeedsCompositingBitsUpdate</c>.</remarks>
-    public bool DebugNeedsCompositingBitsUpdate => Constants.KDebugMode && _needsCompositingBitsUpdate;
+    internal bool DebugNeedsCompositingBitsUpdate => Constants.KDebugMode && _needsCompositingBitsUpdate;
 
     /// <remarks>Flutter's <c>RenderObject.debugNeedsCompositedLayerUpdate</c>.</remarks>
     public bool DebugNeedsCompositedLayerUpdate => Constants.KDebugMode && _needsCompositedLayerUpdate;
@@ -1496,7 +1496,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     }
 
     /// The paint offset of this render object's origin in the coordinate space of the render tree root.
-    public Offset GetPaintOffsetToRoot()
+    internal Offset GetPaintOffsetToRoot()
     {
         return MatrixUtils.TransformPoint(ComputePaintTransformToRoot(), default);
     }

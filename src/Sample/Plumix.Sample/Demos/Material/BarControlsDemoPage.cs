@@ -43,7 +43,7 @@ internal sealed class BarControlsDemoPageState : State
                     Alignment: MainAxisAlignment.Center,
                     ButtonMinWidth: 72,
                     ButtonHeight: 40,
-                    ButtonPadding: EdgeInsetsGeometry.DirectionalOnly(start: 14, top: 2, end: 6, bottom: 2),
+                    ButtonPadding: EdgeInsetsGeometry.Directional(start: 14, top: 2, end: 6, bottom: 2),
                     LayoutBehavior: ButtonBarLayoutBehavior.Constrained,
                     OverflowDirection: _overflowUp ? VerticalDirection.Up : VerticalDirection.Down)
                 : new ButtonBarThemeData(

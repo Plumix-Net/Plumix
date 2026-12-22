@@ -26,9 +26,9 @@ public sealed class MaterialSliverAppBarTests
             () => new FlexibleSpaceBarSettings(1, 56, 200, 201, false, true, new SizedBox()));
 
         var api = new FlexibleSpaceBar(
-            titlePadding: EdgeInsetsGeometry.DirectionalOnly(start: 12, bottom: 8),
+            titlePadding: EdgeInsetsGeometry.Directional(start: 12, bottom: 8),
             stretchModes: [StretchMode.BlurBackground, StretchMode.FadeTitle]);
-        Assert.Equal(EdgeInsetsGeometry.DirectionalOnly(start: 12, bottom: 8), api.TitlePadding);
+        Assert.Equal(EdgeInsetsGeometry.Directional(start: 12, bottom: 8), api.TitlePadding);
         Assert.Equal([StretchMode.BlurBackground, StretchMode.FadeTitle], api.StretchModes);
         Assert.Equal(CollapseMode.Parallax, api.CollapseMode);
         Assert.Equal(1.5, api.ExpandedTitleScale);

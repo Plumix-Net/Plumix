@@ -166,7 +166,7 @@ public partial class PlumixHost : Control, ICustomHitTest
     /// <summary>
     /// The host's own <see cref="RenderView"/>: Flutter's deprecated <c>RendererBinding.renderView</c>.
     /// </summary>
-    protected ReusableRenderView RootRenderView => _root;
+    private protected ReusableRenderView RootRenderView => _root;
 
     /// <summary>
     /// The host's own <see cref="PipelineOwner"/>: Flutter's deprecated <c>RendererBinding.pipelineOwner</c>.
@@ -179,7 +179,7 @@ public partial class PlumixHost : Control, ICustomHitTest
     /// The host-side mirror of this view's semantics tree, which the platform accessibility bridges
     /// read: the engine's per-view <c>AccessibilityBridge</c>.
     /// </summary>
-    public AccessibilityBridge AccessibilityBridge { get; }
+    internal AccessibilityBridge AccessibilityBridge { get; }
 
     /// <summary>
     /// Exposes this view's semantics tree to the platform's automation API (UI Automation, the macOS
@@ -779,7 +779,7 @@ public partial class PlumixHost : Control, ICustomHitTest
 
     /// <summary>The platform text input plugin this host forwards its IME and unhandled keys to.
     /// </summary>
-    protected virtual HostTextInputPlugin TextInputPlugin => HostTextInputPlugin.Instance;
+    private protected virtual HostTextInputPlugin TextInputPlugin => HostTextInputPlugin.Instance;
 
     /// <summary>Whether the plugin has a client attached that edits in this host's view.</summary>
     private bool HasTextInputClient =>
@@ -1367,7 +1367,7 @@ public partial class PlumixHost : Control, ICustomHitTest
         OnFrameworkFeedback(type);
     }
 
-    protected virtual void OnFrameworkFeedback(FeedbackType type)
+    private protected virtual void OnFrameworkFeedback(FeedbackType type)
     {
     }
 

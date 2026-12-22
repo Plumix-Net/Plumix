@@ -54,7 +54,7 @@ public abstract class GestureTimer : IDisposable
 }
 
 /// <summary>The default <see cref="GestureTimer"/>: a timer on the host's UI thread.</summary>
-public sealed class DispatcherGestureTimer : GestureTimer
+internal sealed class DispatcherGestureTimer : GestureTimer
 {
     private readonly IPlatformTimer _timer;
 

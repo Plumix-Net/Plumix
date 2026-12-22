@@ -105,13 +105,13 @@ public sealed class FlutterView
     /// Raised with every <see cref="SemanticsUpdate"/> the view's pipeline produces.
     /// </summary>
     /// <remarks>dart:ui's <c>FlutterView.updateSemantics</c>, which hands the update to the engine.</remarks>
-    public event Action<SemanticsUpdate>? SemanticsUpdated;
+    internal event Action<SemanticsUpdate>? SemanticsUpdated;
 
     /// <summary>
     /// Writes new metrics, as the engine does when the platform reports a change. Arguments left
     /// <see langword="null"/> keep their current value.
     /// </summary>
-    public void UpdateMetrics(
+    internal void UpdateMetrics(
         Size? physicalSize = null,
         double? devicePixelRatio = null,
         int? viewId = null,
@@ -159,7 +159,7 @@ public sealed class FlutterView
     /// the view subscribes, takes the scene's layer tree (<see cref="Scene.TakeLayerTree"/>) and draws it
     /// from its next render pass.
     /// </summary>
-    public event Action<Scene, Size?>? RenderRequested;
+    internal event Action<Scene, Size?>? RenderRequested;
 
     /// <summary>Whether a host renders this view, i.e. <see cref="RenderRequested"/> has a subscriber.</summary>
     internal bool HasRenderer => RenderRequested is not null;

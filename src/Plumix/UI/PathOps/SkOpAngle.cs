@@ -10,7 +10,7 @@ namespace Plumix.UI.PathOps;
 
 internal sealed class SkOpAngle
 {
-    public enum IncludeType
+    internal enum IncludeType
     {
         UnaryWinding,
         UnaryXor,

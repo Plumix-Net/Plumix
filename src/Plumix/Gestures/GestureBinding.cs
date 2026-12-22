@@ -514,7 +514,7 @@ public sealed class GestureBinding : IHitTestTarget
             }));
     }
 
-    public void ScheduleMouseTrackerUpdate()
+    internal void ScheduleMouseTrackerUpdate()
     {
         RendererBinding.Instance.ScheduleMouseTrackerUpdate();
     }

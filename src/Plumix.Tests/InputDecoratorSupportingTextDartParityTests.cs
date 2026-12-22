@@ -78,7 +78,7 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
         // LTR with custom supportingTextPadding (error).
         PumpDecorator(tester, Decoration(
             errorText: "error",
-            supportingTextPadding: EdgeInsetsGeometry.DirectionalOnly(
+            supportingTextPadding: EdgeInsetsGeometry.Directional(
                 start: start, top: 16.0, end: end, bottom: 12.0)));
         Assert.Equal(start + InputGap, tester.GetTopLeft(Find.Text("error")).Dx);
         Assert.Equal(InputWidth - end - InputGap, tester.GetTopRight(counter).Dx);
@@ -90,7 +90,7 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
             tester.GetSize(Find.ByType<InputDecorator>()).Height,
             6);
 
-        EdgeInsetsGeometry horizontal = EdgeInsetsGeometry.DirectionalOnly(start: start, end: end);
+        EdgeInsetsGeometry horizontal = EdgeInsetsGeometry.Directional(start: start, end: end);
         foreach (string text in new[] { "error", "helper" })
         {
             InputDecoration decoration = Decoration(
@@ -125,7 +125,7 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
                         child: new InputDecorator(
                             decoration: new InputDecoration(
                                 helperText: "helper",
-                                contentPadding: EdgeInsetsGeometry.DirectionalOnly(start: 32.0, end: 24.0)),
+                                contentPadding: EdgeInsetsGeometry.Directional(start: 32.0, end: 24.0)),
                             child: new SizedBox(key: inputKey, height: 20.0)))))));
 
         Assert.Equal(InputWidth - 32.0, tester.GetTopRight(Find.ByKey(inputKey)).Dx);
@@ -145,7 +145,7 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
         var theme = new ThemeData(
             useMaterial3: true,
             inputDecorationTheme: new InputDecorationThemeData(
-                supportingTextPadding: EdgeInsetsGeometry.DirectionalOnly(start: start, end: end)));
+                supportingTextPadding: EdgeInsetsGeometry.Directional(start: start, end: end)));
         InputDecoration decoration = Decoration(
             errorText: isError ? "text" : null,
             helperText: isError ? null : "text");
@@ -172,7 +172,7 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
             Decoration(
                 errorText: "error",
                 icon: withIcon ? new SizedBox(width: 24, height: 24) : null,
-                supportingTextPadding: EdgeInsetsGeometry.DirectionalOnly(start: 32.0, end: 24.0)),
+                supportingTextPadding: EdgeInsetsGeometry.Directional(start: 32.0, end: 24.0)),
             direction);
 
         Build(TextDirection.Ltr, withIcon: false);
@@ -230,13 +230,13 @@ public sealed class InputDecoratorSupportingTextDartParityTests : IDisposable
         // Custom supportingTextPadding with explicit top overrides the 8.0 gap.
         Assert.Equal(
             16.0,
-            Gap(helperText: "helper", padding: EdgeInsetsGeometry.DirectionalOnly(top: 16.0)),
+            Gap(helperText: "helper", padding: EdgeInsetsGeometry.Directional(top: 16.0)),
             6);
 
         // Custom supportingTextPadding with only horizontal padding removes the 8.0 gap (top defaults to 0.0).
         Assert.Equal(
             0.0,
-            Gap(helperText: "helper", padding: EdgeInsetsGeometry.DirectionalOnly(start: 24.0)),
+            Gap(helperText: "helper", padding: EdgeInsetsGeometry.Directional(start: 24.0)),
             6);
     }
 

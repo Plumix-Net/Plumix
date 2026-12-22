@@ -10,7 +10,7 @@ namespace Plumix.Rendering;
 /// Dart's <c>_RenderSnapshotWidget</c>: a render object that conditionally converts its child into an
 /// image and then paints it in place of the child.
 /// </summary>
-public sealed class RenderSnapshotWidget : RenderProxyBox
+internal sealed class RenderSnapshotWidget : RenderProxyBox
 {
     private double _devicePixelRatio;
     private SnapshotPainter _painter;

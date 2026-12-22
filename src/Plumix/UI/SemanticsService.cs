@@ -100,7 +100,7 @@ public sealed class SemanticsService
 
     private static Action<SemanticsEvent>? _semanticsEventRequested;
 
-    public static event Action<SemanticsEvent>? SemanticsEventRequested
+    internal static event Action<SemanticsEvent>? SemanticsEventRequested
     {
         add => _semanticsEventRequested += value;
         remove => _semanticsEventRequested -= value;

@@ -563,7 +563,7 @@ public sealed record BorderDirectional : BoxBorder
             BorderSide.Merge(a.Bottom, b.Bottom));
     }
 
-    public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.DirectionalOnly(
+    public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.Directional(
         Start.StrokeInset,
         Top.StrokeInset,
         End.StrokeInset,

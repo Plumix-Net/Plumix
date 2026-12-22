@@ -73,7 +73,7 @@ For horizontal lines:
 
 file struct LineCubicIntersections
 {
-    public enum PinTPoint
+    internal enum PinTPoint
     {
         PointUninitialized,
         PointInitialized,

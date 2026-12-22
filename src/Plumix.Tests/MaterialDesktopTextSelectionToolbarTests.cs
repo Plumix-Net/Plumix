@@ -209,10 +209,10 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
     public void TextSelectionToolbarTextButton_UsesPositionPaddingAndAndroidStyle()
     {
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 14.5, end: 14.5),
+            EdgeInsetsGeometry.Directional(start: 14.5, end: 14.5),
             TextSelectionToolbarTextButton.GetPadding(0, 1));
         Assert.Equal(
-            EdgeInsetsGeometry.DirectionalOnly(start: 14.5, end: 9.5),
+            EdgeInsetsGeometry.Directional(start: 14.5, end: 9.5),
             TextSelectionToolbarTextButton.GetPadding(0, 3));
         Assert.Equal(
             EdgeInsets.FromLTRB(9.5, 0, 14.5, 0),
@@ -232,7 +232,7 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
         harness.Pump(new Size(180, 60));
 
         Assert.Contains(FindDescendants<RenderPadding>(harness.RenderView), value =>
-            value.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 14.5, end: 9.5));
+            value.Padding == EdgeInsetsGeometry.Directional(start: 14.5, end: 9.5));
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView), box =>
             box.AdditionalConstraints.MinWidth == 48
             && box.AdditionalConstraints.MinHeight == 48);

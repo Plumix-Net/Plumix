@@ -20,7 +20,7 @@ public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
 {
     public abstract BorderSide? Resolve(IReadOnlySet<WidgetState> states);
 
-    public abstract bool IsStateful { get; }
+    internal abstract bool IsStateful { get; }
 
     public static WidgetStateBorderSide All(BorderSide? side)
     {
@@ -86,7 +86,7 @@ public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
             return states.Contains(WidgetState.Selected) ? null : side;
         }
 
-        public override bool IsStateful => false;
+        internal override bool IsStateful => false;
     }
 
     private sealed class StatefulBorderSide(
@@ -94,7 +94,7 @@ public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
     {
         public override BorderSide? Resolve(IReadOnlySet<WidgetState> states) => resolver(states);
 
-        public override bool IsStateful => true;
+        internal override bool IsStateful => true;
     }
 }
 

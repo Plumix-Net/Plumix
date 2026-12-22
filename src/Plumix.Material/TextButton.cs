@@ -211,7 +211,7 @@ public sealed class TextButton : ButtonStyleButton
         double effectiveTextScale = EffectiveTextScale(context, defaultFontSize);
         EdgeInsetsGeometry iconPadding = ScaledPadding(
             theme.UseMaterial3
-                ? EdgeInsetsGeometry.DirectionalOnly(start: 12, top: 8, end: 16, bottom: 8)
+                ? EdgeInsetsGeometry.Directional(start: 12, top: 8, end: 16, bottom: 8)
                 : EdgeInsetsGeometry.All(8),
             EdgeInsetsGeometry.Symmetric(horizontal: 4),
             EdgeInsetsGeometry.Symmetric(horizontal: 4),

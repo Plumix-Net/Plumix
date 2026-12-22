@@ -117,15 +117,15 @@ public class VelocityTracker
             : new Velocity(estimate.PixelsPerSecond);
     }
 
-    protected bool HasStopped => SinceLastSample.ElapsedMilliseconds > AssumePointerMoveStoppedMilliseconds;
+    private protected bool HasStopped => SinceLastSample.ElapsedMilliseconds > AssumePointerMoveStoppedMilliseconds;
 
-    protected void RestartSampleClock()
+    private protected void RestartSampleClock()
     {
         SinceLastSample.Start();
         SinceLastSample.Reset();
     }
 
-    protected static VelocityEstimate StoppedEstimate()
+    private protected static VelocityEstimate StoppedEstimate()
     {
         return new VelocityEstimate(default, 1.0, TimeSpan.Zero, default);
     }
@@ -189,7 +189,7 @@ public class IOSScrollViewFlingVelocityTracker : VelocityTracker
             : default;
     }
 
-    protected VelocityEstimate CreateEstimate(Offset estimatedVelocity)
+    private protected VelocityEstimate CreateEstimate(Offset estimatedVelocity)
     {
         PointAtTime? newestSample = _touchSamples[_index];
         PointAtTime? oldestSample = null;

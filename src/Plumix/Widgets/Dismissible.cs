@@ -150,9 +150,9 @@ public sealed class Dismissible : StatefulWidget
         Behavior = behavior;
     }
 
-    public static TimeSpan DefaultResizeDuration { get; } = TimeSpan.FromMilliseconds(300);
+    internal static TimeSpan DefaultResizeDuration { get; } = TimeSpan.FromMilliseconds(300);
 
-    public static TimeSpan DefaultMovementDuration { get; } = TimeSpan.FromMilliseconds(200);
+    internal static TimeSpan DefaultMovementDuration { get; } = TimeSpan.FromMilliseconds(200);
 
     public Widget Child { get; }
 

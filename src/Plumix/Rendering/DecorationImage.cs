@@ -419,7 +419,7 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
 
 /// <summary>Paints an image into the given rectangle on the canvas.</summary>
 /// <remarks>Dart's top-level <c>paintImage</c> and the bookkeeping behind its debug image-size reports.</remarks>
-public static class ImagePainting
+internal static class ImagePainting
 {
     private static Dictionary<string, ImageSizeInfo> s_pendingImageSizeInfo = new();
     private static HashSet<ImageSizeInfo> s_lastFrameImageSizeInfo = new();

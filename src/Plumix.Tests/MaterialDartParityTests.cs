@@ -1284,7 +1284,7 @@ public sealed class MaterialDartParityTests : IDisposable
     // material-ui-src/test/test_border.dart: a ShapeBorder that logs its method calls.
     private sealed record TestBorder(Action<string> OnLog) : ShapeBorder
     {
-        public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.DirectionalOnly(start: 1.0);
+        public override EdgeInsetsGeometry Dimensions => EdgeInsetsGeometry.Directional(start: 1.0);
 
         public override ShapeBorder Scale(double t) => new TestBorder(OnLog);
 
