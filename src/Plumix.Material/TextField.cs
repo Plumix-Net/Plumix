@@ -81,7 +81,8 @@ public sealed class TextField : StatefulWidget
         Action<TextSelection, SelectionChangedCause?>? onSelectionChanged = null,
         DragStartBehavior dragStartBehavior = DragStartBehavior.Start,
         bool? ignorePointers = null,
-        Key? key = null) : base(key)
+        Key? key = null,
+        bool? enableInlinePrediction = null) : base(key)
     {
         DragStartBehavior = dragStartBehavior;
         if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
@@ -143,6 +144,7 @@ public sealed class TextField : StatefulWidget
         SelectionHeightStyle = selectionHeightStyle;
         SelectionWidthStyle = selectionWidthStyle;
         RestorationId = restorationId;
+        EnableInlinePrediction = enableInlinePrediction;
         EnableInteractiveSelection = enableInteractiveSelection ?? (!readOnly || !obscureText);
         SelectionControls = selectionControls;
         ContextMenuBuilder = contextMenuBuilder ?? DefaultContextMenuBuilder;
@@ -231,6 +233,10 @@ public sealed class TextField : StatefulWidget
     /// <summary>Determines whether this widget ignores pointer events; null ignores them while the
     /// field is disabled. Dart's <c>TextField.ignorePointers</c>.</summary>
     public bool? IgnorePointers { get; }
+
+    /// <summary>Whether to enable inline text prediction on iOS 17 and later; null leaves the choice to
+    /// the platform. Dart's <c>TextField.enableInlinePrediction</c>.</summary>
+    public bool? EnableInlinePrediction { get; }
 
     public override State CreateState() => new TextFieldState();
 
@@ -503,6 +509,7 @@ public sealed class TextField : StatefulWidget
                 scrollPadding: Current.ScrollPadding,
                 autocorrect: Current.Autocorrect,
                 enableSuggestions: Current.EnableSuggestions,
+                enableInlinePrediction: Current.EnableInlinePrediction,
                 inputFormatters: formatters,
                 autofillHints: Current.AutofillHints,
                 cursorWidth: Current.CursorWidth,

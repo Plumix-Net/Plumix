@@ -45,7 +45,8 @@ public sealed class TextFormField : FormField<string>
         TextMagnifierConfiguration? magnifierConfiguration = null,
         Action<TextSelection, SelectionChangedCause?>? onSelectionChanged = null,
         Key? key = null,
-        IReadOnlyList<TextInputFormatter>? inputFormatters = null)
+        IReadOnlyList<TextInputFormatter>? inputFormatters = null,
+        bool? enableInlinePrediction = null)
         : base(
             builder: field => BuildField(
                 (TextFormFieldState)field,
@@ -78,7 +79,8 @@ public sealed class TextFormField : FormField<string>
                 onSelectionChanged,
                 errorBuilder,
                 inputFormatters,
-                restorationId),
+                restorationId,
+                enableInlinePrediction),
             onSaved: onSaved,
             forceErrorText: forceErrorText,
             validator: validator,
@@ -120,6 +122,7 @@ public sealed class TextFormField : FormField<string>
         MagnifierConfiguration = magnifierConfiguration ?? TextMagnifier.AdaptiveMagnifierConfiguration;
         OnSelectionChanged = onSelectionChanged;
         InputFormatters = inputFormatters;
+        EnableInlinePrediction = enableInlinePrediction;
     }
 
     public TextEditingController? Controller { get; }
@@ -152,6 +155,10 @@ public sealed class TextFormField : FormField<string>
     public EditableTextContextMenuBuilder? ContextMenuBuilder { get; }
     public TextMagnifierConfiguration MagnifierConfiguration { get; }
     public Action<TextSelection, SelectionChangedCause?>? OnSelectionChanged { get; }
+
+    /// <summary>Whether to enable inline text prediction on iOS 17 and later; null leaves the choice to
+    /// the platform. See <see cref="TextField.EnableInlinePrediction"/>.</summary>
+    public bool? EnableInlinePrediction { get; }
 
     public override State CreateState() => new TextFormFieldState();
 
@@ -220,7 +227,8 @@ public sealed class TextFormField : FormField<string>
         Action<TextSelection, SelectionChangedCause?>? onSelectionChanged,
         FormFieldErrorBuilder? errorBuilder,
         IReadOnlyList<TextInputFormatter>? inputFormatters,
-        string? restorationId)
+        string? restorationId,
+        bool? enableInlinePrediction)
     {
         var effectiveDecoration = decoration;
         if (state.ErrorText is { } errorText)
@@ -261,7 +269,8 @@ public sealed class TextFormField : FormField<string>
                 enableInteractiveSelection: enableInteractiveSelection,
                 contextMenuBuilder: contextMenuBuilder,
                 magnifierConfiguration: magnifierConfiguration,
-                onSelectionChanged: onSelectionChanged));
+                onSelectionChanged: onSelectionChanged,
+                enableInlinePrediction: enableInlinePrediction));
     }
 }
 
