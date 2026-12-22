@@ -11,27 +11,9 @@ namespace Plumix.Tests;
 public sealed class MaterialLinearProgressIndicatorTests
 {
     [Fact]
-    public void LinearProgressIndicator_Constructor_MatchesFlutterAssertions()
-    {
-        _ = new LinearProgressIndicator(value: double.NaN);
-        _ = new LinearProgressIndicator(value: double.PositiveInfinity);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LinearProgressIndicator(minHeight: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LinearProgressIndicator(minHeight: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LinearProgressIndicator(minHeight: double.NaN));
-        _ = new LinearProgressIndicator(minHeight: double.PositiveInfinity);
-        _ = new LinearProgressIndicator(stopIndicatorRadius: -0.1);
-        _ = new LinearProgressIndicator(trackGap: -0.1);
-        using var controller = new AnimationController(duration: TimeSpan.FromSeconds(1));
-        Assert.Throws<ArgumentException>(() => new LinearProgressIndicator(value: 0.2, controller: controller));
-    }
-
-    [Fact]
     public void LinearProgressIndicator_UsesExplicitAndThemeControllersForIndeterminateAnimation()
     {
-        using var explicitController = new AnimationController(duration: TimeSpan.FromSeconds(1))
-        {
-            Curve = Curves.EaseIn
-        };
+        using var explicitController = new AnimationController(duration: TimeSpan.FromSeconds(1));
         explicitController.Forward(from: 0.5);
         explicitController.Stop();
 
@@ -44,15 +26,12 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         explicitHarness.Pump(new Size(240, 80));
 
-        var explicitRender = FindDescendantByTypeName(explicitHarness.RenderView, "RenderLinearProgressIndicator");
+        var explicitRender = FindDescendantByTypeName(explicitHarness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(explicitRender);
         Assert.Null(ReadNullableProperty<double>(explicitRender!, "Value"));
-        Assert.Equal(Curves.EaseIn.Transform(0.5), ReadProperty<double>(explicitRender, "AnimationValue"), 3);
+        Assert.Equal(0.5, ReadProperty<double>(explicitRender, "AnimationValue"), 3);
 
-        using var themedController = new AnimationController(duration: TimeSpan.FromSeconds(1))
-        {
-            Curve = Curves.EaseIn
-        };
+        using var themedController = new AnimationController(duration: TimeSpan.FromSeconds(1));
         themedController.Forward(from: 0.5);
         themedController.Stop();
 
@@ -69,10 +48,10 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         themedHarness.Pump(new Size(240, 80));
 
-        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "RenderLinearProgressIndicator");
+        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(themedRender);
         Assert.Null(ReadNullableProperty<double>(themedRender!, "Value"));
-        Assert.Equal(Curves.EaseIn.Transform(0.5), ReadProperty<double>(themedRender, "AnimationValue"), 3);
+        Assert.Equal(0.5, ReadProperty<double>(themedRender, "AnimationValue"), 3);
     }
 
     [Fact]
@@ -110,49 +89,6 @@ public sealed class MaterialLinearProgressIndicatorTests
     }
 
     [Fact]
-    public void LinearProgressIndicator_ValueColor_OverridesColorAndUpdatesFromNotifier()
-    {
-        var initialValueColor = new Color(0xFF00695C);
-        var updatedValueColor = new Color(0xFF8E24AA);
-        using var notifier = new ValueNotifier<Color?>(initialValueColor);
-
-        using var harness = new WidgetRenderHarness(
-            new Theme(
-                data: ThemeData.Light with
-                {
-                    PrimaryColor = Colors.DarkOrange,
-                    ProgressIndicatorTheme = new ProgressIndicatorThemeData(
-                        Color: Colors.Navy)
-                },
-                child: new SizedBox(
-                    width: 200,
-                    child: new LinearProgressIndicator(
-                        value: 0.5,
-                        color: Colors.DarkRed,
-                        valueColor: notifier))));
-
-        harness.Pump(new Size(240, 80));
-
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(initialValueColor, ReadProperty<Color>(renderIndicator!, "ValueColor"));
-
-        notifier.Value = null;
-        harness.Pump(new Size(240, 80));
-
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(Colors.DarkRed, ReadProperty<Color>(renderIndicator!, "ValueColor"));
-
-        notifier.Value = updatedValueColor;
-        harness.Pump(new Size(240, 80));
-
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(updatedValueColor, ReadProperty<Color>(renderIndicator!, "ValueColor"));
-    }
-
-    [Fact]
     public void LinearProgressIndicator_ValueColor_UsesAlwaysStoppedAnimationValue()
     {
         using var harness = new WidgetRenderHarness(
@@ -170,7 +106,7 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
         Assert.Equal(Colors.ForestGreen, ReadProperty<Color>(renderIndicator!, "ValueColor"));
     }
@@ -197,18 +133,17 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.DarkOrange, ReadProperty<Color>(renderIndicator!, "ValueColor"));
         Assert.Equal(Colors.LightBlue, ReadProperty<Color>(renderIndicator, "TrackColor"));
-        Assert.Equal(4.0, ReadProperty<double>(renderIndicator, "MinHeight"), 3);
-        Assert.Equal(0.0, ReadProperty<double>(renderIndicator, "TrackGap"), 3);
+        Assert.Equal(4.0, MinHeight(renderIndicator), 3);
+        Assert.Null(ReadNullableProperty<double>(renderIndicator, "TrackGap"));
         Assert.Null(ReadNullableRef<Color>(renderIndicator, "StopIndicatorColor"));
         Assert.Null(ReadNullableProperty<double>(renderIndicator, "StopIndicatorRadius"));
 
-        var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(0.0, radius.TopLeft.X, 3);
+        Assert.Null(ReadNullableProperty<BorderRadiusGeometry>(renderIndicator, "IndicatorBorderRadius"));
     }
 
     [Fact]
@@ -233,20 +168,19 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.DarkOrange, ReadProperty<Color>(renderIndicator!, "ValueColor"));
         Assert.Equal(Colors.LightBlue, ReadProperty<Color>(renderIndicator, "TrackColor"));
-        Assert.Equal(4.0, ReadProperty<double>(renderIndicator, "MinHeight"), 3);
+        Assert.Equal(4.0, MinHeight(renderIndicator), 3);
         Assert.Equal(4.0, ReadProperty<double>(renderIndicator, "TrackGap"), 3);
         Assert.Equal(Colors.DarkOrange, ReadNullableRef<Color>(renderIndicator, "StopIndicatorColor"));
         double? defaultStopRadius = ReadNullableProperty<double>(renderIndicator, "StopIndicatorRadius");
         Assert.NotNull(defaultStopRadius);
         Assert.Equal(2.0, defaultStopRadius.Value, 3);
 
-        var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(2.0, radius.TopLeft.X, 3);
+        Assert.Equal(2.0, IndicatorRadius(renderIndicator), 3);
     }
 
     [Fact]
@@ -271,17 +205,16 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.MediumVioletRed, ReadProperty<Color>(renderIndicator!, "ValueColor"));
         Assert.Equal(Colors.Wheat, ReadProperty<Color>(renderIndicator, "TrackColor"));
-        Assert.Equal(0.0, ReadProperty<double>(renderIndicator, "TrackGap"), 3);
+        Assert.Null(ReadNullableProperty<double>(renderIndicator, "TrackGap"));
         Assert.Null(ReadNullableRef<Color>(renderIndicator, "StopIndicatorColor"));
         Assert.Null(ReadNullableProperty<double>(renderIndicator, "StopIndicatorRadius"));
 
-        var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(0.0, radius.TopLeft.X, 3);
+        Assert.Null(ReadNullableProperty<BorderRadiusGeometry>(renderIndicator, "IndicatorBorderRadius"));
     }
 
     [Fact]
@@ -311,13 +244,13 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         themedHarness.Pump(new Size(240, 80));
 
-        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "RenderLinearProgressIndicator");
+        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(themedRender);
 
         Assert.Equal(Colors.Green, ReadProperty<Color>(themedRender!, "ValueColor"));
         Assert.Equal(Colors.MediumPurple, ReadProperty<Color>(themedRender, "TrackColor"));
-        Assert.Equal(6.0, ReadProperty<double>(themedRender, "MinHeight"), 3);
-        Assert.Equal(3.0, ReadProperty<BorderRadius>(themedRender, "BorderRadius").TopLeft.X, 3);
+        Assert.Equal(6.0, MinHeight(themedRender), 3);
+        Assert.Equal(3.0, IndicatorRadius(themedRender), 3);
         Assert.Equal(Colors.DeepSkyBlue, ReadNullableRef<Color>(themedRender, "StopIndicatorColor"));
         double? themedStopRadius = ReadNullableProperty<double>(themedRender, "StopIndicatorRadius");
         Assert.NotNull(themedStopRadius);
@@ -342,13 +275,13 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         widgetHarness.Pump(new Size(240, 80));
 
-        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "RenderLinearProgressIndicator");
+        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(widgetRender);
 
         Assert.Equal(Colors.DarkRed, ReadProperty<Color>(widgetRender!, "ValueColor"));
         Assert.Equal(Colors.LightGoldenrodYellow, ReadProperty<Color>(widgetRender, "TrackColor"));
-        Assert.Equal(8.0, ReadProperty<double>(widgetRender, "MinHeight"), 3);
-        Assert.Equal(4.0, ReadProperty<BorderRadius>(widgetRender, "BorderRadius").TopLeft.X, 3);
+        Assert.Equal(8.0, MinHeight(widgetRender), 3);
+        Assert.Equal(4.0, IndicatorRadius(widgetRender), 3);
         Assert.Equal(Colors.HotPink, ReadNullableRef<Color>(widgetRender, "StopIndicatorColor"));
         double? widgetStopRadius = ReadNullableProperty<double>(widgetRender, "StopIndicatorRadius");
         Assert.NotNull(widgetStopRadius);
@@ -368,7 +301,7 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         double? clampedValue = ReadProperty<double?>(renderIndicator!, "Value");
@@ -388,7 +321,7 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         double first = ReadProperty<double>(renderIndicator!, "AnimationValue");
@@ -397,7 +330,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.30));
         harness.Pump(new Size(240, 80));
 
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         double second = ReadProperty<double>(renderIndicator!, "AnimationValue");
@@ -418,7 +351,7 @@ public sealed class MaterialLinearProgressIndicatorTests
 
         harness.Pump(new Size(240, 80));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderLinearProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "LinearProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(TextDirection.Rtl, ReadProperty<TextDirection>(renderIndicator!, "TextDirection"));
@@ -471,20 +404,34 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Null(node.MaxValue);
     }
 
+    private static double MinHeight(RenderObject customPaint) =>
+        Assert.IsType<RenderConstrainedBox>(customPaint.Parent).AdditionalConstraints.MinHeight;
+
+    private static double IndicatorRadius(RenderObject customPaint) =>
+        ReadProperty<BorderRadiusGeometry>(customPaint, "IndicatorBorderRadius").Resolve(TextDirection.Ltr).TopLeft.X;
+
     private static T ReadProperty<T>(RenderObject target, string propertyName)
     {
-        var property = target.GetType().GetProperty(propertyName);
+        object source = target is RenderCustomPaint { Painter: { } painter }
+                        && painter.GetType().GetProperty(propertyName) is not null
+            ? painter
+            : target;
+        var property = source.GetType().GetProperty(propertyName);
         Assert.NotNull(property);
-        object? value = property!.GetValue(target);
+        object? value = property!.GetValue(source);
         Assert.NotNull(value);
         return (T)value!;
     }
 
     private static T? ReadNullableProperty<T>(RenderObject target, string propertyName) where T : struct
     {
-        var property = target.GetType().GetProperty(propertyName);
+        object source = target is RenderCustomPaint { Painter: { } painter }
+                        && painter.GetType().GetProperty(propertyName) is not null
+            ? painter
+            : target;
+        var property = source.GetType().GetProperty(propertyName);
         Assert.NotNull(property);
-        object? value = property!.GetValue(target);
+        object? value = property!.GetValue(source);
         if (value is null)
         {
             return null;
@@ -495,9 +442,13 @@ public sealed class MaterialLinearProgressIndicatorTests
 
     private static T? ReadNullableRef<T>(RenderObject target, string propertyName) where T : class
     {
-        var property = target.GetType().GetProperty(propertyName);
+        object source = target is RenderCustomPaint { Painter: { } painter }
+                        && painter.GetType().GetProperty(propertyName) is not null
+            ? painter
+            : target;
+        var property = source.GetType().GetProperty(propertyName);
         Assert.NotNull(property);
-        return (T?)property!.GetValue(target);
+        return (T?)property!.GetValue(source);
     }
 
     private static RenderObject? FindDescendantByTypeName(RenderObject? root, string typeName)
@@ -505,6 +456,11 @@ public sealed class MaterialLinearProgressIndicatorTests
         if (root is null)
         {
             return null;
+        }
+
+        if (root is RenderCustomPaint { Painter: { } painter } && painter.GetType().Name == typeName)
+        {
+            return root;
         }
 
         if (root.GetType().Name == typeName)

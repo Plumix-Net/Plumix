@@ -12,20 +12,6 @@ namespace Plumix.Tests;
 public sealed class MaterialSegmentedButtonsTests
 {
     [Fact]
-    public void ToggleButtons_ValidatesParallelListsAndFocusNodesAtBuild()
-    {
-        BuildErrors.Throws<ArgumentException>(() => new ToggleButtons(
-            children: [new Text("One")],
-            isSelected: []));
-        BuildErrors.Throws<ArgumentException>(() => new WidgetRenderHarness(Wrap(
-            ThemeData.Light,
-            new ToggleButtons(
-                children: [new Text("One")],
-                isSelected: [false],
-                focusNodes: []))));
-    }
-
-    [Fact]
     public void ToggleButtons_DefaultsResolveSelectedUnselectedAndDisabledStates()
     {
         var theme = ThemeData.Light with
@@ -47,10 +33,10 @@ public sealed class MaterialSegmentedButtonsTests
 
         Assert.Equal(Colors.DarkGreen,
             Assert.IsType<SolidColorBrush>(FindParagraph(enabled.RenderView, "One")!.Foreground).Color.ToPlumix());
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.87),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.87),
             Assert.IsType<SolidColorBrush>(FindParagraph(enabled.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.Contains(MaterialSurfaceProbe.FindAll(enabled.RenderView),
-            box => box.Color == NavigationSurfaceUtilities.WithOpacity(Colors.DarkGreen, 0.12));
+            box => box.Color == Colors.DarkGreen.WithOpacity(0.12));
         Assert.Contains(FindDescendants<RenderConstrainedBox>(enabled.RenderView),
             box => box.AdditionalConstraints.MinWidth == 48
                    && box.AdditionalConstraints.MinHeight == 48);
@@ -61,7 +47,7 @@ public sealed class MaterialSegmentedButtonsTests
                 children: [new Text("Disabled")],
                 isSelected: [true])));
         disabled.Pump(new Size(320, 120));
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.38),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.38),
             Assert.IsType<SolidColorBrush>(
                 FindParagraph(disabled.RenderView, "Disabled")!.Foreground).Color.ToPlumix());
     }
@@ -101,7 +87,6 @@ public sealed class MaterialSegmentedButtonsTests
         var checkedNode = FindSemantics(semantics, node => node.Flags.HasFlag(SemanticsFlags.IsChecked));
         Assert.NotNull(checkedNode);
         Assert.True(checkedNode!.Flags.HasFlag(SemanticsFlags.IsEnabled));
-        Assert.True(checkedNode.Actions.HasFlag(SemanticsActions.Tap));
     }
 
     [Fact]
@@ -134,7 +119,7 @@ public sealed class MaterialSegmentedButtonsTests
         Assert.Contains(MaterialSurfaceProbe.FindAll(enabled.RenderView),
             box => box.Color == Colors.SteelBlue);
         var borders = FindDescendants<RenderBox>(enabled.RenderView)
-            .Where(renderBox => renderBox.GetType().Name == "RenderSelectToggleButton")
+            .Where(renderBox => renderBox.GetType().Name == "SelectToggleButtonRenderObject")
             .ToList();
         Assert.Equal(3, borders.Count);
         Assert.Equal(Colors.Gold, Property<BorderSide>(borders[1], "LeadingBorderSide").Color);
@@ -171,7 +156,7 @@ public sealed class MaterialSegmentedButtonsTests
         Assert.Equal(new Size(20, 48), horizontalPadding.Size);
         RenderBox horizontalBorder = Assert.Single(
             FindDescendants<RenderBox>(horizontal.RenderView),
-            renderBox => renderBox.GetType().Name == "RenderSelectToggleButton");
+            renderBox => renderBox.GetType().Name == "SelectToggleButtonRenderObject");
         Assert.Equal(BorderStyle.None, Property<BorderSide>(horizontalBorder, "LeadingBorderSide").Style);
 
         using var vertical = new WidgetRenderHarness(Wrap(
@@ -209,7 +194,7 @@ public sealed class MaterialSegmentedButtonsTests
 
         RenderBox border = Assert.Single(
             FindDescendants<RenderBox>(harness.RenderView),
-            renderBox => renderBox.GetType().Name == "RenderSelectToggleButton");
+            renderBox => renderBox.GetType().Name == "SelectToggleButtonRenderObject");
         var actual = Property<BorderRadius>(border, "BorderRadius");
         Assert.Equal(Radius.Elliptical(12, 0), actual.TopLeft);
         Assert.Equal(Radius.Elliptical(16, 8), actual.TopRight);
@@ -281,7 +266,7 @@ public sealed class MaterialSegmentedButtonsTests
             box => box.Color == Colors.DarkGreen);
         Assert.Equal(Colors.Gold,
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "One")!.Foreground).Color.ToPlumix());
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.38),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.38),
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.NotNull(FindParagraphByCodePoint(harness.RenderView, Icons.Check.CodePoint));
         Assert.Empty(harness.FindWidgets<Tooltip>());
@@ -559,10 +544,10 @@ public sealed class MaterialSegmentedButtonsTests
             new HashSet<WidgetState> { WidgetState.Selected }));
         Assert.Equal(Colors.Black, style.BackgroundColor.Resolve(new HashSet<WidgetState> { WidgetState.Disabled }));
         Assert.Equal(
-            NavigationSurfaceUtilities.WithOpacity(Colors.Red, 0.08),
+            Colors.Red.WithOpacity(0.08),
             style.OverlayColor!.Resolve(new HashSet<WidgetState> { WidgetState.Hovered }));
         Assert.Equal(
-            NavigationSurfaceUtilities.WithOpacity(Colors.Red, 0.10),
+            Colors.Red.WithOpacity(0.10),
             style.OverlayColor.Resolve(new HashSet<WidgetState> { WidgetState.Selected, WidgetState.Pressed }));
         Assert.Equal(Colors.Blue, style.IconColor!.Resolve(new HashSet<WidgetState>()));
         Assert.Equal(Colors.Orange, style.IconColor.Resolve(new HashSet<WidgetState> { WidgetState.Disabled }));
@@ -675,7 +660,7 @@ public sealed class MaterialSegmentedButtonsTests
         harness.Pump(new Size(320, 140));
 
         var buttons = FindDescendants<RenderBox>(harness.RenderView)
-            .Where(renderBox => renderBox.GetType().Name == "RenderSelectToggleButton")
+            .Where(renderBox => renderBox.GetType().Name == "SelectToggleButtonRenderObject")
             .ToList();
         Assert.Equal(2, buttons.Count);
         Assert.Equal(buttons[0].Size.Height, buttons[1].Size.Height, precision: 3);

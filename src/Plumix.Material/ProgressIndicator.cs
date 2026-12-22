@@ -1,3 +1,4 @@
+using System.Globalization;
 using Plumix.Cupertino;
 using Plumix.Foundation;
 using Plumix.Rendering;
@@ -8,16 +9,41 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/progress_indicator.dart
 
+/// <summary>The library's private constants (<c>_kIndeterminateLinearDuration</c> and its neighbours).</summary>
+internal static class ProgressIndicatorConstants
+{
+    public const int IndeterminateLinearDuration = 1800;
+    public const int IndeterminateCircularDuration = 1333 * 2222;
+
+    /// <summary>The progress value below which the track gap is scaled down, so it does not jump in.</summary>
+    public const double TrackGapRampDownThreshold = 0.01;
+
+    public const string ValueControllerAssertion =
+        "A progress indicator cannot have both a value and a controller.\n"
+        + "The \"value\" property is for a determinate indicator with a specific progress, "
+        + "while the \"controller\" is for controlling the animation of an indeterminate indicator.\n"
+        + "To resolve this, provide only one of the two properties.";
+}
+
+/// <summary>Dart's private <c>_ActivityIndicatorType</c>.</summary>
+internal enum ActivityIndicatorType
+{
+    Material,
+    Adaptive,
+}
+
+/// <summary>A base class for Material Design progress indicators.</summary>
 public abstract class ProgressIndicator : StatefulWidget
 {
+    /// <summary>Creates a progress indicator; a null <paramref name="value"/> makes it indeterminate.</summary>
     protected ProgressIndicator(
-        double? value,
-        Color? backgroundColor,
-        Color? color,
-        IValueListenable<Color?>? valueColor,
-        string? semanticsLabel,
-        string? semanticsValue,
-        Key? key) : base(key)
+        double? value = null,
+        Color? backgroundColor = null,
+        Color? color = null,
+        Animation<Color?>? valueColor = null,
+        string? semanticsLabel = null,
+        string? semanticsValue = null,
+        Key? key = null) : base(key)
     {
         Value = value;
         BackgroundColor = backgroundColor;
@@ -27,53 +53,290 @@ public abstract class ProgressIndicator : StatefulWidget
         SemanticsValue = semanticsValue;
     }
 
+    /// <summary>
+    /// The value of this progress indicator, clamped to 0.0–1.0; null for an indeterminate indicator, which shows
+    /// that progress is being made without saying how much remains.
+    /// </summary>
     public double? Value { get; }
 
+    /// <summary>Dart's private <c>_effectiveValue</c>.</summary>
+    internal double? EffectiveValue => Value is { } value ? Math.Clamp(value, 0.0, 1.0) : null;
+
+    /// <summary>The progress indicator's background color; how it is used depends on the subclass.</summary>
     public Color? BackgroundColor { get; }
 
+    /// <summary>
+    /// The progress indicator's color, used when <see cref="ValueColor"/> is null; falls back to the ambient
+    /// <see cref="ProgressIndicatorThemeData.Color"/>, then to <see cref="ColorScheme.Primary"/>.
+    /// </summary>
     public Color? Color { get; }
 
-    public IValueListenable<Color?>? ValueColor { get; }
+    /// <summary>The progress indicator's color as an animated value; it wins over <see cref="Color"/>.</summary>
+    public Animation<Color?>? ValueColor { get; }
 
+    /// <summary>The semantics label of this progress indicator, announced by screen readers.</summary>
     public string? SemanticsLabel { get; }
 
+    /// <summary>
+    /// The semantics value of this progress indicator; a determinate indicator reads its percentage by default.
+    /// </summary>
     public string? SemanticsValue { get; }
 
-    internal static double ClampValue(double value) => Math.Clamp(value, 0.0, 1.0);
-
-    internal static Widget BuildSemantics(
-        Widget child,
-        double? value,
-        string? semanticsLabel,
-        string? semanticsValue)
+    /// <summary>Dart's private <c>_getValueColor</c>.</summary>
+    internal Color GetValueColor(BuildContext context, Color? defaultColor = null)
     {
-        string? effectiveValue = semanticsValue;
-        if (effectiveValue is null && value.HasValue)
+        return ValueColor?.Value
+               ?? Color
+               ?? ProgressIndicatorTheme.Of(context).Color
+               ?? defaultColor
+               ?? Theme.Of(context).ColorScheme.Primary;
+    }
+
+    /// <inheritdoc />
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new PercentProperty("value", Value, showName: false, ifNull: "<indeterminate>"));
+    }
+
+    /// <summary>Dart's private <c>_buildSemanticsWrapper</c>.</summary>
+    internal Widget BuildSemanticsWrapper(BuildContext context, Widget child)
+    {
+        bool isProgressBar = false;
+        string? expandedSemanticsValue = SemanticsValue;
+        if (EffectiveValue is { } value)
         {
-            effectiveValue = Math.Round(value.Value * 100.0)
-                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+            expandedSemanticsValue ??= ((int)Math.Round(value * 100, MidpointRounding.AwayFromZero))
+                .ToString(CultureInfo.InvariantCulture);
+            isProgressBar = true;
         }
 
         return new Semantics(
-            label: semanticsLabel,
-            value: effectiveValue,
-            minValue: value.HasValue ? "0" : null,
-            maxValue: value.HasValue ? "100" : null,
-            role: value.HasValue ? SemanticsRole.ProgressBar : SemanticsRole.LoadingSpinner,
+            label: SemanticsLabel,
+            role: isProgressBar ? SemanticsRole.ProgressBar : SemanticsRole.LoadingSpinner,
+            minValue: isProgressBar ? "0" : null,
+            maxValue: isProgressBar ? "100" : null,
+            value: expandedSemanticsValue,
             child: child);
     }
 }
 
-public sealed class LinearProgressIndicator : ProgressIndicator
+/// <summary>Dart's private <c>_LinearProgressIndicatorPainter</c>.</summary>
+internal sealed class LinearProgressIndicatorPainter(
+    Color trackColor,
+    Color valueColor,
+    double? value,
+    double animationValue,
+    TextDirection textDirection,
+    BorderRadiusGeometry? indicatorBorderRadius,
+    Color? stopIndicatorColor,
+    double? stopIndicatorRadius,
+    double? trackGap) : CustomPainter
 {
-    private const double DefaultMinHeight = 4.0;
-    public static readonly TimeSpan DefaultAnimationDuration = TimeSpan.FromMilliseconds(1800);
+    private const double Duration = ProgressIndicatorConstants.IndeterminateLinearDuration;
 
+    // The indeterminate progress animation displays two lines whose leading (head) and trailing (tail) endpoints
+    // are defined by the following four curves.
+    public static readonly Curve Line1Head = new Interval(
+        0.0,
+        750.0 / Duration,
+        curve: new Cubic(0.2, 0.0, 0.8, 1.0));
+
+    public static readonly Curve Line1Tail = new Interval(
+        333.0 / Duration,
+        (333.0 + 750.0) / Duration,
+        curve: new Cubic(0.4, 0.0, 1.0, 1.0));
+
+    public static readonly Curve Line2Head = new Interval(
+        1000.0 / Duration,
+        (1000.0 + 567.0) / Duration,
+        curve: new Cubic(0.0, 0.0, 0.65, 1.0));
+
+    public static readonly Curve Line2Tail = new Interval(
+        1267.0 / Duration,
+        (1267.0 + 533.0) / Duration,
+        curve: new Cubic(0.10, 0.0, 0.45, 1.0));
+
+    public Color TrackColor { get; } = trackColor;
+
+    public Color ValueColor { get; } = valueColor;
+
+    public double? Value { get; } = value;
+
+    public double AnimationValue { get; } = animationValue;
+
+    public TextDirection TextDirection { get; } = textDirection;
+
+    public BorderRadiusGeometry? IndicatorBorderRadius { get; } = indicatorBorderRadius;
+
+    public Color? StopIndicatorColor { get; } = stopIndicatorColor;
+
+    public double? StopIndicatorRadius { get; } = stopIndicatorRadius;
+
+    public double? TrackGap { get; } = trackGap;
+
+    public override void Paint(PaintingContext context, Size size)
+    {
+        Canvas canvas = context.Canvas;
+        double effectiveTrackGap = TrackGap ?? 0.0;
+
+        void DrawLinearIndicator(double startFraction, double endFraction, Color color)
+        {
+            if (endFraction - startFraction <= 0)
+            {
+                return;
+            }
+
+            bool isLtr = TextDirection == TextDirection.Ltr;
+            double left = (isLtr ? startFraction : 1 - endFraction) * size.Width;
+            double right = (isLtr ? endFraction : 1 - startFraction) * size.Width;
+
+            Rect rect = Rect.FromLTRB(left, 0, right, size.Height);
+            var paint = new Paint { Color = color };
+
+            if (IndicatorBorderRadius is { } borderRadius)
+            {
+                RRect rrect = borderRadius.Resolve(TextDirection).ToRRect(rect);
+                canvas.DrawRRect(rrect, paint);
+            }
+            else
+            {
+                canvas.DrawRect(rect, paint);
+            }
+        }
+
+        void DrawStopIndicator()
+        {
+            // Limit the stop indicator radius to the height of the indicator.
+            double maxRadius = size.Height / 2;
+            double radius = Math.Min(StopIndicatorRadius!.Value, maxRadius);
+            var indicatorPaint = new Paint { Color = StopIndicatorColor! };
+            Offset position = TextDirection switch
+            {
+                TextDirection.Rtl => new Offset(maxRadius, maxRadius),
+                _ => new Offset(size.Width - maxRadius, maxRadius),
+            };
+            canvas.DrawCircle(position, radius, indicatorPaint);
+        }
+
+        // Calculates a track gap fraction that is scaled proportionally to a given value, so that the gap grows
+        // smoothly from 0 instead of appearing at once.
+        static double GetEffectiveTrackGapFraction(double currentValue, double trackGapFraction)
+        {
+            return trackGapFraction
+                   * Math.Clamp(currentValue, 0, ProgressIndicatorConstants.TrackGapRampDownThreshold)
+                   / ProgressIndicatorConstants.TrackGapRampDownThreshold;
+        }
+
+        double trackGapFraction = effectiveTrackGap / size.Width;
+        double? effectiveValue = Value is { } rawValue ? Math.Clamp(rawValue, 0.0, 1.0) : null;
+
+        // Determinate progress indicator.
+        if (effectiveValue is { } determinateValue)
+        {
+            double trackStartFraction = trackGapFraction > 0
+                ? determinateValue + GetEffectiveTrackGapFraction(determinateValue, trackGapFraction)
+                : 0;
+
+            // Draw the track.
+            if (trackStartFraction < 1)
+            {
+                DrawLinearIndicator(startFraction: trackStartFraction, endFraction: 1, color: TrackColor);
+            }
+
+            // Draw the stop indicator.
+            if (StopIndicatorRadius is > 0)
+            {
+                DrawStopIndicator();
+            }
+
+            // Draw the active indicator.
+            if (determinateValue > 0)
+            {
+                DrawLinearIndicator(startFraction: 0, endFraction: determinateValue, color: ValueColor);
+            }
+
+            return;
+        }
+
+        // Indeterminate progress indicator.
+        double firstLineHead = Line1Head.Transform(AnimationValue);
+        double firstLineTail = Line1Tail.Transform(AnimationValue);
+        double secondLineHead = Line2Head.Transform(AnimationValue);
+        double secondLineTail = Line2Tail.Transform(AnimationValue);
+
+        // Draw the track before line 1.
+        if (firstLineHead < 1 - trackGapFraction)
+        {
+            double trackStartFraction = firstLineHead > 0
+                ? firstLineHead + GetEffectiveTrackGapFraction(firstLineHead, trackGapFraction)
+                : 0;
+            DrawLinearIndicator(startFraction: trackStartFraction, endFraction: 1, color: TrackColor);
+        }
+
+        // Draw the line 1.
+        if (firstLineHead - firstLineTail > 0)
+        {
+            DrawLinearIndicator(startFraction: firstLineTail, endFraction: firstLineHead, color: ValueColor);
+        }
+
+        // Draw the track between line 1 and line 2.
+        if (firstLineTail > trackGapFraction)
+        {
+            double trackStartFraction = secondLineHead > 0
+                ? secondLineHead + GetEffectiveTrackGapFraction(secondLineHead, trackGapFraction)
+                : 0;
+            double trackEndFraction = firstLineTail < 1
+                ? firstLineTail - GetEffectiveTrackGapFraction(1 - firstLineTail, trackGapFraction)
+                : 1;
+            DrawLinearIndicator(startFraction: trackStartFraction, endFraction: trackEndFraction, color: TrackColor);
+        }
+
+        // Draw the line 2.
+        if (secondLineHead - secondLineTail > 0)
+        {
+            DrawLinearIndicator(startFraction: secondLineTail, endFraction: secondLineHead, color: ValueColor);
+        }
+
+        // Draw the track after line 2.
+        if (secondLineTail > trackGapFraction)
+        {
+            double trackEndFraction = secondLineTail < 1
+                ? secondLineTail - GetEffectiveTrackGapFraction(1 - secondLineTail, trackGapFraction)
+                : 1;
+            DrawLinearIndicator(startFraction: 0, endFraction: trackEndFraction, color: TrackColor);
+        }
+    }
+
+    public override bool ShouldRepaint(CustomPainter oldDelegate)
+    {
+        var oldPainter = (LinearProgressIndicatorPainter)oldDelegate;
+        return oldPainter.TrackColor != TrackColor
+               || oldPainter.ValueColor != ValueColor
+               || oldPainter.Value != Value
+               || oldPainter.AnimationValue != AnimationValue
+               || oldPainter.TextDirection != TextDirection
+               || !Equals(oldPainter.IndicatorBorderRadius, IndicatorBorderRadius)
+               || oldPainter.StopIndicatorColor != StopIndicatorColor
+               || oldPainter.StopIndicatorRadius != StopIndicatorRadius
+               || oldPainter.TrackGap != TrackGap;
+    }
+}
+
+/// <summary>A Material Design linear progress indicator, also known as a progress bar.</summary>
+public class LinearProgressIndicator : ProgressIndicator
+{
+    /// <summary>The default duration of the indeterminate animation.</summary>
+    public static readonly TimeSpan DefaultAnimationDuration =
+        TimeSpan.FromMilliseconds(ProgressIndicatorConstants.IndeterminateLinearDuration);
+
+    /// <summary>Creates a linear progress indicator.</summary>
+    /// <remarks><paramref name="value"/> and <paramref name="controller"/> cannot both be set.</remarks>
     public LinearProgressIndicator(
         double? value = null,
         Color? backgroundColor = null,
         Color? color = null,
-        IValueListenable<Color?>? valueColor = null,
+        Animation<Color?>? valueColor = null,
         double? minHeight = null,
         BorderRadiusGeometry? borderRadius = null,
         Color? stopIndicatorColor = null,
@@ -84,24 +347,18 @@ public sealed class LinearProgressIndicator : ProgressIndicator
         string? semanticsLabel = null,
         string? semanticsValue = null,
         Key? key = null) : base(
-            value,
-            backgroundColor,
-            color,
-            valueColor,
-            semanticsLabel,
-            semanticsValue,
-            key)
+            value: value,
+            backgroundColor: backgroundColor,
+            color: color,
+            valueColor: valueColor,
+            semanticsLabel: semanticsLabel,
+            semanticsValue: semanticsValue,
+            key: key)
     {
-        if (minHeight.HasValue && !(minHeight.Value > 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(minHeight));
-        }
-
-        if (value.HasValue && controller is not null)
-        {
-            throw new ArgumentException("LinearProgressIndicator cannot set both value and controller.", nameof(controller));
-        }
-
+        DebugAssertions.Assert(minHeight is null or > 0);
+        DebugAssertions.Assert(
+            value is null || controller is null,
+            ProgressIndicatorConstants.ValueControllerAssertion);
         MinHeight = minHeight;
         BorderRadius = borderRadius;
         StopIndicatorColor = stopIndicatorColor;
@@ -111,760 +368,335 @@ public sealed class LinearProgressIndicator : ProgressIndicator
         Controller = controller;
     }
 
+    /// <summary>
+    /// The minimum height of the line; <see cref="ProgressIndicatorThemeData.LinearMinHeight"/>, then 4 by default.
+    /// </summary>
     public double? MinHeight { get; }
 
+    /// <summary>The border radius of both the indicator and the track.</summary>
     public BorderRadiusGeometry? BorderRadius { get; }
 
+    /// <summary>The color of the stop indicator; ignored when <see cref="Year2023"/> is true.</summary>
     public Color? StopIndicatorColor { get; }
 
+    /// <summary>The radius of the stop indicator; ignored when <see cref="Year2023"/> is true.</summary>
     public double? StopIndicatorRadius { get; }
 
+    /// <summary>The gap between the indicator and the track; ignored when <see cref="Year2023"/> is true.</summary>
     public double? TrackGap { get; }
 
+    /// <summary>
+    /// When true, the default, uses the 2023 Material Design 3 appearance; false opts into the 2024 one.
+    /// </summary>
     public bool? Year2023 { get; }
 
+    /// <summary>Drives the indeterminate animation instead of the indicator's own controller.</summary>
     public AnimationController? Controller { get; }
 
-    public override State CreateState()
+    public override State CreateState() => new LinearProgressIndicatorState();
+}
+
+/// <summary>Dart's private <c>_LinearProgressIndicatorState</c>.</summary>
+internal sealed class LinearProgressIndicatorState : State<LinearProgressIndicator>
+{
+    private AnimationController _internalController = null!;
+
+    public override void InitState()
     {
-        return new LinearProgressIndicatorState();
+        base.InitState();
+        _internalController = new AnimationController(
+            duration: LinearProgressIndicator.DefaultAnimationDuration,
+            vsync: this);
+        UpdateControllerAnimatingStatus();
     }
 
-    private sealed class LinearProgressIndicatorState : State<LinearProgressIndicator>
+    public override void DidUpdateWidget(LinearProgressIndicator oldWidget)
     {
-        private AnimationController? _internalController;
-        private AnimationController? _activeController;
-        private IValueListenable<Color?>? _activeValueColor;
-        private bool _isMounted;
+        base.DidUpdateWidget(oldWidget);
+        UpdateControllerAnimatingStatus();
+    }
 
-        private LinearProgressIndicator CurrentWidget => (LinearProgressIndicator)StateWidget;
+    public override void Dispose()
+    {
+        _internalController.Dispose();
+        base.Dispose();
+    }
 
-        public override void InitState()
+    private AnimationController Controller =>
+        Widget.Controller
+        ?? Context.GetInheritedWidgetOfExactType<ProgressIndicatorTheme>()?.Data.Controller
+        ?? Context.FindAncestorWidgetOfExactType<Theme>()?.Data.ProgressIndicatorTheme.Controller
+        ?? _internalController;
+
+    private void UpdateControllerAnimatingStatus()
+    {
+        if (Widget.EffectiveValue is null && !_internalController.IsAnimating)
         {
-            _internalController = new AnimationController(duration: DefaultAnimationDuration, vsync: this);
-            _isMounted = true;
+            _internalController.Repeat();
+        }
+        else if (Widget.EffectiveValue is not null && _internalController.IsAnimating)
+        {
+            _internalController.Stop();
+        }
+    }
+
+    private Widget BuildIndicator(BuildContext context, double animationValue, TextDirection textDirection)
+    {
+        ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.Of(context);
+        bool year2023 = Widget.Year2023 ?? indicatorTheme.Year2023 ?? true;
+        ThemeData theme = Theme.Of(context);
+        ProgressIndicatorThemeData defaults = theme.UseMaterial3
+            ? year2023
+                ? LinearProgressIndicatorDefaults.M3Year2023(theme)
+                : LinearProgressIndicatorDefaults.M3(theme)
+            : LinearProgressIndicatorDefaults.M2(theme);
+        Color trackColor =
+            Widget.BackgroundColor ?? indicatorTheme.LinearTrackColor ?? defaults.LinearTrackColor!;
+        double minHeight =
+            Widget.MinHeight ?? indicatorTheme.LinearMinHeight ?? defaults.LinearMinHeight!.Value;
+        BorderRadiusGeometry? borderRadius =
+            Widget.BorderRadius ?? indicatorTheme.BorderRadius ?? defaults.BorderRadius;
+        Color? stopIndicatorColor = !year2023
+            ? Widget.StopIndicatorColor ?? indicatorTheme.StopIndicatorColor ?? defaults.StopIndicatorColor
+            : null;
+        double? stopIndicatorRadius = !year2023
+            ? Widget.StopIndicatorRadius ?? indicatorTheme.StopIndicatorRadius ?? defaults.StopIndicatorRadius
+            : null;
+        double? trackGap = !year2023
+            ? Widget.TrackGap ?? indicatorTheme.TrackGap ?? defaults.TrackGap
+            : null;
+
+        Widget result = new ConstrainedBox(
+            constraints: new BoxConstraints(MinWidth: double.PositiveInfinity, MinHeight: minHeight),
+            child: new CustomPaint(
+                painter: new LinearProgressIndicatorPainter(
+                    trackColor: trackColor,
+                    valueColor: Widget.GetValueColor(context, defaultColor: defaults.Color),
+                    value: Widget.EffectiveValue, // may be null
+                    animationValue: animationValue, // ignored if EffectiveValue is not null
+                    textDirection: textDirection,
+                    indicatorBorderRadius: borderRadius,
+                    stopIndicatorColor: stopIndicatorColor,
+                    stopIndicatorRadius: stopIndicatorRadius,
+                    trackGap: trackGap)));
+
+        // Clip is only needed with indeterminate progress indicators.
+        if (borderRadius is not null && Widget.EffectiveValue is null)
+        {
+            result = new ClipRRect(borderRadius: borderRadius, child: result);
         }
 
-        public override void DidUpdateWidget(LinearProgressIndicator oldWidget)
+        return Widget.BuildSemanticsWrapper(context: context, child: result);
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        TextDirection textDirection = Directionality.Of(context);
+
+        if (Widget.EffectiveValue is not null)
         {
-            base.DidUpdateWidget(oldWidget);
+            return BuildIndicator(context, Controller.Value, textDirection);
         }
 
-        public override void Dispose()
-        {
-            _isMounted = false;
-            if (_activeController is not null)
-            {
-                _activeController.Changed -= HandleAnimationTick;
-                _activeController = null;
-            }
-
-            if (_activeValueColor is not null)
-            {
-                _activeValueColor.RemoveListener(HandleValueColorChanged);
-                _activeValueColor = null;
-            }
-
-            if (_internalController is not null)
-            {
-                _internalController.Dispose();
-                _internalController = null;
-            }
-
-            base.Dispose();
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            var theme = Theme.Of(context);
-            var progressTheme = ProgressIndicatorTheme.Of(context);
-            bool useYear2023 = ResolveYear2023(progressTheme);
-            var animationController = ResolveAnimationController(context);
-            UpdateAnimationBinding(animationController);
-            UpdateValueColorBinding(CurrentWidget.ValueColor);
-            UpdateAnimationStatus();
-
-            var resolvedValueColor = CurrentWidget.ValueColor?.Value
-                                     ?? CurrentWidget.Color
-                                     ?? progressTheme.Color
-                                     ?? theme.ColorScheme.Primary;
-
-            var resolvedTrackColor = CurrentWidget.BackgroundColor
-                                     ?? progressTheme.LinearTrackColor
-                                     ?? (theme.UseMaterial3
-                                         ? theme.ColorScheme.SecondaryContainer
-                                         : theme.ColorScheme.Background);
-
-            double resolvedMinHeight = CurrentWidget.MinHeight
-                                       ?? progressTheme.LinearMinHeight
-                                       ?? DefaultMinHeight;
-
-            BorderRadiusGeometry resolvedBorderRadiusGeometry = CurrentWidget.BorderRadius
-                ?? progressTheme.BorderRadius
-                ?? ResolveDefaultBorderRadius(theme, useYear2023);
-            BorderRadius resolvedBorderRadius = resolvedBorderRadiusGeometry.Resolve(Directionality.Of(context));
-
-            Color? resolvedStopIndicatorColor = !useYear2023
-                ? CurrentWidget.StopIndicatorColor
-                  ?? progressTheme.StopIndicatorColor
-                  ?? (theme.UseMaterial3 ? theme.ColorScheme.Primary : null)
-                : null;
-
-            double? resolvedStopIndicatorRadius = !useYear2023
-                ? CurrentWidget.StopIndicatorRadius
-                  ?? progressTheme.StopIndicatorRadius
-                  ?? (theme.UseMaterial3 ? 2.0 : null)
-                : null;
-
-            double resolvedTrackGap = !useYear2023
-                ? CurrentWidget.TrackGap
-                  ?? progressTheme.TrackGap
-                  ?? (theme.UseMaterial3 ? 4.0 : 0.0)
-                : 0.0;
-
-            double? resolvedValue = CurrentWidget.Value.HasValue
-                ? ProgressIndicator.ClampValue(CurrentWidget.Value.Value)
-                : (double?)null;
-
-            double animationValue = animationController.Evaluate();
-            var textDirection = Directionality.Of(context);
-
-            Widget child = new LinearProgressIndicatorRenderWidget(
-                value: resolvedValue,
-                animationValue: animationValue,
-                trackColor: resolvedTrackColor,
-                valueColor: resolvedValueColor,
-                minHeight: resolvedMinHeight,
-                borderRadius: resolvedBorderRadius,
-                stopIndicatorColor: resolvedStopIndicatorColor,
-                stopIndicatorRadius: resolvedStopIndicatorRadius,
-                trackGap: resolvedTrackGap,
-                textDirection: textDirection);
-
-            return ProgressIndicator.BuildSemantics(
-                child,
-                resolvedValue,
-                CurrentWidget.SemanticsLabel,
-                CurrentWidget.SemanticsValue);
-        }
-
-        private AnimationController ResolveAnimationController(BuildContext context)
-        {
-            return CurrentWidget.Controller
-                   ?? context.FindAncestorWidgetOfExactType<ProgressIndicatorTheme>()?.Data.Controller
-                   ?? Theme.Of(context).ProgressIndicatorTheme.Controller
-                   ?? _internalController
-                   ?? throw new InvalidOperationException("LinearProgressIndicator internal controller is not initialized.");
-        }
-
-        private void UpdateAnimationBinding(AnimationController animationController)
-        {
-            if (ReferenceEquals(_activeController, animationController))
-            {
-                return;
-            }
-
-            if (_activeController is not null)
-            {
-                _activeController.Changed -= HandleAnimationTick;
-            }
-
-            _activeController = animationController;
-            _activeController.Changed += HandleAnimationTick;
-        }
-
-        private void UpdateValueColorBinding(IValueListenable<Color?>? valueColor)
-        {
-            if (ReferenceEquals(_activeValueColor, valueColor))
-            {
-                return;
-            }
-
-            if (_activeValueColor is not null)
-            {
-                _activeValueColor.RemoveListener(HandleValueColorChanged);
-            }
-
-            _activeValueColor = valueColor;
-            _activeValueColor?.AddListener(HandleValueColorChanged);
-        }
-
-        private void UpdateAnimationStatus()
-        {
-            if (_internalController is null)
-            {
-                return;
-            }
-
-            bool shouldAnimateInternalController = !CurrentWidget.Value.HasValue;
-
-            if (!shouldAnimateInternalController)
-            {
-                if (_internalController.IsAnimating)
-                {
-                    _internalController.Stop();
-                }
-
-                return;
-            }
-
-            if (!_internalController.IsAnimating)
-            {
-                _internalController.Repeat();
-            }
-        }
-
-        private void HandleAnimationTick()
-        {
-            if (!_isMounted)
-            {
-                return;
-            }
-
-            SetState(() => { });
-        }
-
-        private void HandleValueColorChanged()
-        {
-            if (!_isMounted)
-            {
-                return;
-            }
-
-            SetState(() => { });
-        }
-
-        private bool ResolveYear2023(ProgressIndicatorThemeData progressTheme)
-        {
-            return CurrentWidget.Year2023
-                   ?? progressTheme.Year2023
-                   ?? true;
-        }
-
-        private static BorderRadiusGeometry ResolveDefaultBorderRadius(ThemeData theme, bool useYear2023)
-        {
-            if (!theme.UseMaterial3 || useYear2023)
-            {
-                return Plumix.Rendering.BorderRadius.Zero;
-            }
-
-            return Plumix.Rendering.BorderRadius.Circular(2.0);
-        }
+        return new AnimatedBuilder(
+            animation: Controller.View,
+            builder: (builderContext, _) => BuildIndicator(builderContext, Controller.Value, textDirection));
     }
 }
 
-internal sealed class LinearProgressIndicatorRenderWidget : LeafRenderObjectWidget
+/// <summary>Dart's private <c>_CircularProgressIndicatorPainter</c>.</summary>
+internal class CircularProgressIndicatorPainter : CustomPainter
 {
-    public LinearProgressIndicatorRenderWidget(
-        double? value,
-        double animationValue,
-        Color trackColor,
+    private const double TwoPi = Math.PI * 2.0;
+    private const double Epsilon = .001;
+
+    // Canvas.DrawArc(0, 2*PI) doesn't draw anything, so just get close.
+    private const double Sweep = TwoPi - Epsilon;
+    private const double StartAngle = -Math.PI / 2.0;
+
+    public CircularProgressIndicatorPainter(
         Color valueColor,
-        double minHeight,
-        BorderRadius borderRadius,
-        Color? stopIndicatorColor,
-        double? stopIndicatorRadius,
-        double trackGap,
-        TextDirection textDirection,
-        Key? key = null) : base(key)
+        double? value,
+        double headValue,
+        double tailValue,
+        double offsetValue,
+        double rotationValue,
+        double strokeWidth,
+        double strokeAlign,
+        Color? trackColor = null,
+        StrokeCap? strokeCap = null,
+        double? trackGap = null,
+        bool year2023 = true)
     {
-        Value = value;
-        AnimationValue = animationValue;
         TrackColor = trackColor;
         ValueColor = valueColor;
-        MinHeight = minHeight;
-        BorderRadius = borderRadius;
-        StopIndicatorColor = stopIndicatorColor;
-        StopIndicatorRadius = stopIndicatorRadius;
+        Value = value;
+        HeadValue = headValue;
+        TailValue = tailValue;
+        OffsetValue = offsetValue;
+        RotationValue = rotationValue;
+        StrokeWidth = strokeWidth;
+        StrokeAlign = strokeAlign;
+        StrokeCap = strokeCap;
         TrackGap = trackGap;
-        TextDirection = textDirection;
+        Year2023 = year2023;
+        ArcStart = value is not null
+            ? StartAngle
+            : StartAngle
+              + tailValue * 3 / 2 * Math.PI
+              + rotationValue * Math.PI * 2.0
+              + offsetValue * 0.5 * Math.PI;
+        ArcSweep = value is { } determinateValue
+            ? Math.Clamp(determinateValue, 0.0, 1.0) * Sweep
+            : Math.Max(headValue * 3 / 2 * Math.PI - tailValue * 3 / 2 * Math.PI, Epsilon);
     }
 
-    public double? Value { get; }
-
-    public double AnimationValue { get; }
-
-    public Color TrackColor { get; }
+    public Color? TrackColor { get; }
 
     public Color ValueColor { get; }
 
-    public double MinHeight { get; }
+    public double? Value { get; }
 
-    public BorderRadius BorderRadius { get; }
+    public double HeadValue { get; }
 
-    public Color? StopIndicatorColor { get; }
+    public double TailValue { get; }
 
-    public double? StopIndicatorRadius { get; }
+    public double OffsetValue { get; }
 
-    public double TrackGap { get; }
+    public double RotationValue { get; }
 
-    public TextDirection TextDirection { get; }
+    public double StrokeWidth { get; }
 
-    public override RenderObject CreateRenderObject(BuildContext context)
+    public double StrokeAlign { get; }
+
+    public double ArcStart { get; }
+
+    public double ArcSweep { get; }
+
+    public StrokeCap? StrokeCap { get; }
+
+    public double? TrackGap { get; }
+
+    public bool Year2023 { get; }
+
+    public override void Paint(PaintingContext context, Size size)
     {
-        return new RenderLinearProgressIndicator(
-            value: Value,
-            animationValue: AnimationValue,
-            trackColor: TrackColor,
-            valueColor: ValueColor,
-            minHeight: MinHeight,
-            borderRadius: BorderRadius,
-            stopIndicatorColor: StopIndicatorColor,
-            stopIndicatorRadius: StopIndicatorRadius,
-            trackGap: TrackGap,
-            textDirection: TextDirection);
-    }
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var indicator = (RenderLinearProgressIndicator)renderObject;
-        indicator.Value = Value;
-        indicator.AnimationValue = AnimationValue;
-        indicator.TrackColor = TrackColor;
-        indicator.ValueColor = ValueColor;
-        indicator.MinHeight = MinHeight;
-        indicator.BorderRadius = BorderRadius;
-        indicator.StopIndicatorColor = StopIndicatorColor;
-        indicator.StopIndicatorRadius = StopIndicatorRadius;
-        indicator.TrackGap = TrackGap;
-        indicator.TextDirection = TextDirection;
-    }
-}
-
-internal sealed class RenderLinearProgressIndicator : RenderBox
-{
-    private const double IndeterminateDurationMilliseconds = 1800.0;
-    private const double TrackGapRampDownThreshold = 0.01;
-
-    private double? _value;
-    private double _animationValue;
-    private Color _trackColor;
-    private Color _valueColor;
-    private double _minHeight;
-    private BorderRadius _borderRadius;
-    private Color? _stopIndicatorColor;
-    private double? _stopIndicatorRadius;
-    private double _trackGap;
-    private TextDirection _textDirection;
-
-    public RenderLinearProgressIndicator(
-        double? value,
-        double animationValue,
-        Color trackColor,
-        Color valueColor,
-        double minHeight,
-        BorderRadius borderRadius,
-        Color? stopIndicatorColor,
-        double? stopIndicatorRadius,
-        double trackGap,
-        TextDirection textDirection)
-    {
-        _value = value;
-        _animationValue = animationValue;
-        _trackColor = trackColor;
-        _valueColor = valueColor;
-        _minHeight = minHeight;
-        _borderRadius = borderRadius;
-        _stopIndicatorColor = stopIndicatorColor;
-        _stopIndicatorRadius = stopIndicatorRadius;
-        _trackGap = trackGap;
-        _textDirection = textDirection;
-    }
-
-    public double? Value
-    {
-        get => _value;
-        set
+        Canvas canvas = context.Canvas;
+        var paint = new Paint
         {
-            if (_value.HasValue == value.HasValue
-                && (!_value.HasValue || Math.Abs(_value.Value - value!.Value) <= 0.0001))
+            Color = ValueColor,
+            StrokeWidth = StrokeWidth,
+            Style = PaintingStyle.Stroke,
+        };
+
+        // Use the negative operator as intended to keep the exposed constant value as users are already familiar
+        // with.
+        double strokeOffset = StrokeWidth / 2 * -StrokeAlign;
+        var arcBaseOffset = new Offset(strokeOffset, strokeOffset);
+        var arcActualSize = new Size(size.Width - strokeOffset * 2, size.Height - strokeOffset * 2);
+        bool hasGap = TrackGap is > 0;
+
+        if (TrackColor is not null)
+        {
+            var backgroundPaint = new Paint
             {
-                return;
-            }
+                Color = TrackColor,
+                StrokeWidth = StrokeWidth,
+                StrokeCap = StrokeCap ?? UI.StrokeCap.Round,
+                Style = PaintingStyle.Stroke,
+            };
 
-            _value = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double AnimationValue
-    {
-        get => _animationValue;
-        set
-        {
-            if (Math.Abs(_animationValue - value) <= 0.0001)
+            // If hasGap is true, draw the background arc with a gap.
+            if (hasGap && Value is > Epsilon)
             {
-                return;
-            }
+                double value = Value.Value;
+                double arcRadius = arcActualSize.ShortestSide / 2;
+                double strokeRadius = StrokeWidth / arcRadius;
+                double gapRadius = TrackGap!.Value / arcRadius;
+                double startGap = strokeRadius + gapRadius;
+                double endGap = value < Epsilon ? startGap : startGap * 2;
+                double startSweep = (-Math.PI / 2.0) + startGap;
+                double endSweep = Math.Max(0.0, TwoPi - Math.Clamp(value, 0.0, 1.0) * TwoPi - endGap);
 
-            _animationValue = value;
-            MarkNeedsPaint();
-        }
-    }
+                // Flip the canvas for the background arc.
+                canvas.Save();
+                canvas.Scale(-1, 1);
+                canvas.Translate(-size.Width, 0);
+                canvas.DrawArc(arcBaseOffset & arcActualSize, startSweep, endSweep, false, backgroundPaint);
 
-    public Color TrackColor
-    {
-        get => _trackColor;
-        set
-        {
-            if (_trackColor == value)
-            {
-                return;
-            }
-
-            _trackColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Color ValueColor
-    {
-        get => _valueColor;
-        set
-        {
-            if (_valueColor == value)
-            {
-                return;
-            }
-
-            _valueColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double MinHeight
-    {
-        get => _minHeight;
-        set
-        {
-            if (Math.Abs(_minHeight - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _minHeight = value;
-            MarkNeedsLayout();
-            MarkNeedsPaint();
-        }
-    }
-
-    public BorderRadius BorderRadius
-    {
-        get => _borderRadius;
-        set
-        {
-            if (_borderRadius.Equals(value))
-            {
-                return;
-            }
-
-            _borderRadius = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Color? StopIndicatorColor
-    {
-        get => _stopIndicatorColor;
-        set
-        {
-            if (_stopIndicatorColor == value)
-            {
-                return;
-            }
-
-            _stopIndicatorColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double? StopIndicatorRadius
-    {
-        get => _stopIndicatorRadius;
-        set
-        {
-            if (!_stopIndicatorRadius.HasValue && !value.HasValue)
-            {
-                return;
-            }
-
-            if (_stopIndicatorRadius.HasValue && value.HasValue && Math.Abs(_stopIndicatorRadius.Value - value.Value) <= 0.0001)
-            {
-                return;
-            }
-
-            _stopIndicatorRadius = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double TrackGap
-    {
-        get => _trackGap;
-        set
-        {
-            if (Math.Abs(_trackGap - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _trackGap = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public TextDirection TextDirection
-    {
-        get => _textDirection;
-        set
-        {
-            if (_textDirection == value)
-            {
-                return;
-            }
-
-            _textDirection = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    protected override void PerformLayout()
-    {
-        double resolvedMinHeight = Math.Max(0, MinHeight);
-        double width = Constraints.HasBoundedWidth
-            ? Constraints.MaxWidth
-            : Constraints.ConstrainWidth(0);
-        Size = Constraints.Constrain(new Size(width, resolvedMinHeight));
-    }
-
-    public override void Paint(PaintingContext ctx, Offset offset)
-    {
-        if (Size.Width <= 0 || Size.Height <= 0)
-        {
-            return;
-        }
-
-        var trackPaint = new Paint { Color = TrackColor };
-        var valuePaint = new Paint { Color = ValueColor };
-        double radius = ResolveRadius(Size.Width, Size.Height, BorderRadius.TopLeft.X);
-
-        double effectiveTrackGap = Size.Width > 0
-            ? Math.Clamp(TrackGap, 0.0, Size.Width)
-            : 0.0;
-        double trackGapFraction = Size.Width > 0
-            ? effectiveTrackGap / Size.Width
-            : 0.0;
-
-        if (Value.HasValue)
-        {
-            double effectiveValue = LinearProgressIndicator.ClampValue(Value.Value);
-            double trackStartFraction = trackGapFraction > 0
-                ? effectiveValue + GetEffectiveTrackGapFraction(effectiveValue, trackGapFraction)
-                : 0.0;
-
-            if (trackStartFraction < 1.0)
-            {
-                DrawBar(ctx, offset, trackPaint, trackStartFraction, 1.0, radius);
-            }
-
-            DrawStopIndicator(ctx, offset);
-
-            if (effectiveValue > 0)
-            {
-                DrawBar(ctx, offset, valuePaint, 0.0, effectiveValue, radius);
-            }
-
-            return;
-        }
-
-        double t = Math.Clamp(AnimationValue, 0.0, 1.0);
-        double line1Head = TransformInterval(t, 0.0, 750.0 / IndeterminateDurationMilliseconds, 0.2, 0.0, 0.8, 1.0);
-        double line1Tail = TransformInterval(t, 333.0 / IndeterminateDurationMilliseconds, (333.0 + 750.0) / IndeterminateDurationMilliseconds, 0.4, 0.0, 1.0, 1.0);
-        double line2Head = TransformInterval(t, 1000.0 / IndeterminateDurationMilliseconds, (1000.0 + 567.0) / IndeterminateDurationMilliseconds, 0.0, 0.0, 0.65, 1.0);
-        double line2Tail = TransformInterval(t, 1267.0 / IndeterminateDurationMilliseconds, (1267.0 + 533.0) / IndeterminateDurationMilliseconds, 0.10, 0.0, 0.45, 1.0);
-
-        if (line1Head < 1 - trackGapFraction)
-        {
-            double trackStartFraction = line1Head > 0
-                ? line1Head + GetEffectiveTrackGapFraction(line1Head, trackGapFraction)
-                : 0.0;
-            DrawBar(ctx, offset, trackPaint, trackStartFraction, 1.0, radius);
-        }
-
-        DrawBar(ctx, offset, valuePaint, line1Tail, line1Head, radius);
-
-        if (line1Tail > trackGapFraction)
-        {
-            double trackStartFraction = line2Head > 0
-                ? line2Head + GetEffectiveTrackGapFraction(line2Head, trackGapFraction)
-                : 0.0;
-            double trackEndFraction = line1Tail < 1
-                ? line1Tail - GetEffectiveTrackGapFraction(1 - line1Tail, trackGapFraction)
-                : 1.0;
-
-            DrawBar(ctx, offset, trackPaint, trackStartFraction, trackEndFraction, radius);
-        }
-
-        DrawBar(ctx, offset, valuePaint, line2Tail, line2Head, radius);
-
-        if (line2Tail > trackGapFraction)
-        {
-            double trackEndFraction = line2Tail < 1
-                ? line2Tail - GetEffectiveTrackGapFraction(1 - line2Tail, trackGapFraction)
-                : 1.0;
-            DrawBar(ctx, offset, trackPaint, 0.0, trackEndFraction, radius);
-        }
-    }
-
-    private void DrawBar(
-        PaintingContext ctx,
-        Offset offset,
-        Paint paint,
-        double startFraction,
-        double endFraction,
-        double radius)
-    {
-        startFraction = Math.Clamp(startFraction, 0.0, 1.0);
-        endFraction = Math.Clamp(endFraction, 0.0, 1.0);
-        double widthFraction = endFraction - startFraction;
-        if (widthFraction <= 0)
-        {
-            return;
-        }
-
-        double width = Size.Width * widthFraction;
-        double left = TextDirection == TextDirection.Rtl
-            ? offset.Dx + (Size.Width - width - (Size.Width * startFraction))
-            : offset.Dx + (Size.Width * startFraction);
-
-        var barRect = Rect.FromLTWH(left, offset.Dy, width, Size.Height);
-        double barRadius = ResolveRadius(barRect.Width, barRect.Height, radius);
-        if (barRadius == 0.0)
-        {
-            ctx.Canvas.DrawRect(barRect, paint);
-            return;
-        }
-
-        ctx.Canvas.DrawRRect(RRect.FromRectXY(barRect, barRadius, barRadius), paint);
-    }
-
-    private void DrawStopIndicator(PaintingContext ctx, Offset offset)
-    {
-        if (!_stopIndicatorRadius.HasValue || _stopIndicatorRadius.Value <= 0 || _stopIndicatorColor is null)
-        {
-            return;
-        }
-
-        double maxRadius = Size.Height / 2.0;
-        double radius = Math.Min(_stopIndicatorRadius.Value, maxRadius);
-        if (radius <= 0)
-        {
-            return;
-        }
-
-        double centerX = TextDirection == TextDirection.Rtl
-            ? offset.Dx + maxRadius
-            : offset.Dx + (Size.Width - maxRadius);
-        var center = new Offset(centerX, offset.Dy + maxRadius);
-        ctx.Canvas.DrawCircle(center, radius, new Paint { Color = _stopIndicatorColor });
-    }
-
-    private static double GetEffectiveTrackGapFraction(double currentValue, double trackGapFraction)
-    {
-        if (trackGapFraction <= 0)
-        {
-            return 0;
-        }
-
-        return trackGapFraction * Math.Clamp(currentValue, 0.0, TrackGapRampDownThreshold) / TrackGapRampDownThreshold;
-    }
-
-    private static double TransformInterval(
-        double value,
-        double begin,
-        double end,
-        double x1,
-        double y1,
-        double x2,
-        double y2)
-    {
-        double transformed = Math.Clamp((value - begin) / (end - begin), 0.0, 1.0);
-        if (transformed <= 0 || transformed >= 1)
-        {
-            return transformed;
-        }
-
-        return TransformCubic(transformed, x1, y1, x2, y2);
-    }
-
-    private static double TransformCubic(double t, double x1, double y1, double x2, double y2)
-    {
-        // Solve x(s) = t for cubic-bezier control points, then evaluate y(s).
-        double low = 0.0;
-        double high = 1.0;
-        for (int i = 0; i < 12; i++)
-        {
-            double mid = (low + high) * 0.5;
-            double estimate = EvaluateCubic(mid, x1, x2);
-            if (estimate < t)
-            {
-                low = mid;
+                // Restore the canvas to draw the foreground arc.
+                canvas.Restore();
             }
             else
             {
-                high = mid;
+                canvas.DrawArc(arcBaseOffset & arcActualSize, 0, Sweep, false, backgroundPaint);
             }
         }
 
-        double solved = (low + high) * 0.5;
-        return EvaluateCubic(solved, y1, y2);
-    }
-
-    private static double EvaluateCubic(double t, double c1, double c2)
-    {
-        double mt = 1 - t;
-        return (3 * c1 * mt * mt * t) + (3 * c2 * mt * t * t) + (t * t * t);
-    }
-
-    private static double ResolveRadius(double width, double height, double radius)
-    {
-        if (radius <= 0)
+        if (Year2023)
         {
-            return 0;
+            if (Value is null && StrokeCap is null)
+            {
+                // Indeterminate.
+                paint.StrokeCap = UI.StrokeCap.Square;
+            }
+            else
+            {
+                // Butt when determinate (value is not null) and StrokeCap is null.
+                paint.StrokeCap = StrokeCap ?? UI.StrokeCap.Butt;
+            }
+        }
+        else
+        {
+            paint.StrokeCap = StrokeCap ?? UI.StrokeCap.Round;
         }
 
-        return Math.Min(radius, Math.Min(width / 2.0, height / 2.0));
+        canvas.DrawArc(arcBaseOffset & arcActualSize, ArcStart, ArcSweep, false, paint);
+    }
+
+    public override bool ShouldRepaint(CustomPainter oldDelegate)
+    {
+        var oldPainter = (CircularProgressIndicatorPainter)oldDelegate;
+        return oldPainter.TrackColor != TrackColor
+               || oldPainter.ValueColor != ValueColor
+               || oldPainter.Value != Value
+               || oldPainter.HeadValue != HeadValue
+               || oldPainter.TailValue != TailValue
+               || oldPainter.OffsetValue != OffsetValue
+               || oldPainter.RotationValue != RotationValue
+               || oldPainter.StrokeWidth != StrokeWidth
+               || oldPainter.StrokeAlign != StrokeAlign
+               || oldPainter.StrokeCap != StrokeCap
+               || oldPainter.TrackGap != TrackGap
+               || oldPainter.Year2023 != Year2023;
     }
 }
 
-// Dart parity source: material_ui/lib/src/progress_indicator.dart
-
+/// <summary>
+/// A Material Design circular progress indicator, which spins to indicate that the application is busy.
+/// </summary>
 public class CircularProgressIndicator : ProgressIndicator
 {
+    /// <summary>The indicator stroke is drawn fully inside of the indicator path.</summary>
     public const double StrokeAlignInside = -1.0;
+
+    /// <summary>The indicator stroke is drawn on the center of the indicator path.</summary>
     public const double StrokeAlignCenter = 0.0;
+
+    /// <summary>The indicator stroke is drawn on the outside of the indicator path.</summary>
     public const double StrokeAlignOutside = 1.0;
-    private const double DefaultStrokeWidth = 4.0;
-    private const double DefaultM2Size = 36.0;
-    private const double DefaultM3Year2023Size = 36.0;
-    private const double DefaultM3Size = 40.0;
-    private static readonly BoxConstraints DefaultM2Constraints = new(MinWidth: DefaultM2Size, MinHeight: DefaultM2Size);
-    private static readonly BoxConstraints DefaultM3Year2023Constraints = new(MinWidth: DefaultM3Year2023Size, MinHeight: DefaultM3Year2023Size);
-    private static readonly BoxConstraints DefaultM3Constraints = new(MinWidth: DefaultM3Size, MinHeight: DefaultM3Size);
-    public static readonly TimeSpan DefaultAnimationDuration = TimeSpan.FromMilliseconds(1333.0 * 2222.0);
-    private readonly CircularProgressIndicatorType _indicatorType;
 
-    private enum CircularProgressIndicatorType
-    {
-        Material,
-        Adaptive
-    }
+    /// <summary>The default duration of the indeterminate animation.</summary>
+    public static readonly TimeSpan DefaultAnimationDuration =
+        TimeSpan.FromMilliseconds(ProgressIndicatorConstants.IndeterminateCircularDuration);
 
+    /// <summary>Creates a circular progress indicator.</summary>
+    /// <remarks><paramref name="value"/> and <paramref name="controller"/> cannot both be set.</remarks>
     public CircularProgressIndicator(
         double? value = null,
         Color? backgroundColor = null,
         Color? color = null,
-        IValueListenable<Color?>? valueColor = null,
+        Animation<Color?>? valueColor = null,
         double? strokeWidth = null,
         double? strokeAlign = null,
         BoxConstraints? constraints = null,
@@ -875,8 +707,7 @@ public class CircularProgressIndicator : ProgressIndicator
         AnimationController? controller = null,
         string? semanticsLabel = null,
         string? semanticsValue = null,
-        Key? key = null)
-        : this(
+        Key? key = null) : this(
             value: value,
             backgroundColor: backgroundColor,
             color: color,
@@ -891,7 +722,7 @@ public class CircularProgressIndicator : ProgressIndicator
             controller: controller,
             semanticsLabel: semanticsLabel,
             semanticsValue: semanticsValue,
-            indicatorType: CircularProgressIndicatorType.Material,
+            indicatorType: ActivityIndicatorType.Material,
             key: key)
     {
     }
@@ -900,7 +731,7 @@ public class CircularProgressIndicator : ProgressIndicator
         double? value,
         Color? backgroundColor,
         Color? color,
-        IValueListenable<Color?>? valueColor,
+        Animation<Color?>? valueColor,
         double? strokeWidth,
         double? strokeAlign,
         BoxConstraints? constraints,
@@ -911,22 +742,19 @@ public class CircularProgressIndicator : ProgressIndicator
         AnimationController? controller,
         string? semanticsLabel,
         string? semanticsValue,
-        CircularProgressIndicatorType indicatorType,
-        Key? key = null)
-        : base(
-            value,
-            backgroundColor,
-            color,
-            valueColor,
-            semanticsLabel,
-            semanticsValue,
-            key)
+        ActivityIndicatorType indicatorType,
+        Key? key) : base(
+            value: value,
+            backgroundColor: backgroundColor,
+            color: color,
+            valueColor: valueColor,
+            semanticsLabel: semanticsLabel,
+            semanticsValue: semanticsValue,
+            key: key)
     {
-        if (value.HasValue && controller is not null)
-        {
-            throw new ArgumentException("CircularProgressIndicator cannot set both value and controller.", nameof(controller));
-        }
-
+        DebugAssertions.Assert(
+            value is null || controller is null,
+            ProgressIndicatorConstants.ValueControllerAssertion);
         StrokeWidth = strokeWidth;
         StrokeAlign = strokeAlign;
         Constraints = constraints;
@@ -935,13 +763,17 @@ public class CircularProgressIndicator : ProgressIndicator
         Year2023 = year2023;
         Padding = padding;
         Controller = controller;
-        _indicatorType = indicatorType;
+        IndicatorType = indicatorType;
     }
 
+    /// <summary>
+    /// Creates an adaptive progress indicator: a <see cref="CupertinoActivityIndicator"/> on iOS and macOS, where
+    /// <paramref name="backgroundColor"/> is the tick color, and a Material one elsewhere.
+    /// </summary>
     public static CircularProgressIndicator Adaptive(
         double? value = null,
         Color? backgroundColor = null,
-        IValueListenable<Color?>? valueColor = null,
+        Animation<Color?>? valueColor = null,
         double? strokeWidth = null,
         double? strokeAlign = null,
         BoxConstraints? constraints = null,
@@ -969,910 +801,470 @@ public class CircularProgressIndicator : ProgressIndicator
             controller: controller,
             semanticsLabel: semanticsLabel,
             semanticsValue: semanticsValue,
-            indicatorType: CircularProgressIndicatorType.Adaptive,
+            indicatorType: ActivityIndicatorType.Adaptive,
             key: key);
     }
 
+    internal ActivityIndicatorType IndicatorType { get; }
+
+    /// <summary>The width of the line used to draw the circle.</summary>
     public double? StrokeWidth { get; }
 
+    /// <summary>
+    /// The relative position of the stroke, typically from <see cref="StrokeAlignInside"/> to
+    /// <see cref="StrokeAlignOutside"/>; other values are allowed.
+    /// </summary>
     public double? StrokeAlign { get; }
 
+    /// <summary>The progress indicator's line ending.</summary>
+    public StrokeCap? StrokeCap { get; }
+
+    /// <summary>The minimum and maximum sizes the indicator will be painted at.</summary>
     public BoxConstraints? Constraints { get; }
 
-    public StrokeCap? StrokeCap { get; }
-
+    /// <summary>The gap between the active indicator and the track; ignored when year2023 is true.</summary>
     public double? TrackGap { get; }
 
+    /// <summary>
+    /// When true, the default, uses the 2023 Material Design 3 appearance; false opts into the 2024 one.
+    /// </summary>
     public bool? Year2023 { get; }
 
+    /// <summary>The padding around the indicator track.</summary>
     public EdgeInsetsGeometry? Padding { get; }
 
+    /// <summary>Drives the indeterminate animation instead of the indicator's own controller.</summary>
     public AnimationController? Controller { get; }
 
-    public override State CreateState()
+    public override State CreateState() => new CircularProgressIndicatorState();
+}
+
+/// <summary>Dart's private <c>_CircularProgressIndicatorState</c>.</summary>
+internal class CircularProgressIndicatorState : State<CircularProgressIndicator>
+{
+    private const int PathCount = ProgressIndicatorConstants.IndeterminateCircularDuration / 1333;
+    private const int RotationCount = ProgressIndicatorConstants.IndeterminateCircularDuration / 2222;
+
+    protected static readonly Animatable<double> StrokeHeadTween = new CurveTween(
+        curve: new Interval(0.0, 0.5, curve: Curves.FastOutSlowIn)).Chain(new CurveTween(new SawTooth(PathCount)));
+
+    protected static readonly Animatable<double> StrokeTailTween = new CurveTween(
+        curve: new Interval(0.5, 1.0, curve: Curves.FastOutSlowIn)).Chain(new CurveTween(new SawTooth(PathCount)));
+
+    protected static readonly Animatable<double> OffsetTween = new CurveTween(new SawTooth(PathCount));
+
+    protected static readonly Animatable<double> RotationTween = new CurveTween(new SawTooth(RotationCount));
+
+    private AnimationController _internalController = null!;
+
+    public override void InitState()
     {
-        return new CircularProgressIndicatorState();
+        base.InitState();
+        _internalController = new AnimationController(
+            duration: CircularProgressIndicator.DefaultAnimationDuration,
+            vsync: this);
+        UpdateControllerAnimatingStatus();
     }
 
-    private sealed class CircularProgressIndicatorState : State<CircularProgressIndicator>
+    public override void DidUpdateWidget(CircularProgressIndicator oldWidget)
     {
-        private const int PathCount = 2222;
-        private const int RotationCount = 1333;
-        private const double ArcStart = -Math.PI / 2.0;
-        private const double FullSweep = (Math.PI * 2.0) - 0.001;
-        private const double MinIndeterminateSweep = 0.001;
+        base.DidUpdateWidget(oldWidget);
+        UpdateControllerAnimatingStatus();
+    }
 
-        private AnimationController? _internalController;
-        private AnimationController? _activeController;
-        private IValueListenable<Color?>? _activeValueColor;
-        private bool _isMounted;
+    public override void Dispose()
+    {
+        _internalController.Dispose();
+        base.Dispose();
+    }
 
-        private CircularProgressIndicator CurrentWidget => (CircularProgressIndicator)StateWidget;
+    protected AnimationController Controller =>
+        Widget.Controller
+        ?? Context.GetInheritedWidgetOfExactType<ProgressIndicatorTheme>()?.Data.Controller
+        ?? Context.FindAncestorWidgetOfExactType<Theme>()?.Data.ProgressIndicatorTheme.Controller
+        ?? _internalController;
 
-        public override void InitState()
+    private void UpdateControllerAnimatingStatus()
+    {
+        if (Widget.EffectiveValue is null && !_internalController.IsAnimating)
         {
-            _internalController = new AnimationController(duration: DefaultAnimationDuration, vsync: this);
-            _isMounted = true;
+            _internalController.Repeat();
+        }
+        else if (Widget.EffectiveValue is not null && _internalController.IsAnimating)
+        {
+            _internalController.Stop();
+        }
+    }
+
+    private Widget BuildCupertinoIndicator(BuildContext context)
+    {
+        Color? tickColor = Widget.BackgroundColor;
+        if (Widget.EffectiveValue is not { } value)
+        {
+            return new CupertinoActivityIndicator(key: Widget.Key, color: tickColor);
         }
 
-        public override void DidUpdateWidget(CircularProgressIndicator oldWidget)
+        return CupertinoActivityIndicator.PartiallyRevealed(key: Widget.Key, color: tickColor, progress: value);
+    }
+
+    protected virtual Widget BuildMaterialIndicator(
+        BuildContext context,
+        double headValue,
+        double tailValue,
+        double offsetValue,
+        double rotationValue)
+    {
+        ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.Of(context);
+        bool year2023 = Widget.Year2023 ?? indicatorTheme.Year2023 ?? true;
+        ThemeData theme = Theme.Of(context);
+        ProgressIndicatorThemeData defaults = theme.UseMaterial3
+            ? year2023
+                ? CircularProgressIndicatorDefaults.M3Year2023(theme)
+                : CircularProgressIndicatorDefaults.M3(theme, indeterminate: Widget.EffectiveValue is null)
+            : CircularProgressIndicatorDefaults.M2(theme);
+        Color? trackColor =
+            Widget.BackgroundColor ?? indicatorTheme.CircularTrackColor ?? defaults.CircularTrackColor;
+        double strokeWidth = Widget.StrokeWidth ?? indicatorTheme.StrokeWidth ?? defaults.StrokeWidth!.Value;
+        double strokeAlign = Widget.StrokeAlign ?? indicatorTheme.StrokeAlign ?? defaults.StrokeAlign!.Value;
+        StrokeCap? strokeCap = Widget.StrokeCap ?? indicatorTheme.StrokeCap;
+        BoxConstraints constraints =
+            Widget.Constraints ?? indicatorTheme.Constraints ?? defaults.Constraints!.Value;
+        double? trackGap = year2023 ? null : Widget.TrackGap ?? indicatorTheme.TrackGap ?? defaults.TrackGap;
+        EdgeInsetsGeometry? trackPadding =
+            Widget.Padding ?? indicatorTheme.CircularTrackPadding ?? defaults.CircularTrackPadding;
+
+        Widget result = new ConstrainedBox(
+            constraints: constraints,
+            child: new CustomPaint(
+                painter: new CircularProgressIndicatorPainter(
+                    trackColor: trackColor,
+                    valueColor: Widget.GetValueColor(context, defaultColor: defaults.Color),
+                    value: Widget.EffectiveValue, // may be null
+                    headValue: headValue, // remaining arguments are ignored if EffectiveValue is not null
+                    tailValue: tailValue,
+                    offsetValue: offsetValue,
+                    rotationValue: rotationValue,
+                    strokeWidth: strokeWidth,
+                    strokeAlign: strokeAlign,
+                    strokeCap: strokeCap,
+                    trackGap: trackGap,
+                    year2023: year2023)));
+
+        if (trackPadding is { } effectivePadding)
         {
-            base.DidUpdateWidget(oldWidget);
+            result = new Padding(effectivePadding, child: result);
         }
 
-        public override void Dispose()
+        return Widget.BuildSemanticsWrapper(context: context, child: result);
+    }
+
+    protected virtual Widget BuildAnimation()
+    {
+        return new AnimatedBuilder(
+            animation: Controller,
+            builder: (context, _) => BuildMaterialIndicator(
+                context,
+                StrokeHeadTween.Evaluate(Controller),
+                StrokeTailTween.Evaluate(Controller),
+                OffsetTween.Evaluate(Controller),
+                RotationTween.Evaluate(Controller)));
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        return new Builder(builder: builderContext =>
         {
-            _isMounted = false;
-            if (_activeController is not null)
+            if (Widget.IndicatorType == ActivityIndicatorType.Adaptive
+                && Theme.Of(builderContext).Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
             {
-                _activeController.Changed -= HandleAnimationTick;
-                _activeController = null;
+                return BuildCupertinoIndicator(builderContext);
             }
 
-            if (_activeValueColor is not null)
-            {
-                _activeValueColor.RemoveListener(HandleValueColorChanged);
-                _activeValueColor = null;
-            }
-
-            if (_internalController is not null)
-            {
-                _internalController.Dispose();
-                _internalController = null;
-            }
-
-            base.Dispose();
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            var theme = Theme.Of(context);
-            var progressTheme = ProgressIndicatorTheme.Of(context);
-            bool useYear2023 = ResolveYear2023(progressTheme);
-            var animationController = ResolveAnimationController(context);
-            UpdateAnimationBinding(animationController);
-            UpdateValueColorBinding(CurrentWidget.ValueColor);
-            UpdateAnimationStatus();
-
-            double? resolvedValue = CurrentWidget.Value.HasValue
-                ? ProgressIndicator.ClampValue(CurrentWidget.Value.Value)
-                : (double?)null;
-
-            if (IsAdaptiveCupertino(theme))
-            {
-                return BuildAdaptiveCupertinoIndicator(resolvedValue);
-            }
-
-            var resolvedValueColor = CurrentWidget.ValueColor?.Value
-                                     ?? CurrentWidget.Color
-                                     ?? progressTheme.Color
-                                     ?? theme.ColorScheme.Primary;
-
-            var resolvedTrackColor = CurrentWidget.BackgroundColor
-                                     ?? progressTheme.CircularTrackColor
-                                     ?? ResolveDefaultTrackColor(theme, resolvedValue, useYear2023);
-
-            double resolvedStrokeWidth = CurrentWidget.StrokeWidth
-                                         ?? progressTheme.StrokeWidth
-                                         ?? DefaultStrokeWidth;
-
-            double resolvedStrokeAlign = CurrentWidget.StrokeAlign
-                                         ?? progressTheme.StrokeAlign
-                                         ?? ResolveDefaultStrokeAlign(theme, useYear2023);
-
-            BoxConstraints resolvedConstraints = ResolveConstraints(progressTheme, theme, useYear2023);
-
-            double? resolvedTrackGap = !useYear2023
-                ? CurrentWidget.TrackGap
-                  ?? progressTheme.TrackGap
-                  ?? (theme.UseMaterial3 ? 4.0 : null)
-                : (double?)null;
-
-            var resolvedStrokeCap = CurrentWidget.StrokeCap ?? progressTheme.StrokeCap;
-            EdgeInsetsGeometry? resolvedPadding = CurrentWidget.Padding
-                                                    ?? progressTheme.CircularTrackPadding
-                                                    ?? ResolveDefaultPadding(theme, useYear2023);
-
-            double animationValue = animationController.Evaluate();
-            double arcStart = ArcStart;
-            double arcSweep = resolvedValue.HasValue
-                ? ResolveDeterminateSweep(resolvedValue.Value)
-                : ResolveIndeterminateSweep(animationValue, out arcStart);
-
-            Widget child = new CircularProgressIndicatorRenderWidget(
-                value: resolvedValue,
-                arcStart: arcStart,
-                arcSweep: arcSweep,
-                trackColor: resolvedTrackColor,
-                valueColor: resolvedValueColor,
-                strokeWidth: resolvedStrokeWidth,
-                strokeAlign: resolvedStrokeAlign,
-                indicatorSize: 0.0,
-                strokeCap: resolvedStrokeCap,
-                trackGap: resolvedTrackGap,
-                year2023: useYear2023);
-            child = new ConstrainedBox(
-                constraints: resolvedConstraints,
-                child: child);
-            if (resolvedPadding.HasValue)
-            {
-                child = new Padding(insets: resolvedPadding.Value, child: child);
-            }
-
-            return ProgressIndicator.BuildSemantics(
-                child,
-                resolvedValue,
-                CurrentWidget.SemanticsLabel,
-                CurrentWidget.SemanticsValue);
-        }
-
-        private Widget BuildAdaptiveCupertinoIndicator(double? resolvedValue)
-        {
-            var tickColor = CurrentWidget.BackgroundColor;
-            if (resolvedValue.HasValue)
-            {
-                return CupertinoActivityIndicator.PartiallyRevealed(
-                    color: tickColor,
-                    progress: resolvedValue.Value,
-                    key: CurrentWidget.Key);
-            }
-
-            return new CupertinoActivityIndicator(
-                color: tickColor,
-                key: CurrentWidget.Key);
-        }
-
-        private AnimationController ResolveAnimationController(BuildContext context)
-        {
-            return CurrentWidget.Controller
-                   ?? context.FindAncestorWidgetOfExactType<ProgressIndicatorTheme>()?.Data.Controller
-                   ?? Theme.Of(context).ProgressIndicatorTheme.Controller
-                   ?? _internalController
-                   ?? throw new InvalidOperationException("CircularProgressIndicator internal controller is not initialized.");
-        }
-
-        private void UpdateAnimationBinding(AnimationController animationController)
-        {
-            if (ReferenceEquals(_activeController, animationController))
-            {
-                return;
-            }
-
-            if (_activeController is not null)
-            {
-                _activeController.Changed -= HandleAnimationTick;
-            }
-
-            _activeController = animationController;
-            _activeController.Changed += HandleAnimationTick;
-        }
-
-        private void UpdateValueColorBinding(IValueListenable<Color?>? valueColor)
-        {
-            if (ReferenceEquals(_activeValueColor, valueColor))
-            {
-                return;
-            }
-
-            if (_activeValueColor is not null)
-            {
-                _activeValueColor.RemoveListener(HandleValueColorChanged);
-            }
-
-            _activeValueColor = valueColor;
-            _activeValueColor?.AddListener(HandleValueColorChanged);
-        }
-
-        private void UpdateAnimationStatus()
-        {
-            if (_internalController is null)
-            {
-                return;
-            }
-
-            bool shouldAnimateInternalController = !CurrentWidget.Value.HasValue;
-
-            if (!shouldAnimateInternalController)
-            {
-                if (_internalController.IsAnimating)
-                {
-                    _internalController.Stop();
-                }
-
-                return;
-            }
-
-            if (!_internalController.IsAnimating)
-            {
-                _internalController.Repeat();
-            }
-        }
-
-        private void HandleAnimationTick()
-        {
-            if (!_isMounted)
-            {
-                return;
-            }
-
-            SetState(() => { });
-        }
-
-        private void HandleValueColorChanged()
-        {
-            if (!_isMounted)
-            {
-                return;
-            }
-
-            SetState(() => { });
-        }
-
-        private bool ResolveYear2023(ProgressIndicatorThemeData progressTheme)
-        {
-            return CurrentWidget.Year2023
-                   ?? progressTheme.Year2023
-                   ?? true;
-        }
-
-        private bool IsAdaptiveCupertino(ThemeData theme)
-        {
-            return CurrentWidget._indicatorType == CircularProgressIndicatorType.Adaptive
-                   && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS;
-        }
-
-        private static Color? ResolveDefaultTrackColor(ThemeData theme, double? resolvedValue, bool useYear2023)
-        {
-            if (!theme.UseMaterial3 || useYear2023)
-            {
-                return null;
-            }
-
-            return resolvedValue.HasValue
-                ? theme.ColorScheme.SecondaryContainer
-                : null;
-        }
-
-        private static double ResolveDefaultStrokeAlign(ThemeData theme, bool useYear2023)
-        {
-            if (!theme.UseMaterial3 || useYear2023)
-            {
-                return 0.0;
-            }
-
-            return -1.0;
-        }
-
-        private BoxConstraints ResolveConstraints(
-            ProgressIndicatorThemeData progressTheme,
-            ThemeData theme,
-            bool useYear2023)
-        {
-            BoxConstraints? configuredConstraints = CurrentWidget.Constraints ?? progressTheme.Constraints;
-            if (configuredConstraints.HasValue)
-            {
-                return configuredConstraints.Value;
-            }
-
-            if (!theme.UseMaterial3)
-            {
-                return DefaultM2Constraints;
-            }
-
-            return useYear2023 ? DefaultM3Year2023Constraints : DefaultM3Constraints;
-        }
-
-        private static EdgeInsetsGeometry? ResolveDefaultPadding(ThemeData theme, bool useYear2023)
-        {
-            return theme.UseMaterial3 && !useYear2023
-                ? EdgeInsetsGeometry.All(4.0)
-                : null;
-        }
-
-        private static double ResolveDeterminateSweep(double value)
-        {
-            double clampedValue = ClampValue(value);
-            if (clampedValue <= 0)
-            {
-                return 0;
-            }
-
-            return Math.Min(clampedValue * FullSweep, FullSweep);
-        }
-
-        private static double ResolveIndeterminateSweep(double animationValue, out double arcStart)
-        {
-            double t = Math.Clamp(animationValue, 0.0, 1.0);
-            // Flutter parity: CurveTween(interval + fastOutSlowIn).chain(CurveTween(SawTooth(pathCount)))
-            // means SawTooth is applied first, then interval/curve on the sawtooth output.
-            double sawTooth = EvaluateSawTooth(t, PathCount);
-            double headValue = TransformInterval(sawTooth, 0.0, 0.5, 0.4, 0.0, 0.2, 1.0);
-            double tailValue = TransformInterval(sawTooth, 0.5, 1.0, 0.4, 0.0, 0.2, 1.0);
-            double offsetValue = EvaluateSawTooth(t, PathCount);
-            double rotationValue = EvaluateSawTooth(t, RotationCount);
-
-            arcStart = ArcStart
-                       + (tailValue * 1.5 * Math.PI)
-                       + (rotationValue * Math.PI * 2.0)
-                       + (offsetValue * 0.5 * Math.PI);
-
-            double sweep = Math.Max((headValue * 1.5 * Math.PI) - (tailValue * 1.5 * Math.PI), MinIndeterminateSweep);
-            return Math.Min(sweep, FullSweep);
-        }
-
-        private static double EvaluateSawTooth(double value, int count)
-        {
-            double transformed = Math.Clamp(value, 0.0, 1.0) * count;
-            return transformed - Math.Floor(transformed);
-        }
-
-        private static double TransformInterval(
-            double value,
-            double begin,
-            double end,
-            double x1,
-            double y1,
-            double x2,
-            double y2)
-        {
-            double transformed = Math.Clamp((value - begin) / (end - begin), 0.0, 1.0);
-            if (transformed <= 0 || transformed >= 1)
-            {
-                return transformed;
-            }
-
-            return TransformCubic(transformed, x1, y1, x2, y2);
-        }
-
-        private static double TransformCubic(double t, double x1, double y1, double x2, double y2)
-        {
-            double low = 0.0;
-            double high = 1.0;
-            for (int i = 0; i < 12; i++)
-            {
-                double mid = (low + high) * 0.5;
-                double estimate = EvaluateCubic(mid, x1, x2);
-                if (estimate < t)
-                {
-                    low = mid;
-                }
-                else
-                {
-                    high = mid;
-                }
-            }
-
-            double solved = (low + high) * 0.5;
-            return EvaluateCubic(solved, y1, y2);
-        }
-
-        private static double EvaluateCubic(double t, double c1, double c2)
-        {
-            double mt = 1 - t;
-            return (3 * c1 * mt * mt * t) + (3 * c2 * mt * t * t) + (t * t * t);
-        }
+            return Widget.EffectiveValue is not null
+                ? BuildMaterialIndicator(builderContext, 0.0, 0.0, 0, 0.0)
+                : BuildAnimation();
+        });
     }
 }
 
-internal sealed class CircularProgressIndicatorRenderWidget : LeafRenderObjectWidget
+/// <summary>Dart's private <c>_RefreshProgressIndicatorPainter</c>.</summary>
+internal sealed class RefreshProgressIndicatorPainter(
+    Color valueColor,
+    double? value,
+    double headValue,
+    double tailValue,
+    double offsetValue,
+    double rotationValue,
+    double strokeWidth,
+    double strokeAlign,
+    double arrowheadScale,
+    StrokeCap? strokeCap) : CircularProgressIndicatorPainter(
+        valueColor: valueColor,
+        value: value,
+        headValue: headValue,
+        tailValue: tailValue,
+        offsetValue: offsetValue,
+        rotationValue: rotationValue,
+        strokeWidth: strokeWidth,
+        strokeAlign: strokeAlign,
+        strokeCap: strokeCap)
 {
-    public CircularProgressIndicatorRenderWidget(
-        double? value,
-        double arcStart,
-        double arcSweep,
-        Color? trackColor,
-        Color valueColor,
-        double strokeWidth,
-        double strokeAlign,
-        double indicatorSize,
-        StrokeCap? strokeCap,
-        double? trackGap,
-        bool year2023,
-        double arrowheadScale = 0.0,
-        Key? key = null) : base(key)
+    public double ArrowheadScale { get; } = arrowheadScale;
+
+    private void PaintArrowhead(Canvas canvas, Size size)
     {
-        Value = value;
-        ArcStart = arcStart;
-        ArcSweep = arcSweep;
-        TrackColor = trackColor;
-        ValueColor = valueColor;
-        StrokeWidth = strokeWidth;
-        StrokeAlign = strokeAlign;
-        IndicatorSize = indicatorSize;
-        StrokeCap = strokeCap;
-        TrackGap = trackGap;
-        Year2023 = year2023;
-        ArrowheadScale = Math.Clamp(arrowheadScale, 0.0, 1.0);
-    }
-
-    public double? Value { get; }
-
-    public double ArcStart { get; }
-
-    public double ArcSweep { get; }
-
-    public Color? TrackColor { get; }
-
-    public Color ValueColor { get; }
-
-    public double StrokeWidth { get; }
-
-    public double StrokeAlign { get; }
-
-    public double IndicatorSize { get; }
-
-    public StrokeCap? StrokeCap { get; }
-
-    public double? TrackGap { get; }
-
-    public bool Year2023 { get; }
-
-    public double ArrowheadScale { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        return new RenderCircularProgressIndicator(
-            value: Value,
-            arcStart: ArcStart,
-            arcSweep: ArcSweep,
-            trackColor: TrackColor,
-            valueColor: ValueColor,
-            strokeWidth: StrokeWidth,
-            strokeAlign: StrokeAlign,
-            indicatorSize: IndicatorSize,
-            strokeCap: StrokeCap,
-            trackGap: TrackGap,
-            year2023: Year2023,
-            arrowheadScale: ArrowheadScale);
-    }
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var indicator = (RenderCircularProgressIndicator)renderObject;
-        indicator.Value = Value;
-        indicator.ArcStart = ArcStart;
-        indicator.ArcSweep = ArcSweep;
-        indicator.TrackColor = TrackColor;
-        indicator.ValueColor = ValueColor;
-        indicator.StrokeWidth = StrokeWidth;
-        indicator.StrokeAlign = StrokeAlign;
-        indicator.IndicatorSize = IndicatorSize;
-        indicator.StrokeCap = StrokeCap;
-        indicator.TrackGap = TrackGap;
-        indicator.Year2023 = Year2023;
-        indicator.ArrowheadScale = ArrowheadScale;
-    }
-}
-
-internal sealed class RenderCircularProgressIndicator : RenderBox
-{
-    private const double TwoPi = Math.PI * 2.0;
-    private const double DeterminateStartAngle = -Math.PI / 2.0;
-    private const double FullSweep = TwoPi - 0.001;
-    private const double MinSweep = 0.001;
-
-    private double? _value;
-    private double _arcStart;
-    private double _arcSweep;
-    private Color? _trackColor;
-    private Color _valueColor;
-    private double _strokeWidth;
-    private double _strokeAlign;
-    private double _indicatorSize;
-    private StrokeCap? _strokeCap;
-    private double? _trackGap;
-    private bool _year2023;
-    private double _arrowheadScale;
-
-    public RenderCircularProgressIndicator(
-        double? value,
-        double arcStart,
-        double arcSweep,
-        Color? trackColor,
-        Color valueColor,
-        double strokeWidth,
-        double strokeAlign,
-        double indicatorSize,
-        StrokeCap? strokeCap,
-        double? trackGap,
-        bool year2023,
-        double arrowheadScale = 0.0)
-    {
-        _value = value;
-        _arcStart = arcStart;
-        _arcSweep = arcSweep;
-        _trackColor = trackColor;
-        _valueColor = valueColor;
-        _strokeWidth = strokeWidth;
-        _strokeAlign = strokeAlign;
-        _indicatorSize = indicatorSize;
-        _strokeCap = strokeCap;
-        _trackGap = trackGap;
-        _year2023 = year2023;
-        _arrowheadScale = Math.Clamp(arrowheadScale, 0.0, 1.0);
-    }
-
-    public double? Value
-    {
-        get => _value;
-        set
-        {
-            if (_value.HasValue == value.HasValue
-                && (!_value.HasValue || Math.Abs(_value.Value - value!.Value) <= 0.0001))
-            {
-                return;
-            }
-
-            _value = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double ArcStart
-    {
-        get => _arcStart;
-        set
-        {
-            if (Math.Abs(_arcStart - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _arcStart = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double ArcSweep
-    {
-        get => _arcSweep;
-        set
-        {
-            if (Math.Abs(_arcSweep - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _arcSweep = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Color? TrackColor
-    {
-        get => _trackColor;
-        set
-        {
-            if (_trackColor == value)
-            {
-                return;
-            }
-
-            _trackColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public Color ValueColor
-    {
-        get => _valueColor;
-        set
-        {
-            if (_valueColor == value)
-            {
-                return;
-            }
-
-            _valueColor = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double StrokeWidth
-    {
-        get => _strokeWidth;
-        set
-        {
-            if (Math.Abs(_strokeWidth - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _strokeWidth = value;
-            MarkNeedsLayout();
-            MarkNeedsPaint();
-        }
-    }
-
-    public double StrokeAlign
-    {
-        get => _strokeAlign;
-        set
-        {
-            if (Math.Abs(_strokeAlign - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _strokeAlign = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double IndicatorSize
-    {
-        get => _indicatorSize;
-        set
-        {
-            if (Math.Abs(_indicatorSize - value) <= 0.0001)
-            {
-                return;
-            }
-
-            _indicatorSize = value;
-            MarkNeedsLayout();
-            MarkNeedsPaint();
-        }
-    }
-
-    public StrokeCap? StrokeCap
-    {
-        get => _strokeCap;
-        set
-        {
-            if (_strokeCap == value)
-            {
-                return;
-            }
-
-            _strokeCap = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double? TrackGap
-    {
-        get => _trackGap;
-        set
-        {
-            if (!_trackGap.HasValue && !value.HasValue)
-            {
-                return;
-            }
-
-            if (_trackGap.HasValue && value.HasValue && Math.Abs(_trackGap.Value - value.Value) <= 0.0001)
-            {
-                return;
-            }
-
-            _trackGap = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public bool Year2023
-    {
-        get => _year2023;
-        set
-        {
-            if (_year2023 == value)
-            {
-                return;
-            }
-
-            _year2023 = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    public double ArrowheadScale
-    {
-        get => _arrowheadScale;
-        set
-        {
-            value = Math.Clamp(value, 0.0, 1.0);
-            if (Math.Abs(_arrowheadScale - value) <= 0.0001) return;
-            _arrowheadScale = value;
-            MarkNeedsPaint();
-        }
-    }
-
-    protected override void PerformLayout()
-    {
-        double side = Math.Max(0, IndicatorSize);
-        Size = Constraints.Constrain(new Size(side, side));
-    }
-
-    public override void Paint(PaintingContext ctx, Offset offset)
-    {
-        if (Size.Width <= 0 || Size.Height <= 0)
-        {
-            return;
-        }
-
-        double diameter = Math.Min(Size.Width, Size.Height);
-        if (diameter <= 0)
-        {
-            return;
-        }
-
-        double strokeWidth = Math.Min(Math.Max(0, StrokeWidth), diameter);
-        if (strokeWidth <= 0)
-        {
-            return;
-        }
-
-        double strokeOffset = strokeWidth / 2.0 * -StrokeAlign;
-        double arcDiameter = diameter - (strokeOffset * 2.0);
-        if (arcDiameter <= 0 || double.IsNaN(arcDiameter) || double.IsInfinity(arcDiameter))
-        {
-            return;
-        }
-
-        double left = offset.Dx + ((Size.Width - diameter) / 2.0) + strokeOffset;
-        double top = offset.Dy + ((Size.Height - diameter) / 2.0) + strokeOffset;
-        var arcRect = Rect.FromLTWH(left, top, arcDiameter, arcDiameter);
-        double? resolvedValue = Value.HasValue
-            ? CircularProgressIndicator.ClampValue(Value.Value)
-            : (double?)null;
-
-        if (TrackColor != null)
-        {
-            var trackPaint = new Paint
-            {
-                Color = TrackColor,
-                Style = PaintingStyle.Stroke,
-                StrokeWidth = strokeWidth,
-                StrokeCap = ResolveTrackLineCap(StrokeCap),
-            };
-            if (TryResolveTrackGapArc(arcRect, strokeWidth, resolvedValue, out double gapArcStart, out double gapArcSweep))
-            {
-                ctx.Canvas.DrawArc(arcRect, gapArcStart, gapArcSweep, useCenter: false, trackPaint);
-            }
-            else
-            {
-                ctx.Canvas.DrawArc(arcRect, 0, FullSweep, useCenter: false, trackPaint);
-            }
-        }
-
-        double sweep = resolvedValue.HasValue
-            ? ResolveDeterminateSweep(resolvedValue.Value)
-            : Math.Clamp(ArcSweep, MinSweep, FullSweep);
-        if (sweep <= MinSweep)
-        {
-            return;
-        }
-
-        double start = Value.HasValue
-            ? DeterminateStartAngle
-            : ArcStart;
-        var lineCap = ResolveIndicatorLineCap(resolvedValue, StrokeCap, Year2023);
-        var indicatorPaint = new Paint
-        {
-            Color = ValueColor,
-            Style = PaintingStyle.Stroke,
-            StrokeWidth = strokeWidth,
-            StrokeCap = lineCap,
-        };
-        ctx.Canvas.DrawArc(arcRect, start, sweep, useCenter: false, indicatorPaint);
-        DrawArrowhead(ctx, arcRect, strokeWidth, start + sweep);
-    }
-
-    private void DrawArrowhead(PaintingContext context, Rect arcRect, double strokeWidth, double arcEnd)
-    {
-        if (ArrowheadScale <= 0) return;
-
-        double radius = Math.Min(arcRect.Width, arcRect.Height) / 2.0;
-        var center = arcRect.Center;
+        // ux, uy: a unit vector whose direction parallels the base of the arrowhead. (So ux, -uy points in the
+        // direction the arrowhead points.)
+        double arcEnd = ArcStart + ArcSweep;
         double ux = Math.Cos(arcEnd);
         double uy = Math.Sin(arcEnd);
-        double arrowheadRadius = strokeWidth * 2.0 * ArrowheadScale;
-        double innerRadius = Math.Max(0, radius - arrowheadRadius);
+
+        DebugAssertions.Assert(size.Width == size.Height);
+        double radius = size.Width / 2.0;
+        double arrowheadPointX = radius + ux * radius + -uy * StrokeWidth * 2.0 * ArrowheadScale;
+        double arrowheadPointY = radius + uy * radius + ux * StrokeWidth * 2.0 * ArrowheadScale;
+        double arrowheadRadius = StrokeWidth * 2.0 * ArrowheadScale;
+        double innerRadius = radius - arrowheadRadius;
         double outerRadius = radius + arrowheadRadius;
-        var point = new Offset(
-            center.Dx + (ux * radius) - (uy * strokeWidth * 2.0 * ArrowheadScale),
-            center.Dy + (uy * radius) + (ux * strokeWidth * 2.0 * ArrowheadScale));
+
         var path = new Plumix.UI.Path();
-        path.MoveTo(center.Dx + (ux * innerRadius), center.Dy + (uy * innerRadius));
-        path.LineTo(center.Dx + (ux * outerRadius), center.Dy + (uy * outerRadius));
-        path.LineTo(point.Dx, point.Dy);
+        path.MoveTo(radius + ux * innerRadius, radius + uy * innerRadius);
+        path.LineTo(radius + ux * outerRadius, radius + uy * outerRadius);
+        path.LineTo(arrowheadPointX, arrowheadPointY);
         path.Close();
-        context.Canvas.DrawPath(path, new Paint { Color = ValueColor });
+
+        var paint = new Paint
+        {
+            Color = ValueColor,
+            StrokeWidth = StrokeWidth,
+            Style = PaintingStyle.Fill,
+        };
+        canvas.DrawPath(path, paint);
     }
 
-    private bool TryResolveTrackGapArc(
-        Rect arcRect,
-        double strokeWidth,
-        double? resolvedValue,
-        out double gapArcStart,
-        out double gapArcSweep)
+    public override void Paint(PaintingContext context, Size size)
     {
-        gapArcStart = 0.0;
-        gapArcSweep = 0.0;
-
-        if (!_trackGap.HasValue
-            || double.IsNaN(_trackGap.Value)
-            || double.IsInfinity(_trackGap.Value)
-            || _trackGap.Value <= 0
-            || !resolvedValue.HasValue
-            || resolvedValue.Value <= MinSweep)
+        base.Paint(context, size);
+        if (ArrowheadScale > 0.0)
         {
-            return false;
+            PaintArrowhead(context.Canvas, size);
         }
-
-        double arcRadius = Math.Min(arcRect.Width, arcRect.Height) / 2.0;
-        if (arcRadius <= 0)
-        {
-            return false;
-        }
-
-        double clampedTrackGap = Math.Max(0, _trackGap.Value);
-        double strokeRadius = strokeWidth / arcRadius;
-        double gapRadius = clampedTrackGap / arcRadius;
-        double startGap = strokeRadius + gapRadius;
-        double endGap = startGap * 2.0;
-        double startSweep = DeterminateStartAngle + startGap;
-        double trackSweep = Math.Max(0.0, TwoPi - (resolvedValue.Value * TwoPi) - endGap);
-        if (trackSweep <= MinSweep)
-        {
-            return false;
-        }
-
-        // Flutter parity draws the gapped background arc on a horizontally mirrored canvas.
-        gapArcStart = Math.PI - startSweep;
-        gapArcSweep = -trackSweep;
-        return true;
     }
+}
 
-    private static StrokeCap ResolveTrackLineCap(StrokeCap? strokeCap)
+/// <summary>
+/// An indicator for the progress of refreshing the contents of a widget, typically used for swipe-to-refresh
+/// interactions; see <see cref="RefreshIndicator"/> for a complete implementation.
+/// </summary>
+public class RefreshProgressIndicator : CircularProgressIndicator
+{
+    /// <summary>The default stroke width.</summary>
+    public const double DefaultStrokeWidth = 2.5;
+
+    /// <summary>Creates a refresh progress indicator.</summary>
+    public RefreshProgressIndicator(
+        double? value = null,
+        Color? backgroundColor = null,
+        Color? color = null,
+        Animation<Color?>? valueColor = null,
+        double? strokeWidth = DefaultStrokeWidth, // Different default than CircularProgressIndicator.
+        double? strokeAlign = null,
+        string? semanticsLabel = null,
+        string? semanticsValue = null,
+        StrokeCap? strokeCap = null,
+        double elevation = 2.0,
+        EdgeInsetsGeometry? indicatorMargin = null,
+        EdgeInsetsGeometry? indicatorPadding = null,
+        Key? key = null) : base(
+            value: value,
+            backgroundColor: backgroundColor,
+            color: color,
+            valueColor: valueColor,
+            strokeWidth: strokeWidth,
+            strokeAlign: strokeAlign,
+            strokeCap: strokeCap,
+            semanticsLabel: semanticsLabel,
+            semanticsValue: semanticsValue,
+            key: key)
     {
-        return strokeCap ?? Plumix.UI.StrokeCap.Round;
+        Elevation = elevation;
+        IndicatorMargin = indicatorMargin ?? EdgeInsets.All(4.0);
+        IndicatorPadding = indicatorPadding ?? EdgeInsets.All(12.0);
     }
 
-    private static StrokeCap ResolveIndicatorLineCap(double? resolvedValue, StrokeCap? strokeCap, bool useYear2023)
+    /// <summary>The elevation of the circular <see cref="Material"/> behind the indicator; 2 by default.</summary>
+    public double Elevation { get; }
+
+    /// <summary>The amount of space by which to inset the whole indicator; 4 on all sides by default.</summary>
+    public EdgeInsetsGeometry IndicatorMargin { get; }
+
+    /// <summary>The amount of space by which to inset the inner indicator; 12 on all sides by default.</summary>
+    public EdgeInsetsGeometry IndicatorPadding { get; }
+
+    public override State CreateState() => new RefreshProgressIndicatorState();
+}
+
+/// <summary>Dart's private <c>_RefreshProgressIndicatorState</c>.</summary>
+internal sealed class RefreshProgressIndicatorState : CircularProgressIndicatorState
+{
+    private const double IndicatorSize = 41.0;
+
+    // Interval for the arrow head to fully grow.
+    private const double StrokeHeadInterval = 0.33;
+
+    private readonly Animatable<double> _convertTween = new CurveTween(new Interval(0.1, StrokeHeadInterval));
+
+    private readonly Animatable<double> _additionalRotationTween = new TweenSequence<double>(
+    [
+        // Makes arrow to expand a little bit earlier, to match the Android look.
+        new TweenSequenceItem<double>(new DoubleTween(begin: -0.1, end: -0.2), weight: StrokeHeadInterval),
+
+        // Additional rotation after the arrow expanded.
+        new TweenSequenceItem<double>(new DoubleTween(begin: -0.2, end: 1.35), weight: 1 - StrokeHeadInterval),
+    ]);
+
+    // Last value received from the widget before null.
+    private double? _lastValue;
+
+    private new RefreshProgressIndicator Widget => (RefreshProgressIndicator)base.Widget;
+
+    // Always show the indeterminate version of the circular progress indicator. When value is non-null the sweep of
+    // the progress arrow arc varies from 0 to about 300 degrees; when it becomes null, the animation starts there.
+    public override Widget Build(BuildContext context)
     {
-        if (strokeCap.HasValue)
+        if (Widget.EffectiveValue is { } value)
         {
-            return strokeCap.Value;
+            _lastValue = value;
+            Controller.SetValue(
+                _convertTween.Transform(value)
+                * (1333.0 / 2 / ProgressIndicatorConstants.IndeterminateCircularDuration));
         }
 
-        if (!useYear2023)
-        {
-            return Plumix.UI.StrokeCap.Round;
-        }
-
-        // Flutter parity: indeterminate + null cap uses square; determinate + null cap uses butt.
-        return resolvedValue.HasValue ? Plumix.UI.StrokeCap.Butt : Plumix.UI.StrokeCap.Square;
+        return BuildAnimation();
     }
 
-    private static double ResolveDeterminateSweep(double value)
+    protected override Widget BuildAnimation()
     {
-        double clamped = CircularProgressIndicator.ClampValue(value);
-        if (clamped <= 0)
-        {
-            return 0;
-        }
-
-        return Math.Min(clamped * FullSweep, FullSweep);
+        return new AnimatedBuilder(
+            animation: Controller,
+            builder: (context, _) => BuildMaterialIndicator(
+                context,
+                // Lengthen the arc a little.
+                1.05 * StrokeHeadTween.Transform(Controller.Value),
+                StrokeTailTween.Transform(Controller.Value),
+                OffsetTween.Transform(Controller.Value),
+                RotationTween.Transform(Controller.Value)));
     }
+
+    protected override Widget BuildMaterialIndicator(
+        BuildContext context,
+        double headValue,
+        double tailValue,
+        double offsetValue,
+        double rotationValue)
+    {
+        double? value = Widget.EffectiveValue;
+        double arrowheadScale = value is { } determinateValue
+            ? new Interval(0.1, StrokeHeadInterval).Transform(determinateValue)
+            : 0.0;
+        double rotation = (value ?? _lastValue) is { } rotationSource
+            ? Math.PI * _additionalRotationTween.Transform(rotationSource)
+            : 0.0;
+
+        Color valueColor = Widget.GetValueColor(context);
+        double opacity = valueColor.Opacity;
+        valueColor = valueColor.WithOpacity(1.0);
+
+        ThemeData theme = Theme.Of(context);
+        ProgressIndicatorThemeData defaults = theme.UseMaterial3
+            ? CircularProgressIndicatorDefaults.M3Year2023(theme)
+            : CircularProgressIndicatorDefaults.M2(theme);
+        ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.Of(context);
+        Color backgroundColor =
+            Widget.BackgroundColor ?? indicatorTheme.RefreshBackgroundColor ?? theme.CanvasColor;
+        double strokeWidth = Widget.StrokeWidth ?? indicatorTheme.StrokeWidth ?? defaults.StrokeWidth!.Value;
+        double strokeAlign = Widget.StrokeAlign ?? indicatorTheme.StrokeAlign ?? defaults.StrokeAlign!.Value;
+        StrokeCap? strokeCap = Widget.StrokeCap ?? indicatorTheme.StrokeCap;
+
+        return Widget.BuildSemanticsWrapper(
+            context: context,
+            child: new Padding(
+                Widget.IndicatorMargin,
+                child: SizedBox.FromSize(
+                    size: Size.Square(IndicatorSize),
+                    child: new Material(
+                        type: MaterialType.Circle,
+                        color: backgroundColor,
+                        elevation: Widget.Elevation,
+                        child: new Padding(
+                            Widget.IndicatorPadding,
+                            child: new Opacity(
+                                opacity: opacity,
+                                child: Transform.Rotate(
+                                    angle: rotation,
+                                    child: new CustomPaint(
+                                        painter: new RefreshProgressIndicatorPainter(
+                                            valueColor: valueColor,
+                                            value: null, // Draw the indeterminate progress indicator.
+                                            headValue: headValue,
+                                            tailValue: tailValue,
+                                            offsetValue: offsetValue,
+                                            rotationValue: rotationValue,
+                                            strokeWidth: strokeWidth,
+                                            strokeAlign: strokeAlign,
+                                            arrowheadScale: arrowheadScale,
+                                            strokeCap: strokeCap)))))))));
+    }
+}
+
+/// <summary>Dart's <c>_CircularProgressIndicatorDefaultsM2</c>, <c>M3Year2023</c> and <c>M3</c>.</summary>
+internal static class CircularProgressIndicatorDefaults
+{
+    // Hand coded defaults based on Material Design 2.
+    public static ProgressIndicatorThemeData M2(ThemeData theme) => new(
+        Color: theme.ColorScheme.Primary,
+        StrokeWidth: 4.0,
+        StrokeAlign: CircularProgressIndicator.StrokeAlignCenter,
+        Constraints: new BoxConstraints(MinWidth: 36.0, MinHeight: 36.0));
+
+    public static ProgressIndicatorThemeData M3Year2023(ThemeData theme) => new(
+        Color: theme.ColorScheme.Primary,
+        StrokeWidth: 4.0,
+        StrokeAlign: CircularProgressIndicator.StrokeAlignCenter,
+        Constraints: new BoxConstraints(MinWidth: 36.0, MinHeight: 36.0));
+
+    // Dart: generated/progress_indicator_defaults_m3.g.dart.
+    public static ProgressIndicatorThemeData M3(ThemeData theme, bool indeterminate) => new(
+        Color: theme.ColorScheme.Primary,
+        CircularTrackColor: indeterminate ? null : theme.ColorScheme.SecondaryContainer,
+        StrokeWidth: 4.0,
+        StrokeAlign: CircularProgressIndicator.StrokeAlignInside,
+        Constraints: new BoxConstraints(MinWidth: 40.0, MinHeight: 40.0),
+        TrackGap: 4.0,
+        CircularTrackPadding: EdgeInsets.All(4.0));
+}
+
+/// <summary>Dart's <c>_LinearProgressIndicatorDefaultsM2</c>, <c>M3Year2023</c> and <c>M3</c>.</summary>
+internal static class LinearProgressIndicatorDefaults
+{
+    // Hand coded defaults based on Material Design 2.
+    public static ProgressIndicatorThemeData M2(ThemeData theme) => new(
+        Color: theme.ColorScheme.Primary,
+        LinearTrackColor: theme.ColorScheme.Background,
+        LinearMinHeight: 4.0);
+
+    public static ProgressIndicatorThemeData M3Year2023(ThemeData theme) => new(
+        Color: theme.ColorScheme.Primary,
+        LinearTrackColor: theme.ColorScheme.SecondaryContainer,
+        LinearMinHeight: 4.0);
+
+    // Dart: generated/progress_indicator_defaults_m3.g.dart.
+    public static ProgressIndicatorThemeData M3(ThemeData theme) => new(
+        Color: theme.ColorScheme.Primary,
+        LinearTrackColor: theme.ColorScheme.SecondaryContainer,
+        LinearMinHeight: 4.0,
+        BorderRadius: BorderRadius.All(Radius.Circular(4.0 / 2)),
+        StopIndicatorColor: theme.ColorScheme.Primary,
+        StopIndicatorRadius: 4.0 / 2,
+        TrackGap: 4.0);
 }

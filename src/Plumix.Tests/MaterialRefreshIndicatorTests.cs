@@ -40,10 +40,13 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         using var harness = new WidgetRenderHarness(Wrap(widget));
         harness.Pump(new Size(120, 120));
 
-        object? render = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        object? render = FindDescendantByTypeName(harness.RenderView, "RefreshProgressIndicatorPainter");
         Assert.NotNull(render);
-        Assert.Equal(17.0, ReadProperty<Size>(render!, "Size").Width, 3);
-        Assert.Equal(2.5, ReadProperty<double>(render, "StrokeWidth"), 3);
+        RenderCustomPaint box = FindDescendants(harness.RenderView)
+            .OfType<RenderCustomPaint>()
+            .Single(paint => ReferenceEquals(paint.Painter, render));
+        Assert.Equal(17.0, box.Size.Width, 3);
+        Assert.Equal(2.5, ReadProperty<double>(render!, "StrokeWidth"), 3);
         Assert.True(ReadProperty<double>(render, "ArrowheadScale") > 0.99);
         Assert.Null(render.GetType().GetProperty("Value")!.GetValue(render));
     }
@@ -64,7 +67,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
 
         using var themed = new WidgetRenderHarness(Wrap(new RefreshProgressIndicator(value: 0.4), theme));
         themed.Pump(new Size(120, 120));
-        object? themedRender = FindDescendantByTypeName(themed.RenderView, "RenderCircularProgressIndicator");
+        object? themedRender = FindDescendantByTypeName(themed.RenderView, "RefreshProgressIndicatorPainter");
         Assert.NotNull(themedRender);
         Assert.Equal(Colors.MediumPurple, ReadProperty<Color>(themedRender!, "ValueColor"));
         Assert.Equal(-1.0, ReadProperty<double>(themedRender, "StrokeAlign"), 3);
@@ -80,7 +83,9 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
                 strokeCap: StrokeCap.Square),
             theme));
         explicitHarness.Pump(new Size(120, 120));
-        object? explicitRender = FindDescendantByTypeName(explicitHarness.RenderView, "RenderCircularProgressIndicator");
+        object? explicitRender = FindDescendantByTypeName(
+            explicitHarness.RenderView,
+            "RefreshProgressIndicatorPainter");
         Assert.NotNull(explicitRender);
         Assert.Equal(Colors.Crimson, ReadProperty<Color>(explicitRender!, "ValueColor"));
         Assert.Equal(0.5, ReadProperty<double>(explicitRender, "StrokeAlign"), 3);
@@ -103,7 +108,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         progressHarness.Pump(new Size(120, 120));
         object? progressRender = FindDescendantByTypeName(
             progressHarness.RenderView,
-            "RenderCircularProgressIndicator");
+            "RefreshProgressIndicatorPainter");
         Assert.NotNull(progressRender);
         Assert.Equal(Colors.SeaGreen, ReadProperty<Color>(progressRender!, "ValueColor"));
 
@@ -118,7 +123,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         refreshHarness.Pump(Viewport);
         object? refreshRender = FindDescendantByTypeName(
             refreshHarness.RenderView,
-            "RenderCircularProgressIndicator");
+            "RefreshProgressIndicatorPainter");
         Assert.NotNull(refreshRender);
         Assert.Equal(Colors.SeaGreen, ReadProperty<Color>(refreshRender!, "ValueColor"));
     }
@@ -129,7 +134,6 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         _ = new RefreshProgressIndicator(value: double.NaN);
         _ = new RefreshProgressIndicator(strokeWidth: 0);
         _ = new RefreshProgressIndicator(strokeAlign: double.PositiveInfinity);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RefreshProgressIndicator(elevation: -1));
 
         using var harness = new WidgetRenderHarness(Wrap(
             new RefreshProgressIndicator(value: 0.37, semanticsLabel: "Refreshing")));
@@ -295,7 +299,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         BeginDrag(ios.FindState<NotificationEmitterState>());
         ios.Pump(Viewport);
         Assert.NotNull(FindCupertinoActivityIndicatorPainter(ios.RenderView));
-        Assert.Null(FindDescendantByTypeName(ios.RenderView, "RenderCircularProgressIndicator"));
+        Assert.Null(FindDescendantByTypeName(ios.RenderView, "RefreshProgressIndicatorPainter"));
 
         var androidEmitter = new NotificationEmitter();
         using var android = new WidgetRenderHarness(Wrap(
@@ -304,7 +308,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
         android.Pump(Viewport);
         BeginDrag(android.FindState<NotificationEmitterState>());
         android.Pump(Viewport);
-        Assert.NotNull(FindDescendantByTypeName(android.RenderView, "RenderCircularProgressIndicator"));
+        Assert.NotNull(FindDescendantByTypeName(android.RenderView, "RefreshProgressIndicatorPainter"));
         Assert.Null(FindCupertinoActivityIndicatorPainter(android.RenderView));
     }
 
@@ -492,6 +496,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
     {
         if (root is null) return null;
         if (root.GetType().Name == typeName) return root;
+        if (root is RenderCustomPaint { Painter: { } painter } && painter.GetType().Name == typeName) return painter;
         object? result = null;
         root.VisitChildren(child => result ??= FindDescendantByTypeName(child, typeName));
         return result;

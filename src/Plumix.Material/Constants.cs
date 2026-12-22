@@ -1,4 +1,5 @@
 using Plumix.Rendering;
+using Plumix.UI;
 
 namespace Plumix.Material;
 
@@ -33,4 +34,20 @@ public static class MaterialConstants
     // Mirrors Flutter's `kMaterialListPadding` from `material/constants.dart`.
     /// <summary>The padding added around Material list contents.</summary>
     public static readonly EdgeInsetsGeometry MaterialListPadding = EdgeInsetsGeometry.Symmetric(vertical: 8.0);
+
+    // Mirrors Flutter's `kDefaultIconLightColor`: an instance of its own, since it is compared by identity.
+    /// <summary>
+    /// The default color for <see cref="ThemeData.IconTheme"/> when <see cref="ThemeData.Brightness"/> is
+    /// <see cref="Brightness.Dark"/>. <see cref="IconButton"/> uses it to detect whether the ambient icon theme's
+    /// color is the default one.
+    /// </summary>
+    public static readonly Color DefaultIconLightColor = new(0xFFFFFFFF);
+
+    // Mirrors Flutter's `kDefaultIconDarkColor`: an instance of its own, since it is compared by identity.
+    /// <summary>
+    /// The default color for <see cref="ThemeData.IconTheme"/> when <see cref="ThemeData.Brightness"/> is
+    /// <see cref="Brightness.Light"/>. <see cref="IconButton"/> uses it to detect whether the ambient icon theme's
+    /// color is the default one.
+    /// </summary>
+    public static readonly Color DefaultIconDarkColor = new(0xDD000000);
 }

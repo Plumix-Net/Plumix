@@ -606,9 +606,9 @@ public class IconButton : StatelessWidget
     {
         var theme = Theme.Of(context);
         Color defaultIconColor = theme.Brightness == Brightness.Dark
-            ? Colors.White
-            : Color.FromARGB(0xDD, 0x00, 0x00, 0x00);
-        bool isDefaultColor = iconTheme.Color == defaultIconColor;
+            ? MaterialConstants.DefaultIconLightColor
+            : MaterialConstants.DefaultIconDarkColor;
+        bool isDefaultColor = ReferenceEquals(iconTheme.Color, defaultIconColor);
         bool isDefaultSize = iconTheme.Size == IconThemeData.Fallback.Size;
         var iconThemeStyle = StyleFrom(
             foregroundColor: isDefaultColor ? null : iconTheme.Color,

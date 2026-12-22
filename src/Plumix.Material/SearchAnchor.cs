@@ -1348,7 +1348,9 @@ public sealed class SearchBar : StatefulWidget
                 CurrentWidget.Constraints ?? searchBarTheme.Constraints ?? defaults.Constraints!.Value;
 
             bool isDark = theme.Brightness == Brightness.Dark;
-            Color defaultIconColor = isDark ? TabStyle.DefaultIconLightColor : TabStyle.DefaultIconDarkColor;
+            Color defaultIconColor = isDark
+                ? MaterialConstants.DefaultIconLightColor
+                : MaterialConstants.DefaultIconDarkColor;
             IconThemeData ambientIconTheme = IconTheme.Of(context);
             IconThemeData? customIconTheme = ambientIconTheme.Color != defaultIconColor ? ambientIconTheme : null;
 

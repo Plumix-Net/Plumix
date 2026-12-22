@@ -265,24 +265,29 @@ public sealed class MaterialSliverAppBarTests
     }
 
     [Fact]
-    public void SliverAppBar_ConstructorsExposeFlutterDefaultsAndGuards()
+    public void SliverAppBar_ConstructorsExposeFlutterDefaults()
     {
         var regular = new SliverAppBar(title: new Text("Regular"));
         Assert.False(regular.Floating);
         Assert.False(regular.Pinned);
         Assert.False(regular.Snap);
         Assert.Equal(56, regular.ToolbarHeight);
-        Assert.Throws<ArgumentException>(() => new SliverAppBar(snap: true));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverAppBar(toolbarHeight: 56, collapsedHeight: 40));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverAppBar(stretchTriggerOffset: 0));
 
         var medium = SliverAppBar.Medium(title: new Text("Medium"));
         var large = SliverAppBar.Large(title: new Text("Large"));
         Assert.True(medium.Pinned);
         Assert.True(large.Pinned);
         Assert.Equal(64, medium.ToolbarHeight);
-        Assert.Equal(SliverAppBarVariant.Medium, medium.Variant);
-        Assert.Equal(SliverAppBarVariant.Large, large.Variant);
+        Assert.Equal(SliverAppVariant.Medium, medium.Variant);
+        Assert.Equal(SliverAppVariant.Large, large.Variant);
+    }
+
+    [DebugOnlyFact]
+    public void SliverAppBar_ConstructorAsserts()
+    {
+        Assert.Throws<AssertionError>(() => new SliverAppBar(snap: true));
+        Assert.Throws<AssertionError>(() => new SliverAppBar(toolbarHeight: 56, collapsedHeight: 40));
+        Assert.Throws<AssertionError>(() => new SliverAppBar(stretchTriggerOffset: 0));
     }
 
     [Fact]

@@ -62,52 +62,18 @@ public sealed class BottomNavigationBar : StatefulWidget
     {
         ArgumentNullException.ThrowIfNull(items);
 
-        if (items.Count < 2)
-        {
-            throw new ArgumentException("BottomNavigationBar requires at least two items.", nameof(items));
-        }
-
-        if (items.Any(item => item.Label is null))
-        {
-            throw new ArgumentException("Every item must have a non-null label", nameof(items));
-        }
-
-        if (currentIndex < 0 || currentIndex >= items.Count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(currentIndex), "Current index must be within item range.");
-        }
-
-        if (elevation is < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation), "Elevation must be non-negative.");
-        }
-
-        if (iconSize < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(iconSize), "Icon size must be non-negative.");
-        }
-
-        if (selectedItemColor is not null && fixedColor is not null)
-        {
-            throw new ArgumentException(
-                "Either selectedItemColor or fixedColor can be specified, but not both",
-                nameof(selectedItemColor));
-        }
-
-        if (selectedFontSize < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(selectedFontSize),
-                "Selected font size must be non-negative.");
-        }
-
-        if (unselectedFontSize < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(unselectedFontSize),
-                "Unselected font size must be non-negative.");
-        }
-
+        DebugAssertions.Assert(items.Count >= 2);
+        DebugAssertions.Assert(
+            items.All(item => item.Label is not null),
+            "Every item must have a non-null label");
+        DebugAssertions.Assert(0 <= currentIndex && currentIndex < items.Count);
+        DebugAssertions.Assert(elevation is null or >= 0.0);
+        DebugAssertions.Assert(iconSize >= 0.0);
+        DebugAssertions.Assert(
+            selectedItemColor is null || fixedColor is null,
+            "Either selectedItemColor or fixedColor can be specified, but not both");
+        DebugAssertions.Assert(selectedFontSize >= 0.0);
+        DebugAssertions.Assert(unselectedFontSize >= 0.0);
         Items = items;
         OnTap = onTap;
         CurrentIndex = currentIndex;
@@ -187,21 +153,21 @@ internal sealed class BottomNavigationTile : StatelessWidget
         BottomNavigationBarItem item,
         Animation<double> animation,
         double iconSize,
+        TextStyle selectedLabelStyle,
+        TextStyle unselectedLabelStyle,
+        IconThemeData? selectedIconTheme,
+        IconThemeData? unselectedIconTheme,
+        bool showSelectedLabels,
+        bool showUnselectedLabels,
+        MouseCursor mouseCursor,
+        bool enableFeedback,
+        BottomNavigationBarLandscapeLayout layout,
         Action? onTap = null,
         ColorTween? labelColorTween = null,
         ColorTween? iconColorTween = null,
         double? flex = null,
         bool selected = false,
-        IconThemeData? selectedIconTheme = null,
-        IconThemeData? unselectedIconTheme = null,
-        bool showSelectedLabels = true,
-        bool showUnselectedLabels = true,
         string? indexLabel = null,
-        MouseCursor? mouseCursor = null,
-        bool enableFeedback = true,
-        BottomNavigationBarLandscapeLayout layout = BottomNavigationBarLandscapeLayout.Spread,
-        TextStyle? selectedLabelStyle = null,
-        TextStyle? unselectedLabelStyle = null,
         Key? key = null) : base(key)
     {
         Type = type;
@@ -247,9 +213,9 @@ internal sealed class BottomNavigationTile : StatelessWidget
 
     internal IconThemeData? UnselectedIconTheme { get; }
 
-    internal TextStyle? SelectedLabelStyle { get; }
+    internal TextStyle SelectedLabelStyle { get; }
 
-    internal TextStyle? UnselectedLabelStyle { get; }
+    internal TextStyle UnselectedLabelStyle { get; }
 
     internal string? IndexLabel { get; }
 
@@ -257,7 +223,7 @@ internal sealed class BottomNavigationTile : StatelessWidget
 
     internal bool ShowUnselectedLabels { get; }
 
-    internal MouseCursor? MouseCursor { get; }
+    internal MouseCursor MouseCursor { get; }
 
     internal bool EnableFeedback { get; }
 
@@ -265,15 +231,16 @@ internal sealed class BottomNavigationTile : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        // In order to use the flex container to grow the tile during animation, we need to divide the
-        // changes in flex allotment into smaller pieces to avoid overanimating.
+        // In order to use the flex container to grow the tile during animation, we need to divide the changes in
+        // flex allotment into smaller pieces to produce smooth animation. We do this by multiplying the flex value
+        // (which is an integer) by a large number.
         int size = Type switch
         {
             BottomNavigationBarType.Fixed => 1,
-            _ => (int)Math.Round((Flex ?? 1.0) * 1000.0),
+            _ => (int)Math.Round(Flex!.Value * 1000.0, MidpointRounding.AwayFromZero),
         };
 
-        double selectedFontSize = SelectedLabelStyle?.FontSize ?? 0.0;
+        double selectedFontSize = SelectedLabelStyle.FontSize!.Value;
 
         double selectedIconSize = SelectedIconTheme?.Size ?? IconSize;
         double unselectedIconSize = UnselectedIconTheme?.Size ?? IconSize;
@@ -286,9 +253,9 @@ internal sealed class BottomNavigationTile : StatelessWidget
         // (or zero if the unselected icons are not any bigger than the selected icon).
         double unselectedIconDiff = Math.Max(unselectedIconSize - selectedIconSize, 0);
 
-        // The effective title is the smaller of the two font sizes; the padding is
-        // driven by the difference between the two icon sizes so that the icons stay
-        // vertically centered while they resize.
+        // Defines the padding for the animating icons + labels: from the text height above the icon and the
+        // invisible label below it when unselected to half the text height on both sides when selected, plus half
+        // of the icon size difference.
         double bottomPadding;
         double topPadding;
         if (ShowSelectedLabels && !ShowUnselectedLabels)
@@ -330,7 +297,7 @@ internal sealed class BottomNavigationTile : StatelessWidget
                 child: new BottomNavigationTileContent(
                     layout: Layout,
                     icon: new BottomNavigationTileIcon(
-                        colorTween: IconColorTween,
+                        colorTween: IconColorTween!,
                         animation: Animation,
                         iconSize: IconSize,
                         selected: Selected,
@@ -338,7 +305,7 @@ internal sealed class BottomNavigationTile : StatelessWidget
                         selectedIconTheme: SelectedIconTheme,
                         unselectedIconTheme: UnselectedIconTheme),
                     label: new BottomNavigationTileLabel(
-                        colorTween: LabelColorTween,
+                        colorTween: LabelColorTween!,
                         animation: Animation,
                         item: Item,
                         selectedLabelStyle: SelectedLabelStyle,
@@ -404,6 +371,8 @@ internal sealed class BottomNavigationTileContent : StatelessWidget
                     children:
                     [
                         Icon,
+                        // Flexible lets the overflow property of label to work and IntrinsicWidth gives label a
+                        // reasonable width preventing extra space before it.
                         new Flexible(child: new IntrinsicWidth(child: Label)),
                     ]));
         }
@@ -419,7 +388,7 @@ internal sealed class BottomNavigationTileContent : StatelessWidget
 internal sealed class BottomNavigationTileIcon : StatelessWidget
 {
     internal BottomNavigationTileIcon(
-        ColorTween? colorTween,
+        ColorTween colorTween,
         Animation<double> animation,
         double iconSize,
         bool selected,
@@ -437,7 +406,7 @@ internal sealed class BottomNavigationTileIcon : StatelessWidget
         UnselectedIconTheme = unselectedIconTheme;
     }
 
-    internal ColorTween? ColorTween { get; }
+    internal ColorTween ColorTween { get; }
 
     internal Animation<double> Animation { get; }
 
@@ -453,7 +422,7 @@ internal sealed class BottomNavigationTileIcon : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        Color? iconColor = ColorTween?.Transform(Animation.Value);
+        Color? iconColor = ColorTween.Transform(Animation.Value);
         var defaultIconTheme = new IconThemeData(Color: iconColor, Size: IconSize);
         IconThemeData iconThemeData = IconThemeData.Lerp(
             defaultIconTheme.Merge(UnselectedIconTheme),
@@ -473,11 +442,11 @@ internal sealed class BottomNavigationTileIcon : StatelessWidget
 internal sealed class BottomNavigationTileLabel : StatelessWidget
 {
     internal BottomNavigationTileLabel(
-        ColorTween? colorTween,
+        ColorTween colorTween,
         Animation<double> animation,
         BottomNavigationBarItem item,
-        TextStyle? selectedLabelStyle,
-        TextStyle? unselectedLabelStyle,
+        TextStyle selectedLabelStyle,
+        TextStyle unselectedLabelStyle,
         bool showSelectedLabels,
         bool showUnselectedLabels,
         Key? key = null) : base(key)
@@ -491,15 +460,15 @@ internal sealed class BottomNavigationTileLabel : StatelessWidget
         ShowUnselectedLabels = showUnselectedLabels;
     }
 
-    internal ColorTween? ColorTween { get; }
+    internal ColorTween ColorTween { get; }
 
     internal Animation<double> Animation { get; }
 
     internal BottomNavigationBarItem Item { get; }
 
-    internal TextStyle? SelectedLabelStyle { get; }
+    internal TextStyle SelectedLabelStyle { get; }
 
-    internal TextStyle? UnselectedLabelStyle { get; }
+    internal TextStyle UnselectedLabelStyle { get; }
 
     internal bool ShowSelectedLabels { get; }
 
@@ -507,22 +476,24 @@ internal sealed class BottomNavigationTileLabel : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        double? selectedFontSize = SelectedLabelStyle?.FontSize;
-        double? unselectedFontSize = UnselectedLabelStyle?.FontSize;
+        double? selectedFontSize = SelectedLabelStyle.FontSize;
+        double? unselectedFontSize = UnselectedLabelStyle.FontSize;
 
         TextStyle customStyle = TextStyle.Lerp(
-            UnselectedLabelStyle ?? new TextStyle(),
-            SelectedLabelStyle ?? new TextStyle(),
+            UnselectedLabelStyle,
+            SelectedLabelStyle,
             Animation.Value)!;
 
         double scale = new DoubleTween(
-            begin: (unselectedFontSize ?? 0.0) / (selectedFontSize ?? 1.0),
+            begin: unselectedFontSize!.Value / selectedFontSize!.Value,
             end: 1.0).Transform(Animation.Value);
 
         Widget text = DefaultTextStyle.Merge(
             style: customStyle.CopyWith(
                 fontSize: selectedFontSize,
-                color: ColorTween?.Transform(Animation.Value)),
+                color: ColorTween.Transform(Animation.Value)),
+            // The font size should grow here when active, but because of the way font rendering works, it doesn't
+            // grow smoothly if we just animate the font size, so we use a transform instead.
             child: new Transform(
                 transform: Matrix4.Diagonal3Values(scale, scale, scale),
                 alignment: Alignment.BottomCenter,
@@ -530,10 +501,12 @@ internal sealed class BottomNavigationTileLabel : StatelessWidget
 
         if (!ShowUnselectedLabels && !ShowSelectedLabels)
         {
+            // Never show any labels.
             text = Visibility.Maintain(visible: false, child: text);
         }
         else if (!ShowUnselectedLabels)
         {
+            // Fade selected labels in.
             text = new FadeTransition(
                 alwaysIncludeSemantics: true,
                 opacity: Animation,
@@ -541,6 +514,7 @@ internal sealed class BottomNavigationTileLabel : StatelessWidget
         }
         else if (!ShowSelectedLabels)
         {
+            // Fade selected labels out.
             text = new FadeTransition(
                 alwaysIncludeSemantics: true,
                 opacity: new DoubleTween(begin: 1.0, end: 0.0).Animate(Animation),
@@ -551,7 +525,7 @@ internal sealed class BottomNavigationTileLabel : StatelessWidget
 
         if (Item.Label is not null)
         {
-            // Do not grow text in bottom navigation bar when we can add more anyway.
+            // Do not grow text in bottom navigation bar when we can show a tooltip instead.
             text = MediaQuery.WithClampedTextScaling(maxScaleFactor: 1.0, child: text);
         }
 
@@ -563,14 +537,13 @@ internal sealed class BottomNavigationBarState : State<BottomNavigationBar>
 {
     private static readonly DoubleTween FlexTween = new(begin: 1.0, end: 1.5);
 
+    // A queue of color splashes currently being animated.
     private readonly Queue<BottomNavigationBarCircle> _circles = new();
 
     private List<AnimationController> _controllers = [];
     private List<CurvedAnimation> _animations = [];
 
-    /// <summary>
-    /// A queue of color splashes currently being animated.
-    /// </summary>
+    // Last splash circle's color, and the final color of the control after animation is complete.
     private Color? _backgroundColor;
 
     internal IReadOnlyList<CurvedAnimation> Animations => _animations;
@@ -599,10 +572,9 @@ internal sealed class BottomNavigationBarState : State<BottomNavigationBar>
         ResetState();
     }
 
-    public override void DidUpdateWidget(BottomNavigationBar oldWidget)
+    public override void DidUpdateWidget(BottomNavigationBar old)
     {
-        base.DidUpdateWidget(oldWidget);
-        var old = (BottomNavigationBar)oldWidget;
+        base.DidUpdateWidget(old);
 
         // No animated segue if the length of the items list changes.
         if (Widget.Items.Count != old.Items.Count)
@@ -653,7 +625,10 @@ internal sealed class BottomNavigationBarState : State<BottomNavigationBar>
 
     public override Widget Build(BuildContext context)
     {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(context));
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         var bottomTheme = BottomNavigationBarTheme.Of(context);
         BottomNavigationBarType type = EffectiveType(bottomTheme);
         BottomNavigationBarLandscapeLayout layout = Widget.LandscapeLayout
@@ -730,7 +705,7 @@ internal sealed class BottomNavigationBarState : State<BottomNavigationBar>
             _animations.Add(new CurvedAnimation(
                 parent: _controllers[index],
                 curve: Curves.FastOutSlowIn,
-                reverseCurve: new FlippedCurve(Curves.FastOutSlowIn)));
+                reverseCurve: Curves.FastOutSlowIn.Flipped));
         }
 
         _controllers[Widget.CurrentIndex].SetValue(1.0);
@@ -894,7 +869,7 @@ internal sealed class BottomNavigationBarState : State<BottomNavigationBar>
             MouseCursor? widgetCursor = Widget.MouseCursor is WidgetStateMouseCursor stateCursor
                 ? stateCursor.Resolve(states)
                 : Widget.MouseCursor;
-            MouseCursor? effectiveMouseCursor = widgetCursor
+            MouseCursor effectiveMouseCursor = widgetCursor
                                                 ?? bottomTheme.MouseCursor?.Resolve(states)
                                                 ?? WidgetStateMouseCursor.Clickable.Resolve(states);
 
@@ -1115,10 +1090,8 @@ internal sealed class BottomNavigationBarRadialPainter : CustomPainter
             var center = new Offset(leftFraction * size.Width, size.Height / 2.0);
             double radius = new DoubleTween(begin: 0.0, end: MaxRadius(center, size))
                 .Transform(circle.Animation.Value);
-            context.Canvas.Save();
-            context.Canvas.ClipRect(rect, doAntiAlias: false);
+            context.Canvas.ClipRect(rect);
             context.Canvas.DrawCircle(center, radius, brush);
-            context.Canvas.Restore();
         }
     }
 }

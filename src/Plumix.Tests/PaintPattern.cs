@@ -137,6 +137,20 @@ internal sealed class PaintPattern
                 ?? (y is { } ey && call.Center!.Value.Dy != ey ? $"y {call.Center!.Value.Dy} != {ey}" : null)
                 ?? (radius is { } er && call.Radius != er ? $"radius {call.Radius} != {er}" : null));
 
+    /// <summary>mock_canvas.dart's <c>..arc(...)</c>; the canvas records the angles only as a path.</summary>
+    public PaintPattern Arc(
+        Rect? rect = null,
+        Color? color = null,
+        PaintingStyle? style = null,
+        double? strokeWidth = null,
+        StrokeCap? strokeCap = null) => Add(
+        "drawArc",
+        call => Check(call, color, style, strokeWidth)
+                ?? (rect is { } expected && call.Rect != expected ? $"rect {call.Rect} != {expected}" : null)
+                ?? (strokeCap is { } cap && call.Paint?.StrokeCap != cap
+                    ? $"strokeCap {call.Paint?.StrokeCap} != {cap}"
+                    : null));
+
     public PaintPattern Path(
         Color? color = null,
         IEnumerable<Offset>? includes = null,
@@ -208,6 +222,11 @@ internal sealed class PaintPattern
         call => rrect is { } expected && call.RRect != expected ? $"rrect {call.RRect} != {expected}" : null);
 
     public PaintPattern ClipPath() => Add("clipPath", _ => null);
+
+    /// <summary><c>..clipPath(pathMatcher: isPathThat(includes: ..., excludes: ...))</c>.</summary>
+    public PaintPattern ClipPath(IEnumerable<Offset> includes, IEnumerable<Offset> excludes) => Add(
+        "clipPath",
+        call => CheckPath(call.Path, includes, excludes));
 
     /// <summary>
     /// <c>..clipPath(pathMatcher: coversSameAreaAs(expected, areaToCompare: ..., sampleSize: ...))</c>.

@@ -202,8 +202,8 @@ public sealed class MaterialFloatingActionButtonTests
     [Fact]
     public void FloatingActionButton_OmittedHeroTag_UsesSharedDefaultTag()
     {
-        var first = new FloatingActionButton(new Icon(Icons.Add), () => { });
-        var second = FloatingActionButton.Small(new Icon(Icons.Add), () => { });
+        var first = new FloatingActionButton(onPressed: () => { }, child: new Icon(Icons.Add));
+        var second = FloatingActionButton.Small(onPressed: () => { }, child: new Icon(Icons.Add));
         Widget? capturedBuiltWidget = null;
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
@@ -479,7 +479,8 @@ public sealed class MaterialFloatingActionButtonTests
         var renderRoot = RequireRenderObject<RenderObject>(root.ChildElement);
         var constrainedBox = FindSizingConstrainedBox(renderRoot);
         var paddings = FindDescendants<RenderPadding>(renderRoot);
-        bool hasExpectedPadding = paddings.Any(p => p.Padding == EdgeInsets.FromLTRB(16, 0, 20, 0));
+        bool hasExpectedPadding = paddings.Any(
+            p => p.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 20));
         var label = FindDescendants<RenderParagraph>(renderRoot).FirstOrDefault(p => p.PlainText == "Create");
 
         Assert.NotNull(constrainedBox);
@@ -505,7 +506,8 @@ public sealed class MaterialFloatingActionButtonTests
         owner.PumpFrame();
 
         var paddings = FindDescendants<RenderPadding>(RequireRenderObject<RenderObject>(root.ChildElement));
-        bool hasExpectedPadding = paddings.Any(p => p.Padding == EdgeInsets.FromLTRB(20, 0, 20, 0));
+        bool hasExpectedPadding = paddings.Any(
+            p => p.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 20, end: 20));
         Assert.True(hasExpectedPadding);
     }
 
@@ -788,11 +790,11 @@ public sealed class MaterialFloatingActionButtonTests
         owner.PumpFrame();
 
         RenderObject renderRoot = RequireRenderObject<RenderObject>(root.ChildElement);
-        Assert.NotNull(FindDescendant<RenderFloatingActionButtonChildOverflowBox>(renderRoot));
+        Assert.NotNull(FindDescendant<RenderChildOverflowBox>(renderRoot));
         Assert.Null(FindParagraphByText(renderRoot, "Create"));
         Assert.Contains(
             FindDescendants<RenderPadding>(renderRoot),
-            padding => padding.Padding == EdgeInsets.FromLTRB(16, 0, 20, 0));
+            padding => padding.Padding == EdgeInsetsGeometry.DirectionalOnly(start: 16, end: 20));
     }
 
     [Fact]
@@ -802,8 +804,8 @@ public sealed class MaterialFloatingActionButtonTests
             child: new Icon(Icons.Add),
             onPressed: () => { },
             isExtended: true);
-        FloatingActionButton small = FloatingActionButton.Small(new Icon(Icons.Add), () => { });
-        FloatingActionButton large = FloatingActionButton.Large(new Icon(Icons.Add), () => { });
+        FloatingActionButton small = FloatingActionButton.Small(onPressed: () => { }, child: new Icon(Icons.Add));
+        FloatingActionButton large = FloatingActionButton.Large(onPressed: () => { }, child: new Icon(Icons.Add));
         FloatingActionButton extended = FloatingActionButton.Extended(new Text("Create"), () => { });
 
         Assert.False(regular.Mini);

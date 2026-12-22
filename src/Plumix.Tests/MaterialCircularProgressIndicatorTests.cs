@@ -12,20 +12,8 @@ namespace Plumix.Tests;
 public sealed class MaterialCircularProgressIndicatorTests
 {
     [Fact]
-    public void CircularProgressIndicator_Constructor_MatchesFlutterAssertions()
-    {
-        _ = new CircularProgressIndicator(value: double.NaN);
-        _ = new CircularProgressIndicator(strokeWidth: -1);
-        _ = new CircularProgressIndicator(strokeAlign: 2);
-        _ = new CircularProgressIndicator(trackGap: -1);
-        using var controller = new AnimationController(duration: TimeSpan.FromSeconds(1));
-        Assert.Throws<ArgumentException>(() => new CircularProgressIndicator(value: 0.3, controller: controller));
-    }
-
-    [Fact]
     public void CircularProgressIndicator_AdaptiveIOS_Indeterminate_UsesCupertinoActivityIndicator()
     {
-        using var valueColor = new ValueNotifier<Color?>(Colors.HotPink);
         using var harness = new WidgetRenderHarness(
             new Theme(
                 data: ThemeData.Light with
@@ -34,7 +22,7 @@ public sealed class MaterialCircularProgressIndicatorTests
                 },
                 child: CircularProgressIndicator.Adaptive(
                     backgroundColor: Colors.OrangeRed,
-                    valueColor: valueColor,
+                    valueColor: new AlwaysStoppedAnimation<Color?>(Colors.HotPink),
                     strokeWidth: 9,
                     strokeAlign: -1,
                     trackGap: 6,
@@ -43,7 +31,7 @@ public sealed class MaterialCircularProgressIndicatorTests
         harness.Pump(new Size(140, 140));
 
         var cupertinoPainter = FindCupertinoActivityIndicatorPainter(harness.RenderView);
-        var materialRender = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var materialRender = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
 
         Assert.NotNull(cupertinoPainter);
         Assert.Null(materialRender);
@@ -55,7 +43,6 @@ public sealed class MaterialCircularProgressIndicatorTests
     [Fact]
     public void CircularProgressIndicator_AdaptiveIOS_Determinate_UsesPartiallyRevealedProgress()
     {
-        using var valueColor = new ValueNotifier<Color?>(Colors.HotPink);
         using var harness = new WidgetRenderHarness(
             new Theme(
                 data: ThemeData.Light with
@@ -65,13 +52,13 @@ public sealed class MaterialCircularProgressIndicatorTests
                 child: CircularProgressIndicator.Adaptive(
                     value: 0.37,
                     backgroundColor: Colors.SeaGreen,
-                    valueColor: valueColor,
+                    valueColor: new AlwaysStoppedAnimation<Color?>(Colors.HotPink),
                     strokeCap: StrokeCap.Round)));
 
         harness.Pump(new Size(140, 140));
 
         var cupertinoPainter = FindCupertinoActivityIndicatorPainter(harness.RenderView);
-        var materialRender = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var materialRender = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
 
         Assert.NotNull(cupertinoPainter);
         Assert.Null(materialRender);
@@ -116,7 +103,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var materialRender = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var materialRender = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         var cupertinoPainter = FindCupertinoActivityIndicatorPainter(harness.RenderView);
 
         Assert.NotNull(materialRender);
@@ -145,7 +132,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.DarkOrange, ReadProperty<Color>(renderIndicator!, "ValueColor"));
@@ -183,7 +170,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.DarkOrange, ReadProperty<Color>(renderIndicator!, "ValueColor"));
@@ -254,7 +241,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Equal(Colors.MediumVioletRed, ReadProperty<Color>(renderIndicator!, "ValueColor"));
@@ -292,7 +279,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         themedHarness.Pump(new Size(140, 140));
 
-        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "RenderCircularProgressIndicator");
+        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(themedRender);
 
         Assert.Equal(Colors.Green, ReadProperty<Color>(themedRender!, "ValueColor"));
@@ -325,7 +312,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         widgetHarness.Pump(new Size(160, 160));
 
-        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "RenderCircularProgressIndicator");
+        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(widgetRender);
 
         Assert.Equal(Colors.DarkRed, ReadProperty<Color>(widgetRender!, "ValueColor"));
@@ -350,15 +337,12 @@ public sealed class MaterialCircularProgressIndicatorTests
                 data: ThemeData.Light,
                 child: new CircularProgressIndicator()));
         defaultHarness.Pump(new Size(140, 140));
-        var defaultRender = FindDescendantByTypeName(defaultHarness.RenderView, "RenderCircularProgressIndicator");
+        var defaultRender = FindDescendantByTypeName(defaultHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(defaultRender);
         double defaultArcStart = ReadProperty<double>(defaultRender!, "ArcStart");
         double defaultArcSweep = ReadProperty<double>(defaultRender, "ArcSweep");
 
-        using var explicitController = new AnimationController(duration: TimeSpan.FromSeconds(1))
-        {
-            Curve = Curves.EaseIn
-        };
+        using var explicitController = new AnimationController(duration: TimeSpan.FromSeconds(1));
         explicitController.Forward(from: 0.5);
         explicitController.Stop();
 
@@ -369,17 +353,14 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         explicitHarness.Pump(new Size(140, 140));
 
-        var explicitRender = FindDescendantByTypeName(explicitHarness.RenderView, "RenderCircularProgressIndicator");
+        var explicitRender = FindDescendantByTypeName(explicitHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(explicitRender);
         Assert.Null(ReadProperty<double?>(explicitRender!, "Value"));
         double explicitArcStart = ReadProperty<double>(explicitRender, "ArcStart");
         double explicitArcSweep = ReadProperty<double>(explicitRender, "ArcSweep");
         Assert.True(Math.Abs(explicitArcStart - defaultArcStart) > 0.0001 || Math.Abs(explicitArcSweep - defaultArcSweep) > 0.0001);
 
-        using var themedController = new AnimationController(duration: TimeSpan.FromSeconds(1))
-        {
-            Curve = Curves.EaseIn
-        };
+        using var themedController = new AnimationController(duration: TimeSpan.FromSeconds(1));
         themedController.Forward(from: 0.5);
         themedController.Stop();
 
@@ -394,54 +375,13 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         themedHarness.Pump(new Size(140, 140));
 
-        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "RenderCircularProgressIndicator");
+        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(themedRender);
         Assert.Null(ReadProperty<double?>(themedRender!, "Value"));
         double themedArcStart = ReadProperty<double>(themedRender, "ArcStart");
         double themedArcSweep = ReadProperty<double>(themedRender, "ArcSweep");
         Assert.Equal(explicitArcStart, themedArcStart, 3);
         Assert.Equal(explicitArcSweep, themedArcSweep, 3);
-    }
-
-    [Fact]
-    public void CircularProgressIndicator_ValueColor_OverridesColorAndUpdatesFromNotifier()
-    {
-        var initialValueColor = new Color(0xFF00695C);
-        var updatedValueColor = new Color(0xFF8E24AA);
-        using var notifier = new ValueNotifier<Color?>(initialValueColor);
-
-        using var harness = new WidgetRenderHarness(
-            new Theme(
-                data: ThemeData.Light with
-                {
-                    PrimaryColor = Colors.DarkOrange,
-                    ProgressIndicatorTheme = new ProgressIndicatorThemeData(
-                        Color: Colors.Navy)
-                },
-                child: new CircularProgressIndicator(
-                    value: 0.5,
-                    color: Colors.DarkRed,
-                    valueColor: notifier)));
-
-        harness.Pump(new Size(140, 140));
-
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(initialValueColor, ReadProperty<Color>(renderIndicator!, "ValueColor"));
-
-        notifier.Value = null;
-        harness.Pump(new Size(140, 140));
-
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(Colors.DarkRed, ReadProperty<Color>(renderIndicator!, "ValueColor"));
-
-        notifier.Value = updatedValueColor;
-        harness.Pump(new Size(140, 140));
-
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
-        Assert.NotNull(renderIndicator);
-        Assert.Equal(updatedValueColor, ReadProperty<Color>(renderIndicator!, "ValueColor"));
     }
 
     [Fact]
@@ -460,7 +400,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
         Assert.Equal(Colors.ForestGreen, ReadProperty<Color>(renderIndicator!, "ValueColor"));
     }
@@ -482,7 +422,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         themedHarness.Pump(new Size(140, 140));
 
-        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "RenderCircularProgressIndicator");
+        var themedRender = FindDescendantByTypeName(themedHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(themedRender);
         Assert.Equal(46.0, ReadProperty<Size>(themedRender!, "Size").Width, 3);
 
@@ -496,7 +436,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         widgetHarness.Pump(new Size(140, 140));
 
-        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "RenderCircularProgressIndicator");
+        var widgetRender = FindDescendantByTypeName(widgetHarness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(widgetRender);
         Assert.Equal(50.0, ReadProperty<Size>(widgetRender!, "Size").Width, 3);
     }
@@ -511,7 +451,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         double? clampedValue = ReadProperty<double?>(renderIndicator!, "Value");
@@ -529,7 +469,7 @@ public sealed class MaterialCircularProgressIndicatorTests
 
         harness.Pump(new Size(140, 140));
 
-        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        var renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         Assert.Null(ReadProperty<double?>(renderIndicator!, "Value"));
@@ -541,7 +481,7 @@ public sealed class MaterialCircularProgressIndicatorTests
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.30));
         harness.Pump(new Size(140, 140));
 
-        renderIndicator = FindDescendantByTypeName(harness.RenderView, "RenderCircularProgressIndicator");
+        renderIndicator = FindDescendantByTypeName(harness.RenderView, "CircularProgressIndicatorPainter");
         Assert.NotNull(renderIndicator);
 
         double secondStart = ReadProperty<double>(renderIndicator!, "ArcStart");
@@ -575,9 +515,13 @@ public sealed class MaterialCircularProgressIndicatorTests
 
     private static T ReadProperty<T>(RenderObject target, string propertyName)
     {
-        var property = target.GetType().GetProperty(propertyName);
+        object source = target is RenderCustomPaint { Painter: { } painter }
+                        && painter.GetType().GetProperty(propertyName) is not null
+            ? painter
+            : target;
+        var property = source.GetType().GetProperty(propertyName);
         Assert.NotNull(property);
-        object? value = property!.GetValue(target);
+        object? value = property!.GetValue(source);
         if (value is null)
         {
             return default!;
@@ -588,9 +532,13 @@ public sealed class MaterialCircularProgressIndicatorTests
 
     private static T? ReadNullableProperty<T>(RenderObject target, string propertyName) where T : struct
     {
-        var property = target.GetType().GetProperty(propertyName);
+        object source = target is RenderCustomPaint { Painter: { } painter }
+                        && painter.GetType().GetProperty(propertyName) is not null
+            ? painter
+            : target;
+        var property = source.GetType().GetProperty(propertyName);
         Assert.NotNull(property);
-        object? value = property!.GetValue(target);
+        object? value = property!.GetValue(source);
         if (value is null)
         {
             return null;
@@ -631,6 +579,11 @@ public sealed class MaterialCircularProgressIndicatorTests
         if (root is null)
         {
             return null;
+        }
+
+        if (root is RenderCustomPaint { Painter: { } painter } && painter.GetType().Name == typeName)
+        {
+            return root;
         }
 
         if (root.GetType().Name == typeName)

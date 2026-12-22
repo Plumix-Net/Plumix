@@ -151,7 +151,9 @@ public sealed class MaterialBarControlsTests
                     ThemeData.Light,
                     new Scaffold(
                         body: new SizedBox(),
-                        floatingActionButton: new FloatingActionButton(new Icon(Icons.Add), () => { }),
+                        floatingActionButton: new FloatingActionButton(
+                            onPressed: () => { },
+                            child: new Icon(Icons.Add)),
                         floatingActionButtonLocation: FloatingActionButtonLocation.EndDocked,
                         bottomNavigationBar: new BottomAppBar(
                             shape: new CircularNotchedRectangle(),
@@ -182,7 +184,7 @@ public sealed class MaterialBarControlsTests
         using var harness = new WidgetRenderHarness(Wrap(
             new Scaffold(
                 body: new SizedBox(),
-                floatingActionButton: new FloatingActionButton(new Icon(Icons.Add), () => { }),
+                floatingActionButton: new FloatingActionButton(onPressed: () => { }, child: new Icon(Icons.Add)),
                 floatingActionButtonLocation: FloatingActionButtonLocation.CenterDocked,
                 bottomNavigationBar: new BottomAppBar(
                     shape: new CircularNotchedRectangle(),
@@ -208,7 +210,7 @@ public sealed class MaterialBarControlsTests
         using var harness = new WidgetRenderHarness(Wrap(
             new Scaffold(
                 body: new SizedBox(),
-                floatingActionButton: new FloatingActionButton(new Icon(Icons.Add), () => { }),
+                floatingActionButton: new FloatingActionButton(onPressed: () => { }, child: new Icon(Icons.Add)),
                 floatingActionButtonLocation: FloatingActionButtonLocation.CenterFloat,
                 bottomNavigationBar: new BottomAppBar(
                     shape: new CircularNotchedRectangle(),

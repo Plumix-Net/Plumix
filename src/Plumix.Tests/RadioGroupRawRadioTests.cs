@@ -549,6 +549,7 @@ public sealed class RadioGroupRawRadioTests : IDisposable
 
         public WidgetRenderHarness(Widget rootWidget)
         {
+            rootWidget = new Material.Material(child: rootWidget);
             RenderView = new RenderView(new FlutterView(new Size(800, 600)));
             _pipeline = new PipelineOwner(RenderView);
             _pipeline.Attach(RenderView);

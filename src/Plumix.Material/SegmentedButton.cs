@@ -203,11 +203,11 @@ public sealed class SegmentedButton<T> : StatefulWidget
             }
             if (states.Contains(WidgetState.Pressed) || states.Contains(WidgetState.Focused))
             {
-                return NavigationSurfaceUtilities.WithOpacity(stateColor!, 0.10);
+                return stateColor.WithOpacity(0.10);
             }
             if (states.Contains(WidgetState.Hovered))
             {
-                return NavigationSurfaceUtilities.WithOpacity(stateColor!, 0.08);
+                return stateColor.WithOpacity(0.08);
             }
 
             return Colors.Transparent;
@@ -509,7 +509,7 @@ public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
                         : null),
             ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
                 states.Contains(WidgetState.Disabled)
-                    ? NavigationSurfaceUtilities.WithOpacity(colors.OnSurface, 0.38)
+                    ? colors.OnSurface.WithOpacity(0.38)
                     : states.Contains(WidgetState.Selected)
                         ? colors.OnSecondaryContainer
                         : colors.OnSurface),
@@ -520,11 +520,11 @@ public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
                     : colors.OnSurface;
                 if (states.Contains(WidgetState.Pressed) || states.Contains(WidgetState.Focused))
                 {
-                    return NavigationSurfaceUtilities.WithOpacity(stateColor, 0.10);
+                    return stateColor.WithOpacity(0.10);
                 }
                 if (states.Contains(WidgetState.Hovered))
                 {
-                    return NavigationSurfaceUtilities.WithOpacity(stateColor, 0.08);
+                    return stateColor.WithOpacity(0.08);
                 }
                 return null;
             }),
@@ -534,7 +534,7 @@ public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
             Side: WidgetStateProperty<BorderSide?>.ResolveWith(states =>
                 new BorderSide(
                     states.Contains(WidgetState.Disabled)
-                        ? NavigationSurfaceUtilities.WithOpacity(colors.OnSurface, 0.12)
+                        ? colors.OnSurface.WithOpacity(0.12)
                         : colors.Outline)),
             Shape: WidgetStateProperty<OutlinedBorder?>.All(new StadiumBorder()),
             MinimumSize: WidgetStateProperty<Size?>.All(new Size(0.0, 40.0)));

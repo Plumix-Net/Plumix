@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Plumix.Foundation;
 using Plumix.Material;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -10,14 +11,14 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MaterialBadgeTests
 {
-    [Fact]
+    [DebugOnlyFact]
     public void BadgeCount_FormatsCountAndValidatesArguments()
     {
         var badge = Badge.Count(1000, maxCount: 99);
 
         Assert.Equal("99+", Assert.IsType<Text>(badge.Label).Data);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Badge.Count(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Badge.Count(1, maxCount: 0));
+        Assert.Throws<AssertionError>(() => Badge.Count(-1));
+        Assert.Throws<AssertionError>(() => Badge.Count(1, maxCount: 0));
     }
 
     [Fact]
@@ -42,7 +43,7 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        var positioner = FindDescendant<RenderBadgePositioner>(harness.RenderView);
+        var positioner = FindDescendant<RenderBadge>(harness.RenderView);
         var paragraph = FindParagraph(harness.RenderView, "7");
         var decorations = FindDescendants<RenderDecoratedBox>(harness.RenderView);
         Assert.NotNull(positioner);
@@ -83,7 +84,7 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        var positioner = FindDescendant<RenderBadgePositioner>(harness.RenderView);
+        var positioner = FindDescendant<RenderBadge>(harness.RenderView);
         var paragraph = FindParagraph(harness.RenderView, "A");
         Assert.NotNull(positioner);
         Assert.Equal(22, positioner!.WidthOffset);
@@ -114,8 +115,8 @@ public sealed class MaterialBadgeTests
         ltrHarness.Pump(new Size(100, 100));
         rtlHarness.Pump(new Size(100, 100));
 
-        RenderBadgePositioner ltr = FindDescendant<RenderBadgePositioner>(ltrHarness.RenderView)!;
-        RenderBadgePositioner rtl = FindDescendant<RenderBadgePositioner>(rtlHarness.RenderView)!;
+        RenderBadge ltr = FindDescendant<RenderBadge>(ltrHarness.RenderView)!;
+        RenderBadge rtl = FindDescendant<RenderBadge>(rtlHarness.RenderView)!;
         Offset ltrOffset = ((BoxParentData)ltr.Child!.parentData!).offset;
         Offset rtlOffset = ((BoxParentData)rtl.Child!.parentData!).offset;
 
@@ -146,8 +147,8 @@ public sealed class MaterialBadgeTests
         physicalHarness.Pump(new Size(100, 100));
         directionalHarness.Pump(new Size(100, 100));
 
-        RenderBadgePositioner physical = FindDescendant<RenderBadgePositioner>(physicalHarness.RenderView)!;
-        RenderBadgePositioner directional = FindDescendant<RenderBadgePositioner>(directionalHarness.RenderView)!;
+        RenderBadge physical = FindDescendant<RenderBadge>(physicalHarness.RenderView)!;
+        RenderBadge directional = FindDescendant<RenderBadge>(directionalHarness.RenderView)!;
         Offset physicalOffset = ((BoxParentData)physical.Child!.parentData!).offset;
         Offset directionalOffset = ((BoxParentData)directional.Child!.parentData!).offset;
 
@@ -163,7 +164,7 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        RenderBadgePositioner positioner = FindDescendant<RenderBadgePositioner>(harness.RenderView)!;
+        RenderBadge positioner = FindDescendant<RenderBadge>(harness.RenderView)!;
         Assert.Equal((AlignmentGeometry)AlignmentDirectional.TopEnd, positioner.Alignment);
         Assert.NotEmpty(FindDescendants<RenderClipPath>(harness.RenderView));
     }
@@ -222,18 +223,18 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        RenderBadgePositioner positioner = FindDescendant<RenderBadgePositioner>(harness.RenderView)!;
+        RenderBadge positioner = FindDescendant<RenderBadge>(harness.RenderView)!;
         Offset badgeOffset = ((BoxParentData)positioner.Child!.parentData!).offset;
 
         Assert.Equal(-12, badgeOffset.Dx, precision: 6);
     }
 
     [Fact]
-    public void RenderBadgeHorizontalStadium_ExpandsBeyondLargeSizeForLargeContent()
+    public void RenderIntrinsicHorizontalStadium_ExpandsBeyondLargeSizeForLargeContent()
     {
         var content = new RenderConstrainedBox(
             BoxConstraints.TightFor(width: 38, height: 30));
-        var stadium = new RenderBadgeHorizontalStadium(16)
+        var stadium = new RenderIntrinsicHorizontalStadium(16)
         {
             Child = content,
         };
@@ -255,7 +256,7 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        var positioner = FindDescendant<RenderBadgePositioner>(harness.RenderView);
+        var positioner = FindDescendant<RenderBadge>(harness.RenderView);
         Assert.NotNull(positioner);
         Assert.False(positioner!.HasLabel);
         Assert.Equal(6, positioner.WidthOffset);
@@ -278,7 +279,7 @@ public sealed class MaterialBadgeTests
 
         harness.Pump(new Size(100, 100));
 
-        Assert.Null(FindDescendant<RenderBadgePositioner>(harness.RenderView));
+        Assert.Null(FindDescendant<RenderBadge>(harness.RenderView));
         Assert.Null(FindParagraph(harness.RenderView, "hidden"));
     }
 

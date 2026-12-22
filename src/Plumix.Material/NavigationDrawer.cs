@@ -7,11 +7,9 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/navigation_drawer.dart
 
+/// <summary>Material Design Navigation Drawer component.</summary>
 public sealed class NavigationDrawer : StatelessWidget
 {
-    private static readonly TimeSpan SelectionAnimationDuration = TimeSpan.FromMilliseconds(500);
-    private static readonly EdgeInsets DefaultTilePadding = EdgeInsets.Symmetric(horizontal: 12);
-
     public NavigationDrawer(
         IReadOnlyList<Widget> children,
         Widget? header = null,
@@ -27,20 +25,7 @@ public sealed class NavigationDrawer : StatelessWidget
         EdgeInsetsGeometry? tilePadding = null,
         Key? key = null) : base(key)
     {
-        if (children is null) throw new ArgumentNullException(nameof(children));
-        if (elevation.HasValue && (!double.IsFinite(elevation.Value) || elevation.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation), "Elevation must be non-negative and finite.");
-        }
-
-        var effectiveTilePadding = tilePadding ?? DefaultTilePadding;
-        if (effectiveTilePadding.Left < 0 || effectiveTilePadding.Top < 0
-            || effectiveTilePadding.Right < 0 || effectiveTilePadding.Bottom < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tilePadding), "Tile padding must be non-negative.");
-        }
-
-        Children = children;
+        Children = children ?? throw new ArgumentNullException(nameof(children));
         Header = header;
         Footer = footer;
         BackgroundColor = backgroundColor;
@@ -51,68 +36,92 @@ public sealed class NavigationDrawer : StatelessWidget
         IndicatorShape = indicatorShape;
         OnDestinationSelected = onDestinationSelected;
         SelectedIndex = selectedIndex;
-        TilePadding = effectiveTilePadding;
+        TilePadding = tilePadding ?? EdgeInsets.Symmetric(horizontal: 12.0);
     }
 
-    public IReadOnlyList<Widget> Children { get; }
-    public Widget? Header { get; }
-    public Widget? Footer { get; }
     public Color? BackgroundColor { get; }
+
     public Color? ShadowColor { get; }
+
     public Color? SurfaceTintColor { get; }
+
     public double? Elevation { get; }
+
     public Color? IndicatorColor { get; }
+
     public ShapeBorder? IndicatorShape { get; }
-    public Action<int>? OnDestinationSelected { get; }
+
+    /// <summary>
+    /// The items in the drawer: <see cref="NavigationDrawerDestination"/>s and, between them, any other widget
+    /// (a headline, a divider).
+    /// </summary>
+    public IReadOnlyList<Widget> Children { get; }
+
+    /// <summary>A widget shown above the scrolling <see cref="Children"/>.</summary>
+    public Widget? Header { get; }
+
+    /// <summary>A widget shown below the scrolling <see cref="Children"/>.</summary>
+    public Widget? Footer { get; }
+
+    /// <summary>The index of the selected <see cref="NavigationDrawerDestination"/>, or null when none is.</summary>
     public int? SelectedIndex { get; }
+
+    public Action<int>? OnDestinationSelected { get; }
+
+    /// <summary>The padding of each <see cref="NavigationDrawerDestination"/>.</summary>
     public EdgeInsetsGeometry TilePadding { get; }
 
     public override Widget Build(BuildContext context)
     {
-        int totalDestinations = Children.Count(child => child is NavigationDrawerDestination);
-        var wrappedChildren = new List<Widget>(Children.Count);
-        int destinationIndex = 0;
-        foreach (var child in Children)
-        {
-            if (child is not NavigationDrawerDestination destination)
-            {
-                wrappedChildren.Add(child);
-                continue;
-            }
+        int totalNumberOfDestinations = Children.OfType<NavigationDrawerDestination>().Count();
 
-            int index = destinationIndex++;
-            wrappedChildren.Add(new NavigationDrawerDestinationTile(
-                destination: destination,
+        int destinationIndex = 0;
+        Widget WrapChild(Widget child, int index) => new SelectableAnimatedBuilder(
+            duration: TimeSpan.FromMilliseconds(500),
+            isSelected: index == SelectedIndex,
+            builder: (_, animation) => new NavigationDrawerDestinationInfo(
                 index: index,
-                totalDestinations: totalDestinations,
-                selected: index == SelectedIndex,
+                totalNumberOfDestinations: totalNumberOfDestinations,
+                selectedAnimation: animation,
                 indicatorColor: IndicatorColor,
                 indicatorShape: IndicatorShape,
                 tilePadding: TilePadding,
                 onTap: () => OnDestinationSelected?.Invoke(index),
-                duration: SelectionAnimationDuration,
-                key: destination.Key ?? new ValueKey<int>(index)));
+                child: child));
+
+        var wrappedChildren = new List<Widget>(Children.Count);
+        foreach (Widget child in Children)
+        {
+            wrappedChildren.Add(child is NavigationDrawerDestination ? WrapChild(child, destinationIndex++) : child);
         }
 
-        var drawerTheme = NavigationDrawerTheme.Of(context);
-        var columnChildren = new List<Widget>();
-        if (Header is not null) columnChildren.Add(Header);
-        columnChildren.Add(new Expanded(child: new ListView(children: wrappedChildren)));
-        if (Footer is not null) columnChildren.Add(Footer);
+        NavigationDrawerThemeData navigationDrawerTheme = NavigationDrawerTheme.Of(context);
 
         return new Drawer(
-            backgroundColor: BackgroundColor ?? drawerTheme.BackgroundColor,
-            shadowColor: ShadowColor ?? drawerTheme.ShadowColor,
-            surfaceTintColor: SurfaceTintColor ?? drawerTheme.SurfaceTintColor,
-            elevation: Elevation ?? drawerTheme.Elevation,
+            backgroundColor: BackgroundColor ?? navigationDrawerTheme.BackgroundColor,
+            shadowColor: ShadowColor ?? navigationDrawerTheme.ShadowColor,
+            surfaceTintColor: SurfaceTintColor ?? navigationDrawerTheme.SurfaceTintColor,
+            elevation: Elevation ?? navigationDrawerTheme.Elevation,
             child: new SafeArea(
                 bottom: false,
-                child: new Column(children: columnChildren)));
+                child: new Column(children:
+                [
+                    .. Header is not null ? (Widget[])[Header] : [],
+                    new Expanded(child: new Material(
+                        type: MaterialType.Transparency,
+                        child: new ListView(children: wrappedChildren))),
+                    .. Footer is not null ? (Widget[])[Footer] : [],
+                ])));
     }
 }
 
+/// <summary>A Material Design <see cref="NavigationDrawer"/> destination: an icon and a label.</summary>
 public sealed class NavigationDrawerDestination : StatelessWidget
 {
+    private static readonly HashSet<WidgetState> SelectedState = [WidgetState.Selected];
+    private static readonly HashSet<WidgetState> UnselectedState = [];
+    private static readonly HashSet<WidgetState> DisabledState = [WidgetState.Disabled];
+
     public NavigationDrawerDestination(
         Widget icon,
         Widget label,
@@ -128,213 +137,236 @@ public sealed class NavigationDrawerDestination : StatelessWidget
         Enabled = enabled;
     }
 
+    /// <summary>The color painted behind the destination.</summary>
     public Color? BackgroundColor { get; }
+
     public Widget Icon { get; }
+
+    /// <summary>The optional widget displayed instead of <see cref="Icon"/> when the destination is selected.</summary>
     public Widget? SelectedIcon { get; }
+
     public Widget Label { get; }
+
+    /// <summary>Indicates that this destination is selectable.</summary>
     public bool Enabled { get; }
 
     public override Widget Build(BuildContext context)
     {
-        throw new InvalidOperationException(
-            "NavigationDrawerDestination widgets must be children of NavigationDrawer.");
+        NavigationDrawerThemeData navigationDrawerTheme = NavigationDrawerTheme.Of(context);
+        NavigationDrawerThemeData defaults = NavigationDrawerDefaults.M3(Theme.Of(context));
+
+        Animation<double> animation = NavigationDrawerDestinationInfo.Of(context).SelectedAnimation;
+
+        IconThemeData IconThemeFor(HashSet<WidgetState> states) =>
+            navigationDrawerTheme.IconTheme?.Resolve(states) ?? defaults.IconTheme!.Resolve(states)!;
+
+        TextStyle LabelStyleFor(HashSet<WidgetState> states) =>
+            navigationDrawerTheme.LabelTextStyle?.Resolve(states) ?? defaults.LabelTextStyle!.Resolve(states)!;
+
+        return new NavigationDrawerDestinationBuilder(
+            buildIcon: _ =>
+            {
+                Widget selectedIconWidget = IconTheme.Merge(
+                    data: IconThemeFor(Enabled ? SelectedState : DisabledState),
+                    child: SelectedIcon ?? Icon);
+                Widget unselectedIconWidget = IconTheme.Merge(
+                    data: IconThemeFor(Enabled ? UnselectedState : DisabledState),
+                    child: Icon);
+
+                return animation.Status.IsForwardOrCompleted() ? selectedIconWidget : unselectedIconWidget;
+            },
+            buildLabel: _ => new DefaultTextStyle(
+                style: animation.Status.IsForwardOrCompleted()
+                    ? LabelStyleFor(Enabled ? SelectedState : DisabledState)
+                    : LabelStyleFor(Enabled ? UnselectedState : DisabledState),
+                child: Label),
+            enabled: Enabled,
+            backgroundColor: BackgroundColor);
     }
 }
 
-internal sealed class NavigationDrawerDestinationTile : StatefulWidget
+/// <summary>
+/// Dart's private <c>_NavigationDestinationBuilder</c> of navigation_drawer.dart: builds the ink, the indicator and
+/// the semantics around a destination's icon and label.
+/// </summary>
+internal sealed class NavigationDrawerDestinationBuilder : StatelessWidget
 {
-    public NavigationDrawerDestinationTile(
-        NavigationDrawerDestination destination,
-        int index,
-        int totalDestinations,
-        bool selected,
-        Color? indicatorColor,
-        ShapeBorder? indicatorShape,
-        EdgeInsetsGeometry tilePadding,
-        Action onTap,
-        TimeSpan duration,
-        Key? key = null) : base(key)
+    public NavigationDrawerDestinationBuilder(
+        WidgetBuilder buildIcon,
+        WidgetBuilder buildLabel,
+        bool enabled = true,
+        Color? backgroundColor = null)
     {
-        Destination = destination;
-        Index = index;
-        TotalDestinations = totalDestinations;
-        Selected = selected;
-        IndicatorColor = indicatorColor;
-        IndicatorShape = indicatorShape;
-        TilePadding = tilePadding;
-        OnTap = onTap;
-        Duration = duration;
+        BuildIcon = buildIcon;
+        BuildLabel = buildLabel;
+        Enabled = enabled;
+        BackgroundColor = backgroundColor;
     }
 
-    public NavigationDrawerDestination Destination { get; }
-    public int Index { get; }
-    public int TotalDestinations { get; }
-    public bool Selected { get; }
-    public Color? IndicatorColor { get; }
-    public ShapeBorder? IndicatorShape { get; }
-    public EdgeInsetsGeometry TilePadding { get; }
-    public Action OnTap { get; }
-    public TimeSpan Duration { get; }
-
-    public override State CreateState() => new NavigationDrawerDestinationTileState();
-}
-
-internal sealed class NavigationDrawerDestinationTileState : State<NavigationDrawerDestinationTile>
-{
-    private AnimationController? _controller;
-
-    private NavigationDrawerDestinationTile CurrentWidget =>
-        (NavigationDrawerDestinationTile)StateWidget;
-
-    public override void InitState()
-    {
-        CreateController(CurrentWidget.Selected ? 1 : 0);
-    }
-
-    public override void DidUpdateWidget(NavigationDrawerDestinationTile oldWidget)
-    {
-        var old = (NavigationDrawerDestinationTile)oldWidget;
-        if (old.Duration != CurrentWidget.Duration)
-        {
-            double value = _controller?.Value ?? (CurrentWidget.Selected ? 1 : 0);
-            DisposeController();
-            CreateController(value);
-        }
-
-        if (old.Selected != CurrentWidget.Selected)
-        {
-            if (CurrentWidget.Selected) _controller!.Forward(); else _controller!.Reverse();
-        }
-    }
+    public WidgetBuilder BuildIcon { get; }
+    public WidgetBuilder BuildLabel { get; }
+    public bool Enabled { get; }
+    public Color? BackgroundColor { get; }
 
     public override Widget Build(BuildContext context)
     {
-        var widget = CurrentWidget;
-        var destination = widget.Destination;
-        var theme = Theme.Of(context);
-        ColorScheme colors = theme.ColorScheme;
-        var drawerTheme = NavigationDrawerTheme.Of(context);
-        var states = new HashSet<WidgetState>();
-        if (!destination.Enabled) states.Add(WidgetState.Disabled);
-        if (widget.Selected) states.Add(WidgetState.Selected);
+        NavigationDrawerDestinationInfo info = NavigationDrawerDestinationInfo.Of(context);
+        NavigationDrawerThemeData navigationDrawerTheme = NavigationDrawerTheme.Of(context);
+        NavigationDrawerThemeData defaults = NavigationDrawerDefaults.M3(Theme.Of(context));
 
-        double progress = _controller?.Evaluate() ?? (widget.Selected ? 1 : 0);
-        var iconTheme = drawerTheme.IconTheme?.Resolve(states)
-                        ?? ResolveDefaultIconTheme(theme, states);
-        var labelStyle = drawerTheme.LabelTextStyle?.Resolve(states)
-                         ?? ResolveDefaultLabelStyle(theme, states);
-        var indicatorShape = widget.IndicatorShape
-                             ?? drawerTheme.IndicatorShape
-                             ?? new StadiumBorder();
-        var indicatorSize = drawerTheme.IndicatorSize ?? new Size(336, 56);
-        var indicatorColor = widget.IndicatorColor
-                             ?? drawerTheme.IndicatorColor
-                             ?? colors.SecondaryContainer;
-        double tileHeight = drawerTheme.TileHeight ?? 56;
+        ShapeBorder indicatorShape =
+            info.IndicatorShape ?? navigationDrawerTheme.IndicatorShape ?? defaults.IndicatorShape!;
+        Size indicatorSize = navigationDrawerTheme.IndicatorSize ?? defaults.IndicatorSize!.Value;
 
-        var icon = widget.Selected && destination.SelectedIcon is not null
-            ? destination.SelectedIcon
-            : destination.Icon;
-        Widget content = new Stack(
-            alignment: Alignment.Center,
-            children:
-            [
-                new NavigationIndicator(
-                    animationValue: progress,
-                    color: indicatorColor,
-                    width: indicatorSize.Width,
-                    height: indicatorSize.Height,
-                    shape: indicatorShape),
-                new Row(
-                    children:
+        var inkWell = new InkWell(
+            highlightColor: Colors.Transparent,
+            onTap: Enabled ? info.OnTap : null,
+            customBorder: indicatorShape,
+            child: new Stack(
+                alignment: Alignment.Center,
+                children:
+                [
+                    new NavigationIndicator(
+                        animation: info.SelectedAnimation,
+                        color: info.IndicatorColor
+                               ?? navigationDrawerTheme.IndicatorColor
+                               ?? defaults.IndicatorColor!,
+                        shape: indicatorShape,
+                        width: indicatorSize.Width,
+                        height: indicatorSize.Height),
+                    new Row(children:
                     [
                         new SizedBox(width: 16),
-                        IconTheme.Merge(data: iconTheme, child: icon),
+                        BuildIcon(context),
                         new SizedBox(width: 12),
-                        new DefaultTextStyle(
-                            style: labelStyle,
-                            child: destination.Label)
-                    ])
-            ]);
+                        BuildLabel(context),
+                    ]),
+                ]));
 
-        string indexLabel = MaterialLocalizations.Of(context).TabLabel(
-            widget.Index + 1,
-            widget.TotalDestinations);
+        Widget destination = new Padding(
+            info.TilePadding,
+            child: new NavigationDrawerDestinationSemantics(
+                child: new SizedBox(
+                    height: navigationDrawerTheme.TileHeight ?? defaults.TileHeight,
+                    child: inkWell)));
 
-        Widget inkWell = new InkWell(
-            highlightColor: Colors.Transparent,
-            onTap: destination.Enabled ? widget.OnTap : null,
-            customBorder: indicatorShape,
-            child: content);
+        return BackgroundColor is not null ? new Ink(color: BackgroundColor, child: destination) : destination;
+    }
+}
 
-        Widget result = new Padding(
-            widget.TilePadding,
-            // Dart parity: `_NavigationDestinationSemantics`.
-            new Semantics(
-                selected: widget.Selected,
+/// <summary>Dart's private <c>_NavigationDestinationSemantics</c> of navigation_drawer.dart.</summary>
+internal sealed class NavigationDrawerDestinationSemantics : StatelessWidget
+{
+    public NavigationDrawerDestinationSemantics(Widget child)
+    {
+        Child = child;
+    }
+
+    public Widget Child { get; }
+
+    public override Widget Build(BuildContext context)
+    {
+        MaterialLocalizations localizations = MaterialLocalizations.Of(context);
+        NavigationDrawerDestinationInfo destinationInfo = NavigationDrawerDestinationInfo.Of(context);
+        // The StatusTransitionWidgetBuilder makes sure that the semantics update to "selected" when the
+        // animation status changes.
+        return new StatusTransitionWidgetBuilder(
+            animation: destinationInfo.SelectedAnimation,
+            builder: (_, child) => new Semantics(
+                selected: destinationInfo.SelectedAnimation.Status.IsForwardOrCompleted(),
                 container: true,
-                child: new Stack(
-                    alignment: Alignment.Center,
-                    children:
-                    [
-                        new SizedBox(height: tileHeight, child: inkWell),
-                        new Semantics(label: indexLabel)
-                    ])));
-
-        if (destination.BackgroundColor != null)
-        {
-            result = new Ink(color: destination.BackgroundColor!, child: result);
-        }
-
-        return result;
+                child: child),
+            child: new Stack(
+                alignment: Alignment.Center,
+                children:
+                [
+                    Child,
+                    new Semantics(label: localizations.TabLabel(
+                        tabIndex: destinationInfo.Index + 1,
+                        tabCount: destinationInfo.TotalNumberOfDestinations)),
+                ]));
     }
+}
 
-    public override void Dispose()
+/// <summary>
+/// Dart's private <c>_NavigationDrawerDestinationInfo</c>: inherited widget for passing data from the
+/// <see cref="NavigationDrawer"/> to the descendants.
+/// </summary>
+internal sealed class NavigationDrawerDestinationInfo : InheritedWidget
+{
+    public NavigationDrawerDestinationInfo(
+        int index,
+        int totalNumberOfDestinations,
+        Animation<double> selectedAnimation,
+        Color? indicatorColor,
+        ShapeBorder? indicatorShape,
+        Action onTap,
+        Widget child,
+        EdgeInsetsGeometry tilePadding) : base(child)
     {
-        DisposeController();
-
-        base.Dispose();
+        Index = index;
+        TotalNumberOfDestinations = totalNumberOfDestinations;
+        SelectedAnimation = selectedAnimation;
+        IndicatorColor = indicatorColor;
+        IndicatorShape = indicatorShape;
+        OnTap = onTap;
+        TilePadding = tilePadding;
     }
 
-    private void CreateController(double value)
+    public int Index { get; }
+    public int TotalNumberOfDestinations { get; }
+    public Animation<double> SelectedAnimation { get; }
+    public Color? IndicatorColor { get; }
+    public ShapeBorder? IndicatorShape { get; }
+    public Action OnTap { get; }
+    public EdgeInsetsGeometry TilePadding { get; }
+
+    public static NavigationDrawerDestinationInfo Of(BuildContext context)
     {
-        _controller = new AnimationController(duration: CurrentWidget.Duration, vsync: this)
-        {
-            Curve = Curves.EaseInOut
-        };
-        _controller.Changed += HandleAnimationChanged;
-        if (value >= 1) _controller.Forward(1); else if (value > 0) _controller.Forward(value);
+        NavigationDrawerDestinationInfo? result =
+            context.DependOnInheritedWidgetOfExactType<NavigationDrawerDestinationInfo>();
+        DebugAssertions.Assert(
+            result is not null,
+            "Navigation destinations need a _NavigationDrawerDestinationInfo parent, "
+            + "which is usually provided by NavigationDrawer.");
+        return result!;
     }
 
-    private void HandleAnimationChanged() => SetState(() => { });
-
-    private void DisposeController()
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
-        if (_controller is null) return;
-        _controller.Changed -= HandleAnimationChanged;
-        _controller.Dispose();
-        _controller = null;
+        var old = (NavigationDrawerDestinationInfo)oldWidget;
+        return Index != old.Index
+               || TotalNumberOfDestinations != old.TotalNumberOfDestinations
+               || !ReferenceEquals(SelectedAnimation, old.SelectedAnimation)
+               || OnTap != old.OnTap;
     }
+}
 
-    private static IconThemeData ResolveDefaultIconTheme(ThemeData theme, IReadOnlySet<WidgetState> states)
+/// <summary>Dart's private <c>_NavigationDrawerDefaultsM3</c>.</summary>
+internal static class NavigationDrawerDefaults
+{
+    public static NavigationDrawerThemeData M3(ThemeData theme)
     {
         ColorScheme colors = theme.ColorScheme;
-        Color color = states.Contains(WidgetState.Disabled)
-            ? NavigationSurfaceUtilities.WithOpacity(colors.OnSurfaceVariant, 0.38)
+
+        Color ContentColor(IReadOnlySet<WidgetState> states) => states.Contains(WidgetState.Disabled)
+            ? colors.OnSurfaceVariant.WithOpacity(0.38)
             : states.Contains(WidgetState.Selected)
                 ? colors.OnSecondaryContainer
                 : colors.OnSurfaceVariant;
-        return new IconThemeData(Color: color, Size: 24);
-    }
 
-    private static TextStyle ResolveDefaultLabelStyle(ThemeData theme, IReadOnlySet<WidgetState> states)
-    {
-        ColorScheme colors = theme.ColorScheme;
-        Color color = states.Contains(WidgetState.Disabled)
-            ? NavigationSurfaceUtilities.WithOpacity(colors.OnSurfaceVariant, 0.38)
-            : states.Contains(WidgetState.Selected)
-                ? colors.OnSecondaryContainer
-                : colors.OnSurfaceVariant;
-        return theme.TextTheme.LabelLarge.CopyWith(color: color);
+        return new NavigationDrawerThemeData(
+            Elevation: 1.0,
+            TileHeight: 56.0,
+            IndicatorShape: new StadiumBorder(),
+            IndicatorSize: new Size(336.0, 56.0),
+            BackgroundColor: colors.SurfaceContainerLow,
+            SurfaceTintColor: Colors.Transparent,
+            ShadowColor: Colors.Transparent,
+            IndicatorColor: colors.SecondaryContainer,
+            IconTheme: WidgetStateProperty<IconThemeData?>.ResolveWith(states =>
+                new IconThemeData(Size: 24.0, Color: ContentColor(states))),
+            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states =>
+                theme.TextTheme.LabelLarge.Apply(color: ContentColor(states))));
     }
 }
