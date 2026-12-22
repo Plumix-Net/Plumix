@@ -44,20 +44,10 @@ public sealed class ExpansionTile : StatefulWidget
         WidgetStatesController? statesController = null,
         Key? key = null) : base(key)
     {
-        if (expandedCrossAxisAlignment == CrossAxisAlignment.Baseline)
-        {
-            throw new ArgumentException(
-                "CrossAxisAlignment.Baseline is not supported since the expanded children are aligned in a "
-                + "column, not a row. Try to use another constant.",
-                nameof(expandedCrossAxisAlignment));
-        }
-
-        if (minTileHeight.HasValue && (!double.IsFinite(minTileHeight.Value) || minTileHeight.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(minTileHeight),
-                "Minimum tile height must be finite and non-negative.");
-        }
+        DebugAssertions.Assert(
+            expandedCrossAxisAlignment != CrossAxisAlignment.Baseline,
+            "CrossAxisAlignment.baseline is not supported since the expanded children "
+            + "are aligned in a column, not a row. Try to use another constant.");
 
         Title = title ?? throw new ArgumentNullException(nameof(title));
         Leading = leading;

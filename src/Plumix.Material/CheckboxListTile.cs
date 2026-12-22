@@ -150,19 +150,8 @@ public sealed class CheckboxListTile : StatelessWidget
         bool internalAddSemanticForOnTap,
         Key? key) : base(key)
     {
-        if (!tristate && value is null)
-        {
-            throw new ArgumentException(
-                "CheckboxListTile value cannot be null when tristate is false.",
-                nameof(value));
-        }
-
-        if (isThreeLine == true && subtitle is null)
-        {
-            throw new ArgumentException(
-                "CheckboxListTile with isThreeLine=true requires a subtitle.",
-                nameof(isThreeLine));
-        }
+        DebugAssertions.Assert(tristate || value is not null);
+        DebugAssertions.Assert(isThreeLine != true || subtitle is not null);
 
         CheckboxType = checkboxType;
         Value = value;

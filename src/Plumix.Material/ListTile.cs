@@ -53,10 +53,7 @@ public sealed class ListTile : StatelessWidget
         WidgetStatesController? statesController = null,
         Key? key = null) : base(key)
     {
-        if (isThreeLine == true && subtitle is null)
-        {
-            throw new ArgumentException("ListTile with isThreeLine=true requires a non-null subtitle.", nameof(isThreeLine));
-        }
+        DebugAssertions.Assert(isThreeLine != true || subtitle is not null);
 
         Leading = leading;
         Title = title;
@@ -141,10 +138,7 @@ public sealed class ListTile : StatelessWidget
         Color? color = null)
     {
         ArgumentNullException.ThrowIfNull(tiles);
-        if (color == null && context is null)
-        {
-            throw new ArgumentException("ListTile.DivideTiles requires either a context or an explicit color.");
-        }
+        DebugAssertions.Assert(color != null || context is not null);
 
         List<Widget> tileList = tiles.ToList();
         if (tileList.Count <= 1)

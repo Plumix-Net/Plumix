@@ -563,7 +563,7 @@ public sealed class TabBarThemeUpstreamDartParityTests : UpstreamDartTestBase
         gesture.AddPointer();
         gesture.MoveTo(tabBar);
         tester.PumpAndSettle();
-        Assert.Equal(SystemMouseCursors.Text, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+        Assert.Equal(SystemMouseCursors.Text, ActiveCursor(gesture));
     }
 
     [DebugOnlyFact(DisplayName = "TabAlignment.fill from TabBarTheme only supports non-scrollable tab bar")]

@@ -26,26 +26,9 @@ public sealed class CircleAvatar : StatelessWidget
         double? maxRadius = null,
         Key? key = null) : base(key)
     {
-        if (radius.HasValue && (minRadius.HasValue || maxRadius.HasValue))
-        {
-            throw new ArgumentException("radius cannot be combined with minRadius or maxRadius.");
-        }
-        if (backgroundImage is null && onBackgroundImageError is not null)
-        {
-            throw new ArgumentException("onBackgroundImageError requires backgroundImage.", nameof(onBackgroundImageError));
-        }
-        if (foregroundImage is null && onForegroundImageError is not null)
-        {
-            throw new ArgumentException("onForegroundImageError requires foregroundImage.", nameof(onForegroundImageError));
-        }
-
-        ValidateRadius(radius, nameof(radius), allowInfinity: false);
-        ValidateRadius(minRadius, nameof(minRadius), allowInfinity: false);
-        ValidateRadius(maxRadius, nameof(maxRadius), allowInfinity: true);
-        if (minRadius.HasValue && maxRadius.HasValue && minRadius.Value > maxRadius.Value)
-        {
-            throw new ArgumentException("minRadius cannot exceed maxRadius.");
-        }
+        DebugAssertions.Assert(radius is null || (minRadius is null && maxRadius is null));
+        DebugAssertions.Assert(backgroundImage is not null || onBackgroundImageError is null);
+        DebugAssertions.Assert(foregroundImage is not null || onForegroundImageError is null);
 
         Child = child;
         BackgroundColor = backgroundColor;
@@ -146,16 +129,5 @@ public sealed class CircleAvatar : StatelessWidget
                         fit: BoxFit.Cover),
                     Shape: BoxShape.Circle),
             child: avatarChild);
-    }
-
-    private static void ValidateRadius(double? value, string parameterName, bool allowInfinity)
-    {
-        if (!value.HasValue) return;
-        if (double.IsNaN(value.Value)
-            || value.Value < 0
-            || (!allowInfinity && double.IsInfinity(value.Value)))
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Radius must be non-negative.");
-        }
     }
 }

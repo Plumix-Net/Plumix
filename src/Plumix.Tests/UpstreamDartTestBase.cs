@@ -68,6 +68,10 @@ public abstract class UpstreamDartTestBase : IDisposable
     internal static List<string> DescriptionOf(DiagnosticPropertiesBuilder builder) =>
         [.. builder.Properties.Where(node => !node.IsFiltered(DiagnosticLevel.Info)).Select(node => node.ToString())];
 
+    /// <summary>The cursor <c>mouseTracker</c> last activated for the pointer of <paramref name="gesture"/>.</summary>
+    internal static MouseCursor? ActiveCursor(TestGesture gesture) =>
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+
     /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
     internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
         Assert.True((expected - actual).Distance <= epsilon, $"{actual} is not within {epsilon} of {expected}");
@@ -90,5 +94,20 @@ public abstract class UpstreamDartTestBase : IDisposable
         Assert.Equal(expected.R, actual.R, threshold);
         Assert.Equal(expected.G, actual.G, threshold);
         Assert.Equal(expected.B, actual.B, threshold);
+    }
+}
+
+/// <summary>dart:async's callback registration, which the ported tests use where C# code would await.</summary>
+internal static class DartFutureExtensions
+{
+    /// <summary>Dart's <c>future.then(callback)</c>: the callback runs in a microtask.</summary>
+    public static void Then<T>(this Task<T> future, Action<T> callback) =>
+        EventLoop.RunAsync(async () => callback(await future));
+
+    /// <summary>Dart's <c>await future</c> for a future that is about to complete.</summary>
+    public static T Await<T>(this Task<T> future)
+    {
+        Assert.True(EventLoopPump.SpinUntil(() => future.IsCompleted), "The future did not complete.");
+        return future.GetAwaiter().GetResult();
     }
 }

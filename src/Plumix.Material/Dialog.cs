@@ -63,11 +63,7 @@ public class Dialog : StatelessWidget
         BoxConstraints? constraints,
         Key? key) : base(key)
     {
-        if (elevation.HasValue && (!double.IsFinite(elevation.Value) || elevation.Value < 0))
-            throw new ArgumentOutOfRangeException(nameof(elevation));
-        if (insetAnimationDuration < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(insetAnimationDuration));
-        DialogThemeData.ValidateInsets(insetPadding, nameof(insetPadding));
+        DebugAssertions.Assert(elevation is null or >= 0.0);
         IsFullscreen = fullscreen;
         BackgroundColor = backgroundColor;
         Elevation = elevation;
@@ -238,7 +234,6 @@ public sealed class SimpleDialogOption : StatelessWidget
         Widget? child = null,
         Key? key = null) : base(key)
     {
-        DialogThemeData.ValidateInsets(padding, nameof(padding));
         OnPressed = onPressed;
         Padding = padding;
         Child = child;
@@ -281,9 +276,6 @@ public sealed class SimpleDialog : StatelessWidget
         BoxConstraints? constraints = null,
         Key? key = null) : base(key)
     {
-        if (elevation.HasValue && (!double.IsFinite(elevation.Value) || elevation.Value < 0))
-            throw new ArgumentOutOfRangeException(nameof(elevation));
-        DialogThemeData.ValidateInsets(insetPadding, nameof(insetPadding));
         Title = title;
         TitlePadding = titlePadding ?? EdgeInsetsGeometry.FromLTRB(24, 24, 24, 0);
         TitleTextStyle = titleTextStyle;
@@ -438,12 +430,6 @@ public class AlertDialog : StatelessWidget
         bool scrollable = false,
         Key? key = null) : base(key)
     {
-        if (elevation.HasValue && (!double.IsFinite(elevation.Value) || elevation.Value < 0))
-            throw new ArgumentOutOfRangeException(nameof(elevation));
-        if (actionsOverflowButtonSpacing.HasValue
-            && (!double.IsFinite(actionsOverflowButtonSpacing.Value) || actionsOverflowButtonSpacing.Value < 0))
-            throw new ArgumentOutOfRangeException(nameof(actionsOverflowButtonSpacing));
-        DialogThemeData.ValidateInsets(insetPadding, nameof(insetPadding));
         Icon = icon;
         IconPadding = iconPadding;
         IconColor = iconColor;

@@ -18,10 +18,10 @@ public sealed class Divider : StatelessWidget
         BorderRadiusGeometry? radius = null,
         Key? key = null) : base(key)
     {
-        ValidateNonNegative(height, nameof(height));
-        ValidateNonNegative(thickness, nameof(thickness));
-        ValidateNonNegative(indent, nameof(indent));
-        ValidateNonNegative(endIndent, nameof(endIndent));
+        DebugAssertions.Assert(height is null or >= 0.0);
+        DebugAssertions.Assert(thickness is null or >= 0.0);
+        DebugAssertions.Assert(indent is null or >= 0.0);
+        DebugAssertions.Assert(endIndent is null or >= 0.0);
 
         Height = height;
         Thickness = thickness;
@@ -54,7 +54,6 @@ public sealed class Divider : StatelessWidget
         }
 
         double effectiveWidth = width ?? dividerTheme?.Thickness ?? defaults?.Thickness ?? 0.0;
-        ValidateNonNegative(effectiveWidth, nameof(width));
 
         Color effectiveColor = color ?? dividerTheme?.Color ?? defaults?.Color ?? Colors.Black;
         return new BorderSide(effectiveColor, effectiveWidth);
@@ -89,14 +88,6 @@ public sealed class Divider : StatelessWidget
                                 color: Color,
                                 width: effectiveThickness))))));
     }
-
-    internal static void ValidateNonNegative(double? value, string paramName)
-    {
-        if (value.HasValue && (double.IsNaN(value.Value) || value.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(paramName, "Divider values must be non-negative.");
-        }
-    }
 }
 
 public sealed class VerticalDivider : StatelessWidget
@@ -110,10 +101,10 @@ public sealed class VerticalDivider : StatelessWidget
         BorderRadiusGeometry? radius = null,
         Key? key = null) : base(key)
     {
-        Divider.ValidateNonNegative(width, nameof(width));
-        Divider.ValidateNonNegative(thickness, nameof(thickness));
-        Divider.ValidateNonNegative(indent, nameof(indent));
-        Divider.ValidateNonNegative(endIndent, nameof(endIndent));
+        DebugAssertions.Assert(width is null or >= 0.0);
+        DebugAssertions.Assert(thickness is null or >= 0.0);
+        DebugAssertions.Assert(indent is null or >= 0.0);
+        DebugAssertions.Assert(endIndent is null or >= 0.0);
 
         Width = width;
         Thickness = thickness;

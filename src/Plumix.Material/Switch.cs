@@ -116,19 +116,8 @@ public sealed class Switch : StatelessWidget
         EdgeInsetsGeometry? padding,
         Key? key) : base(key)
     {
-        if (activeThumbImage is null && onActiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "onActiveThumbImageError requires activeThumbImage.",
-                nameof(onActiveThumbImageError));
-        }
-
-        if (inactiveThumbImage is null && onInactiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "onInactiveThumbImageError requires inactiveThumbImage.",
-                nameof(onInactiveThumbImageError));
-        }
+        DebugAssertions.Assert(activeThumbImage is not null || onActiveThumbImageError is null);
+        DebugAssertions.Assert(inactiveThumbImage is not null || onInactiveThumbImageError is null);
 
         _switchType = switchType;
         ApplyCupertinoTheme = applyCupertinoTheme;

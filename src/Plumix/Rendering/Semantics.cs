@@ -2114,6 +2114,15 @@ public sealed class SemanticsConfiguration
 
     internal bool HasBeenAnnotated => _hasBeenAnnotated;
 
+    /// <summary>Dart's private <c>_hasExplicitRole</c>: a role of its own, or flags that name one.</summary>
+    private bool HasExplicitRole => Role != SemanticsRole.None
+        || (Flags & (SemanticsFlags.IsTextField
+            | SemanticsFlags.IsSlider
+            | SemanticsFlags.IsLink
+            | SemanticsFlags.ScopesRoute
+            | SemanticsFlags.IsImage
+            | SemanticsFlags.IsKeyboardKey)) != SemanticsFlags.None;
+
     internal bool IsCompatibleWith(SemanticsConfiguration? other)
     {
         if (other == null || !other.HasBeenAnnotated)
@@ -2151,9 +2160,7 @@ public sealed class SemanticsConfiguration
             return false;
         }
 
-        if (Role != SemanticsRole.None
-            && other.Role != SemanticsRole.None
-            && Role != other.Role)
+        if (HasExplicitRole && other.HasExplicitRole)
         {
             return false;
         }

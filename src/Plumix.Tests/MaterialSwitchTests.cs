@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using System.Linq;
 using Plumix;
 using Plumix.Cupertino;
@@ -415,7 +416,7 @@ public sealed class MaterialSwitchTests
         Assert.Equal(12.0, painter.InactiveThumbRadius);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Switch_PublicApi_ExposesSourceImageCursorDragAndAdaptiveFields()
     {
         var activeImage = new MemoryImage([1]);
@@ -452,11 +453,11 @@ public sealed class MaterialSwitchTests
         Assert.DoesNotContain(
             typeof(Switch).GetMethod(nameof(Switch.Adaptive))!.GetParameters(),
             parameter => parameter.Name == "semanticLabel");
-        Assert.Throws<ArgumentException>(() => new Switch(
+        Assert.Throws<AssertionError>(() => new Switch(
             value: false,
             onChanged: _ => { },
             onActiveThumbImageError: activeError));
-        Assert.Throws<ArgumentException>(() => Switch.Adaptive(
+        Assert.Throws<AssertionError>(() => Switch.Adaptive(
             value: false,
             onChanged: _ => { },
             onInactiveThumbImageError: inactiveError));

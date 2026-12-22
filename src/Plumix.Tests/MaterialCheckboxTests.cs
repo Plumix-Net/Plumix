@@ -19,10 +19,10 @@ public sealed class MaterialCheckboxTests
         Assert.Equal(0xe156, Icons.Check.CodePoint);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_Throws_WhenValueIsNullAndTristateIsFalse()
     {
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
         {
             _ = new Checkbox(
                 value: null,
@@ -495,10 +495,10 @@ public sealed class MaterialCheckboxTests
         Assert.Equal(2, painter.InactiveSide.Width);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Checkbox_AdaptiveConstructor_Throws_WhenValueIsNullAndTristateIsFalse()
     {
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
         {
             _ = Checkbox.Adaptive(
                 value: null,

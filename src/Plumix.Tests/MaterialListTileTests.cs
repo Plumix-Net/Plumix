@@ -21,10 +21,10 @@ public sealed class MaterialListTileTests
         GestureBinding.Instance.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ListTile_Throws_WhenIsThreeLineAndSubtitleIsNull()
     {
-        Assert.Throws<ArgumentException>(() => new ListTile(
+        Assert.Throws<AssertionError>(() => new ListTile(
             title: new Text("Tile"),
             isThreeLine: true));
     }
@@ -286,7 +286,7 @@ public sealed class MaterialListTileTests
         Assert.Equal(disabledSelected, Assert.IsType<SolidColorBrush>(icon.Foreground).Color.ToPlumix());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ListTileThemeData_CopyWithAndLerp_PreserveAndInterpolateStateValues()
     {
         var start = new ListTileThemeData(
@@ -316,7 +316,7 @@ public sealed class MaterialListTileTests
         Assert.Equal(12, lerped.ContentPadding!.Value.Start, 3);
         Assert.Equal(18, lerped.ContentPadding.Value.End, 3);
         Assert.Equal(60, lerped.MinTileHeight);
-        Assert.Throws<ArgumentException>(() => new ListTileTheme(
+        Assert.Throws<AssertionError>(() => new ListTileTheme(
             child: new SizedBox(),
             data: start,
             selectedColor: Colors.Coral));
@@ -368,7 +368,7 @@ public sealed class MaterialListTileTests
         Assert.NotNull(FindParagraphByText(harness.RenderView, "Leading visible"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ListTile_DivideTiles_AddsOnlyForegroundBottomBorders()
     {
         var dividerColor = new Color(0xFF123456);
@@ -387,7 +387,7 @@ public sealed class MaterialListTileTests
         }
 
         Assert.Same(last, divided[2]);
-        Assert.Throws<ArgumentException>(() => ListTile.DivideTiles([new Text("tile")]));
+        Assert.Throws<AssertionError>(() => ListTile.DivideTiles([new Text("tile")]));
     }
 
     [Fact]

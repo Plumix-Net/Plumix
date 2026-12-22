@@ -188,8 +188,9 @@ public sealed class ListTileTheme : InheritedTheme
         Key? key = null) : base(child, key)
     {
         ArgumentNullException.ThrowIfNull(child);
-        if (data is not null
-            && (shape is not null
+        DebugAssertions.Assert(
+            data is null
+            || !(shape is not null
                 || selectedColor != null
                 || iconColor is not null
                 || textColor is not null
@@ -201,10 +202,7 @@ public sealed class ListTileTheme : InheritedTheme
                 || horizontalTitleGap.HasValue
                 || minVerticalPadding.HasValue
                 || minLeadingWidth.HasValue
-                || controlAffinity.HasValue))
-        {
-            throw new ArgumentException("ListTileTheme data cannot be combined with legacy override fields.");
-        }
+                || controlAffinity.HasValue));
 
         _data = data;
         _dense = dense;

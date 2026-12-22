@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Avalonia.Media;
 using Plumix.Material;
 using Plumix.Rendering;
@@ -24,15 +25,12 @@ public sealed class MaterialCircleAvatarTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CircleAvatar_ValidatesRadiusAndImageErrorContracts()
     {
-        Assert.Throws<ArgumentException>(() => new CircleAvatar(radius: 20, minRadius: 10));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CircleAvatar(radius: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CircleAvatar(minRadius: double.PositiveInfinity));
-        Assert.Throws<ArgumentException>(() => new CircleAvatar(minRadius: 30, maxRadius: 20));
-        Assert.Throws<ArgumentException>(() => new CircleAvatar(onBackgroundImageError: (_, _) => { }));
-        Assert.Throws<ArgumentException>(() => new CircleAvatar(onForegroundImageError: (_, _) => { }));
+        Assert.Throws<AssertionError>(() => new CircleAvatar(radius: 20, minRadius: 10));
+        Assert.Throws<AssertionError>(() => new CircleAvatar(onBackgroundImageError: (_, _) => { }));
+        Assert.Throws<AssertionError>(() => new CircleAvatar(onForegroundImageError: (_, _) => { }));
     }
 
     [Fact]

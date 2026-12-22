@@ -19,15 +19,7 @@ public sealed record CardThemeData : IDiagnosticable
         EdgeInsetsGeometry? Margin = null,
         ShapeBorder? Shape = null)
     {
-        if (Elevation.HasValue
-            && (double.IsNaN(Elevation.Value)
-                || double.IsInfinity(Elevation.Value)
-                || Elevation.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(Elevation),
-                "Card theme elevation must be non-negative and finite.");
-        }
+        DebugAssertions.Assert(Elevation is null or >= 0.0);
 
         this.ClipBehavior = ClipBehavior;
         this.Color = Color;
@@ -131,12 +123,7 @@ public sealed class CardTheme : InheritedWidget
                                    || elevation.HasValue
                                    || margin.HasValue
                                    || shape is not null;
-        if (data is not null && hasLegacyProperties)
-        {
-            throw new ArgumentException(
-                "data cannot be combined with individual CardTheme properties.",
-                nameof(data));
-        }
+        DebugAssertions.Assert(data is null || !hasLegacyProperties);
 
         Data = data ?? new CardThemeData(
             ClipBehavior: clipBehavior,

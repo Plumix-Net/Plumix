@@ -18,14 +18,14 @@ public sealed class MaterialRadioListTileTests
         GestureBinding.Instance.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RequiresSubtitleForThreeLine()
     {
-        Assert.Throws<ArgumentException>(() => new RadioListTile<int>(
+        Assert.Throws<AssertionError>(() => new RadioListTile<int>(
             value: 1,
             onChanged: _ => { },
             isThreeLine: true));
-        Assert.Throws<ArgumentException>(() => RadioListTile<int>.Adaptive(
+        Assert.Throws<AssertionError>(() => RadioListTile<int>.Adaptive(
             value: 1,
             onChanged: _ => { },
             isThreeLine: true));
