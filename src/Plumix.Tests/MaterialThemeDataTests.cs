@@ -614,6 +614,58 @@ public sealed class MaterialThemeDataTests
     }
 
     [Fact]
+    public void ContrastLevel_SelectsTheMaterial3BaselineScheme()
+    {
+        var standard = new ThemeData();
+        var medium = new ThemeData(contrastLevel: ContrastLevel.Medium);
+        var high = new ThemeData(contrastLevel: ContrastLevel.High);
+        var darkMedium = new ThemeData(brightness: Brightness.Dark, contrastLevel: ContrastLevel.Medium);
+        var darkHigh = new ThemeData(brightness: Brightness.Dark, contrastLevel: ContrastLevel.High);
+
+        Assert.NotEqual(medium.ColorScheme.Primary, standard.ColorScheme.Primary);
+        Assert.Equal(new Color(0xFF4F378B), medium.ColorScheme.Primary);
+        Assert.Equal(new Color(0xFF000000), medium.ColorScheme.OnSurface);
+        Assert.Equal(new Color(0xFF381E72), high.ColorScheme.Primary);
+        Assert.Equal(new Color(0xFF000000), high.ColorScheme.OnSurfaceVariant);
+        Assert.Equal(new Color(0xFFEADDFF), darkMedium.ColorScheme.Primary);
+        Assert.Equal(new Color(0xFFFFFFFF), darkMedium.ColorScheme.OnSurface);
+        Assert.Equal(new Color(0xFFF6EDFF), darkHigh.ColorScheme.Primary);
+        Assert.Equal(new Color(0xFFFFFFFF), darkHigh.ColorScheme.OnSurfaceVariant);
+    }
+
+    [Fact]
+    public void ContrastLevel_CustomValueAppliesToTheSeedScheme()
+    {
+        var theme = new ThemeData(colorSchemeSeed: MaterialColors.Blue, contrastLevel: 0.25);
+
+        Assert.Equal(ColorScheme.FromSeed(MaterialColors.Blue, contrastLevel: 0.25), theme.ColorScheme);
+    }
+
+    [Fact]
+    public void ContrastLevel_CustomValueRequiresASeedColor()
+    {
+        Assert.Throws<ArgumentException>(() => new ThemeData(contrastLevel: 0.25));
+        Assert.Throws<ArgumentException>(
+            () => new ThemeData(colorScheme: ColorScheme.Light(), contrastLevel: 0.25));
+    }
+
+    [Fact]
+    public void ContrastLevel_ThrowsOutsideTheValidRange()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ThemeData(contrastLevel: -1.5));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ThemeData(contrastLevel: 1.5));
+    }
+
+    [Fact]
+    public void ContrastLevel_AllowsPrecisionErrorsAtTheLimits()
+    {
+        const double precisionError = Constants.PrecisionErrorTolerance / 2.0;
+
+        _ = new ThemeData(colorSchemeSeed: MaterialColors.Blue, contrastLevel: -1.0 - precisionError);
+        _ = new ThemeData(colorSchemeSeed: MaterialColors.Blue, contrastLevel: 1.0 + precisionError);
+    }
+
+    [Fact]
     public void Lerp_ShortCircuitsOnIdenticalThemes()
     {
         var theme = new ThemeData();

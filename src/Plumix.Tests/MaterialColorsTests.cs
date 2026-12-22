@@ -333,7 +333,7 @@ public sealed class MaterialColorsTests
         var theme = new ThemeData(primarySwatch: MaterialColors.Green);
 
         // The M3 scheme itself ignores the swatch...
-        Assert.Equal(ColorScheme.Material3Light.Primary, theme.ColorScheme.Primary);
+        Assert.Equal(ColorSchemeDefaults.Light.Primary, theme.ColorScheme.Primary);
         Assert.Equal(theme.ColorScheme.Primary, theme.PrimaryColor);
         // ...but `primaryColorLight`/`primaryColorDark` are still swatch-derived.
         Assert.Equal(MaterialColors.Green.Shade100, theme.PrimaryColorLight);
@@ -390,7 +390,7 @@ public sealed class MaterialColorsTests
             .ApplyElevationOverlayColor);
         // Flutter reads the nullable `brightness` argument here, not the resolved brightness, so a
         // dark scheme without an explicit `brightness` leaves the overlay off.
-        Assert.False(new ThemeData(colorScheme: ColorScheme.Material3Dark)
+        Assert.False(new ThemeData(colorScheme: ColorSchemeDefaults.Dark)
             .ApplyElevationOverlayColor);
     }
 

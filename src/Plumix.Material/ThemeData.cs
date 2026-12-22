@@ -16,6 +16,38 @@ public enum MaterialTapTargetSize
     ShrinkWrap,
 }
 
+/// <summary>Defines the Material Design style variant used by Material components.</summary>
+public enum StyleVariant
+{
+    /// <summary>The Material Design 3 style variant.</summary>
+    Material3,
+
+    /// <summary>
+    /// The Material Design 3 Expressive style variant. Its support is under development: apps or
+    /// components that opt into it may see visual changes as more Expressive features get added.
+    /// </summary>
+    Material3Expressive,
+}
+
+/// <summary>Named contrast levels for Material 3 color schemes.</summary>
+/// <remarks>
+/// Without a <c>colorSchemeSeed</c>, the <see cref="ThemeData"/> constructor accepts only
+/// <see cref="Standard"/>, <see cref="Medium"/> or <see cref="High"/>, each selecting a token-backed
+/// baseline color scheme. With a seed, any value between -1.0 and 1.0 is passed to
+/// <see cref="ColorScheme.FromSeed"/>.
+/// </remarks>
+public static class ContrastLevel
+{
+    /// <summary>Standard contrast, corresponding to a contrast level of 0.0.</summary>
+    public const double Standard = 0.0;
+
+    /// <summary>Medium contrast, corresponding to a contrast level of 0.5.</summary>
+    public const double Medium = 0.5;
+
+    /// <summary>High contrast, corresponding to a contrast level of 1.0.</summary>
+    public const double High = 1.0;
+}
+
 /// <summary>
 /// Defines the visual density of user interface components, as an offset in logical pixels per
 /// axis from the base component size.
@@ -297,6 +329,12 @@ public sealed record ThemeData : IDiagnosticable
         new(LocalizedThemeDataCacheSize);
 
 
+    /// <summary>Creates a theme, computing a default for every value that is not given.</summary>
+    /// <param name="contrastLevel">
+    /// The contrast of the generated color scheme: any value between -1.0 and 1.0 with a
+    /// <paramref name="colorSchemeSeed"/>, otherwise one of the <see cref="ContrastLevel"/> values, which
+    /// selects a Material 3 baseline scheme. A given <paramref name="colorScheme"/> is not affected by it.
+    /// </param>
     public ThemeData(
         TargetPlatform? platform = null,
         Brightness? brightness = null,
@@ -386,7 +424,8 @@ public sealed record ThemeData : IDiagnosticable
         bool? applyElevationOverlayColor = null,
         NoDefaultCupertinoThemeData? cupertinoOverrideTheme = null,
         IEnumerable<ThemeExtension>? extensions = null,
-        IEnumerable<Adaptation>? adaptations = null)
+        IEnumerable<Adaptation>? adaptations = null,
+        double? contrastLevel = null)
     {
         Platform = platform ?? PlatformDefaults.TargetPlatform;
         if (brightness.HasValue
@@ -412,6 +451,26 @@ public sealed record ThemeData : IDiagnosticable
                 "Only one of colorSchemeSeed and primarySwatch may be specified.");
         }
 
+        if (contrastLevel is double level
+            && !(level + Constants.PrecisionErrorTolerance >= -1.0
+                 && level - Constants.PrecisionErrorTolerance <= 1.0))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(contrastLevel),
+                level,
+                "contrastLevel must be between -1.0 and 1.0 inclusive.");
+        }
+
+        double effectiveContrastLevel = contrastLevel ?? ContrastLevel.Standard;
+        if (colorSchemeSeed == null && !IsUsingPredefinedContrastLevel(effectiveContrastLevel))
+        {
+            throw new ArgumentException(
+                "colorSchemeSeed must be provided to use a custom contrastLevel. Without a colorSchemeSeed, "
+                + "contrastLevel must be ContrastLevel.Standard (0.0), ContrastLevel.Medium (0.5), or "
+                + "ContrastLevel.High (1.0).",
+                nameof(contrastLevel));
+        }
+
         Brightness effectiveBrightness = brightness ?? colorScheme?.Brightness ?? Brightness.Light;
         bool isDark = effectiveBrightness == Brightness.Dark;
         UseMaterial3 = useMaterial3 ?? true;
@@ -420,7 +479,10 @@ public sealed record ThemeData : IDiagnosticable
         // colors first, then the shared Material 2 fallbacks fill in whatever is still unset, and
         // the Material 2 scheme itself is derived from `primarySwatch` last.
         ColorScheme? scheme = colorSchemeSeed != null
-            ? ColorScheme.FromSeed(colorSchemeSeed!, effectiveBrightness)
+            ? ColorScheme.FromSeed(
+                colorSchemeSeed!,
+                effectiveBrightness,
+                contrastLevel: effectiveContrastLevel)
             : colorScheme;
         Color? resolvedPrimaryColor = primaryColor;
         Color? resolvedCanvasColor = canvasColor;
@@ -431,7 +493,7 @@ public sealed record ThemeData : IDiagnosticable
         Color? resolvedIndicatorColor = indicatorColor;
         if (colorSchemeSeed != null || UseMaterial3)
         {
-            scheme ??= isDark ? ColorScheme.Material3Dark : ColorScheme.Material3Light;
+            scheme ??= DefaultM3ColorScheme(effectiveBrightness, effectiveContrastLevel);
             resolvedPrimaryColor ??= isDark ? scheme.Surface : scheme.Primary;
             resolvedCanvasColor ??= scheme.Surface;
             resolvedScaffoldBackgroundColor ??= scheme.Surface;
@@ -1305,9 +1367,10 @@ public sealed record ThemeData : IDiagnosticable
 
     /// <summary>
     /// A default theme without text geometry, expected to be localized through
-    /// <see cref="Localize"/>. Dart's `ThemeData.fallback`, which is `ThemeData.light`.
+    /// <see cref="Localize"/>. Dart's `ThemeData.fallback` factory, which is `ThemeData.light`: a new
+    /// theme on every read, following the target platform in effect at the call.
     /// </summary>
-    public static ThemeData Fallback { get; } = new();
+    public static ThemeData Fallback => new();
 
     /// <summary>
     /// Creates a theme from <paramref name="colorScheme"/>. Dart's `ThemeData.from`: the scheme
@@ -1532,6 +1595,26 @@ public sealed record ThemeData : IDiagnosticable
         }
 
         return Brightness.Dark;
+    }
+
+    // Dart's `_defaultM3ColorScheme`.
+    private static ColorScheme DefaultM3ColorScheme(Brightness brightness, double contrastLevel)
+    {
+        return (brightness, contrastLevel) switch
+        {
+            (Brightness.Light, ContrastLevel.Medium) => ColorSchemeDefaults.LightMediumContrast,
+            (Brightness.Dark, ContrastLevel.Medium) => ColorSchemeDefaults.DarkMediumContrast,
+            (Brightness.Light, ContrastLevel.High) => ColorSchemeDefaults.LightHighContrast,
+            (Brightness.Dark, ContrastLevel.High) => ColorSchemeDefaults.DarkHighContrast,
+            (Brightness.Dark, _) => ColorSchemeDefaults.Dark,
+            _ => ColorSchemeDefaults.Light,
+        };
+    }
+
+    // Dart's `_debugIsUsingPredefinedContrastLevel`.
+    private static bool IsUsingPredefinedContrastLevel(double contrastLevel)
+    {
+        return contrastLevel is ContrastLevel.Standard or ContrastLevel.Medium or ContrastLevel.High;
     }
 
     private static IReadOnlyDictionary<Type, Adaptation> CreateAdaptationMap(
