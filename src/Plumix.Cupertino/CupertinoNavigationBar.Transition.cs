@@ -121,13 +121,10 @@ internal sealed class TransitionableNavigationBar : StatelessWidget
         get
         {
             var box = (RenderBox)ComponentsKeys.NavBarBoxKey.CurrentContext!.FindRenderObject()!;
-            if (!box.Attached)
-            {
-                throw new InvalidOperationException(
-                    "TransitionableNavigationBar.RenderBox should be called when building hero "
-                    + "flight shuttles when the from and the to nav bar boxes are already laid out "
-                    + "and painted.");
-            }
+            DebugAssertions.Assert(
+                box.Attached,
+                "TransitionableNavigationBar.RenderBox should be called when building hero flight shuttles "
+                + "when the from and the to nav bar boxes are already laid out and painted.");
 
             return box;
         }
@@ -138,6 +135,31 @@ internal sealed class TransitionableNavigationBar : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
+        if (Constants.KDebugMode)
+        {
+            bool inHero = false;
+            context.VisitAncestorElements(ancestor =>
+            {
+                if (ancestor is ComponentElement)
+                {
+                    DebugAssertions.Assert(
+                        ancestor.Widget is not NavigationBarTransition,
+                        "TransitionableNavigationBar should never re-appear inside NavigationBarTransition. "
+                        + "Keyed TransitionableNavigationBar should only serve as anchor points in routes "
+                        + "rather than appearing inside Hero flights themselves.");
+                    if (ancestor.Widget is Hero)
+                    {
+                        inHero = true;
+                    }
+                }
+
+                return true;
+            });
+            DebugAssertions.Assert(
+                inHero,
+                "TransitionableNavigationBar should only be added as the immediate child of Hero widgets.");
+        }
+
         return Child;
     }
 }
@@ -342,6 +364,7 @@ internal sealed class NavigationBarComponentsTransition
     public RelativeRect PositionInTransitionBox(GlobalKey key, RenderBox from)
     {
         var componentBox = (RenderBox)key.CurrentContext!.FindRenderObject()!;
+        DebugAssertions.Assert(componentBox.Attached, "componentBox.attached");
         return RelativeRect.FromRect(
             (componentBox.LocalToGlobal(new Offset(0.0, 0.0), ancestor: from) & componentBox.Size),
             TransitionBox);
@@ -407,8 +430,14 @@ internal sealed class NavigationBarComponentsTransition
     }
 
     /// <summary>The parent of the hero animation, which is the route animation.</summary>
-    public Animation<double> RouteAnimation =>
-        Animation is Plumix.CurvedAnimation curvedAnimation ? curvedAnimation.Parent : Animation;
+    public Animation<double> RouteAnimation
+    {
+        get
+        {
+            DebugAssertions.Assert(Animation is Plumix.CurvedAnimation, "animation is CurvedAnimation");
+            return ((Plumix.CurvedAnimation)Animation).Parent;
+        }
+    }
 
     public Widget? BottomNavBarBackground
     {
@@ -795,17 +824,15 @@ internal sealed class NavigationBarComponentsTransition
                 return null;
             }
 
-            // Flutter looks up the `RenderAnimatedOpacity` driven by `AnimatedOpacity`; Plumix's
-            // `AnimatedOpacity` drives a `RenderOpacity`, so the same lookup targets that type.
             var topBackLabelOpacity = TopComponents.BackLabelKey.CurrentContext
-                ?.FindAncestorRenderObjectOfType<RenderOpacity>();
+                ?.FindAncestorRenderObjectOfType<RenderAnimatedOpacity>();
 
             Animation<double>? midClickOpacity = null;
-            if (topBackLabelOpacity != null && topBackLabelOpacity.Opacity < 1.0)
+            if (topBackLabelOpacity != null && topBackLabelOpacity.Opacity.Value < 1.0)
             {
                 midClickOpacity = Animation.Drive(new DoubleTween(
                     begin: 0.0,
-                    end: topBackLabelOpacity.Opacity));
+                    end: topBackLabelOpacity.Opacity.Value));
             }
 
             // Pick up from an incoming transition from the large title. This is duplicated here

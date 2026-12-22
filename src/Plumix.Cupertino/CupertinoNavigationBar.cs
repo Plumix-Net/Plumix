@@ -83,17 +83,6 @@ internal static class NavBarStatics
     /// <summary>`_defaultHeroTag`.</summary>
     public static readonly object DefaultHeroTag = new NavigationBarHeroTag(null);
 
-    /// <summary>Dart's `clampDouble`: like <see cref="Math.Clamp(double,double,double)"/> but NaN clamps to the upper limit.</summary>
-    public static double ClampDouble(double value, double lowerLimit, double upperLimit)
-    {
-        if (double.IsNaN(value))
-        {
-            return upperLimit;
-        }
-
-        return Math.Clamp(value, lowerLimit, upperLimit);
-    }
-
     /// <summary>`_dampScaleFactor`: damps large-title/search-field growth beyond the unscaled size.</summary>
     public static double DampScaleFactor(double scaledSize, double unscaledSize, double dampingRatio)
     {
@@ -155,15 +144,6 @@ internal static class NavBarStatics
                 filter: new ImageFilter.Blur(sigmaX: 10.0, sigmaY: 10.0),
                 child: childWithBackground,
                 enabled: backgroundColor.Alpha != 0xFF && enableBackgroundFilterBlur));
-    }
-
-    /// <summary>`MediaQuery.withClampedTextScaling(minScaleFactor: 0.9, maxScaleFactor: 1.235)`.</summary>
-    public static Widget WrapWithClampedTextScaling(Widget child)
-    {
-        return MediaQuery.WithClampedTextScaling(
-            minScaleFactor: MinScaleFactor,
-            maxScaleFactor: MaxScaleFactor,
-            child: child);
     }
 }
 
@@ -494,7 +474,7 @@ internal sealed class CupertinoNavigationBarState : State<CupertinoNavigationBar
         }
 
         IScrollMetrics metrics = update.Metrics;
-        double scrollExtent;
+        double scrollExtent = 0.0;
         switch (metrics.AxisDirection)
         {
             case AxisDirection.Up:
@@ -504,15 +484,20 @@ internal sealed class CupertinoNavigationBarState : State<CupertinoNavigationBar
             case AxisDirection.Down:
                 scrollExtent = metrics.ExtentBefore;
                 break;
-            default:
-                // Scrolled under is only supported in the vertical axis.
-                return;
+            case AxisDirection.Left:
+            case AxisDirection.Right:
+                // Scrolled under is only supported in the vertical axis, and should not be altered
+                // based on horizontal notifications of the same predicate.
+                break;
         }
 
         if (scrollExtent >= 0.0 && scrollExtent < NavBarStatics.NavBarScrollUnderAnimationExtent)
         {
             SetState(() => _scrollAnimationValue =
-                Math.Clamp(scrollExtent / NavBarStatics.NavBarScrollUnderAnimationExtent, 0.0, 1.0));
+                BoxConstraints.ClampDouble(
+                    scrollExtent / NavBarStatics.NavBarScrollUnderAnimationExtent,
+                    0.0,
+                    1.0));
         }
         else if (scrollExtent > NavBarStatics.NavBarScrollUnderAnimationExtent && _scrollAnimationValue != 1.0)
         {
@@ -526,15 +511,13 @@ internal sealed class CupertinoNavigationBarState : State<CupertinoNavigationBar
 
     public override Widget Build(BuildContext context)
     {
-        if (CurrentWidget.Middle != null && CurrentWidget.LargeTitle != null)
-        {
-            throw new InvalidOperationException(
-                "Cannot provide both a middle and a largeTitle to CupertinoNavigationBar.");
-        }
+        DebugAssertions.Assert(
+            CurrentWidget.Middle == null || CurrentWidget.LargeTitle == null,
+            "widget.middle == null || widget.largeTitle == null");
 
         var theme = CupertinoTheme.Of(context);
         Color backgroundColor = CupertinoDynamicColor.MaybeResolve(CurrentWidget.BackgroundColor, context)
-                                ?? CupertinoDynamicColor.Resolve(theme.BarBackgroundColor, context);
+                                ?? theme.BarBackgroundColor;
         Color? parentPageScaffoldBackgroundColor = CupertinoPageScaffoldBackgroundColor.MaybeOf(context);
         bool automaticallyTransparent = CurrentWidget.AutomaticBackgroundVisibility
                                         && parentPageScaffoldBackgroundColor != null;
@@ -596,7 +579,7 @@ internal sealed class CupertinoNavigationBarState : State<CupertinoNavigationBar
                                 overflow: TextOverflow.Ellipsis,
                                 child: new LargeTitleWidget(
                                     height: NavBarStatics.NavBarLargeTitleHeightExtension,
-                                    child: components.LargeTitle!))))),
+                                    child: components.LargeTitle))))),
             };
             if (CurrentWidget.Bottom != null)
             {
@@ -699,10 +682,11 @@ public sealed class CupertinoNavigationBarBackButton : StatelessWidget
     public override Widget Build(BuildContext context)
     {
         var currentRoute = ModalRoute.MaybeOf(context);
-        if (BackChevronWidget == null && OnPressed == null && !(currentRoute?.CanPop ?? false))
+        if (OnPressed == null)
         {
-            throw new InvalidOperationException(
-                "CupertinoNavigationBarBackButton should only be used in routes that can be popped.");
+            DebugAssertions.Assert(
+                currentRoute?.CanPop ?? false,
+                "CupertinoNavigationBarBackButton should only be used in routes that can be popped");
         }
 
         TextStyle actionTextStyle = CupertinoTheme.Of(context).TextTheme.NavActionTextStyle;
@@ -727,36 +711,31 @@ public sealed class CupertinoNavigationBarBackButton : StatelessWidget
             },
             child: new Semantics(
                 container: true,
+                excludeSemantics: true,
                 label: CupertinoLocalizations.Of(context).BackButtonLabel,
                 button: true,
-                child: new ExcludeSemantics(
-                    child: new DefaultTextStyle(
-                        style: actionTextStyle,
-                        child: new ConstrainedBox(
-                            constraints: new BoxConstraints(MinWidth: NavBarStatics.NavBarBackButtonTapWidth),
-                            child: new Row(
-                                mainAxisSize: MainAxisSize.Min,
-                                mainAxisAlignment: MainAxisAlignment.Start,
-                                children:
-                                [
-                                    new Padding(new EdgeInsetsDirectional(8.0, 0.0, 0.0, 0.0)),
-                                    BackChevronWidget ?? new BackChevron(),
-                                    new Padding(new EdgeInsetsDirectional(6.0, 0.0, 0.0, 0.0)),
-                                    new Flexible(
-                                        child: BackLabelWidget ?? new BackLabel(
-                                            specifiedPreviousTitle: PreviousPageTitle,
-                                            route: currentRoute)),
-                                ]))))));
+                child: new DefaultTextStyle(
+                    style: actionTextStyle,
+                    child: new ConstrainedBox(
+                        constraints: new BoxConstraints(MinWidth: NavBarStatics.NavBarBackButtonTapWidth),
+                        child: new Row(
+                            mainAxisSize: MainAxisSize.Min,
+                            children:
+                            [
+                                new Padding(EdgeInsetsDirectional.Only(start: 8.0)),
+                                BackChevronWidget ?? new BackChevron(),
+                                new Padding(EdgeInsetsDirectional.Only(start: 6.0)),
+                                new Flexible(
+                                    child: BackLabelWidget ?? new BackLabel(
+                                        specifiedPreviousTitle: PreviousPageTitle,
+                                        route: currentRoute)),
+                            ])))));
     }
 }
 
 /// <summary>Dart's `_BackChevron`.</summary>
 internal sealed class BackChevron : StatelessWidget
 {
-    public BackChevron() : base(StandardComponentType.BackButton.Key())
-    {
-    }
-
     public override Widget Build(BuildContext context)
     {
         TextDirection textDirection = Directionality.Of(context);
@@ -784,7 +763,7 @@ internal sealed class BackChevron : StatelessWidget
                 child: iconWidget);
         }
 
-        return iconWidget;
+        return new KeyedSubtree(key: StandardComponentType.BackButton.Key(), child: iconWidget);
     }
 }
 
@@ -807,7 +786,7 @@ internal sealed class BackLabel : StatelessWidget
     {
         if (previousTitle == null)
         {
-            return new SizedBox(width: 0.0, height: 0.0);
+            return SizedBox.Shrink();
         }
 
         Widget textWidget = new Text(
@@ -842,6 +821,6 @@ internal sealed class BackLabel : StatelessWidget
                     BuildPreviousTitleWidget(builderContext, previousTitle));
         }
 
-        return new SizedBox(width: 0.0, height: 0.0);
+        return SizedBox.Shrink();
     }
 }

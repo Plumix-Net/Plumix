@@ -13,21 +13,21 @@ namespace Plumix.Cupertino;
 /// </summary>
 internal sealed class NavigationBarStaticComponentsKeys
 {
-    public GlobalKey NavBarBoxKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey NavBarBoxKey { get; } = new LabeledGlobalKey<State>("Navigation bar render box");
 
-    public GlobalKey LeadingKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey LeadingKey { get; } = new LabeledGlobalKey<State>("Leading");
 
-    public GlobalKey BackChevronKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey BackChevronKey { get; } = new LabeledGlobalKey<State>("Back chevron");
 
-    public GlobalKey BackLabelKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey BackLabelKey { get; } = new LabeledGlobalKey<State>("Back label");
 
-    public GlobalKey MiddleKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey MiddleKey { get; } = new LabeledGlobalKey<State>("Middle");
 
-    public GlobalKey TrailingKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey TrailingKey { get; } = new LabeledGlobalKey<State>("Trailing");
 
-    public GlobalKey LargeTitleKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey LargeTitleKey { get; } = new LabeledGlobalKey<State>("Large title");
 
-    public GlobalKey NavBarBottomKey { get; } = new GlobalObjectKey<State>(new object());
+    public GlobalKey NavBarBottomKey { get; } = new LabeledGlobalKey<State>("Navigation bar bottom");
 }
 
 /// <summary>
@@ -295,11 +295,9 @@ internal sealed class NavigationBarStaticComponents
             automaticallyImplyTitle: automaticImplyTitle,
             currentRoute: route);
 
-        if (largeTitleContent == null)
-        {
-            throw new InvalidOperationException(
-                "largeTitle was not provided and there was no title from the route.");
-        }
+        DebugAssertions.Assert(
+            largeTitleContent != null,
+            "largeTitle was not provided and there was no title from the route.");
 
         return new KeyedSubtree(
             key: largeTitleKey,
@@ -310,7 +308,7 @@ internal sealed class NavigationBarStaticComponents
                             MediaQuery.TextScalerOf(context).Scale(NavBarStatics.NavBarLargeTitleHeightExtension),
                             NavBarStatics.NavBarLargeTitleHeightExtension,
                             NavBarStatics.LargeTitleScaleDampingRatio))),
-                largeTitleContent));
+                largeTitleContent!));
     }
 
     private static KeyedSubtree CreateNavBarBottom(
@@ -322,7 +320,7 @@ internal sealed class NavigationBarStaticComponents
             key: navBarBottomKey,
             child: new MediaQuery(
                 MediaQuery.Of(context).CopyWith(textScaler: MediaQuery.TextScalerOf(context)),
-                userBottom ?? new SizedBox(width: 0.0, height: 0.0)));
+                userBottom ?? SizedBox.Shrink()));
     }
 
     private static TextScaler ClampedTextScaler(BuildContext context)
@@ -491,9 +489,9 @@ internal sealed class RenderLargeTitle : RenderShiftedBox
         double maxHeight = height - NavBarStatics.NavBarBottomPadding;
         double scale = 1.0 + (0.03 * (constraints.MaxHeight - maxHeight) / maxHeight);
         double maxScale = childSize.Width != 0.0
-            ? Math.Clamp(constraints.MaxWidth / childSize.Width, 1.0, 1.1)
+            ? BoxConstraints.ClampDouble(constraints.MaxWidth / childSize.Width, 1.0, 1.1)
             : 1.1;
-        return Math.Clamp(scale, 1.0, maxScale);
+        return BoxConstraints.ClampDouble(scale, 1.0, maxScale);
     }
 
     protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
@@ -558,19 +556,15 @@ internal sealed class RenderLargeTitle : RenderShiftedBox
         RenderBox? child = Child;
         if (child == null)
         {
+            Layer = null;
             return;
         }
 
         var childParentData = (BoxParentData)child.parentData!;
-        Matrix4 transform = Matrix4.TranslationValues(
-            childParentData.offset.Dx,
-            childParentData.offset.Dy,
-            0.0);
-        transform.ScaleByDouble(_scale, _scale, 1.0, 1.0);
         Layer = ctx.PushTransform(
             NeedsCompositing,
-            offset,
-            transform,
+            offset + childParentData.offset,
+            Matrix4.Diagonal3Values(_scale, _scale, 1.0),
             (innerContext, innerOffset) => innerContext.PaintChild(child, innerOffset),
             Layer as TransformLayer);
     }
@@ -696,9 +690,9 @@ internal sealed class LargeTitleNavigationBarSliverDelegate : SliverPersistentHe
         bool showLargeTitle = shrinkOffset < largeTitleThreshold;
 
         // Calculate how much the bottom should shrink.
-        double bottomShrinkFactor = NavBarStatics.ClampDouble(shrinkOffset / BottomHeight, 0.0, 1.0);
+        double bottomShrinkFactor = BoxConstraints.ClampDouble(shrinkOffset / BottomHeight, 0.0, 1.0);
 
-        double shrinkAnimationValue = Math.Clamp(
+        double shrinkAnimationValue = BoxConstraints.ClampDouble(
             (shrinkOffset - largeTitleThreshold - NavBarStatics.NavBarScrollUnderAnimationExtent)
             / NavBarStatics.NavBarScrollUnderAnimationExtent,
             0.0,
@@ -985,7 +979,7 @@ internal sealed class ActiveSearchableBottom : StatelessWidget
                     new Expanded(
                         child: new SizedBox(
                             height: SearchFieldHeight,
-                            child: SearchField ?? new SizedBox(width: 0.0, height: 0.0))),
+                            child: SearchField ?? SizedBox.Shrink())),
                     new AnimatedBuilder(
                         animation: Animation,
                         child: new FadeTransition(

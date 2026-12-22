@@ -77,7 +77,12 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
 
         CupertinoTextField inner = Assert.Single(harness.FindWidgets<CupertinoTextField>());
         BoxDecoration decoration = Assert.IsType<BoxDecoration>(inner.Decoration);
-        ColorMatchers.AssertSameColorAs(new Color(background), decoration.Color);
+        // Dart hands the dynamic colour to the text field, which resolves it in its own box.
+        Assert.Same(CupertinoColors.TertiarySystemFill, decoration.Color);
+        Assert.Contains(
+            harness.FindWidgets<DecoratedBox>(),
+            box => box.Decoration is BoxDecoration { Color: { } color }
+                && ColorMatchers.IsSameColorAs(color, new Color(background)));
         Assert.Equal(BorderRadius.Circular(9.0), decoration.BorderRadius);
         Assert.Equal(TextInputActionType.Search, inner.TextInputAction);
 
@@ -331,6 +336,20 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
         RenderParagraph suffix = Assert.Single(FindAll<RenderParagraph>(harness.RenderView), paragraph =>
             paragraph.PlainText == suffixGlyph);
         Assert.Equal(prefixAfterSuffix, prefix.LocalToGlobal(default).Dx > suffix.LocalToGlobal(default).Dx);
+    }
+
+    // A rebuild on every focus notification kept a searchable navigation bar scheduling frames forever.
+    [Fact]
+    public void SearchableNavigationBar_StopsSchedulingFrames()
+    {
+        using var tester = new FrameworkDartTester();
+        tester.PumpWidget(new CupertinoApp(home: new CupertinoPageScaffold(child: new CustomScrollView(slivers:
+        [
+            CupertinoSliverNavigationBar.Search(
+                searchField: new CupertinoSearchTextField(),
+                largeTitle: new Text("Title")),
+        ]))));
+        Assert.InRange(tester.PumpAndSettle(timeout: TimeSpan.FromSeconds(5.0)), 1, 5);
     }
 
     [Fact]
