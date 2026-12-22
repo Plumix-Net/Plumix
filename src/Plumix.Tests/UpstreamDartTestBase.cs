@@ -64,6 +64,10 @@ public abstract class UpstreamDartTestBase : IDisposable
         return value;
     }
 
+    /// <summary>The properties a <c>debugFillProperties</c> test lists: those not filtered at info level.</summary>
+    internal static List<string> DescriptionOf(DiagnosticPropertiesBuilder builder) =>
+        [.. builder.Properties.Where(node => !node.IsFiltered(DiagnosticLevel.Info)).Select(node => node.ToString())];
+
     /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
     internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
         Assert.True((expected - actual).Distance <= epsilon, $"{actual} is not within {epsilon} of {expected}");

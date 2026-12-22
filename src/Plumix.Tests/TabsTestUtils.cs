@@ -184,7 +184,8 @@ internal static class TabsTestUtils
         public override double ApplyPhysicsToUserOffset(IScrollMetrics position, double offset) =>
             offset == 10 ? 20 : offset;
 
-        internal static readonly SpringDescription DefaultSpring = SpringDescription.WithDampingRatio(mass: 0.5, stiffness: 500.0, ratio: 1.1);
+        internal static readonly SpringDescription DefaultSpring =
+            SpringDescription.WithDampingRatio(mass: 0.5, stiffness: 500.0, ratio: 1.1);
 
         public override SpringDescription Spring => DefaultSpring;
     }

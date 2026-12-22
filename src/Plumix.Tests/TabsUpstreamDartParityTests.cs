@@ -996,7 +996,9 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
                 initialIndex: tabs.IndexOf(value),
                 length: tabs.Count,
                 child: new TabBarView(
-                    children: tabs.Select(Widget (string name) => new TabStateMarker(child: new Text(name))).ToList())));
+                    children: tabs
+                        .Select(Widget (string name) => new TabStateMarker(child: new Text(name)))
+                        .ToList())));
 
         TabStateMarkerState FindStateMarkerState(string name) =>
             tester.State<TabStateMarkerState>(Find.WidgetWithText<TabStateMarker>(name, skipOffstage: false));
@@ -2651,7 +2653,8 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Null(tester.TakeException());
     }
 
-    [DebugOnlyFact(DisplayName = "TabBar correctly detaches old external TabBarScrollController when switched to a new one")]
+    [DebugOnlyFact(
+        DisplayName = "TabBar correctly detaches old external TabBarScrollController when switched to a new one")]
     public void TabBarCorrectlyDetachesOldExternalTabBarScrollControllerWhenSwitchedToANewOne()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -5432,7 +5435,9 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
                                     onPressed: () => setState(() => tabs.RemoveAt(tabs.Count - 1))),
                             ]),
                         body: new TabBarView(
-                            children: tabs.Select(Widget (string tab) => new Tab(text: $"Tab child {tab}")).ToList()))))));
+                            children: tabs
+                                .Select(Widget (string tab) => new Tab(text: $"Tab child {tab}"))
+                                .ToList()))))));
 
         TabController GetController() => DefaultTabController.Of(tester.Element(Find.Text("B")));
         TabController controller = GetController();

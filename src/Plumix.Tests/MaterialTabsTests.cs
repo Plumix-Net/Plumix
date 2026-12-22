@@ -678,19 +678,21 @@ public sealed class MaterialTabsTests
         var theme = ThemeData.Light with { UseMaterial3 = false };
         Widget Build(TextDirection direction, TabController controller) => new Directionality(
             direction,
-            new Theme(
-                theme,
-                new TabBar(
-                    controller: controller,
-                    indicatorWeight: 8,
-                    indicatorPadding: EdgeInsetsGeometry.Only(left: 8, right: 4),
-                    tabs:
-                    [
-                        new Tab(text: "A"),
-                        new Tab(text: "B"),
-                        new Tab(text: "C"),
-                        new Tab(text: "D"),
-                    ])));
+            new MediaQuery(
+                new MediaQueryData(),
+                new Theme(
+                    theme,
+                    new TabBar(
+                        controller: controller,
+                        indicatorWeight: 8,
+                        indicatorPadding: EdgeInsetsGeometry.Only(left: 8, right: 4),
+                        tabs:
+                        [
+                            new Tab(text: "A"),
+                            new Tab(text: "B"),
+                            new Tab(text: "C"),
+                            new Tab(text: "D"),
+                        ]))));
 
         using var ltrController = new TabController(4);
         using var ltr = new WidgetRenderHarness(Build(TextDirection.Ltr, ltrController));
