@@ -614,7 +614,8 @@ public sealed class CupertinoDatePickerDartParityTests : IDisposable
 
         FlutterError exception = Assert.IsType<FlutterError>(_tester.TakeException());
         Assert.Contains(
-            "Insufficient horizontal space to render the CupertinoDatePicker because the parent is too narrow at 100.0px",
+            "Insufficient horizontal space to render the CupertinoDatePicker because the parent is too narrow at "
+                + "100.0px",
             exception.ToString());
     }
 
