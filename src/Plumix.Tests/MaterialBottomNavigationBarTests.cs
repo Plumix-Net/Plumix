@@ -17,22 +17,20 @@ public sealed class MaterialBottomNavigationBarTests
 {
     // ---------- Constructor asserts (Dart's initializer list) ----------
 
-    [Fact]
+    [DebugOnlyFact]
     public void BottomNavigationBar_RequiresAtLeastTwoItems()
     {
-        var error = Assert.Throws<ArgumentException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items:
             [
                 new BottomNavigationBarItem(icon: new Icon(Icons.Menu), label: "Only one"),
             ]));
-
-        Assert.Contains("at least two", error.Message);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BottomNavigationBar_ItemLabelMustNotBeNull()
     {
-        var error = Assert.Throws<ArgumentException>(() => new BottomNavigationBar(
+        var error = Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items:
             [
                 new BottomNavigationBarItem(icon: new Icon(Icons.Menu), label: "One"),
@@ -42,18 +40,18 @@ public sealed class MaterialBottomNavigationBarTests
         Assert.Contains("non-null label", error.Message);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BottomNavigationBar_InvalidCurrentIndex_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             currentIndex: 2));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BottomNavigationBar_SelectedItemColorAndFixedColorTogether_Throws()
     {
-        var error = Assert.Throws<ArgumentException>(() => new BottomNavigationBar(
+        var error = Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             selectedItemColor: Colors.Red,
             fixedColor: Colors.Blue));
@@ -61,19 +59,19 @@ public sealed class MaterialBottomNavigationBarTests
         Assert.Contains("but not both", error.Message);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BottomNavigationBar_NegativeMeasurements_Throw()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             elevation: -1.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             iconSize: -1.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             selectedFontSize: -1.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BottomNavigationBar(
+        Assert.Throws<AssertionError>(() => new BottomNavigationBar(
             items: TwoItems(),
             unselectedFontSize: -1.0));
     }
@@ -494,28 +492,30 @@ public sealed class MaterialBottomNavigationBarTests
     [Fact]
     public void BottomNavigationBar_Height_IsBarHeightPlusBottomViewPadding()
     {
+        var key = new LabeledGlobalKey<State>(null);
         using var harness = new WidgetRenderHarness(
             WrapWithThemeAndMediaQuery(
                 ThemeData.Light,
-                new BottomNavigationBar(items: TwoItems(), selectedFontSize: 8.0),
+                new Align(child: new BottomNavigationBar(key: key, items: TwoItems(), selectedFontSize: 8.0)),
                 viewPadding: EdgeInsets.FromLTRB(0, 0, 0, 40)));
 
         harness.Pump(new Size(800, 600));
-        Assert.Equal(96.0, harness.RenderView.Child!.Size.Height, 3);
+        Assert.Equal(96.0, ((RenderBox)key.CurrentContext!.FindRenderObject()!).Size.Height, 3);
     }
 
     [Fact]
     public void BottomNavigationBar_Height_IgnoresViewInsets()
     {
+        var key = new LabeledGlobalKey<State>(null);
         using var harness = new WidgetRenderHarness(
             WrapWithThemeAndMediaQuery(
                 ThemeData.Light,
-                new BottomNavigationBar(items: TwoItems(), selectedFontSize: 8.0),
+                new Align(child: new BottomNavigationBar(key: key, items: TwoItems(), selectedFontSize: 8.0)),
                 viewPadding: EdgeInsets.FromLTRB(0, 0, 0, 40),
                 viewInsets: EdgeInsets.FromLTRB(0, 0, 0, 336)));
 
         harness.Pump(new Size(800, 600));
-        Assert.Equal(96.0, harness.RenderView.Child!.Size.Height, 3);
+        Assert.Equal(96.0, ((RenderBox)key.CurrentContext!.FindRenderObject()!).Size.Height, 3);
     }
 
     // ---------- Interaction ----------
@@ -1449,7 +1449,8 @@ public sealed class MaterialBottomNavigationBarTests
         EdgeInsets viewInsets = default)
     {
         Widget themedContent = MaterialLocalizationsTesting.Localized(
-            new Theme(data: theme, child: child),
+            // The bar asserts debugCheckHasOverlay, like Dart.
+            new Theme(data: theme, child: Overlay.Wrap(child)),
             localizations);
 
         return new MediaQuery(
