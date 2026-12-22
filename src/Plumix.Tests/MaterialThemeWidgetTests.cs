@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
 using InheritedMaterialTheme = Plumix.Material.InheritedMaterialTheme;
@@ -43,6 +44,21 @@ public sealed class MaterialThemeWidgetTests
         var wrapped = Assert.IsType<Theme>(inherited.Wrap(null!, child));
         Assert.Same(data, wrapped.Data);
         Assert.Same(child, wrapped.Child);
+    }
+
+    [Theory]
+    [MemberData(nameof(TargetPlatformVariant.AllData), MemberType = typeof(TargetPlatformVariant))]
+    public void Theme_Of_FallbackThemeFollowsTheDefaultTargetPlatform(TargetPlatform platform)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(platform);
+        TargetPlatform? seen = null;
+        using var harness = new CupertinoThemeTestHarness(new Builder(context =>
+        {
+            seen = Theme.Of(context).Platform;
+            return new Container();
+        }));
+
+        Assert.Equal(platform, seen);
     }
 
     [Fact]

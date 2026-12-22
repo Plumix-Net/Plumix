@@ -1,8 +1,10 @@
 using Plumix;
+using Plumix.Physics;
 
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/motion.dart
+// (`Springs`: material_ui/lib/src/generated/motion_defaults_m3e.g.dart)
 
 /// <summary>The set of durations in the Material specification.</summary>
 public static class Durations
@@ -54,4 +56,109 @@ public static class Easing
 
     /// <summary>The legacy easing curve in the Material specification.</summary>
     public static readonly Curve Legacy = new Cubic(0.4, 0.0, 0.2, 1.0);
+}
+
+/// <summary>The set of springs in the Material specification.</summary>
+/// <remarks>
+/// <para>
+/// Material 3 Expressive motion uses springs, grouped into two motion schemes. The standard scheme eases
+/// into place with minimal bounce, and suits more utilitarian products. The expressive scheme overshoots
+/// and bounces into place, and suits hero moments and key interactions.
+/// </para>
+/// <para>
+/// Each scheme has springs for two types of motion, in three speeds: default, fast, and slow. Spatial
+/// springs animate movement, such as position, size, rotation, and corner radius. Effects springs animate
+/// properties that shouldn't overshoot, such as color and opacity.
+/// </para>
+/// <para>
+/// Each value is the same as <see cref="SpringDescription.WithDampingRatio"/> with a mass of 1.0 and the
+/// token's stiffness and damping ratio. The Material token named <c>damping</c> is the damping ratio, not
+/// <see cref="SpringDescription.Damping"/>.
+/// </para>
+/// </remarks>
+public static class Springs
+{
+    /// <summary>The standard default spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 700.0 and a damping ratio of 0.9.</remarks>
+    public static readonly SpringDescription StandardDefaultSpatial = new(
+        mass: 1.0,
+        stiffness: 700.0,
+        damping: 47.62352359916263);
+
+    /// <summary>The standard fast spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 1400.0 and a damping ratio of 0.9.</remarks>
+    public static readonly SpringDescription StandardFastSpatial = new(
+        mass: 1.0,
+        stiffness: 1400.0,
+        damping: 67.34983296193096);
+
+    /// <summary>The standard slow spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 300.0 and a damping ratio of 0.9.</remarks>
+    public static readonly SpringDescription StandardSlowSpatial = new(
+        mass: 1.0,
+        stiffness: 300.0,
+        damping: 31.176914536239796);
+
+    /// <summary>The standard default effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 1600.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription StandardDefaultEffects = new(
+        mass: 1.0,
+        stiffness: 1600.0,
+        damping: 80.0);
+
+    /// <summary>The standard fast effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 3800.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription StandardFastEffects = new(
+        mass: 1.0,
+        stiffness: 3800.0,
+        damping: 123.28828005937953);
+
+    /// <summary>The standard slow effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 800.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription StandardSlowEffects = new(
+        mass: 1.0,
+        stiffness: 800.0,
+        damping: 56.568542494923804);
+
+    /// <summary>The expressive default spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 380.0 and a damping ratio of 0.8.</remarks>
+    public static readonly SpringDescription ExpressiveDefaultSpatial = new(
+        mass: 1.0,
+        stiffness: 380.0,
+        damping: 31.189741903388683);
+
+    /// <summary>The expressive fast spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 800.0 and a damping ratio of 0.6.</remarks>
+    public static readonly SpringDescription ExpressiveFastSpatial = new(
+        mass: 1.0,
+        stiffness: 800.0,
+        damping: 33.94112549695428);
+
+    /// <summary>The expressive slow spatial spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 200.0 and a damping ratio of 0.8.</remarks>
+    public static readonly SpringDescription ExpressiveSlowSpatial = new(
+        mass: 1.0,
+        stiffness: 200.0,
+        damping: 22.627416997969522);
+
+    /// <summary>The expressive default effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 1600.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription ExpressiveDefaultEffects = new(
+        mass: 1.0,
+        stiffness: 1600.0,
+        damping: 80.0);
+
+    /// <summary>The expressive fast effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 3800.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription ExpressiveFastEffects = new(
+        mass: 1.0,
+        stiffness: 3800.0,
+        damping: 123.28828005937953);
+
+    /// <summary>The expressive slow effects spring in the Material specification.</summary>
+    /// <remarks>It has a stiffness of 800.0 and a damping ratio of 1.0.</remarks>
+    public static readonly SpringDescription ExpressiveSlowEffects = new(
+        mass: 1.0,
+        stiffness: 800.0,
+        damping: 56.568542494923804);
 }

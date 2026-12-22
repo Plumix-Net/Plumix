@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 using Plumix.Widgets;
 
@@ -7,7 +8,7 @@ namespace Plumix.Material;
 // material_ui/lib/src/text_theme.dart
 // material_ui/lib/src/typography.dart
 
-public record TextTheme
+public record TextTheme : IDiagnosticable
 {
     public TextTheme(
         TextStyle? displayLarge = null,
@@ -151,7 +152,9 @@ public record TextTheme
         Color? bodyColor = null,
         Plumix.UI.TextDecoration? decoration = null,
         Color? decorationColor = null,
-        Plumix.UI.TextDecorationStyle? decorationStyle = null)
+        Plumix.UI.TextDecorationStyle? decorationStyle = null,
+        IReadOnlyList<FontFeature>? fontFeatures = null,
+        IReadOnlyList<FontVariation>? fontVariations = null)
     {
         if (!double.IsFinite(fontSizeFactor)
             || !double.IsFinite(fontSizeDelta)
@@ -205,7 +208,9 @@ public record TextTheme
                 wordSpacingFactor: wordSpacingFactor,
                 heightFactor: heightFactor,
                 heightDelta: heightDelta,
-                package: package);
+                package: package,
+                fontFeatures: fontFeatures,
+                fontVariations: fontVariations);
         }
     }
 
@@ -240,7 +245,57 @@ public record TextTheme
 
     public static TextTheme PrimaryOf(BuildContext context) => Theme.Of(context).PrimaryTextTheme;
 
-    private static TextStyle MergeStyle(TextStyle current, TextStyle other) => current.Merge(other);
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public sealed override string ToString()
+    {
+        IDiagnosticable self = this;
+        return Constants.KDebugMode
+            ? self.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
+            : self.ToStringShort();
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        TextTheme defaultTheme = ThemeData.Fallback.TextTheme;
+        Add("displayLarge", DisplayLarge, defaultTheme.DisplayLarge);
+        Add("displayMedium", DisplayMedium, defaultTheme.DisplayMedium);
+        Add("displaySmall", DisplaySmall, defaultTheme.DisplaySmall);
+        Add("headlineLarge", HeadlineLarge, defaultTheme.HeadlineLarge);
+        Add("headlineMedium", HeadlineMedium, defaultTheme.HeadlineMedium);
+        Add("headlineSmall", HeadlineSmall, defaultTheme.HeadlineSmall);
+        Add("titleLarge", TitleLarge, defaultTheme.TitleLarge);
+        Add("titleMedium", TitleMedium, defaultTheme.TitleMedium);
+        Add("titleSmall", TitleSmall, defaultTheme.TitleSmall);
+        Add("bodyLarge", BodyLarge, defaultTheme.BodyLarge);
+        Add("bodyMedium", BodyMedium, defaultTheme.BodyMedium);
+        Add("bodySmall", BodySmall, defaultTheme.BodySmall);
+        Add("labelLarge", LabelLarge, defaultTheme.LabelLarge);
+        Add("labelMedium", LabelMedium, defaultTheme.LabelMedium);
+        Add("labelSmall", LabelSmall, defaultTheme.LabelSmall);
+
+        // A null style (Plumix's `EmptyStyle`) falls back to the default style when merged into a
+        // ThemeData, so it is not reported as differing from the default.
+        void Add(string name, TextStyle style, TextStyle defaultStyle)
+        {
+            bool isUnset = style == EmptyStyle;
+            properties.Add(new DiagnosticsProperty<TextStyle?>(
+                name,
+                isUnset ? null : style,
+                defaultValue: isUnset ? DiagnosticsDefaults.NullValue : defaultStyle));
+        }
+    }
+
+    // Dart's `mergeStyles`: a null style on either side leaves the other one as is.
+    private static TextStyle MergeStyle(TextStyle current, TextStyle other)
+    {
+        if (ReferenceEquals(current, EmptyStyle))
+        {
+            return other;
+        }
+
+        return ReferenceEquals(other, EmptyStyle) ? current : current.Merge(other);
+    }
 }
 
 public sealed record MaterialTextTheme : TextTheme
@@ -383,7 +438,7 @@ public sealed record MaterialTextTheme : TextTheme
     }
 }
 
-public sealed record Typography
+public sealed record Typography : IDiagnosticable
 {
     private static readonly IReadOnlyList<string> LinuxFontFallback =
     [
@@ -502,6 +557,28 @@ public sealed record Typography
         return new Typography(CreateMaterial2018Values(platform, black, white, englishLike, dense, tall));
     }
 
+    /// <summary>
+    /// Creates a typography instance using Material Design 3 2021 defaults. Dart's
+    /// <c>Typography.material2021</c>.
+    /// </summary>
+    /// <param name="platform">
+    /// Selects the default font families of <paramref name="black"/> and <paramref name="white"/>. When null,
+    /// both of them must be given.
+    /// </param>
+    /// <param name="colorScheme">
+    /// The source of the text colors. For a light scheme every style of <see cref="Black"/> uses
+    /// <see cref="ColorScheme.OnSurface"/> and every style of <see cref="White"/> uses
+    /// <see cref="ColorScheme.Surface"/>; for a dark one these are reversed. The same colors are used for
+    /// the decoration color.
+    /// </param>
+    /// <param name="black">
+    /// Deprecated in Dart: only its non-color properties are used, its colors are replaced by those of
+    /// <paramref name="colorScheme"/>. Use <see cref="CopyWith"/> on the result to customize the colors.
+    /// </param>
+    /// <param name="white">Deprecated in Dart, the same way as <paramref name="black"/>.</param>
+    /// <param name="englishLike">The default is <see cref="EnglishLike2021"/>.</param>
+    /// <param name="dense">The default is <see cref="Dense2021"/>.</param>
+    /// <param name="tall">The default is <see cref="Tall2021"/>.</param>
     public static Typography Material2021(
         TargetPlatform? platform = TargetPlatform.Android,
         ColorScheme? colorScheme = null,
@@ -565,6 +642,29 @@ public sealed record Typography
             TextTheme.Lerp(a.EnglishLike, b.EnglishLike, t),
             TextTheme.Lerp(a.Dense, b.Dense, t),
             TextTheme.Lerp(a.Tall, b.Tall, t));
+    }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString()
+    {
+        IDiagnosticable self = this;
+        return Constants.KDebugMode
+            ? self.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
+            : self.ToStringShort();
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        Typography defaultTypography = ThemeData.Fallback.Typography;
+        properties.Add(new DiagnosticsProperty<TextTheme>("black", Black, defaultValue: defaultTypography.Black));
+        properties.Add(new DiagnosticsProperty<TextTheme>("white", White, defaultValue: defaultTypography.White));
+        properties.Add(new DiagnosticsProperty<TextTheme>(
+            "englishLike",
+            EnglishLike,
+            defaultValue: defaultTypography.EnglishLike));
+        properties.Add(new DiagnosticsProperty<TextTheme>("dense", Dense, defaultValue: defaultTypography.Dense));
+        properties.Add(new DiagnosticsProperty<TextTheme>("tall", Tall, defaultValue: defaultTypography.Tall));
     }
 
     private static (TextTheme Black, TextTheme White, TextTheme EnglishLike, TextTheme Dense, TextTheme Tall)

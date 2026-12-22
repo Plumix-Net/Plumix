@@ -19,8 +19,7 @@ public sealed class ThemeDataTween : Tween<ThemeData>
 
 public sealed class Theme : StatelessWidget
 {
-    // Dart's `Theme._kFallbackTheme`: `ThemeData.fallback()`, which is `ThemeData.light()`.
-    private static readonly ThemeData KFallbackTheme = ThemeData.Light;
+    private static ThemeData? _cachedFallbackTheme;
 
     public Theme(
         ThemeData data,
@@ -35,6 +34,22 @@ public sealed class Theme : StatelessWidget
 
     public Widget Child { get; }
 
+    // Dart's `Theme._fallbackTheme`: `ThemeData.fallback()`, cached until the target platform changes.
+    private static ThemeData FallbackTheme
+    {
+        get
+        {
+            ThemeData? cached = _cachedFallbackTheme;
+            if (cached is null || cached.Platform != PlatformDefaults.TargetPlatform)
+            {
+                cached = ThemeData.Fallback;
+                _cachedFallbackTheme = cached;
+            }
+
+            return cached;
+        }
+    }
+
     public static ThemeData Of(BuildContext context)
     {
         InheritedMaterialTheme? inheritedTheme = context.DependOnInheritedWidgetOfExactType<InheritedMaterialTheme>();
@@ -44,7 +59,7 @@ public sealed class Theme : StatelessWidget
                          ?? (inheritedCupertinoTheme is not null
                              ? new CupertinoBasedMaterialThemeData(
                                  inheritedCupertinoTheme.Theme.Data).MaterialTheme
-                             : KFallbackTheme);
+                             : FallbackTheme);
         return Localize(data, context);
     }
 

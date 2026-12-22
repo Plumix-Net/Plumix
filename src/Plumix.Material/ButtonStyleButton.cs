@@ -34,6 +34,7 @@ public abstract class ButtonStyleButton : StatefulWidget
         WidgetStatesController? statesController = null,
         bool? isSemanticButton = true,
         string? tooltip = null,
+        bool? isSelected = null,
         Key? key = null) : base(key)
     {
         OnPressed = onPressed;
@@ -47,6 +48,7 @@ public abstract class ButtonStyleButton : StatefulWidget
         StatesController = statesController;
         IsSemanticButton = isSemanticButton;
         Tooltip = tooltip;
+        IsSelected = isSelected;
         Child = child;
     }
 
@@ -68,6 +70,17 @@ public abstract class ButtonStyleButton : StatefulWidget
 
     public WidgetStatesController? StatesController { get; }
 
+    /// <summary>Whether this button is in the selected state.</summary>
+    /// <remarks>
+    /// If null, the button is not selectable. Otherwise, this value is the source of truth for the button's
+    /// selected state and semantics: it is written to <see cref="WidgetState.Selected"/> when the button is first
+    /// built, when a new <see cref="StatesController"/> is provided, and whenever it changes. Tapping the button
+    /// does not change it; update it in <see cref="OnPressed"/> to create a toggle button. Avoid also updating
+    /// <see cref="WidgetState.Selected"/> through <see cref="StatesController"/>: that changes only the
+    /// appearance, and is overwritten the next time this value changes.
+    /// </remarks>
+    public bool? IsSelected { get; }
+
     public bool? IsSemanticButton { get; }
 
     public string? Tooltip { get; }
@@ -85,11 +98,12 @@ public abstract class ButtonStyleButton : StatefulWidget
 
     public override State CreateState() => new ButtonStyleState();
 
-    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
-        ArgumentNullException.ThrowIfNull(properties);
+        base.DebugFillProperties(properties);
         object nullDefault = DiagnosticsDefaults.NullValue;
         properties.Add(new FlagProperty("enabled", value: Enabled, ifFalse: "disabled"));
+        properties.Add(new FlagProperty("selected", value: IsSelected, ifTrue: "selected"));
         properties.Add(new DiagnosticsProperty<ButtonStyle?>("style", Style, defaultValue: nullDefault));
         properties.Add(new DiagnosticsProperty<FocusNode?>("focusNode", FocusNode, defaultValue: nullDefault));
     }
@@ -252,13 +266,15 @@ public abstract class ButtonStyleButton : StatefulWidget
     /// <summary>
     /// Dart's `_&lt;X&gt;ButtonWithIconChild.build`: a min-size `Row` whose gap shrinks from 8 to 4 as the
     /// text scale goes from 1x to 2x, with the icon leading or trailing per <paramref name="iconAlignment"/>.
+    /// A non-null <paramref name="spacing"/> is the Material 3 Expressive gap, used as is.
     /// </summary>
     internal static Widget BuildIconChild(
         BuildContext context,
         ButtonStyle? buttonStyle,
         Widget icon,
         Widget label,
-        IconAlignment iconAlignment)
+        IconAlignment iconAlignment,
+        double? spacing = null)
     {
         double defaultFontSize = buttonStyle?.TextStyle?.Resolve(new HashSet<WidgetState>())?.FontSize ?? 14.0;
         double scale = Math.Clamp(MediaQuery.TextScalerOf(context).Scale(defaultFontSize) / 14.0, 1.0, 2.0) - 1.0;
@@ -267,7 +283,7 @@ public abstract class ButtonStyleButton : StatefulWidget
                 ? [icon, new Flexible(child: label)]
                 : [new Flexible(child: label), icon],
             mainAxisSize: MainAxisSize.Min,
-            spacing: 8.0 + ((4.0 - 8.0) * scale));
+            spacing: spacing ?? 8.0 + ((4.0 - 8.0) * scale));
     }
 }
 
@@ -316,6 +332,11 @@ public sealed class ButtonStyleState : State<ButtonStyleButton>
             {
                 StatesController.Update(WidgetState.Pressed, false);
             }
+        }
+
+        if (CurrentWidget.IsSelected != previous.IsSelected)
+        {
+            StatesController.Update(WidgetState.Selected, CurrentWidget.IsSelected ?? false);
         }
     }
 
@@ -548,6 +569,7 @@ public sealed class ButtonStyleState : State<ButtonStyleButton>
             container: true,
             button: widget.IsSemanticButton == true ? true : null,
             enabled: widget.Enabled,
+            selected: widget.IsSelected,
             child: result);
     }
 
@@ -564,6 +586,11 @@ public sealed class ButtonStyleState : State<ButtonStyleButton>
         }
 
         StatesController.Update(WidgetState.Disabled, !CurrentWidget.Enabled);
+        if (CurrentWidget.IsSelected is bool isSelected)
+        {
+            StatesController.Update(WidgetState.Selected, isSelected);
+        }
+
         StatesController.AddListener(HandleStatesControllerChange);
     }
 

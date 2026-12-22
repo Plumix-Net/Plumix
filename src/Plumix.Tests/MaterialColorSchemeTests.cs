@@ -115,7 +115,7 @@ public sealed class MaterialColorSchemeTests
     [Fact]
     public void ColorScheme_CopyWith_AndLerp_CoverExtendedRoles()
     {
-        var begin = ColorScheme.Material3Light;
+        var begin = ColorSchemeDefaults.Light;
         var end = begin.CopyWith(
             brightness: Brightness.Dark,
             primaryFixed: Colors.Black,
@@ -214,7 +214,7 @@ public sealed class MaterialColorSchemeTests
     [Fact]
     public void Typography_Material2021_UsesSchemeColorsAndPlatformFont()
     {
-        var scheme = ColorScheme.Material3Dark;
+        var scheme = ColorSchemeDefaults.Dark;
         Typography typography = Typography.Material2021(
             platform: TargetPlatform.Windows,
             colorScheme: scheme);
@@ -414,8 +414,8 @@ public sealed class MaterialColorSchemeTests
     [Fact]
     public void ThemeData_Lerp_InterpolatesColorSchemeAndTypography()
     {
-        var begin = new ThemeData(colorScheme: ColorScheme.Material3Light);
-        var end = new ThemeData(colorScheme: ColorScheme.Material3Dark);
+        var begin = new ThemeData(colorScheme: ColorSchemeDefaults.Light);
+        var end = new ThemeData(colorScheme: ColorSchemeDefaults.Dark);
 
         ThemeData midpoint = ThemeData.Lerp(begin, end, 0.5);
 

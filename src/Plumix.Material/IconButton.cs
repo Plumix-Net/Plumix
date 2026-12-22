@@ -398,7 +398,10 @@ public class IconButton : StatelessWidget
         MaterialTapTargetSize? tapTargetSize = null,
         TimeSpan? animationDuration = null,
         bool? enableFeedback = null,
-        AlignmentGeometry? alignment = null)
+        AlignmentGeometry? alignment = null,
+        ButtonSizeVariant? sizeVariant = null,
+        IconButtonWidthVariant? iconButtonWidth = null,
+        ButtonShapeVariant? shapeVariant = null)
     {
         if (iconSize.HasValue
             && (double.IsNaN(iconSize.Value)
@@ -455,7 +458,10 @@ public class IconButton : StatelessWidget
             Alignment: alignment,
             TapTargetSize: tapTargetSize,
             AnimationDuration: animationDuration,
-            EnableFeedback: enableFeedback);
+            EnableFeedback: enableFeedback,
+            SizeVariant: sizeVariant,
+            IconButtonWidth: iconButtonWidth,
+            ShapeVariant: shapeVariant);
     }
 
     public override Widget Build(BuildContext context)
@@ -517,6 +523,7 @@ public class IconButton : StatelessWidget
             focusNode: FocusNode,
             isSelected: IsSelected,
             variant: Variant,
+            styleVariant: IconButtonTheme.VariantOf(context),
             tooltip: Tooltip,
             statesController: StatesController,
             child: effectiveIcon);
@@ -602,7 +609,7 @@ public class IconButton : StatelessWidget
             ? Colors.White
             : Color.FromARGB(0xDD, 0x00, 0x00, 0x00);
         bool isDefaultColor = iconTheme.Color == defaultIconColor;
-        bool isDefaultSize = iconTheme.Size is null;
+        bool isDefaultSize = iconTheme.Size == IconThemeData.Fallback.Size;
         var iconThemeStyle = StyleFrom(
             foregroundColor: isDefaultColor ? null : iconTheme.Color,
             iconSize: isDefaultSize ? null : iconTheme.Size);
@@ -632,8 +639,7 @@ public class IconButton : StatelessWidget
                     ResolveOutlinedBorderSide(theme, states))
                 : null,
             Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(EdgeInsets.All(8)),
-            Shape: WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder(borderRadius: 
-                Plumix.Rendering.BorderRadius.Circular(9999))),
+            Shape: WidgetStateProperty<OutlinedBorder?>.All(new StadiumBorder()),
             MinimumSize: WidgetStateProperty<Size?>.All(new Size(40, 40)),
             MaximumSize: WidgetStateProperty<Size?>.All(new Size(double.PositiveInfinity, double.PositiveInfinity)),
             Alignment: Plumix.Rendering.Alignment.Center,
@@ -929,6 +935,7 @@ internal sealed class SelectableIconButton : StatefulWidget
     public SelectableIconButton(
         Widget child,
         IconButtonVariant variant,
+        StyleVariant styleVariant,
         bool autofocus,
         Action? onPressed,
         bool? isSelected = null,
@@ -942,6 +949,7 @@ internal sealed class SelectableIconButton : StatefulWidget
     {
         Child = child;
         Variant = variant;
+        StyleVariant = styleVariant;
         Autofocus = autofocus;
         OnPressed = onPressed;
         IsSelected = isSelected;
@@ -955,6 +963,7 @@ internal sealed class SelectableIconButton : StatefulWidget
 
     public Widget Child { get; }
     public IconButtonVariant Variant { get; }
+    public StyleVariant StyleVariant { get; }
     public bool Autofocus { get; }
     public Action? OnPressed { get; }
     public bool? IsSelected { get; }
@@ -1029,7 +1038,8 @@ internal sealed class SelectableIconButton : StatefulWidget
                 onPressed: widget.OnPressed,
                 onHover: widget.OnHover,
                 onLongPress: widget.OnPressed is null ? null : widget.OnLongPress,
-                variant: widget.Variant,
+                iconButtonVariant: widget.Variant,
+                styleVariant: widget.StyleVariant,
                 toggleable: toggleable,
                 tooltip: widget.Tooltip,
                 child: new Semantics(selected: widget.IsSelected, child: widget.Child));
@@ -1053,7 +1063,8 @@ internal sealed class IconButtonM3 : ButtonStyleButton
     public IconButtonM3(
         Widget child,
         Action? onPressed,
-        IconButtonVariant variant,
+        IconButtonVariant iconButtonVariant,
+        StyleVariant styleVariant,
         bool toggleable,
         ButtonStyle? style = null,
         FocusNode? focusNode = null,
@@ -1076,17 +1087,36 @@ internal sealed class IconButtonM3 : ButtonStyleButton
             tooltip: tooltip,
             key: key)
     {
-        Variant = variant;
+        IconButtonVariant = iconButtonVariant;
+        StyleVariant = styleVariant;
         Toggleable = toggleable;
     }
 
-    private IconButtonVariant Variant { get; }
+    private IconButtonVariant IconButtonVariant { get; }
+
+    private StyleVariant StyleVariant { get; }
 
     private bool Toggleable { get; }
 
     protected internal override ButtonStyle DefaultStyleOf(BuildContext context)
     {
-        return IconButton.CreateDefaultStyle(Theme.Of(context), Toggleable, Variant);
+        ThemeData theme = Theme.Of(context);
+        if (StyleVariant != StyleVariant.Material3Expressive)
+        {
+            return IconButton.CreateDefaultStyle(theme, Toggleable, IconButtonVariant);
+        }
+
+        ButtonStyle? themeStyle = IconButtonTheme.Of(context).Style;
+        ButtonSizeVariant? size = Style?.SizeVariant ?? themeStyle?.SizeVariant;
+        IconButtonWidthVariant? width = Style?.IconButtonWidth ?? themeStyle?.IconButtonWidth;
+        ButtonShapeVariant? shape = Style?.ShapeVariant ?? themeStyle?.ShapeVariant;
+        return IconButtonVariant switch
+        {
+            IconButtonVariant.Filled => IconButtonDefaultsM3E.Filled(theme, Toggleable, size, width, shape),
+            IconButtonVariant.FilledTonal => IconButtonDefaultsM3E.FilledTonal(theme, Toggleable, size, width, shape),
+            IconButtonVariant.Outlined => IconButtonDefaultsM3E.Outlined(theme, Toggleable, size, width, shape),
+            _ => IconButtonDefaultsM3E.Standard(theme, Toggleable, size, width, shape),
+        };
     }
 
     /// <summary>
