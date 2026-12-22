@@ -215,7 +215,10 @@ public class InkResponse : StatelessWidget
         bool autofocus = false,
         WidgetStatesController? statesController = null,
         TimeSpan? hoverDuration = null,
-        Key? key = null) : base(key)
+        Key? key = null,
+        Action<TapDownDetails>? onTertiaryTapDown = null,
+        Action<TapUpDetails>? onTertiaryTapUp = null,
+        Action? onTertiaryTapCancel = null) : base(key)
     {
         Child = child;
         OnTap = onTap;
@@ -229,6 +232,9 @@ public class InkResponse : StatelessWidget
         OnSecondaryTapUp = onSecondaryTapUp;
         OnSecondaryTapDown = onSecondaryTapDown;
         OnSecondaryTapCancel = onSecondaryTapCancel;
+        OnTertiaryTapDown = onTertiaryTapDown;
+        OnTertiaryTapUp = onTertiaryTapUp;
+        OnTertiaryTapCancel = onTertiaryTapCancel;
         OnHighlightChanged = onHighlightChanged;
         OnHover = onHover;
         MouseCursor = mouseCursor;
@@ -289,6 +295,19 @@ public class InkResponse : StatelessWidget
 
     /// <summary>Called when the user cancels a secondary button tap.</summary>
     public Action? OnSecondaryTapCancel { get; }
+
+    /// <summary>Called when the user taps down on this part of the material with a tertiary button.</summary>
+    /// <remarks>A common use case for the tertiary button is opening a link in a new tab or window with a
+    /// middle click of a mouse.</remarks>
+    public Action<TapDownDetails>? OnTertiaryTapDown { get; }
+
+    /// <summary>Called when the user releases a tertiary button tap that was started on this part of the
+    /// material.</summary>
+    public Action<TapUpDetails>? OnTertiaryTapUp { get; }
+
+    /// <summary>Called when the user cancels a tertiary button tap that was started on this part of the
+    /// material.</summary>
+    public Action? OnTertiaryTapCancel { get; }
 
     /// <summary>Called when this part of the material either becomes highlighted or stops being
     /// highlighted.</summary>
@@ -389,6 +408,9 @@ public class InkResponse : StatelessWidget
             onSecondaryTapUp: OnSecondaryTapUp,
             onSecondaryTapDown: OnSecondaryTapDown,
             onSecondaryTapCancel: OnSecondaryTapCancel,
+            onTertiaryTapDown: OnTertiaryTapDown,
+            onTertiaryTapUp: OnTertiaryTapUp,
+            onTertiaryTapCancel: OnTertiaryTapCancel,
             onHighlightChanged: OnHighlightChanged,
             onHover: OnHover,
             mouseCursor: MouseCursor,
@@ -458,7 +480,10 @@ internal sealed class InkResponseStateWidget : StatefulWidget
         IParentInkResponseState? parentState = null,
         Func<RenderBox, RectCallback?>? getRectCallback = null,
         WidgetStatesController? statesController = null,
-        TimeSpan? hoverDuration = null)
+        TimeSpan? hoverDuration = null,
+        Action<TapDownDetails>? onTertiaryTapDown = null,
+        Action<TapUpDetails>? onTertiaryTapUp = null,
+        Action? onTertiaryTapCancel = null)
     {
         Child = child;
         OnTap = onTap;
@@ -472,6 +497,9 @@ internal sealed class InkResponseStateWidget : StatefulWidget
         OnSecondaryTapUp = onSecondaryTapUp;
         OnSecondaryTapDown = onSecondaryTapDown;
         OnSecondaryTapCancel = onSecondaryTapCancel;
+        OnTertiaryTapDown = onTertiaryTapDown;
+        OnTertiaryTapUp = onTertiaryTapUp;
+        OnTertiaryTapCancel = onTertiaryTapCancel;
         OnHighlightChanged = onHighlightChanged;
         OnHover = onHover;
         MouseCursor = mouseCursor;
@@ -511,6 +539,9 @@ internal sealed class InkResponseStateWidget : StatefulWidget
     public Action<TapUpDetails>? OnSecondaryTapUp { get; }
     public Action<TapDownDetails>? OnSecondaryTapDown { get; }
     public Action? OnSecondaryTapCancel { get; }
+    public Action<TapDownDetails>? OnTertiaryTapDown { get; }
+    public Action<TapUpDetails>? OnTertiaryTapUp { get; }
+    public Action? OnTertiaryTapCancel { get; }
     public Action<bool>? OnHighlightChanged { get; }
     public Action<bool>? OnHover { get; }
     public MouseCursor? MouseCursor { get; }
@@ -554,6 +585,9 @@ internal sealed class InkResponseStateWidget : StatefulWidget
         if (OnSecondaryTapUp is not null) gestures.Add("secondary tap up");
         if (OnSecondaryTapDown is not null) gestures.Add("secondary tap down");
         if (OnSecondaryTapCancel is not null) gestures.Add("secondary tap cancel");
+        if (OnTertiaryTapUp is not null) gestures.Add("tertiary tap up");
+        if (OnTertiaryTapDown is not null) gestures.Add("tertiary tap down");
+        if (OnTertiaryTapCancel is not null) gestures.Add("tertiary tap cancel");
         properties.Add(new IterableProperty<string>("gestures", gestures, ifEmpty: "<none>"));
         properties.Add(new DiagnosticsProperty<MouseCursor>("mouseCursor", MouseCursor));
         properties.Add(new DiagnosticsProperty<bool>(
@@ -1013,6 +1047,28 @@ internal sealed class InkResponseState
         Widget.OnSecondaryTapUp?.Invoke(details);
     }
 
+    private void HandleTertiaryTapDown(TapDownDetails details)
+    {
+        HandleAnyTapDown(details);
+        Widget.OnTertiaryTapDown?.Invoke(details);
+    }
+
+    private void HandleTertiaryTapUp(TapUpDetails details)
+    {
+        _currentSplash?.Confirm();
+        _currentSplash = null;
+        UpdateHighlight(InkHighlightType.Pressed, value: false);
+        Widget.OnTertiaryTapUp?.Invoke(details);
+    }
+
+    private void HandleTertiaryTapCancel()
+    {
+        _currentSplash?.Cancel();
+        _currentSplash = null;
+        Widget.OnTertiaryTapCancel?.Invoke();
+        UpdateHighlight(InkHighlightType.Pressed, value: false);
+    }
+
     private void StartNewSplash(TapDownDetails? details = null, BuildContext? context = null)
     {
         DebugAssertions.Assert(details is not null || context is not null);
@@ -1137,7 +1193,7 @@ internal sealed class InkResponseState
     }
 
     private static bool IsWidgetEnabled(InkResponseStateWidget widget) =>
-        PrimaryButtonEnabled(widget) || SecondaryButtonEnabled(widget);
+        PrimaryButtonEnabled(widget) || SecondaryButtonEnabled(widget) || TertiaryButtonEnabled(widget);
 
     private static bool PrimaryButtonEnabled(InkResponseStateWidget widget) =>
         widget.OnTap is not null
@@ -1152,11 +1208,16 @@ internal sealed class InkResponseState
         || widget.OnSecondaryTapUp is not null
         || widget.OnSecondaryTapDown is not null;
 
+    private static bool TertiaryButtonEnabled(InkResponseStateWidget widget) =>
+        widget.OnTertiaryTapUp is not null || widget.OnTertiaryTapDown is not null;
+
     internal bool Enabled => IsWidgetEnabled(Widget);
 
     private bool PrimaryEnabled => PrimaryButtonEnabled(Widget);
 
     private bool SecondaryEnabled => SecondaryButtonEnabled(Widget);
+
+    private bool TertiaryEnabled => TertiaryButtonEnabled(Widget);
 
     private void HandleMouseEnter(PointerEnterEvent @event)
     {
@@ -1276,6 +1337,9 @@ internal sealed class InkResponseState
                                     onSecondaryTapUp: SecondaryEnabled ? HandleSecondaryTapUp : null,
                                     onSecondaryTap: SecondaryEnabled ? HandleSecondaryTap : null,
                                     onSecondaryTapCancel: SecondaryEnabled ? HandleSecondaryTapCancel : null,
+                                    onTertiaryTapDown: TertiaryEnabled ? HandleTertiaryTapDown : null,
+                                    onTertiaryTapUp: TertiaryEnabled ? HandleTertiaryTapUp : null,
+                                    onTertiaryTapCancel: TertiaryEnabled ? HandleTertiaryTapCancel : null,
                                     behavior: HitTestBehavior.Opaque,
                                     excludeFromSemantics: true,
                                     child: Widget.Child)))))));
@@ -1323,7 +1387,10 @@ public class InkWell : InkResponse
         bool autofocus = false,
         WidgetStatesController? statesController = null,
         TimeSpan? hoverDuration = null,
-        Key? key = null)
+        Key? key = null,
+        Action<TapDownDetails>? onTertiaryTapDown = null,
+        Action<TapUpDetails>? onTertiaryTapUp = null,
+        Action? onTertiaryTapCancel = null)
         : base(
             child: child,
             onTap: onTap,
@@ -1359,7 +1426,10 @@ public class InkWell : InkResponse
             autofocus: autofocus,
             statesController: statesController,
             hoverDuration: hoverDuration,
-            key: key)
+            key: key,
+            onTertiaryTapDown: onTertiaryTapDown,
+            onTertiaryTapUp: onTertiaryTapUp,
+            onTertiaryTapCancel: onTertiaryTapCancel)
     {
     }
 }

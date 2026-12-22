@@ -87,6 +87,86 @@ public sealed class InkWellDartParityTests : IDisposable
         Assert.Equal(["tap-down", "tap-cancel"], log);
     }
 
+    // Flutter: "InkWell tertiary tap test"
+    [Fact]
+    public void InkWellTertiaryTapTest()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var log = new List<string>();
+
+        tester.PumpWidget(
+            new Directionality(
+                textDirection: TextDirection.Ltr,
+                child: new MaterialWidget(
+                    child: new Center(
+                        child: new InkWell(
+                            onTertiaryTapDown: _ => log.Add("tertiary-tap-down"),
+                            onTertiaryTapUp: _ => log.Add("tertiary-tap-up"),
+                            onTertiaryTapCancel: () => log.Add("tertiary-tap-cancel"))))));
+
+        Tap(tester, InkWellOf(tester), PointerButtons.Tertiary);
+
+        Assert.Equal(["tertiary-tap-down", "tertiary-tap-up"], log);
+        log.Clear();
+
+        TestGesture gesture = StartGesture(tester, tester.GetCenter(InkWellOf(tester)), PointerButtons.Tertiary);
+        gesture.MoveTo(new Offset(100, 100));
+        gesture.Up();
+
+        Assert.Equal(["tertiary-tap-down", "tertiary-tap-cancel"], log);
+    }
+
+    // Flutter: "InkWell tertiary tap highlights only when a tertiary callback is defined"
+    [Fact]
+    public void InkWellTertiaryTapHighlightsOnlyWhenATertiaryCallbackIsDefined()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var log = new List<bool>();
+
+        Widget BuildFrame(bool withTertiaryTapDown, bool withTertiaryTapUp) => new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MaterialWidget(
+                child: new Center(
+                    child: new SizedBox(
+                        width: 100.0,
+                        height: 100.0,
+                        child: new InkWell(
+                            onTap: () => { },
+                            onHighlightChanged: log.Add,
+                            onTertiaryTapDown: withTertiaryTapDown ? _ => { } : null,
+                            onTertiaryTapUp: withTertiaryTapUp ? _ => { } : null)))));
+
+        // Each of onTertiaryTapDown and onTertiaryTapUp, alone or together, enables tertiary button
+        // handling.
+        TestGesture gesture;
+        foreach ((bool down, bool up) in new[] { (false, true), (true, false), (true, true) })
+        {
+            tester.PumpWidget(BuildFrame(withTertiaryTapDown: down, withTertiaryTapUp: up));
+
+            gesture = StartGesture(tester, tester.GetRect(InkWellOf(tester)).Center, PointerButtons.Tertiary);
+            tester.Pump(TimeSpan.FromMilliseconds(200));
+
+            Assert.Equal([true], log);
+            log.Clear();
+
+            gesture.Up();
+            tester.Pump(TimeSpan.FromMilliseconds(200));
+
+            Assert.Equal([false], log);
+            log.Clear();
+        }
+
+        // Without a tertiary callback, a tertiary button press is ignored.
+        tester.PumpWidget(BuildFrame(withTertiaryTapDown: false, withTertiaryTapUp: false));
+
+        gesture = StartGesture(tester, tester.GetRect(InkWellOf(tester)).Center, PointerButtons.Tertiary);
+        tester.Pump(TimeSpan.FromMilliseconds(200));
+
+        Assert.Empty(log);
+
+        gesture.Up();
+    }
+
     // Flutter: "InkWell only onTapDown enables gestures"
     [Fact]
     public void InkWellOnlyOnTapDownEnablesGestures()
