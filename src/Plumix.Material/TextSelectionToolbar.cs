@@ -116,7 +116,8 @@ internal sealed class TextSelectionToolbarOverflowable : StatefulWidget
     // When true, the toolbar fits above its anchor and will be positioned there.
     public bool IsAbove { get; }
 
-    // Builds the toolbar that will be populated with the children and fit inside of the layout that adjusts to overflow.
+    // Builds the toolbar that will be populated with the children and fit inside of the layout that adjusts to
+    // overflow.
     public ToolbarBuilder ToolbarBuilder { get; }
 
     public IReadOnlyList<Widget> Children { get; }
