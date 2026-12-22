@@ -277,223 +277,207 @@ public sealed class ReorderableListView : StatefulWidget
     }
 
     public override State CreateState() => new ReorderableListViewState();
+}
 
-    private sealed class ReorderableListViewState : State<ReorderableListView>
+internal sealed class ReorderableListViewState : State<ReorderableListView>
+{
+    private static readonly WidgetStateMouseCursor DefaultMouseCursor = WidgetStateMouseCursor.ResolveWith(
+        states => states.Contains(WidgetState.Dragged) ? SystemMouseCursors.Grabbing : SystemMouseCursors.Grab);
+
+    private readonly ValueNotifier<bool> _dragging = new(false);
+
+    private Widget ItemBuilder(BuildContext context, int index)
     {
-        private readonly ValueNotifier<bool> _dragging = new(false);
-
-        private ReorderableListView CurrentWidget => (ReorderableListView)StateWidget;
-
-        public override Widget Build(BuildContext context)
+        Widget item = Widget.ItemBuilder(context, index);
+        if (Constants.KDebugMode && item.Key is null)
         {
-            DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-            var widget = CurrentWidget;
-            bool usePrimary = widget.Primary ?? (widget.ScrollDirection == Axis.Vertical
-                                                  && widget.ScrollController is null);
-            ScrollController? effectiveController = widget.ScrollController;
-            if (effectiveController is null && usePrimary)
-            {
-                effectiveController = PrimaryScrollController.MaybeOf(context);
-            }
+            throw new FlutterError("Every item of ReorderableListView must have a key.");
+        }
 
-            (EdgeInsets headerPadding, EdgeInsets listPadding, EdgeInsets footerPadding) = ResolvePadding(widget);
-            var slivers = new List<Widget>();
-            if (widget.Header is not null)
-            {
-                slivers.Add(new SliverPadding(
-                    headerPadding,
-                    new SliverToBoxAdapter(widget.Header)));
-            }
+        Key itemGlobalKey = new ReorderableListViewChildGlobalKey(item.Key!, this);
 
+        if (Widget.BuildDefaultDragHandles)
+        {
+            switch (Theme.Of(context).Platform)
+            {
+                case TargetPlatform.Linux:
+                case TargetPlatform.Windows:
+                case TargetPlatform.MacOS:
+                    Widget dragHandle = new ListenableBuilder(
+                        listenable: _dragging,
+                        builder: (_, child) => new MouseRegion(cursor: EffectiveMouseCursor(), child: child),
+                        child: new Icon(Icons.DragHandle));
+                    return Widget.ScrollDirection switch
+                    {
+                        Axis.Horizontal => new Stack(
+                            key: itemGlobalKey,
+                            children:
+                            [
+                                item,
+                                Positioned.Directional(
+                                    textDirection: Directionality.Of(context),
+                                    start: 0,
+                                    end: 0,
+                                    bottom: 8,
+                                    child: new Align(
+                                        alignment: AlignmentDirectional.BottomCenter,
+                                        child: new ReorderableDragStartListener(index: index, child: dragHandle))),
+                            ]),
+                        _ => new Stack(
+                            key: itemGlobalKey,
+                            children:
+                            [
+                                item,
+                                Positioned.Directional(
+                                    textDirection: Directionality.Of(context),
+                                    top: 0,
+                                    bottom: 0,
+                                    end: 8,
+                                    child: new Align(
+                                        alignment: AlignmentDirectional.CenterEnd,
+                                        child: new ReorderableDragStartListener(index: index, child: dragHandle))),
+                            ]),
+                    };
+
+                case TargetPlatform.IOS:
+                case TargetPlatform.Android:
+                case TargetPlatform.Fuchsia:
+                    return new ReorderableDelayedDragStartListener(key: itemGlobalKey, index: index, child: item);
+            }
+        }
+
+        return new KeyedSubtree(key: itemGlobalKey, child: item);
+    }
+
+    private MouseCursor EffectiveMouseCursor() =>
+        WidgetStateProperty<MouseCursor>.ResolveAs(
+            Widget.MouseCursor ?? DefaultMouseCursor,
+            _dragging.Value ? new HashSet<WidgetState> { WidgetState.Dragged } : new HashSet<WidgetState>());
+
+    private static Widget ProxyDecorator(Widget child, int index, Animation<double> animation) =>
+        new AnimatedBuilder(
+            animation: animation,
+            builder: (_, animatedChild) =>
+            {
+                double animValue = Curves.EaseInOut.Transform(animation.Value);
+                double elevation = CurveFormat.LerpDouble(0, 6, animValue);
+                return new Material(elevation: elevation, child: animatedChild);
+            },
+            child: child);
+
+    public override void Dispose()
+    {
+        _dragging.Dispose();
+        base.Dispose();
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+
+        // If there is a header or footer we can't just apply the padding to the list,
+        // so we break it up into padding for the header, footer and padding for the list.
+        EdgeInsets padding = Widget.Padding ?? EdgeInsets.Zero;
+        double? start = Widget.Header is null ? null : 0.0;
+        double? end = Widget.Footer is null ? null : 0.0;
+        if (Widget.Reverse)
+        {
+            (start, end) = (end, start);
+        }
+
+        (EdgeInsets startPadding, EdgeInsets endPadding, EdgeInsets listPadding) = Widget.ScrollDirection switch
+        {
+            _ when (start ?? end) is null => (EdgeInsets.Zero, EdgeInsets.Zero, padding),
+            Axis.Horizontal => (
+                padding.CopyWith(left: 0),
+                padding.CopyWith(right: 0),
+                padding.CopyWith(left: start, right: end)),
+            _ => (
+                padding.CopyWith(top: 0),
+                padding.CopyWith(bottom: 0),
+                padding.CopyWith(top: start, bottom: end)),
+        };
+        (EdgeInsets headerPadding, EdgeInsets footerPadding) = Widget.Reverse
+            ? (startPadding, endPadding)
+            : (endPadding, startPadding);
+
+        ScrollCacheExtent? scrollCacheExtent = Widget.ScrollCacheExtent
+            ?? (Widget.CacheExtent is double cacheExtent ? ScrollCacheExtent.Pixels(cacheExtent) : null);
+
+        var slivers = new List<Widget>();
+        if (Widget.Header is not null)
+        {
             slivers.Add(new SliverPadding(
-                listPadding,
-                new SliverReorderableList(
-                    itemBuilder: BuildItem,
-                    itemCount: widget.ItemCount,
-                    onReorder: widget.OnReorder,
-                    onReorderItem: widget.OnReorderItem,
-                    onReorderStart: HandleReorderStart,
-                    onReorderEnd: HandleReorderEnd,
-                    itemExtent: widget.ItemExtent,
-                    itemExtentBuilder: widget.ItemExtentBuilder,
-                    prototypeItem: widget.PrototypeItem,
-                    proxyDecorator: widget.ProxyDecorator ?? DefaultProxyDecorator,
-                    autoScrollerVelocityScalar: widget.AutoScrollerVelocityScalar ?? 50.0,
-                    dragBoundaryProvider: widget.DragBoundaryProvider)));
-
-            if (widget.Footer is not null)
-            {
-                slivers.Add(new SliverPadding(
-                    footerPadding,
-                    new SliverToBoxAdapter(widget.Footer)));
-            }
-
-            return new CustomScrollView(
-                slivers: slivers,
-                scrollDirection: widget.ScrollDirection,
-                reverse: widget.Reverse,
-                controller: effectiveController,
-                primary: widget.Primary,
-                physics: widget.Physics,
-                keyboardDismissBehavior: widget.KeyboardDismissBehavior,
-                cacheExtent: widget.CacheExtent,
-                scrollCacheExtent: widget.ScrollCacheExtent,
-                shrinkWrap: widget.ShrinkWrap,
-                anchor: widget.Anchor,
-                dragStartBehavior: widget.DragStartBehavior,
-                restorationId: widget.RestorationId,
-                clipBehavior: widget.ClipBehavior);
+                padding: headerPadding,
+                sliver: new SliverToBoxAdapter(child: Widget.Header)));
         }
 
-        private Widget BuildItem(BuildContext context, int index)
+        slivers.Add(new SliverPadding(
+            padding: listPadding,
+            sliver: new SliverReorderableList(
+                itemBuilder: ItemBuilder,
+                itemExtent: Widget.ItemExtent,
+                itemExtentBuilder: Widget.ItemExtentBuilder,
+                prototypeItem: Widget.PrototypeItem,
+                itemCount: Widget.ItemCount,
+                onReorder: Widget.OnReorder,
+                onReorderItem: Widget.OnReorderItem,
+                onReorderStart: index =>
+                {
+                    _dragging.Value = true;
+                    Widget.OnReorderStart?.Invoke(index);
+                },
+                onReorderEnd: index =>
+                {
+                    _dragging.Value = false;
+                    Widget.OnReorderEnd?.Invoke(index);
+                },
+                proxyDecorator: Widget.ProxyDecorator ?? ProxyDecorator,
+                autoScrollerVelocityScalar: Widget.AutoScrollerVelocityScalar,
+                dragBoundaryProvider: Widget.DragBoundaryProvider)));
+
+        if (Widget.Footer is not null)
         {
-            Widget item = CurrentWidget.ItemBuilder(context, index);
-            if (Constants.KDebugMode && item.Key is null)
-            {
-                throw new FlutterError("Every item of ReorderableListView must have a key.");
-            }
-
-            Key itemGlobalKey = new ReorderableListViewChildKey(item.Key!, this);
-            if (!CurrentWidget.BuildDefaultDragHandles)
-            {
-                return new KeyedSubtree(item, itemGlobalKey);
-            }
-
-            TargetPlatform platform = Theme.Of(context).Platform;
-            if (platform is TargetPlatform.Android or TargetPlatform.Fuchsia or TargetPlatform.IOS)
-            {
-                return new ReorderableDelayedDragStartListener(
-                    child: item,
-                    index: index,
-                    key: itemGlobalKey);
-            }
-
-            Widget dragHandle = new ListenableBuilder(
-                listenable: _dragging,
-                builder: (_, child) => new MouseRegion(
-                    cursor: ResolveMouseCursor(),
-                    child: child),
-                child: new Icon(Icons.DragHandle));
-            var listener = new ReorderableDragStartListener(dragHandle, index);
-            TextDirection direction = Directionality.Of(context);
-
-            Widget positionedHandle = CurrentWidget.ScrollDirection == Axis.Horizontal
-                ? Positioned.Directional(
-                    textDirection: direction,
-                    start: 0,
-                    end: 0,
-                    bottom: 8,
-                    child: new Align(listener, AlignmentDirectional.BottomCenter))
-                : Positioned.Directional(
-                    textDirection: direction,
-                    top: 0,
-                    bottom: 0,
-                    end: 8,
-                    child: new Align(listener, AlignmentDirectional.CenterEnd));
-
-            return new Stack(
-                key: itemGlobalKey,
-                children: [item, positionedHandle]);
+            slivers.Add(new SliverPadding(
+                padding: footerPadding,
+                sliver: new SliverToBoxAdapter(child: Widget.Footer)));
         }
 
-        private Widget DefaultProxyDecorator(Widget child, int index, Animation<double> animation)
-        {
-            return new AnimatedBuilder(
-                animation: animation,
-                builder: (_, animatedChild) => new Material(
-                    elevation: 6.0 * Curves.EaseInOut.Transform(animation.Value),
-                    child: animatedChild),
-                child: child);
-        }
-
-        private void HandleReorderStart(int index)
-        {
-            _dragging.Value = true;
-            CurrentWidget.OnReorderStart?.Invoke(index);
-        }
-
-        private void HandleReorderEnd(int index)
-        {
-            _dragging.Value = false;
-            CurrentWidget.OnReorderEnd?.Invoke(index);
-        }
-
-        public override void Dispose()
-        {
-            _dragging.Dispose();
-            base.Dispose();
-        }
-
-        private MouseCursor ResolveMouseCursor()
-        {
-            IReadOnlySet<WidgetState> states = _dragging.Value
-                ? new HashSet<WidgetState> { WidgetState.Dragged }
-                : new HashSet<WidgetState>();
-            MouseCursor? cursor = CurrentWidget.MouseCursor is WidgetStateMouseCursor stateCursor
-                ? stateCursor.Resolve(states)
-                : CurrentWidget.MouseCursor;
-            return cursor
-                   ?? (_dragging.Value
-                       ? SystemMouseCursors.Grabbing
-                       : SystemMouseCursors.Grab);
-        }
-
-        private static (EdgeInsets Header, EdgeInsets List, EdgeInsets Footer) ResolvePadding(
-            ReorderableListView widget)
-        {
-            EdgeInsets padding = widget.Padding ?? default;
-            double? start = widget.Header is null ? null : 0.0;
-            double? end = widget.Footer is null ? null : 0.0;
-            if (widget.Reverse)
-            {
-                (start, end) = (end, start);
-            }
-
-            EdgeInsets startPadding;
-            EdgeInsets endPadding;
-            EdgeInsets listPadding;
-            if (start is null && end is null)
-            {
-                startPadding = default;
-                endPadding = default;
-                listPadding = padding;
-            }
-            else if (widget.ScrollDirection == Axis.Horizontal)
-            {
-                // Dart: padding.copyWith(left: 0) / padding.copyWith(right: 0).
-                startPadding = EdgeInsets.FromLTRB(0, padding.Top, padding.Right, padding.Bottom);
-                endPadding = EdgeInsets.FromLTRB(padding.Left, padding.Top, 0, padding.Bottom);
-                listPadding = new EdgeInsets(start ?? padding.Left, padding.Top, end ?? padding.Right, padding.Bottom);
-            }
-            else
-            {
-                // Dart: padding.copyWith(top: 0) / padding.copyWith(bottom: 0); the header takes the
-                // "end" padding below, which keeps the top inset.
-                startPadding = EdgeInsets.FromLTRB(padding.Left, 0, padding.Right, padding.Bottom);
-                endPadding = EdgeInsets.FromLTRB(padding.Left, padding.Top, padding.Right, 0);
-                listPadding = new EdgeInsets(padding.Left, start ?? padding.Top, padding.Right, end ?? padding.Bottom);
-            }
-
-            return widget.Reverse
-                ? (startPadding, listPadding, endPadding)
-                : (endPadding, listPadding, startPadding);
-        }
+        return new CustomScrollView(
+            scrollDirection: Widget.ScrollDirection,
+            reverse: Widget.Reverse,
+            controller: Widget.ScrollController,
+            primary: Widget.Primary,
+            physics: Widget.Physics,
+            shrinkWrap: Widget.ShrinkWrap,
+            anchor: Widget.Anchor,
+            scrollCacheExtent: scrollCacheExtent,
+            dragStartBehavior: Widget.DragStartBehavior,
+            keyboardDismissBehavior: Widget.KeyboardDismissBehavior,
+            restorationId: Widget.RestorationId,
+            clipBehavior: Widget.ClipBehavior,
+            slivers: slivers);
     }
 }
 
-internal sealed class ReorderableListViewChildKey(Key subKey, State owner) : GlobalKey
+// A global key that takes its identity from the object and uses a value of a
+// particular type to identify itself.
+//
+// The difference with GlobalObjectKey is that it uses [==] instead of [identical]
+// of the objects used to generate widgets.
+internal sealed class ReorderableListViewChildGlobalKey(Key subKey, State state) : GlobalObjectKey<State>(subKey)
 {
     public Key SubKey { get; } = subKey;
-    public State Owner { get; } = owner;
 
-    public override bool Equals(object? obj)
-    {
-        return obj is ReorderableListViewChildKey other
-            && other.SubKey == SubKey
-            && ReferenceEquals(other.Owner, Owner);
-    }
+    public State State { get; } = state;
 
-    public override int GetHashCode() => HashCode.Combine(SubKey, Owner);
+    public override bool Equals(object? obj) =>
+        obj is ReorderableListViewChildGlobalKey other
+        && other.SubKey == SubKey
+        && ReferenceEquals(other.State, State);
+
+    public override int GetHashCode() => HashCode.Combine(SubKey, State);
 }
 
 #pragma warning restore CS0618
