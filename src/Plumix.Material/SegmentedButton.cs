@@ -120,252 +120,290 @@ public sealed class SegmentedButton<T> : StatefulWidget
         AlignmentGeometry? alignment = null,
         InteractiveInkFeatureFactory? splashFactory = null)
     {
-        return new ButtonStyle(
-            ForegroundColor: BuildStateColor(
-                foregroundColor,
-                disabledForegroundColor,
-                selectedForegroundColor),
-            BackgroundColor: BuildStateColor(
-                backgroundColor,
-                disabledBackgroundColor,
-                selectedBackgroundColor),
-            ShadowColor: shadowColor != null ? WidgetStateProperty<Color?>.All(shadowColor) : null,
-            SurfaceTintColor: surfaceTintColor != null
-                ? WidgetStateProperty<Color?>.All(surfaceTintColor)
-                : null,
-            OverlayColor: BuildOverlayColor(foregroundColor, selectedForegroundColor, overlayColor),
-            Elevation: elevation.HasValue ? WidgetStateProperty<double?>.All(elevation) : null,
-            IconColor: iconColor != null || disabledIconColor != null
-                ? WidgetStateProperty<Color?>.ResolveWith(states =>
-                    states.Contains(WidgetState.Disabled) ? disabledIconColor : iconColor)
-                : null,
-            IconSize: iconSize.HasValue ? WidgetStateProperty<double?>.All(iconSize) : null,
-            Side: side.HasValue ? WidgetStateProperty<BorderSide?>.All(side) : null,
-            Padding: padding.HasValue ? WidgetStateProperty<EdgeInsetsGeometry?>.All(padding) : null,
-            Shape: shape is not null ? WidgetStateProperty<OutlinedBorder?>.All(shape) : null,
-            MinimumSize: minimumSize.HasValue ? WidgetStateProperty<Size?>.All(minimumSize) : null,
-            FixedSize: fixedSize.HasValue ? WidgetStateProperty<Size?>.All(fixedSize) : null,
-            MaximumSize: maximumSize.HasValue ? WidgetStateProperty<Size?>.All(maximumSize) : null,
-            Alignment: alignment,
-            TapTargetSize: tapTargetSize,
-            TextStyle: textStyle is not null ? WidgetStateProperty<TextStyle?>.All(textStyle) : null,
-            MouseCursor: enabledMouseCursor is not null || disabledMouseCursor is not null
-                ? WidgetStateProperty<MouseCursor?>.ResolveWith(states =>
-                    states.Contains(WidgetState.Disabled) ? disabledMouseCursor : enabledMouseCursor)
-                : null,
-            VisualDensity: visualDensity,
-            AnimationDuration: animationDuration,
-            EnableFeedback: enableFeedback,
-            SplashFactory: splashFactory);
+        IWidgetStateProperty<Color?>? overlayColorProperty =
+            foregroundColor is null && selectedForegroundColor is null && overlayColor is null
+                ? null
+                : overlayColor is { Value: 0 }
+                    ? WidgetStateProperty<Color?>.All(Colors.Transparent)
+                    : SegmentedButtonDefaultsM3.ResolveStateColor(
+                        foregroundColor,
+                        selectedForegroundColor,
+                        overlayColor);
+        return TextButton.StyleFrom(
+            textStyle: textStyle,
+            shadowColor: shadowColor,
+            surfaceTintColor: surfaceTintColor,
+            iconColor: iconColor,
+            iconSize: iconSize,
+            disabledIconColor: disabledIconColor,
+            elevation: elevation,
+            padding: padding,
+            minimumSize: minimumSize,
+            fixedSize: fixedSize,
+            maximumSize: maximumSize,
+            side: side,
+            shape: shape,
+            enabledMouseCursor: enabledMouseCursor,
+            disabledMouseCursor: disabledMouseCursor,
+            visualDensity: visualDensity,
+            tapTargetSize: tapTargetSize,
+            animationDuration: animationDuration,
+            enableFeedback: enableFeedback,
+            alignment: alignment,
+            splashFactory: splashFactory).CopyWith(
+            foregroundColor: DefaultColor(foregroundColor, disabledForegroundColor, selectedForegroundColor),
+            backgroundColor: DefaultColor(backgroundColor, disabledBackgroundColor, selectedBackgroundColor),
+            overlayColor: overlayColorProperty);
+    }
+
+    private static WidgetStateProperty<Color?>? DefaultColor(Color? enabled, Color? disabled, Color? selected)
+    {
+        if ((selected ?? enabled ?? disabled) is null)
+        {
+            return null;
+        }
+
+        return WidgetStateProperty<Color?>.FromMap(
+        [
+            new(WidgetState.Disabled, disabled),
+            new(WidgetState.Selected, selected),
+            new(WidgetStatesConstraint.Any, enabled),
+        ]);
     }
 
     public override State CreateState() => new SegmentedButtonState<T>();
-
-    private static WidgetStateProperty<Color?>? BuildStateColor(
-        Color? enabled,
-        Color? disabled,
-        Color? selected)
-    {
-        if (enabled == null && disabled == null && selected == null)
-        {
-            return null;
-        }
-
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-            states.Contains(WidgetState.Disabled)
-                ? disabled
-                : states.Contains(WidgetState.Selected)
-                    ? selected
-                    : enabled);
-    }
-
-    private static IWidgetStateProperty<Color?>? BuildOverlayColor(
-        Color? foreground,
-        Color? selectedForeground,
-        Color? overlay)
-    {
-        if (foreground == null && selectedForeground == null && overlay == null)
-        {
-            return null;
-        }
-        if (overlay is { Alpha: 0 })
-        {
-            return WidgetStateProperty<Color?>.All(Colors.Transparent);
-        }
-
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-        {
-            Color? stateColor = overlay
-                                ?? (states.Contains(WidgetState.Selected) ? selectedForeground : foreground);
-            if (stateColor == null)
-            {
-                return null;
-            }
-            if (states.Contains(WidgetState.Pressed) || states.Contains(WidgetState.Focused))
-            {
-                return stateColor.WithOpacity(0.10);
-            }
-            if (states.Contains(WidgetState.Hovered))
-            {
-                return stateColor.WithOpacity(0.08);
-            }
-
-            return Colors.Transparent;
-        });
-    }
 }
 
 public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
 {
+    private static readonly IReadOnlySet<WidgetState> NoStates = new HashSet<WidgetState>();
+    private static readonly IReadOnlySet<WidgetState> DisabledState =
+        new HashSet<WidgetState> { WidgetState.Disabled };
+
     private bool _hovering;
     private bool _focused;
 
-    private SegmentedButton<T> CurrentWidget => (SegmentedButton<T>)StateWidget;
+    private bool Enabled => Widget.OnSelectionChanged is not null;
 
-    public Dictionary<ButtonSegment<T>, WidgetStatesController> StatesControllers { get; } = [];
+    private bool Selected => Widget.Selected.Count > 0;
+
+    private IReadOnlySet<WidgetState> States
+    {
+        get
+        {
+            var states = new HashSet<WidgetState>();
+            if (!Enabled)
+            {
+                states.Add(WidgetState.Disabled);
+            }
+
+            if (_hovering)
+            {
+                states.Add(WidgetState.Hovered);
+            }
+
+            if (_focused)
+            {
+                states.Add(WidgetState.Focused);
+            }
+
+            if (Selected)
+            {
+                states.Add(WidgetState.Selected);
+            }
+
+            return states;
+        }
+    }
+
+    /// <summary>Controllers for the <see cref="ButtonSegment{T}"/>s, visible for testing.</summary>
+    public OrderedDictionary<ButtonSegment<T>, WidgetStatesController> StatesControllers { get; } = [];
 
     public override void DidUpdateWidget(SegmentedButton<T> oldWidget)
     {
-        var retainedSegments = CurrentWidget.Segments.ToHashSet();
-        foreach (ButtonSegment<T> segment in StatesControllers.Keys.ToArray())
+        base.DidUpdateWidget(oldWidget);
+        if (!ReferenceEquals(oldWidget, Widget))
         {
-            if (retainedSegments.Contains(segment))
+            foreach (ButtonSegment<T> segment in StatesControllers.Keys.ToArray())
             {
-                continue;
+                if (!Widget.Segments.Contains(segment))
+                {
+                    StatesControllers[segment].Dispose();
+                    StatesControllers.Remove(segment);
+                }
+            }
+        }
+    }
+
+    private void HandleOnPressed(T segmentValue)
+    {
+        if (!Enabled)
+        {
+            return;
+        }
+
+        bool onlySelectedSegment = Widget.Selected.Count == 1 && Widget.Selected.Contains(segmentValue);
+        bool validChange = Widget.EmptySelectionAllowed || !onlySelectedSegment;
+        if (validChange)
+        {
+            bool toggle = Widget.MultiSelectionEnabled || (Widget.EmptySelectionAllowed && onlySelectedSegment);
+            HashSet<T> updatedSelection;
+            if (toggle)
+            {
+                updatedSelection = [.. Widget.Selected];
+                if (!updatedSelection.Remove(segmentValue))
+                {
+                    updatedSelection.Add(segmentValue);
+                }
+            }
+            else
+            {
+                updatedSelection = [segmentValue];
             }
 
-            WidgetStatesController controller = StatesControllers[segment];
-            StatesControllers.Remove(segment);
-            controller.Dispose();
+            if (!updatedSelection.SetEquals(Widget.Selected))
+            {
+                Widget.OnSelectionChanged!(updatedSelection);
+            }
         }
     }
 
     public override Widget Build(BuildContext context)
     {
-        SegmentedButton<T> widget = CurrentWidget;
-        ThemeData theme = Theme.Of(context);
-        SegmentedButtonThemeData segmentedTheme = SegmentedButtonTheme.Of(context);
-        ButtonStyle defaults = DefaultStyle(theme);
-        ButtonStyle segmentThemeStyle = SegmentStyleFor(segmentedTheme.Style)
-            .Merge(SegmentStyleFor(defaults));
-        ButtonStyle widgetSegmentStyle = SegmentStyleFor(widget.Style);
-        Widget? selectedIcon = widget.ShowSelectedIcon
-            ? widget.SelectedIcon ?? segmentedTheme.SelectedIcon ?? new Icon(Icons.Check)
+        SegmentedButtonThemeData theme = SegmentedButtonTheme.Of(context);
+        SegmentedButtonThemeData defaults = SegmentedButtonDefaultsM3.Of(context);
+        TextDirection textDirection = Directionality.Of(context);
+        ButtonStyle?[] styles = [Widget.Style, theme.Style, defaults.Style];
+        IReadOnlySet<WidgetState> states = States;
+
+        ButtonStyle segmentStyle = SegmentStyleFor(Widget.Style);
+        ButtonStyle segmentThemeStyle = SegmentStyleFor(theme.Style).Merge(SegmentStyleFor(defaults.Style));
+        Widget? selectedIcon = Widget.ShowSelectedIcon
+            ? Widget.SelectedIcon ?? theme.SelectedIcon ?? defaults.SelectedIcon
             : null;
-        IReadOnlySet<WidgetState> groupStates = ResolveGroupStates(widget);
-        OutlinedBorder enabledShape = ResolveValue(
-            static style => style.Shape,
-            groupStates,
-            widget.Style,
-            segmentedTheme.Style,
-            defaults) ?? new RoundedRectangleBorder();
-        BorderSide enabledSide = ResolveValue(
-            static style => style.Side,
-            groupStates,
-            widget.Style,
-            segmentedTheme.Style,
-            defaults) ?? BorderSide.None;
-        OutlinedBorder disabledShape = ResolveValue(
-            static style => style.Shape,
-            new HashSet<WidgetState> { WidgetState.Disabled },
-            widget.Style,
-            segmentedTheme.Style,
-            defaults) ?? new RoundedRectangleBorder();
-        BorderSide disabledSide = ResolveValue(
-            static style => style.Side,
-            new HashSet<WidgetState> { WidgetState.Disabled },
-            widget.Style,
-            segmentedTheme.Style,
-            defaults) ?? BorderSide.None;
-        OutlinedBorder enabledBorder = enabledShape.CopyWith(enabledSide);
-        OutlinedBorder disabledBorder = disabledShape.CopyWith(disabledSide);
 
-        var children = new List<Widget>(widget.Segments.Count);
-        var segmentEnabled = new List<bool>(widget.Segments.Count);
-        foreach (ButtonSegment<T> segment in widget.Segments)
+        OutlinedBorder effectiveBorder =
+            Resolve(static style => style.Shape, states, styles) ?? new RoundedRectangleBorder();
+        OutlinedBorder resolvedDisabledBorder =
+            Resolve(static style => style.Shape, DisabledState, styles) ?? new RoundedRectangleBorder();
+        BorderSide effectiveSide = Resolve(static style => style.Side, states, styles) ?? BorderSide.None;
+        BorderSide disabledSide = Resolve(static style => style.Side, DisabledState, styles) ?? BorderSide.None;
+
+        OutlinedBorder enabledBorder = effectiveBorder.CopyWith(side: effectiveSide);
+        OutlinedBorder disabledBorder = resolvedDisabledBorder.CopyWith(side: disabledSide);
+        VisualDensity resolvedVisualDensity = segmentStyle.VisualDensity
+            ?? segmentThemeStyle.VisualDensity
+            ?? Theme.Of(context).VisualDensity;
+        EdgeInsetsGeometry resolvedPadding =
+            Resolve(static style => style.Padding, states, styles) ?? EdgeInsets.Zero;
+        MaterialTapTargetSize resolvedTapTargetSize = segmentStyle.TapTargetSize
+            ?? segmentThemeStyle.TapTargetSize
+            ?? Theme.Of(context).MaterialTapTargetSize;
+        double fontSize = Resolve(static style => style.TextStyle, states, styles)?.FontSize ?? 20.0;
+
+        List<Widget> buttons =
+            [.. Widget.Segments.Select(segment => ButtonFor(context, segment, segmentStyle, selectedIcon))];
+
+        Offset densityAdjustment = resolvedVisualDensity.BaseSizeAdjustment;
+        const double textButtonMinHeight = 40.0;
+
+        double adjustButtonMinHeight = textButtonMinHeight + densityAdjustment.Dy;
+        double effectiveVerticalPadding = resolvedPadding.Vertical + densityAdjustment.Dy * 2;
+        double effectedButtonHeight = Math.Max(fontSize + effectiveVerticalPadding, adjustButtonMinHeight);
+        double tapTargetVerticalPadding = resolvedTapTargetSize switch
         {
-            bool selected = widget.Selected.Contains(segment.Value);
-            bool enabled = widget.OnSelectionChanged is not null && segment.Enabled;
-            WidgetStatesController controller = StatesControllers.GetValueOrDefault(segment)
-                ?? AddStatesController(segment);
-            controller.Update(WidgetState.Selected, selected);
-            Widget label = segment.Label ?? segment.Icon ?? new SizedBox();
-            Widget? icon = selected && widget.ShowSelectedIcon
-                ? selectedIcon
-                : segment.Label is not null
-                    ? segment.Icon
-                    : null;
-            T capturedValue = segment.Value;
-            Widget button = TextButton.Icon(
-                label: label,
-                icon: icon,
-                onPressed: enabled ? () => HandlePressed(capturedValue) : null,
-                style: widgetSegmentStyle,
-                onHover: HandleHover,
-                onFocusChange: HandleFocus,
-                statesController: controller);
-            if (segment.Tooltip is not null)
-            {
-                button = new Tooltip(message: segment.Tooltip, child: button);
-            }
+            MaterialTapTargetSize.ShrinkWrap => 0.0,
+            _ => Math.Max(
+                0.0,
+                WidgetConstants.MinInteractiveDimension + densityAdjustment.Dy - effectedButtonHeight),
+        };
 
-            button = new Semantics(
-                child: button,
-                selected: selected,
-                enabled: enabled,
-                focusable: enabled,
-                onTap: enabled ? () => HandlePressed(capturedValue) : null,
-                inMutuallyExclusiveGroup: widget.MultiSelectionEnabled ? null : true);
-            children.Add(new MergeSemantics(button));
-            segmentEnabled.Add(enabled);
-        }
-
-        double tapTargetVerticalPadding = ResolveTapTargetVerticalPadding(
-            theme,
-            segmentedTheme.Style,
-            defaults,
-            groupStates);
-        Widget group = new SegmentedButtonRenderWidget(
-            children: children,
-            segmentEnabled: segmentEnabled,
-            enabledBorder: enabledBorder,
-            disabledBorder: disabledBorder,
-            direction: widget.Direction,
-            textDirection: Directionality.Of(context),
-            expanded: widget.ExpandedInsets.HasValue,
-            tapTargetVerticalPadding: tapTargetVerticalPadding);
-        group = new Padding(widget.ExpandedInsets ?? EdgeInsets.Zero, group);
-        group = new TextButtonTheme(new TextButtonThemeData(segmentThemeStyle), group);
-
-        double elevation = ResolveValue(
-            static style => style.Elevation,
-            groupStates,
-            widget.Style,
-            segmentedTheme.Style,
-            defaults) ?? 0.0;
-        Color? shadowColor = ResolveValue(
-            static style => style.ShadowColor,
-            groupStates,
-            widget.Style,
-            segmentedTheme.Style,
-            defaults);
-        Color? surfaceTintColor = ResolveValue(
-            static style => style.SurfaceTintColor,
-            groupStates,
-            widget.Style,
-            segmentedTheme.Style,
-            defaults);
-        TimeSpan duration = widget.Style?.AnimationDuration
-                            ?? segmentedTheme.Style?.AnimationDuration
-                            ?? defaults.AnimationDuration
-                            ?? MaterialConstants.ThemeAnimationDuration;
         return new Material(
             type: MaterialType.Transparency,
-            elevation: elevation,
-            shadowColor: shadowColor,
-            surfaceTintColor: surfaceTintColor,
-            animationDuration: duration,
-            child: group);
+            elevation: Resolve(static style => style.Elevation, states, styles)!.Value,
+            shadowColor: Resolve(static style => style.ShadowColor, states, styles),
+            surfaceTintColor: Resolve(static style => style.SurfaceTintColor, states, styles),
+            child: new TextButtonTheme(
+                data: new TextButtonThemeData(segmentThemeStyle),
+                child: new Padding(
+                    Widget.ExpandedInsets ?? EdgeInsets.Zero,
+                    child: new SegmentedButtonRenderWidget<T>(
+                        tapTargetVerticalPadding: tapTargetVerticalPadding,
+                        segments: Widget.Segments,
+                        enabledBorder: Enabled ? enabledBorder : disabledBorder,
+                        disabledBorder: disabledBorder,
+                        direction: Widget.Direction,
+                        textDirection: textDirection,
+                        isExpanded: Widget.ExpandedInsets is not null,
+                        children: buttons))));
+    }
+
+    private Widget ButtonFor(
+        BuildContext context,
+        ButtonSegment<T> segment,
+        ButtonStyle segmentStyle,
+        Widget? selectedIcon)
+    {
+        Widget label = segment.Label ?? segment.Icon ?? SizedBox.Shrink();
+        bool segmentSelected = Widget.Selected.Contains(segment.Value);
+        Widget? icon = segmentSelected && Widget.ShowSelectedIcon
+            ? selectedIcon
+            : segment.Label is not null
+                ? segment.Icon
+                : null;
+        if (!StatesControllers.TryGetValue(segment, out WidgetStatesController? controller))
+        {
+            controller = new WidgetStatesController();
+            StatesControllers.Add(segment, controller);
+        }
+
+        controller.Update(WidgetState.Selected, segmentSelected);
+
+        Widget content = label;
+        ButtonStyle effectiveSegmentStyle = segmentStyle;
+        if (icon is not null)
+        {
+            // This logic is needed to get the exact same rendering as using TextButton.Icon.
+            // It is duplicated from TextButton and TextButtonWithIconChild.
+            bool useMaterial3 = Theme.Of(context).UseMaterial3;
+            double defaultFontSize = segmentStyle.TextStyle?.Resolve(NoStates)?.FontSize ?? 14.0;
+            double effectiveTextScale = MediaQuery.TextScalerOf(context).Scale(defaultFontSize) / 14.0;
+            EdgeInsetsGeometry scaledPadding = ButtonStyleButton.ScaledPadding(
+                useMaterial3 ? EdgeInsetsDirectional.FromSTEB(12, 8, 16, 8) : EdgeInsets.All(8),
+                EdgeInsets.Symmetric(horizontal: 4),
+                EdgeInsets.Symmetric(horizontal: 4),
+                effectiveTextScale);
+            effectiveSegmentStyle = segmentStyle.CopyWith(
+                padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(scaledPadding));
+            double scale = CurveFormat.ClampDouble(effectiveTextScale, 1.0, 2.0) - 1.0;
+            IconAlignment effectiveIconAlignment = TextButtonTheme.Of(context).Style?.IconAlignment
+                ?? segmentStyle.IconAlignment
+                ?? IconAlignment.Start;
+            content = new Row(
+                mainAxisSize: MainAxisSize.Min,
+                spacing: CurveFormat.LerpDouble(8, 4, scale),
+                children: effectiveIconAlignment == IconAlignment.Start
+                    ? [icon, new Flexible(child: label)]
+                    : [new Flexible(child: label), icon]);
+        }
+
+        Widget button = new TextButton(
+            style: effectiveSegmentStyle,
+            statesController: controller,
+            onHover: hovering => SetState(() => _hovering = hovering),
+            onFocusChange: focused => SetState(() => _focused = focused),
+            onPressed: Enabled && segment.Enabled ? () => HandleOnPressed(segment.Value) : null,
+            child: content);
+
+        Widget buttonWithTooltip = segment.Tooltip is not null
+            ? new Tooltip(message: segment.Tooltip, child: button)
+            : button;
+
+        return new MergeSemantics(
+            child: new Semantics(
+                selected: segmentSelected,
+                inMutuallyExclusiveGroup: Widget.MultiSelectionEnabled ? null : true,
+                child: buttonWithTooltip));
     }
 
     public override void Dispose()
@@ -374,223 +412,131 @@ public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
         {
             controller.Dispose();
         }
-        StatesControllers.Clear();
+
         base.Dispose();
     }
 
-    private WidgetStatesController AddStatesController(ButtonSegment<T> segment)
+    private static ButtonStyle SegmentStyleFor(ButtonStyle? style) => new(
+        TextStyle: style?.TextStyle,
+        BackgroundColor: style?.BackgroundColor,
+        ForegroundColor: style?.ForegroundColor,
+        OverlayColor: style?.OverlayColor,
+        SurfaceTintColor: style?.SurfaceTintColor,
+        Elevation: style?.Elevation,
+        Padding: style?.Padding,
+        IconColor: style?.IconColor,
+        IconSize: style?.IconSize,
+        Shape: WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder()),
+        MouseCursor: style?.MouseCursor,
+        VisualDensity: style?.VisualDensity,
+        TapTargetSize: style?.TapTargetSize,
+        AnimationDuration: style?.AnimationDuration,
+        EnableFeedback: style?.EnableFeedback,
+        Alignment: style?.Alignment,
+        SplashFactory: style?.SplashFactory);
+
+    // Dart's local `resolve`: the first non-null value of the widget, theme and default styles.
+    private static TValue? Resolve<TValue>(
+        Func<ButtonStyle, IWidgetStateProperty<TValue?>?> getProperty,
+        IReadOnlySet<WidgetState> states,
+        ButtonStyle?[] styles) where TValue : struct
     {
-        var controller = new WidgetStatesController();
-        StatesControllers.Add(segment, controller);
-        return controller;
-    }
-
-    private IReadOnlySet<WidgetState> ResolveGroupStates(SegmentedButton<T> widget)
-    {
-        var states = new HashSet<WidgetState>();
-        if (widget.OnSelectionChanged is null)
+        foreach (ButtonStyle? style in styles)
         {
-            states.Add(WidgetState.Disabled);
-        }
-        if (_hovering)
-        {
-            states.Add(WidgetState.Hovered);
-        }
-        if (_focused)
-        {
-            states.Add(WidgetState.Focused);
-        }
-        if (widget.Selected.Count > 0)
-        {
-            states.Add(WidgetState.Selected);
-        }
-        return states;
-    }
-
-    private void HandleHover(bool value)
-    {
-        if (_hovering == value)
-        {
-            return;
-        }
-        SetState(() => _hovering = value);
-    }
-
-    private void HandleFocus(bool value)
-    {
-        if (_focused == value)
-        {
-            return;
-        }
-        SetState(() => _focused = value);
-    }
-
-    private void HandlePressed(T segmentValue)
-    {
-        SegmentedButton<T> widget = CurrentWidget;
-        if (widget.OnSelectionChanged is null)
-        {
-            return;
-        }
-
-        bool onlySelected = widget.Selected.Count == 1 && widget.Selected.Contains(segmentValue);
-        if (!widget.EmptySelectionAllowed && onlySelected)
-        {
-            return;
-        }
-
-        bool toggle = widget.MultiSelectionEnabled || (widget.EmptySelectionAllowed && onlySelected);
-        HashSet<T> updated;
-        if (toggle)
-        {
-            updated = new HashSet<T>(widget.Selected);
-            if (!updated.Add(segmentValue))
+            if (style is not null && getProperty(style)?.Resolve(states) is TValue value)
             {
-                updated.Remove(segmentValue);
+                return value;
             }
         }
-        else
-        {
-            updated = [segmentValue];
-        }
 
-        if (!updated.SetEquals(widget.Selected))
-        {
-            widget.OnSelectionChanged(updated);
-        }
+        return null;
     }
 
-    private double ResolveTapTargetVerticalPadding(
-        ThemeData theme,
-        ButtonStyle? segmentedThemeStyle,
-        ButtonStyle defaults,
-        IReadOnlySet<WidgetState> states)
+    private static TValue? Resolve<TValue>(
+        Func<ButtonStyle, IWidgetStateProperty<TValue?>?> getProperty,
+        IReadOnlySet<WidgetState> states,
+        ButtonStyle?[] styles) where TValue : class
     {
-        SegmentedButton<T> widget = CurrentWidget;
-        VisualDensity density = widget.Style?.VisualDensity
-                                ?? segmentedThemeStyle?.VisualDensity
-                                ?? theme.VisualDensity;
-        Offset densityAdjustment = density.BaseSizeAdjustment;
-        EdgeInsetsGeometry paddingGeometry = ResolveValue(
-            static style => style.Padding,
-            states,
-            widget.Style,
-            segmentedThemeStyle,
-            defaults) ?? default;
-        EdgeInsets padding = paddingGeometry.Resolve(TextDirection.Ltr);
-        TextStyle? textStyle = ResolveValue(
-            static style => style.TextStyle,
-            states,
-            widget.Style,
-            segmentedThemeStyle,
-            defaults);
-        double fontSize = textStyle?.FontSize ?? 20.0;
-        double adjustedMinimumHeight = 40.0 + densityAdjustment.Dy;
-        double effectiveVerticalPadding = padding.Top + padding.Bottom + (densityAdjustment.Dy * 2.0);
-        double buttonHeight = Math.Max(fontSize + effectiveVerticalPadding, adjustedMinimumHeight);
-        MaterialTapTargetSize tapTargetSize = widget.Style?.TapTargetSize
-                                               ?? segmentedThemeStyle?.TapTargetSize
-                                               ?? theme.MaterialTapTargetSize;
-        return tapTargetSize == MaterialTapTargetSize.ShrinkWrap
-            ? 0.0
-            : Math.Max(0.0, 48.0 + densityAdjustment.Dy - buttonHeight);
-    }
-
-    private static ButtonStyle DefaultStyle(ThemeData theme)
-    {
-        ColorScheme colors = theme.ColorScheme;
-        return new ButtonStyle(
-            TextStyle: WidgetStateProperty<TextStyle?>.All(theme.TextTheme.LabelLarge),
-            BackgroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
-                states.Contains(WidgetState.Disabled)
-                    ? null
-                    : states.Contains(WidgetState.Selected)
-                        ? colors.SecondaryContainer
-                        : null),
-            ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
-                states.Contains(WidgetState.Disabled)
-                    ? colors.OnSurface.WithOpacity(0.38)
-                    : states.Contains(WidgetState.Selected)
-                        ? colors.OnSecondaryContainer
-                        : colors.OnSurface),
-            OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+        foreach (ButtonStyle? style in styles)
+        {
+            if (style is not null && getProperty(style)?.Resolve(states) is TValue value)
             {
-                Color stateColor = states.Contains(WidgetState.Selected)
-                    ? colors.OnSecondaryContainer
-                    : colors.OnSurface;
-                if (states.Contains(WidgetState.Pressed) || states.Contains(WidgetState.Focused))
-                {
-                    return stateColor.WithOpacity(0.10);
-                }
-                if (states.Contains(WidgetState.Hovered))
-                {
-                    return stateColor.WithOpacity(0.08);
-                }
-                return null;
-            }),
-            SurfaceTintColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
-            Elevation: WidgetStateProperty<double?>.All(0.0),
-            IconSize: WidgetStateProperty<double?>.All(18.0),
-            Side: WidgetStateProperty<BorderSide?>.ResolveWith(states =>
-                new BorderSide(
+                return value;
+            }
+        }
+
+        return null;
+    }
+}
+
+// Dart parity source: material_ui/lib/src/generated/segmented_button_defaults_m3.g.dart
+internal static class SegmentedButtonDefaultsM3
+{
+    public static SegmentedButtonThemeData Of(BuildContext context)
+    {
+        ThemeData theme = Theme.Of(context);
+        ColorScheme colors = theme.ColorScheme;
+        return new SegmentedButtonThemeData(
+            Style: new ButtonStyle(
+                TextStyle: WidgetStateProperty<TextStyle?>.All(theme.TextTheme.LabelLarge),
+                BackgroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
                     states.Contains(WidgetState.Disabled)
+                        ? null
+                        : states.Contains(WidgetState.Selected)
+                            ? colors.SecondaryContainer
+                            : null),
+                ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+                    states.Contains(WidgetState.Disabled)
+                        ? colors.OnSurface.WithOpacity(0.38)
+                        : states.Contains(WidgetState.Selected)
+                            ? colors.OnSecondaryContainer
+                            : colors.OnSurface),
+                OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+                {
+                    Color color = states.Contains(WidgetState.Selected)
+                        ? colors.OnSecondaryContainer
+                        : colors.OnSurface;
+                    if (states.Contains(WidgetState.Pressed))
+                    {
+                        return color.WithOpacity(0.1);
+                    }
+
+                    if (states.Contains(WidgetState.Hovered))
+                    {
+                        return color.WithOpacity(0.08);
+                    }
+
+                    return states.Contains(WidgetState.Focused) ? color.WithOpacity(0.1) : null;
+                }),
+                SurfaceTintColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
+                Elevation: WidgetStateProperty<double?>.All(0.0),
+                IconSize: WidgetStateProperty<double?>.All(18.0),
+                Side: WidgetStateProperty<BorderSide?>.ResolveWith(states =>
+                    new BorderSide(states.Contains(WidgetState.Disabled)
                         ? colors.OnSurface.WithOpacity(0.12)
                         : colors.Outline)),
-            Shape: WidgetStateProperty<OutlinedBorder?>.All(new StadiumBorder()),
-            MinimumSize: WidgetStateProperty<Size?>.All(new Size(0.0, 40.0)));
+                Shape: WidgetStateProperty<OutlinedBorder?>.All(new StadiumBorder()),
+                MinimumSize: WidgetStateProperty<Size?>.All(Size.FromHeight(40.0))),
+            SelectedIcon: new Icon(Icons.Check));
     }
 
-    private static ButtonStyle SegmentStyleFor(ButtonStyle? style)
+    public static WidgetStateProperty<Color?> ResolveStateColor(
+        Color? unselectedColor,
+        Color? selectedColor,
+        Color? overlayColor)
     {
-        return new ButtonStyle(
-            TextStyle: style?.TextStyle,
-            BackgroundColor: style?.BackgroundColor,
-            ForegroundColor: style?.ForegroundColor,
-            OverlayColor: style?.OverlayColor,
-            SurfaceTintColor: style?.SurfaceTintColor,
-            Elevation: style?.Elevation,
-            Padding: style?.Padding,
-            IconColor: style?.IconColor,
-            IconSize: style?.IconSize,
-            MouseCursor: style?.MouseCursor,
-            VisualDensity: style?.VisualDensity,
-            TapTargetSize: style?.TapTargetSize,
-            AnimationDuration: style?.AnimationDuration,
-            EnableFeedback: style?.EnableFeedback,
-            Alignment: style?.Alignment,
-            SplashFactory: style?.SplashFactory,
-            Shape: WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder()));
-    }
-
-    private static TValue? ResolveValue<TValue>(
-        Func<ButtonStyle, IWidgetStateProperty<TValue?>?> selector,
-        IReadOnlySet<WidgetState> states,
-        params ButtonStyle?[] styles) where TValue : struct
-    {
-        foreach (ButtonStyle? style in styles)
-        {
-            TValue? value = style is null ? null : selector(style)?.Resolve(states);
-            if (value.HasValue)
-            {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    private static TValue? ResolveValue<TValue>(
-        Func<ButtonStyle, IWidgetStateProperty<TValue?>?> selector,
-        IReadOnlySet<WidgetState> states,
-        params ButtonStyle?[] styles) where TValue : class
-    {
-        foreach (ButtonStyle? style in styles)
-        {
-            TValue? value = style is null ? null : selector(style)?.Resolve(states);
-            if (value is not null)
-            {
-                return value;
-            }
-        }
-        return null;
+        Color? selected = overlayColor ?? selectedColor;
+        Color? unselected = overlayColor ?? unselectedColor;
+        WidgetStatesConstraint selectedState = WidgetState.Selected;
+        return WidgetStateProperty<Color?>.FromMap(
+        [
+            new(selectedState & WidgetState.Pressed, selected?.WithOpacity(0.1)),
+            new(selectedState & WidgetState.Hovered, selected?.WithOpacity(0.08)),
+            new(selectedState & WidgetState.Focused, selected?.WithOpacity(0.1)),
+            new(WidgetState.Pressed, unselected?.WithOpacity(0.1)),
+            new(WidgetState.Hovered, unselected?.WithOpacity(0.08)),
+            new(WidgetState.Focused, unselected?.WithOpacity(0.1)),
+            new(WidgetStatesConstraint.Any, Colors.Transparent),
+        ]);
     }
 }
