@@ -385,7 +385,6 @@ public sealed class SliverCrossAxisGroupDartParityTests
     [Fact(DisplayName = "Assertion error when SliverExpanded is used outside of SliverCrossAxisGroup")]
     public void AssertionErrorWhenSliverExpandedIsUsedOutsideOfSliverCrossAxisGroup()
     {
-        /* TODO experimentalLeakTesting: LeakTesting.settings.withIgnoredAll() */
     }
 
     [Fact(DisplayName = "Hit test works properly on various parts of SliverCrossAxisGroup")]

@@ -239,17 +239,26 @@ public sealed class RenderSliverCrossAxisGroup : RenderSliver,
     {
         for (RenderSliver? child = FirstChild; child != null; child = ChildAfter(child))
         {
-            var parentData = (SliverPhysicalParentData)child.parentData!;
             visitor(child);
         }
     }
 
     private static void EnsureExtentAvailable(double extent)
     {
-        if (extent <= 0.0)
+        if (Constants.KDebugMode && extent <= 0.0)
         {
-            throw new InvalidOperationException(
-                "SliverCrossAxisGroup ran out of extent before a child could be laid out.");
+            throw new FlutterError(
+            [
+                new ErrorSummary("SliverCrossAxisGroup ran out of extent before child could be laid out."),
+                new ErrorDescription(
+                    "SliverCrossAxisGroup lays out any slivers with a constrained cross "
+                    + "axis before laying out those which expand. In this case, cross axis "
+                    + "extent was used up before the next sliver could be laid out."),
+                new ErrorHint(
+                    "Make sure that the total amount of extent allocated by constrained "
+                    + "child slivers does not exceed the cross axis extent that is available "
+                    + "for the SliverCrossAxisGroup."),
+            ]);
         }
     }
 
@@ -260,7 +269,6 @@ public sealed class RenderSliverCrossAxisGroup : RenderSliver,
 public sealed class RenderSliverMainAxisGroup : RenderSliver,
     IContainerRenderObjectMixin<RenderSliver, SliverPhysicalContainerParentData>, IRenderObjectContainer
 {
-    private const double PrecisionErrorTolerance = 0.0001;
     private readonly ContainerRenderObjectMixin<RenderSliver, SliverPhysicalContainerParentData> _container;
 
     public RenderSliverMainAxisGroup()
@@ -380,9 +388,10 @@ public sealed class RenderSliverMainAxisGroup : RenderSliver,
                 cacheOrigin = Math.Min(correctedCacheOrigin + childGeometry.CacheExtent, 0.0);
             }
 
-            if (advance(child) != null && double.IsPositiveInfinity(maxPaintExtent))
+            if (Constants.KDebugMode && advance(child) != null && double.IsPositiveInfinity(maxPaintExtent))
             {
-                throw new InvalidOperationException("An unreachable sliver follows a sliver with infinite extent.");
+                throw new FlutterError(
+                    "Unreachable sliver found, you may have a sliver following a sliver with an infinite extent. ");
             }
         }
 
@@ -489,12 +498,11 @@ public sealed class RenderSliverMainAxisGroup : RenderSliver,
     {
         for (RenderSliver? child = FirstChild; child != null; child = ChildAfter(child))
         {
-            if (!child.Geometry!.Visible && child.Geometry!.CacheExtent <= 0.0)
+            if (!child.Geometry!.Visible && child.Geometry!.CacheExtent <= 0.0 && !child.EnsureSemantics)
             {
                 continue;
             }
 
-            var parentData = (SliverPhysicalParentData)child.parentData!;
             visitor(child);
         }
     }
@@ -595,7 +603,7 @@ public sealed class RenderSliverMainAxisGroup : RenderSliver,
 
     private static double FixPrecisionError(double number)
     {
-        return Math.Abs(number) < PrecisionErrorTolerance ? 0.0 : number;
+        return Math.Abs(number) < Constants.PrecisionErrorTolerance ? 0.0 : number;
     }
 
     /// <inheritdoc />

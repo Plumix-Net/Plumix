@@ -373,7 +373,6 @@ public sealed class SliversPaddingDartParityTests
     [Fact(DisplayName = "Viewport+SliverPadding changing padding to negative asserts")]
     public void ViewportSliverPaddingChangingPaddingToNegativeAsserts()
     {
-        /* TODO experimentalLeakTesting: LeakTesting.settings.withIgnoredAll() */
     }
 
     [Fact(DisplayName = "Viewport+SliverPadding changing direction")]

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
 
@@ -50,13 +51,11 @@ internal sealed class RenderSemanticsClipper : RenderProxyBox
         {
             EdgeInsets clipDetails = _clipDetailsNotifier.Value;
             Rect originalRect = base.SemanticBounds;
-            double width = Math.Max(0, originalRect.Width - clipDetails.Left - clipDetails.Right);
-            double height = Math.Max(0, originalRect.Height - clipDetails.Top - clipDetails.Bottom);
-            return Rect.FromLTWH(
+            return Rect.FromLTRB(
                 originalRect.Left + clipDetails.Left,
                 originalRect.Top + clipDetails.Top,
-                width,
-                height);
+                originalRect.Right - clipDetails.Right,
+                originalRect.Bottom - clipDetails.Bottom);
         }
     }
 
@@ -189,11 +188,7 @@ public sealed class ModalBarrier : StatelessWidget
         return new BlockSemantics(
             child: new ExcludeSemantics(
                 excluding: excluding,
-                child: new GestureDetector(
-                    behavior: HitTestBehavior.Opaque,
-                    onTap: HandleDismiss,
-                    onSecondaryTap: HandleDismiss,
-                    child: barrier)));
+                child: new ModalBarrierGestureDetector(child: barrier, onDismiss: HandleDismiss)));
     }
 
     internal static bool PlatformSupportsDismissingBarrier(TargetPlatform platform)
@@ -249,4 +244,56 @@ public sealed class AnimatedModalBarrier : AnimatedWidget
             clipDetailsNotifier: ClipDetailsNotifier,
             semanticsOnTapHint: SemanticsOnTapHint);
     }
+}
+
+/// <summary>
+/// Recognizes a tap up by any pointer button: like <c>TapGestureRecognizer.OnTapUp</c>, but for any single
+/// button, which means the gesture also takes part in gesture arenas.
+/// </summary>
+internal sealed class AnyTapGestureRecognizer : BaseTapGestureRecognizer
+{
+    public Action? OnAnyTapUp { get; set; }
+
+    public override string DebugDescription => "any tap";
+
+    protected override bool IsPointerAllowed(PointerDownEvent @event) =>
+        OnAnyTapUp is not null && base.IsPointerAllowed(@event);
+
+    protected override void HandleTapDown(PointerDownEvent down)
+    {
+    }
+
+    protected override void HandleTapUp(PointerDownEvent down, PointerUpEvent up)
+    {
+        if (OnAnyTapUp is { } onAnyTapUp)
+        {
+            InvokeCallback("onAnyTapUp", onAnyTapUp);
+        }
+    }
+
+    protected override void HandleTapCancel(PointerDownEvent down, PointerCancelEvent? cancel, string reason)
+    {
+    }
+}
+
+internal sealed class AnyTapGestureRecognizerFactory(Action? onAnyTapUp)
+    : GestureRecognizerFactory<AnyTapGestureRecognizer>
+{
+    public override AnyTapGestureRecognizer Constructor() => new();
+
+    public override void Initializer(AnyTapGestureRecognizer instance) => instance.OnAnyTapUp = onAnyTapUp;
+}
+
+/// <summary>
+/// The gesture detector of <see cref="ModalBarrier"/>: one callback that recognizes a tap by any button.
+/// </summary>
+internal sealed class ModalBarrierGestureDetector(Widget child, Action onDismiss) : StatelessWidget
+{
+    public override Widget Build(BuildContext context) => new RawGestureDetector(
+        gestures: new Dictionary<Type, IGestureRecognizerFactory>
+        {
+            [typeof(AnyTapGestureRecognizer)] = new AnyTapGestureRecognizerFactory(onDismiss),
+        },
+        behavior: HitTestBehavior.Opaque,
+        child: child);
 }
