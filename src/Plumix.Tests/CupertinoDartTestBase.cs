@@ -94,6 +94,10 @@ public abstract class CupertinoDartTestBase : IDisposable
     internal static MouseCursor? ActiveCursor(TestGesture gesture) =>
         RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
 
+    /// <summary>Dart's <c>tester.startGesture(downLocation)</c>.</summary>
+    internal TestGesture StartGesture(Offset downLocation, PointerDeviceKind kind = PointerDeviceKind.Touch) =>
+        Tester.StartGesture(downLocation, kind);
+
     /// <summary>A mouse that entered the view at (10, 10).</summary>
     internal TestGesture AddMouse()
     {

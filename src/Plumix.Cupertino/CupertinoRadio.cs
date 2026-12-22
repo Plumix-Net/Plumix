@@ -156,7 +156,7 @@ public sealed class CupertinoRadio<T> : StatefulWidget
                 && CurrentWidget.GroupRegistry is null
                 && RadioGroup<T>.MaybeOf(context) is null)
             {
-                throw new InvalidOperationException(
+                throw new AssertionError(
                     "Radio is enabled but has no CupertinoRadio.OnChanged, "
                     + "CupertinoRadio.GroupRegistry, or RadioGroup above");
             }

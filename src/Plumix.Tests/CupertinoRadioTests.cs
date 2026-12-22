@@ -1,6 +1,7 @@
 using Plumix.Gestures;
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -77,10 +78,10 @@ public sealed class CupertinoRadioTests
         Assert.Contains(harness.FindWidgets<FocusableActionDetector>(), candidate => !candidate.Enabled);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Enabled_True_WithoutCallbackOrRegistry_Throws()
     {
-        BuildErrors.Throws<InvalidOperationException>(() =>
+        BuildErrors.Throws<AssertionError>(() =>
         {
             using var harness = new CupertinoThemeTestHarness(Wrap(
                 new CupertinoRadio<string>(value: "a", groupValue: "b", enabled: true)));

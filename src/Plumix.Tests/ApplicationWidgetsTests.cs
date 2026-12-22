@@ -231,7 +231,7 @@ public sealed class ApplicationWidgetsTests : IDisposable
         Assert.IsType<VoidCallbackAction>(actions[typeof(VoidCallbackIntent)]);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void WidgetsApp_ExposesFlutterDefaultsAndValidatesRoutingContracts()
     {
         var app = new WidgetsApp(
@@ -250,18 +250,18 @@ public sealed class ApplicationWidgetsTests : IDisposable
         Assert.Empty(app.NavigatorObservers);
         Assert.Contains(typeof(VoidCallbackIntent), WidgetsApp.DefaultActions.Keys);
 
-        Assert.Throws<ArgumentException>(() => new WidgetsApp(
+        Assert.Throws<AssertionError>(() => new WidgetsApp(
             color: Colors.Blue,
             home: new SizedBox(),
             routes: new Dictionary<string, WidgetBuilder> { ["/"] = _ => new SizedBox() },
             pageRouteBuilder: (settings, builder) => new BuilderPageRoute(
                 context => builder(context),
                 settings)));
-        Assert.Throws<ArgumentException>(() => new WidgetsApp(
+        Assert.Throws<AssertionError>(() => new WidgetsApp(
             color: Colors.Blue,
             supportedLocales: [],
             builder: (_, _) => new SizedBox()));
-        Assert.Throws<ArgumentException>(() => new WidgetsApp(color: Colors.Blue));
+        Assert.Throws<AssertionError>(() => new WidgetsApp(color: Colors.Blue));
     }
 
     [Fact]

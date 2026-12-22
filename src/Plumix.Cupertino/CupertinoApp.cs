@@ -476,13 +476,15 @@ public sealed class CupertinoScrollBehavior : ScrollBehavior
         return GetPlatform(context) switch
         {
             TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                new CupertinoScrollbar(
-                    controller: details.Controller
-                                ?? throw new InvalidOperationException(
-                                    "A desktop Cupertino scrollbar requires a ScrollController."),
-                    child: child),
+                BuildDesktopScrollbar(child, details),
             _ => child,
         };
+    }
+
+    private static CupertinoScrollbar BuildDesktopScrollbar(Widget child, ScrollableDetails details)
+    {
+        DebugAssertions.Assert(details.Controller is not null, "'details.controller != null': is not true.");
+        return new CupertinoScrollbar(controller: details.Controller, child: child);
     }
 
     public override Widget BuildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details)

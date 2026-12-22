@@ -110,6 +110,10 @@ public abstract record Page : RouteSettings
     /// </summary>
     public abstract Route CreateRoute(BuildContext context);
 
+    public sealed override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "Page")}(\"{Name}\", {Key?.ToString() ?? "null"}, "
+        + $"{Arguments ?? "null"})";
+
     /// <summary>
     /// C#-only: lets a typed page subclass accept Dart's <c>PopInvokedWithResultCallback&lt;T&gt;</c>.
     /// </summary>

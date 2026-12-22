@@ -180,45 +180,36 @@ public sealed class WidgetsApp : StatefulWidget
         Routes = routes ?? new Dictionary<string, WidgetBuilder>();
         NavigatorObservers = navigatorObservers ?? [];
         SupportedLocales = supportedLocales ?? DefaultSupportedLocalesValue;
-        if (SupportedLocales.Count == 0)
-        {
-            throw new ArgumentException("Supported locales cannot be empty.", nameof(supportedLocales));
-        }
+        DebugAssertions.Assert(SupportedLocales.Count != 0, "'supportedLocales.isNotEmpty': is not true.");
 
-        if (home != null && onGenerateInitialRoutes != null)
-        {
-            throw new ArgumentException(
-                "Home and onGenerateInitialRoutes cannot both be specified.",
-                nameof(onGenerateInitialRoutes));
-        }
-
-        if (home != null && Routes.ContainsKey("/"))
-        {
-            throw new ArgumentException("Home and a '/' route cannot both be specified.", nameof(routes));
-        }
+        DebugAssertions.Assert(
+            home is null || onGenerateInitialRoutes is null,
+            "If onGenerateInitialRoutes is specified, the home argument will be redundant.");
+        DebugAssertions.Assert(
+            home is null || !Routes.ContainsKey(Navigator.DefaultRouteName),
+            "If the home property is specified, the routes table cannot include an entry for \"/\", since it would be "
+            + "redundant.");
 
         bool hasRoutes = home != null
                          || Routes.Count > 0
                          || onGenerateRoute != null
                          || onUnknownRoute != null;
-        if (!hasRoutes && builder == null)
-        {
-            throw new ArgumentException(
-                "Either routing properties or builder must provide the application content.");
-        }
-
-        if (!hasRoutes
-            && (navigatorKey != null || initialRoute != null || NavigatorObservers.Count > 0))
-        {
-            throw new ArgumentException(
-                "Navigator properties cannot be used when builder is the only application content.");
-        }
-
-        if (builder == null && onGenerateRoute == null && pageRouteBuilder == null)
-        {
-            throw new ArgumentException(
-                "A pageRouteBuilder is required when default named-route generation is used.");
-        }
+        DebugAssertions.Assert(
+            hasRoutes || builder is not null,
+            "Either the home property must be specified, or the routes table must include an entry for \"/\", or there "
+            + "must be on onGenerateRoute callback specified, or there must be an onUnknownRoute callback specified, "
+            + "or the builder property must be specified, because otherwise there is nothing to fall back on if the "
+            + "app is started with an intent that specifies an unknown route.");
+        DebugAssertions.Assert(
+            hasRoutes || (navigatorKey is null && initialRoute is null && NavigatorObservers.Count == 0),
+            "If no route is provided using home, routes, onGenerateRoute, or onUnknownRoute, a non-null callback for "
+            + "the builder property must be provided, and the other navigator-related properties, navigatorKey, "
+            + "initialRoute, and navigatorObservers, must have their initial values (null, null, and the empty list, "
+            + "respectively).");
+        DebugAssertions.Assert(
+            builder is not null || onGenerateRoute is not null || pageRouteBuilder is not null,
+            "If neither builder nor onGenerateRoute are provided, the pageRouteBuilder must be specified so that the "
+            + "default handler will know what kind of PageRoute transition to build.");
 
         Color = color;
         NavigatorKey = navigatorKey;
@@ -334,15 +325,12 @@ public sealed class WidgetsApp : StatefulWidget
     {
         if (routerConfig is not null)
         {
-            if (routeInformationProvider is not null
-                || routeInformationParser is not null
-                || routerDelegate is not null
-                || backButtonDispatcher is not null)
-            {
-                throw new ArgumentException(
-                    "If the routerConfig is provided, all the other router delegates must not be provided.",
-                    nameof(routerConfig));
-            }
+            DebugAssertions.Assert(
+                routeInformationProvider is null
+                && routeInformationParser is null
+                && routerDelegate is null
+                && backButtonDispatcher is null,
+                "If the routerConfig is provided, all the other router delegates must not be provided");
 
             return new RouterHost(
                 usesRouterWithDelegates: false,
@@ -353,19 +341,12 @@ public sealed class WidgetsApp : StatefulWidget
                 build: (_, _) => RouterStatics.WithConfig(routerConfig, restorationScopeId: "router"));
         }
 
-        if (routerDelegate is null)
-        {
-            throw new ArgumentException(
-                "Either one of routerDelegate or routerConfig must be provided.",
-                nameof(routerDelegate));
-        }
-
-        if (routeInformationProvider is not null && routeInformationParser is null)
-        {
-            throw new ArgumentException(
-                "If routeInformationProvider is provided, routeInformationParser must also be provided.",
-                nameof(routeInformationParser));
-        }
+        DebugAssertions.Assert(
+            routerDelegate is not null,
+            "Either one of routerDelegate or routerConfig must be provided");
+        DebugAssertions.Assert(
+            routeInformationProvider is null || routeInformationParser is not null,
+            "If routeInformationProvider is provided, routeInformationParser must also be provided");
 
         return new RouterHost(
             usesRouterWithDelegates: true,
@@ -374,7 +355,7 @@ public sealed class WidgetsApp : StatefulWidget
             routeInformationParser: routeInformationParser,
             routerConfig: null,
             build: (provider, dispatcher) => new Plumix.Widgets.Router<T>(
-                routerDelegate: routerDelegate,
+                routerDelegate: routerDelegate!,
                 routeInformationProvider: provider,
                 routeInformationParser: routeInformationParser,
                 backButtonDispatcher: dispatcher,
@@ -412,10 +393,7 @@ public sealed class WidgetsApp : StatefulWidget
         Routes = new Dictionary<string, WidgetBuilder>();
         NavigatorObservers = [];
         SupportedLocales = supportedLocales ?? DefaultSupportedLocalesValue;
-        if (SupportedLocales.Count == 0)
-        {
-            throw new ArgumentException("Supported locales cannot be empty.", nameof(supportedLocales));
-        }
+        DebugAssertions.Assert(SupportedLocales.Count != 0, "'supportedLocales.isNotEmpty': is not true.");
 
         Color = color;
         RouterHostConfiguration = routerHost;

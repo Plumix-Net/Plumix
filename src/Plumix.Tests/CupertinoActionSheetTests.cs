@@ -267,11 +267,17 @@ public sealed class CupertinoActionSheetTests : IDisposable
             Descendants<RenderColoredBox>(harness.RenderView),
             box => ColorMatchers.IsSameColorAs(box.Color, new Color(0xCAE0E0E0)));
         Assert.DoesNotContain(
-            Descendants<RenderColoredBox>(harness.RenderView),
-            box => ColorMatchers.IsSameColorAs(box.Color, divider));
-        // The pressed button stops painting the idle fill; both hidden dividers start painting it.
+            Descendants<RenderDecoratedBox>(harness.RenderView),
+            box => box.Decoration is BoxDecoration { Color: { } color }
+                && ColorMatchers.IsSameColorAs(color, divider));
         Assert.Equal(
-            backgroundBoxes + 1,
+            2,
+            Descendants<RenderDecoratedBox>(harness.RenderView).Count(
+                box => box.Decoration is BoxDecoration { Color: { } color }
+                    && ColorMatchers.IsSameColorAs(color, background)));
+        // The pressed button stops painting the idle fill.
+        Assert.Equal(
+            backgroundBoxes - 1,
             Descendants<RenderColoredBox>(harness.RenderView).Count(
                 box => ColorMatchers.IsSameColorAs(box.Color, background)));
     }

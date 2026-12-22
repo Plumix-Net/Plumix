@@ -1144,10 +1144,7 @@ internal sealed class RenderCupertinoTextSelectionToolbarItems : RenderBox,
         });
 
         // It shouldn't be possible to navigate beyond the last page.
-        if (Page > currentPage)
-        {
-            throw new InvalidOperationException("The toolbar page is beyond the last page.");
-        }
+        DebugAssertions.Assert(Page <= currentPage, "'page <= currentPage': is not true.");
 
         // Position page nav buttons.
         if (currentPage > 0)

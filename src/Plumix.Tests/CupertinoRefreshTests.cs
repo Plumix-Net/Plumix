@@ -66,7 +66,7 @@ public sealed class CupertinoRefreshTests
         Assert.IsType<SizedBox>(IndicatorFor(RefreshIndicatorMode.Inactive, pulledExtent: 0.0));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderCupertinoSliverRefresh_UsesOverscrollAndCompensatedLayoutExtentGeometry()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
@@ -104,7 +104,7 @@ public sealed class CupertinoRefreshTests
             overlap: -80.0,
             remainingPaintExtent: 20.0), parentUsesSize: true);
         Assert.Equal(80.0, paintOverflow.Geometry!.PaintExtent);
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<AssertionError>(() =>
             sliver.Layout(Constraints(axisDirection: AxisDirection.Up), parentUsesSize: true));
     }
 

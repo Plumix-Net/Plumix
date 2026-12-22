@@ -184,7 +184,7 @@ public sealed class CupertinoAppTests : IDisposable
         root.UnmountRoot();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ScrollBehavior_MatchesCupertinoPlatformPolicy()
     {
         var behavior = new CupertinoScrollBehavior();
@@ -198,7 +198,7 @@ public sealed class CupertinoAppTests : IDisposable
         var scrollbar = Assert.IsType<CupertinoScrollbar>(behavior.BuildScrollbar(null!, child, details));
         Assert.Same(controller, scrollbar.Controller);
         Assert.Same(child, scrollbar.Child);
-        Assert.Throws<InvalidOperationException>(() => behavior.BuildScrollbar(
+        Assert.Throws<AssertionError>(() => behavior.BuildScrollbar(
             null!,
             child,
             ScrollableDetails.Vertical()));

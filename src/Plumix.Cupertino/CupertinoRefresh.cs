@@ -112,12 +112,13 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
     protected override void PerformLayout()
     {
         SliverConstraints constraints = Constraints;
-        if (constraints.AxisDirection != AxisDirection.Down
-            || constraints.GrowthDirection != GrowthDirection.Forward)
-        {
-            throw new InvalidOperationException(
-                "CupertinoSliverRefreshControl only supports downward, forward-growing slivers.");
-        }
+        // Only pulling to refresh from the top is currently supported.
+        DebugAssertions.Assert(
+            constraints.AxisDirection == AxisDirection.Down,
+            "'constraints.axisDirection == AxisDirection.down': is not true.");
+        DebugAssertions.Assert(
+            constraints.GrowthDirection == GrowthDirection.Forward,
+            "'constraints.growthDirection == GrowthDirection.forward': is not true.");
 
         double layoutExtent = (_hasLayoutExtent ? 1.0 : 0.0) * _refreshIndicatorExtent;
         if (layoutExtent != LayoutExtentOffsetCompensation)
