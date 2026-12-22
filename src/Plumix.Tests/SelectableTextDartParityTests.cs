@@ -19,7 +19,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SelectableTextDartParityTests : SelectableTextDartTestBase
 {
-    [Fact(DisplayName = "throw if no Overlay widget exists above")]
+    [DebugOnlyFact(DisplayName = "throw if no Overlay widget exists above")]
     public void ThrowIfNoOverlayWidgetExistsAbove()
     {
         FrameworkDartTester tester = Tester;

@@ -421,7 +421,7 @@ public sealed class TextFieldCursorDartParityTests : TextFieldDartTestBase
         Assert.Equal(inputWidth - CaretGap - text.Length * 10 - caretWidth, cursorRight);
     }
 
-    [Fact(DisplayName = "TextField at rest does not push any layers with alwaysNeedsAddToScene")]
+    [DebugOnlyFact(DisplayName = "TextField at rest does not push any layers with alwaysNeedsAddToScene")]
     public void TextFieldAtRestDoesNotPushAnyLayersWithAlwaysNeedsAddToScene()
     {
         FrameworkDartTester tester = Tester;
@@ -430,7 +430,7 @@ public sealed class TextFieldCursorDartParityTests : TextFieldDartTestBase
         Assert.False(tester.Layers.Any(layer => layer.DebugSubtreeNeedsAddToScene!.Value));
     }
 
-    [Fact(DisplayName = "Focused TextField does not push any layers with alwaysNeedsAddToScene")]
+    [DebugOnlyFact(DisplayName = "Focused TextField does not push any layers with alwaysNeedsAddToScene")]
     public void FocusedTextFieldDoesNotPushAnyLayersWithAlwaysNeedsAddToScene()
     {
         FrameworkDartTester tester = Tester;
@@ -443,7 +443,8 @@ public sealed class TextFieldCursorDartParityTests : TextFieldDartTestBase
         Assert.False(tester.Layers.Any(layer => layer.DebugSubtreeNeedsAddToScene!.Value));
     }
 
-    [Fact(DisplayName = "TextField does not push any layers with alwaysNeedsAddToScene after toolbar is dismissed")]
+    [DebugOnlyFact(
+        DisplayName = "TextField does not push any layers with alwaysNeedsAddToScene after toolbar is dismissed")]
     public void TextFieldDoesNotPushAnyLayersWithAlwaysNeedsAddToSceneAfterToolbarIsDismissed()
     {
         FrameworkDartTester tester = Tester;

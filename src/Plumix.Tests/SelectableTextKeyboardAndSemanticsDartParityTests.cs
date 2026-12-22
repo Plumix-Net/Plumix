@@ -1195,7 +1195,7 @@ public sealed class SelectableTextKeyboardAndSemanticsDartParityTests : Selectab
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "default SelectableText debugFillProperties")]
+    [DebugOnlyFact(DisplayName = "default SelectableText debugFillProperties")]
     public void DefaultSelectableTextDebugFillProperties()
     {
         FrameworkDartTester tester = Tester;
@@ -1210,7 +1210,7 @@ public sealed class SelectableTextKeyboardAndSemanticsDartParityTests : Selectab
         Assert.Equal(["data: something"], description);
     }
 
-    [Fact(DisplayName = "SelectableText implements debugFillProperties")]
+    [DebugOnlyFact(DisplayName = "SelectableText implements debugFillProperties")]
     public void SelectableTextImplementsDebugFillProperties()
     {
         FrameworkDartTester tester = Tester;

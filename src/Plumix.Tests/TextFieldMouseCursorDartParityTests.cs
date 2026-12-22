@@ -19,7 +19,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TextFieldMouseCursorDartParityTests : TextFieldDartTestBase
 {
-    [Fact(DisplayName = "TextField changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "TextField changes mouse cursor when hovered")]
     public void TextFieldChangesMouseCursorWhenHovered()
     {
         FrameworkDartTester tester = Tester;
@@ -85,7 +85,7 @@ public sealed class TextFieldMouseCursorDartParityTests : TextFieldDartTestBase
         gesture.MoveTo(center);
     }
 
-    [Fact(DisplayName = "TextField icons change mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "TextField icons change mouse cursor when hovered")]
     public void TextFieldIconsChangeMouseCursorWhenHovered()
     {
         FrameworkDartTester tester = Tester;
@@ -183,7 +183,7 @@ public sealed class TextFieldMouseCursorDartParityTests : TextFieldDartTestBase
             RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
     }
 
-    [Theory(DisplayName = "Text selection menu does not change mouse cursor when hovered")]
+    [DebugOnlyTheory(DisplayName = "Text selection menu does not change mouse cursor when hovered")]
     [MemberData(nameof(TargetPlatformVariant.DesktopData), MemberType = typeof(TargetPlatformVariant))]
     public void TextSelectionMenuDoesNotChangeMouseCursorWhenHovered(TargetPlatform platform)
     {

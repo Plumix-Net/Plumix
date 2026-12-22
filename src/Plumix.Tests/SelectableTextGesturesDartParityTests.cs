@@ -118,7 +118,7 @@ public sealed class SelectableTextGesturesDartParityTests : SelectableTextDartTe
         Assert.Null(editableText.Style.Color);
     }
 
-    [Fact(DisplayName = "style enforces required fields")]
+    [DebugOnlyFact(DisplayName = "style enforces required fields")]
     public void StyleEnforcesRequiredFields()
     {
         FrameworkDartTester tester = Tester;
@@ -1928,7 +1928,7 @@ public sealed class SelectableTextGesturesDartParityTests : SelectableTextDartTe
         Assert.Equal(1, spyLongPress);
     }
 
-    [Fact(DisplayName = "SelectableText changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "SelectableText changes mouse cursor when hovered")]
     public void SelectableTextChangesMouseCursorWhenHovered()
     {
         FrameworkDartTester tester = Tester;

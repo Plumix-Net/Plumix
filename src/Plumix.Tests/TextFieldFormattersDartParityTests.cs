@@ -459,7 +459,7 @@ public sealed class TextFieldFormattersDartParityTests : TextFieldDartTestBase
         Assert.Equal(selectionColor, state2.Widget.SelectionColor);
     }
 
-    [Fact(DisplayName = "Selection is consistent with text length")]
+    [DebugOnlyFact(DisplayName = "Selection is consistent with text length")]
     public void SelectionIsConsistentWithTextLength()
     {
         FrameworkDartTester tester = Tester;

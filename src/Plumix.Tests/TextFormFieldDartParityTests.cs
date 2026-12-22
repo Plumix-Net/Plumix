@@ -1003,7 +1003,7 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
         Assert.Equal(scrollController, textFieldWidget.ScrollController);
     }
 
-    [Fact(DisplayName = "TextFormField changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "TextFormField changes mouse cursor when hovered")]
     public void TextFormFieldChangesMouseCursorWhenHovered()
     {
         FrameworkDartTester tester = Tester;

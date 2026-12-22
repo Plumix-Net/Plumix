@@ -923,7 +923,7 @@ public sealed class TextFieldDecorationDartParityTests : TextFieldDartTestBase
         Assert.Equal(MaterialColors.Blue, editableText.Style.Color);
     }
 
-    [Fact(DisplayName = "TextField throws when not descended from a Material widget")]
+    [DebugOnlyFact(DisplayName = "TextField throws when not descended from a Material widget")]
     public void TextFieldThrowsWhenNotDescendedFromAMaterialWidget()
     {
         FrameworkDartTester tester = Tester;
@@ -1109,7 +1109,7 @@ public sealed class TextFieldDecorationDartParityTests : TextFieldDartTestBase
         Assert.Null(editableText.Style.Color);
     }
 
-    [Fact(DisplayName = "style enforces required fields")]
+    [DebugOnlyFact(DisplayName = "style enforces required fields")]
     public void StyleEnforcesRequiredFields()
     {
         FrameworkDartTester tester = Tester;
@@ -1130,7 +1130,7 @@ public sealed class TextFieldDecorationDartParityTests : TextFieldDartTestBase
         Assert.NotNull(tester.TakeException());
     }
 
-    [Fact(DisplayName = "default TextField debugFillProperties")]
+    [DebugOnlyFact(DisplayName = "default TextField debugFillProperties")]
     public void DefaultTextFieldDebugFillProperties()
     {
         FrameworkDartTester tester = Tester;
@@ -1145,7 +1145,7 @@ public sealed class TextFieldDecorationDartParityTests : TextFieldDartTestBase
         Assert.Equal([], description);
     }
 
-    [Fact(DisplayName = "TextField implements debugFillProperties")]
+    [DebugOnlyFact(DisplayName = "TextField implements debugFillProperties")]
     public void TextFieldImplementsDebugFillProperties()
     {
         FrameworkDartTester tester = Tester;
