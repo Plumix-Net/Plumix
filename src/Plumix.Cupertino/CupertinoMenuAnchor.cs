@@ -306,7 +306,7 @@ internal sealed class CupertinoMenuFocusUpAction : ContextAction<DirectionalFocu
         FocusTraversalPolicy policy = FocusTraversalGroup.MaybeOf(context!)
                                       ?? new ReadingOrderTraversalPolicy();
         FocusNode primary = FocusManager.Instance.PrimaryFocus!;
-        if (CupertinoMenuMetrics.IsCupertino && !OperatingSystem.IsBrowser())
+        if (CupertinoMenuMetrics.IsCupertino && !PlatformDefaults.IsWeb)
         {
             // Don't wrap on iOS or macOS.
             policy.InDirection(primary, intent.Direction);
@@ -336,7 +336,7 @@ internal sealed class CupertinoMenuFocusDownAction : ContextAction<DirectionalFo
         FocusTraversalPolicy policy = FocusTraversalGroup.MaybeOf(context!)
                                       ?? new ReadingOrderTraversalPolicy();
         FocusNode primary = FocusManager.Instance.PrimaryFocus!;
-        if (CupertinoMenuMetrics.IsCupertino && !OperatingSystem.IsBrowser())
+        if (CupertinoMenuMetrics.IsCupertino && !PlatformDefaults.IsWeb)
         {
             policy.InDirection(primary, intent.Direction);
             return null;
@@ -474,9 +474,34 @@ public sealed class CupertinoMenuAnchor : StatefulWidget
         context.DependOnInheritedWidgetOfExactType<CupertinoMenuAnchorScope>()?.HasLeading;
 
     public override State CreateState() => new CupertinoMenuAnchorState();
+
+    public override List<DiagnosticsNode> DebugDescribeChildren() =>
+        MenuChildren.Select(child => child.ToDiagnosticsNode()).ToList();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusNode>("childFocusNode", ChildFocusNode));
+        properties.Add(new DiagnosticsProperty<BoxConstraints?>("constraints", Constraints));
+        properties.Add(new FlagProperty(
+            "constrainCrossAxis",
+            value: ConstrainCrossAxis,
+            ifTrue: "constrains cross axis"));
+        properties.Add(new FlagProperty(
+            "enableSwipe",
+            value: EnableSwipe,
+            ifTrue: "swipe enabled",
+            ifFalse: "swipe disabled"));
+        properties.Add(new FlagProperty(
+            "consumeOutsideTaps",
+            value: ConsumeOutsideTaps,
+            ifTrue: "consumes outside taps"));
+        properties.Add(new FlagProperty("useRootOverlay", value: UseRootOverlay, ifTrue: "uses root overlay"));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry>("overlayPadding", OverlayPadding));
+    }
 }
 
-public sealed class CupertinoMenuAnchorState : State<CupertinoMenuAnchor>
+internal sealed class CupertinoMenuAnchorState : State<CupertinoMenuAnchor>
 {
     private static readonly TimeSpan KLongPressToOpenDuration = TimeSpan.FromMilliseconds(400);
 
@@ -611,7 +636,7 @@ public sealed class CupertinoMenuAnchorState : State<CupertinoMenuAnchor>
             _animationController.Value,
             1.0,
             0.5));
-        (FocusScope.MaybeOf(Context) ?? FocusManager.Instance.RootScope).SetFirstFocus(_menuScopeNode);
+        FocusScope.Of(Context).SetFirstFocus(_menuScopeNode);
     }
 
     private void HandleCloseRequested(Action hideMenu)
