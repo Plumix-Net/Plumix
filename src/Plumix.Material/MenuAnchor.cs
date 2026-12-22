@@ -126,7 +126,8 @@ public class MenuAnchor : StatefulWidget
         bool useRootOverlay = false,
         bool animated = false,
         Action<AnimationStatus>? onAnimationStatusChanged = null,
-        Key? key = null) : base(key)
+        Key? key = null,
+        string? semanticLabel = null) : base(key)
     {
         MenuChildren = menuChildren ?? throw new ArgumentNullException(nameof(menuChildren));
         Builder = builder;
@@ -145,10 +146,15 @@ public class MenuAnchor : StatefulWidget
         UseRootOverlay = useRootOverlay;
         Animated = animated;
         OnAnimationStatusChanged = onAnimationStatusChanged;
+        SemanticLabel = semanticLabel;
     }
 
     public IReadOnlyList<Widget> MenuChildren { get; }
     public MenuAnchorChildBuilder? Builder { get; }
+
+    /// <summary>The semantic label of the menu. Defaults to null.</summary>
+    public string? SemanticLabel { get; }
+
     public Widget? Child { get; }
     public MenuController? Controller { get; }
     public FocusNode? ChildFocusNode { get; }
@@ -194,6 +200,8 @@ public class MenuAnchorState : State<MenuAnchor>
     internal virtual Axis Orientation => Axis.Vertical;
 
     internal Axis AnchorParentOrientation => _anchorParent?.Orientation ?? Axis.Horizontal;
+
+    internal bool IsSubmenu => MenuController.MaybeOf(Context) is not null;
 
     internal bool IsClosing => _animationController.Status == Plumix.AnimationStatus.Reverse;
 
@@ -421,6 +429,31 @@ public class MenuAnchorState : State<MenuAnchor>
         }
 
         RunOpenAnimation();
+
+        if (IsSubmenu || CurrentAnchor.ChildFocusNode is not null)
+        {
+            return;
+        }
+
+        FocusScopeNode scope = FocusScope.Of(Context);
+        BuildContext? focusedContext = scope.FocusedChild?.Context;
+        bool isAnchorFocused = focusedContext is not null
+                               && ReferenceEquals(MenuAnchorScope.MaybeOf(focusedContext)?.State.RootAnchor, this);
+        if (isAnchorFocused)
+        {
+            return;
+        }
+
+        FocusNode? initialFocus = FocusManager.Instance.PrimaryFocus;
+        SchedulerBinding.Instance.AddPostFrameCallback(_ =>
+        {
+            if (Mounted
+                && !IsClosingOrClosed
+                && ReferenceEquals(FocusManager.Instance.PrimaryFocus, initialFocus))
+            {
+                scope.SetFirstFocus(MenuScopeNode);
+            }
+        });
     }
 
     private void HandleMenuCloseRequest(Action hideOverlay)
@@ -481,26 +514,36 @@ public class MenuAnchorState : State<MenuAnchor>
 
     private Widget BuildOverlay(BuildContext context, RawMenuOverlayInfo info)
     {
+        Widget submenu = new Submenu(
+            anchor: this,
+            fadeAnimation: OpacityAnimation,
+            heightAnimation: HeightAnimation,
+            layerLink: CurrentAnchor.LayerLink,
+            menuStyle: CurrentAnchor.Style,
+            clipBehavior: CurrentAnchor.ClipBehavior,
+            menuChildren: _menuChildren,
+            crossAxisUnconstrained: CurrentAnchor.CrossAxisUnconstrained,
+            menuPosition: info,
+            alignmentOffset: CurrentAnchor.AlignmentOffset,
+            reservedPadding: CurrentAnchor.ReservedPadding
+                             ?? EdgeInsetsGeometry.All(MenuConstants.MenuViewPadding));
+
+        // Only inject the semantics node if a label is provided.
+        if (CurrentAnchor.SemanticLabel is not null)
+        {
+            submenu = new Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: CurrentAnchor.SemanticLabel,
+                child: submenu);
+        }
+
         bool closing = IsClosingOrClosed;
         return new ExcludeSemantics(
             excluding: closing,
             child: new IgnorePointer(
                 ignoring: closing,
-                child: new ExcludeFocus(
-                    excluding: closing,
-                    child: new Submenu(
-                        anchor: this,
-                        fadeAnimation: OpacityAnimation,
-                        heightAnimation: HeightAnimation,
-                        layerLink: CurrentAnchor.LayerLink,
-                        menuStyle: CurrentAnchor.Style,
-                        clipBehavior: CurrentAnchor.ClipBehavior,
-                        menuChildren: _menuChildren,
-                        crossAxisUnconstrained: CurrentAnchor.CrossAxisUnconstrained,
-                        menuPosition: info,
-                        alignmentOffset: CurrentAnchor.AlignmentOffset,
-                        reservedPadding: CurrentAnchor.ReservedPadding
-                                         ?? EdgeInsetsGeometry.All(MenuConstants.MenuViewPadding)))));
+                child: new ExcludeFocus(excluding: closing, child: submenu)));
     }
 }
 
@@ -610,16 +653,16 @@ internal sealed class Submenu : StatelessWidget
         Widget content = new TapRegion(
             child: new MouseRegion(
                 cursor: cursor,
-                child: new FocusScope(
-                    focusScopeNode: Anchor.MenuScopeNode,
-                    skipTraversal: true,
-                    child: new Actions(
-                        actions: new Dictionary<Type, FlutterAction>
-                        {
-                            [typeof(DismissIntent)] = new DismissMenuAction(Anchor.MenuController),
-                        },
-                        child: new Shortcuts(
-                            shortcuts: MenuConstants.TraversalShortcuts,
+                child: new Actions(
+                    actions: new Dictionary<Type, FlutterAction>
+                    {
+                        [typeof(DismissIntent)] = new DismissMenuAction(Anchor.MenuController),
+                    },
+                    child: new Shortcuts(
+                        shortcuts: MenuConstants.TraversalShortcuts,
+                        child: new FocusScope(
+                            focusScopeNode: Anchor.MenuScopeNode,
+                            skipTraversal: true,
                             child: new FadeTransition(
                                 opacity: FadeAnimation,
                                 alwaysIncludeSemantics: true,
@@ -757,6 +800,17 @@ internal sealed class MenuPanelState : State<MenuPanel>
             ? Current.Children.Select(child => (Widget)new IntrinsicWidth(child: child)).ToList()
             : Current.Children;
 
+        // Scrollbar uses the `MediaQuery.Padding` as its painter padding by default. Menu overlays are already
+        // positioned within the safe area, so applying that padding again shortens the scrollbar track and
+        // stops the thumb from reaching the end of the menu. Remove the padding only for the Scrollbar and
+        // restore the ambient MediaQuery for menu children.
+        MediaQueryData ambientMediaQuery = MediaQuery.Of(context);
+        MediaQueryData scrollbarMediaQuery = ambientMediaQuery.RemovePadding(
+            removeLeft: true,
+            removeTop: true,
+            removeRight: true,
+            removeBottom: true);
+
         bool displayScrollbar = MenuAnchorScope.MaybeAnimationStatusOf(context)
                                 == Plumix.AnimationStatus.Completed;
 
@@ -767,17 +821,21 @@ internal sealed class MenuPanelState : State<MenuPanel>
                 physics: new ClampingScrollPhysics()),
             child: new PrimaryScrollController(
                 controller: _scrollController,
-                child: new Scrollbar(
-                    thumbVisibility: displayScrollbar,
-                    child: new SingleChildScrollView(
-                        controller: _scrollController,
-                        scrollDirection: Current.Orientation,
-                        child: new Flex(
-                            direction: Current.Orientation,
-                            mainAxisSize: MainAxisSize.Min,
-                            crossAxisAlignment: CrossAxisAlignment.Start,
-                            textDirection: Directionality.Of(context),
-                            children: children)))));
+                child: new MediaQuery(
+                    data: scrollbarMediaQuery,
+                    child: new Scrollbar(
+                        thumbVisibility: displayScrollbar,
+                        child: new MediaQuery(
+                            data: ambientMediaQuery,
+                            child: new SingleChildScrollView(
+                                controller: _scrollController,
+                                scrollDirection: Current.Orientation,
+                                child: new Flex(
+                                    direction: Current.Orientation,
+                                    mainAxisSize: MainAxisSize.Min,
+                                    crossAxisAlignment: CrossAxisAlignment.Start,
+                                    textDirection: Directionality.Of(context),
+                                    children: children)))))));
 
         Widget padded = new Padding(resolvedPadding.Resolve(Directionality.Of(context)), content);
         Widget surfaceChild = Current.HeightAnimation is null
@@ -933,20 +991,11 @@ internal sealed class LocalizedShortcutLabeler
         {
             AddModifiers(parts, serialized, localizations, platform, symbolic, includeShift: true);
             LogicalKeyboardKey trigger = serialized.Trigger;
-            string? shortcutTrigger = GraphicEquivalents.GetValueOrDefault(trigger);
-            if (shortcutTrigger == null)
-            {
-                shortcutTrigger = GetLocalizedName(trigger, localizations);
-                if (shortcutTrigger == null && (trigger.KeyId & LogicalKeyboardKey.PlaneMask) == 0x0)
-                {
-                    // A Unicode-character-producing key is labelled with the character itself.
-                    shortcutTrigger = char
-                        .ConvertFromUtf32((int)(trigger.KeyId & LogicalKeyboardKey.ValueMask))
-                        .ToUpperInvariant();
-                }
-
-                shortcutTrigger ??= trigger.KeyLabel;
-            }
+            // Without a graphic equivalent, look the trigger up, and if there is no translation for it, fall
+            // back to the key label.
+            string shortcutTrigger = GraphicEquivalents.GetValueOrDefault(trigger)
+                                     ?? GetLocalizedName(trigger, localizations)
+                                     ?? trigger.KeyLabel;
             if (shortcutTrigger.Length > 0)
             {
                 parts.Add(shortcutTrigger);
@@ -1190,8 +1239,7 @@ internal sealed class MenuItemLabel : StatelessWidget
                     child: new Padding(LeadingIcon is not null ? leadingPadding : default, Child))));
             }
 
-            return new Expanded(child: new ClipRect(
-                child: new Row(mainAxisSize: MainAxisSize.Min, children: inner)));
+            return new Expanded(child: new Row(mainAxisSize: MainAxisSize.Min, children: inner));
         }
 
         if (Child is not null)

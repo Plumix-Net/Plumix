@@ -400,11 +400,14 @@ public sealed class MaterialMenuAcceleratorTests : IDisposable
         Widget content = autofocus
             ? new Focus(autofocus: true, child: child)
             : child;
-        return new Directionality(
-            TextDirection.Ltr,
-            new Theme(
-                ThemeData.Light with { Platform = platform },
-                new Overlay(initialEntries: [new OverlayEntry(_ => content)])));
+        // `_MenuPanel` reads `MediaQuery.of(context)`.
+        return new MediaQuery(
+            new MediaQueryData(),
+            new Directionality(
+                TextDirection.Ltr,
+                new Theme(
+                    ThemeData.Light with { Platform = platform },
+                    new Overlay(initialEntries: [new OverlayEntry(_ => content)]))));
     }
 
     private static RenderParagraph? FindParagraph(RenderObject? root, string text)
