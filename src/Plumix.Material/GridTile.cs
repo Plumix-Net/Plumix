@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// <summary>
 /// A tile in a Material grid, with optional content overlaid at its top and bottom edges.
 /// </summary>
-public sealed class GridTile : StatelessWidget
+public class GridTile : StatelessWidget
 {
     public GridTile(
         Widget child,

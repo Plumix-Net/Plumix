@@ -4,7 +4,7 @@ using Plumix.Foundation;
 
 namespace Plumix.Widgets;
 
-public sealed class SharedAppData : StatefulWidget
+public class SharedAppData : StatefulWidget
 {
     public SharedAppData(Widget child, Key? key = null) : base(key)
     {

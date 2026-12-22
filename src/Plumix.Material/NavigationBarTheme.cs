@@ -117,7 +117,7 @@ public sealed record NavigationBarThemeData(
     }
 }
 
-public sealed class NavigationBarTheme : InheritedTheme
+public class NavigationBarTheme : InheritedTheme
 {
     public NavigationBarTheme(NavigationBarThemeData data, Widget child, Key? key = null) : base(child, key)
     {

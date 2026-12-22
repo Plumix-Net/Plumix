@@ -8,7 +8,7 @@ public delegate void StateSetter(Action callback);
 
 public delegate Widget StatefulWidgetBuilder(BuildContext context, StateSetter setState);
 
-public sealed class StatefulBuilder : StatefulWidget
+public class StatefulBuilder : StatefulWidget
 {
     public StatefulBuilder(StatefulWidgetBuilder builder, Key? key = null) : base(key)
     {

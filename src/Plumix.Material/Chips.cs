@@ -16,7 +16,7 @@ internal enum ChipVariant
     Elevated,
 }
 
-public sealed class ActionChip : StatelessWidget,
+public class ActionChip : StatelessWidget,
     IChipAttributes,
     ITappableChipAttributes,
     IDisabledChipAttributes
@@ -223,7 +223,7 @@ public sealed class ActionChip : StatelessWidget,
     }
 }
 
-public sealed class ChoiceChip : StatelessWidget,
+public class ChoiceChip : StatelessWidget,
     IChipAttributes,
     ISelectableChipAttributes,
     ICheckmarkableChipAttributes,

@@ -61,7 +61,7 @@ public abstract class InheritedTheme : InheritedWidget
     }
 }
 
-public sealed class CapturedThemes
+public class CapturedThemes
 {
     private readonly IReadOnlyList<InheritedTheme> _themes;
 

@@ -7,7 +7,7 @@ using Plumix.Rendering;
 namespace Plumix.UI;
 
 /// <summary>An owned, immutable copy of encoded image bytes.</summary>
-public sealed class ImmutableBuffer : IDisposable
+public class ImmutableBuffer : IDisposable
 {
     private byte[]? _bytes;
 
@@ -54,7 +54,7 @@ public sealed class ImmutableBuffer : IDisposable
 }
 
 /// <summary>A requested image decode size; either omitted dimension preserves the aspect ratio.</summary>
-public sealed class TargetImageSize
+public class TargetImageSize
 {
     public TargetImageSize(int? width = null, int? height = null)
     {

@@ -320,7 +320,7 @@ internal sealed class ImmediatePointerState : MultiDragPointerState
 }
 
 /// <summary>Recognizes movement both horizontally and vertically on a per-pointer basis.</summary>
-public sealed class ImmediateMultiDragGestureRecognizer : MultiDragGestureRecognizer
+public class ImmediateMultiDragGestureRecognizer : MultiDragGestureRecognizer
 {
     public ImmediateMultiDragGestureRecognizer(
         GestureBinding? binding = null,
@@ -359,7 +359,7 @@ internal sealed class HorizontalPointerState : MultiDragPointerState
 }
 
 /// <summary>Recognizes movement in the horizontal direction on a per-pointer basis.</summary>
-public sealed class HorizontalMultiDragGestureRecognizer : MultiDragGestureRecognizer
+public class HorizontalMultiDragGestureRecognizer : MultiDragGestureRecognizer
 {
     public HorizontalMultiDragGestureRecognizer(
         GestureBinding? binding = null,
@@ -398,7 +398,7 @@ internal sealed class VerticalPointerState : MultiDragPointerState
 }
 
 /// <summary>Recognizes movement in the vertical direction on a per-pointer basis.</summary>
-public sealed class VerticalMultiDragGestureRecognizer : MultiDragGestureRecognizer
+public class VerticalMultiDragGestureRecognizer : MultiDragGestureRecognizer
 {
     public VerticalMultiDragGestureRecognizer(
         GestureBinding? binding = null,
@@ -493,7 +493,7 @@ internal sealed class DelayedPointerState : MultiDragPointerState
 /// <summary>
 /// Recognizes movement on a per-pointer basis after a stationary long-press delay.
 /// </summary>
-public sealed class DelayedMultiDragGestureRecognizer : MultiDragGestureRecognizer
+public class DelayedMultiDragGestureRecognizer : MultiDragGestureRecognizer
 {
     public DelayedMultiDragGestureRecognizer(
         TimeSpan? delay = null,

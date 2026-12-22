@@ -6,7 +6,7 @@ namespace Plumix.UI;
 // Dart parity source: flutter/engine/src/flutter/lib/ui/painting.dart (Tangent, PathMetrics, PathMetric)
 // Engine adapter: engine/src/flutter/lib/ui/painting/path_measure.cc over
 // skia/src/core/SkContourMeasure.cpp, ported with Skia's float math (PathSkiaParityTests).
-public sealed class Tangent(Offset position, Offset vector)
+public class Tangent(Offset position, Offset vector)
 {
     public Offset Position { get; } = position;
     public Offset Vector { get; } = vector;
@@ -16,7 +16,7 @@ public sealed class Tangent(Offset position, Offset vector)
 }
 
 /// <summary>A single-use iterable over a snapshot of a path's nonzero-length contours.</summary>
-public sealed class PathMetrics : IEnumerable<PathMetric>
+public class PathMetrics : IEnumerable<PathMetric>
 {
     private readonly PathMetricIterator _iterator;
     internal PathMetrics(Path path, bool forceClosed) => _iterator = new PathMetricIterator(path, forceClosed);
@@ -25,7 +25,7 @@ public sealed class PathMetrics : IEnumerable<PathMetric>
     IEnumerator IEnumerable.GetEnumerator() => _iterator;
 }
 
-public sealed class PathMetricIterator : IEnumerator<PathMetric>
+public class PathMetricIterator : IEnumerator<PathMetric>
 {
     private readonly ContourMeasureIterator _contours;
     private PathMetric? _current;
@@ -68,7 +68,7 @@ public sealed class PathMetricIterator : IEnumerator<PathMetric>
     public void Dispose() { }
 }
 
-public sealed class PathMetric
+public class PathMetric
 {
     private readonly ContourMeasure _measure;
 

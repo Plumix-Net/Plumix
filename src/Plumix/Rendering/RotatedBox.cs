@@ -8,7 +8,7 @@ using Plumix.Widgets;
 
 namespace Plumix.Rendering;
 
-public sealed class RenderRotatedBox : RenderProxyBox
+public class RenderRotatedBox : RenderProxyBox
 {
     private const double QuarterTurnRadians = Math.PI / 2.0;
 

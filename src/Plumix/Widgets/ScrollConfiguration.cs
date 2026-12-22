@@ -347,7 +347,7 @@ internal sealed class WrappedScrollBehavior : ScrollBehavior
     }
 }
 
-public sealed class ScrollConfiguration : InheritedWidget
+public class ScrollConfiguration : InheritedWidget
 {
     public ScrollConfiguration(
         ScrollBehavior behavior,

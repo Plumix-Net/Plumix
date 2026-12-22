@@ -39,7 +39,7 @@ public delegate void SetTextHandler(string text);
 /// its own wording ("double tap to activate").
 /// </summary>
 /// <remarks>Flutter's <c>SemanticsHintOverrides</c>.</remarks>
-public sealed class SemanticsHintOverrides : DiagnosticableTree, IEquatable<SemanticsHintOverrides>
+public class SemanticsHintOverrides : DiagnosticableTree, IEquatable<SemanticsHintOverrides>
 {
     public SemanticsHintOverrides(string? onTapHint = null, string? onLongPressHint = null)
     {
@@ -105,7 +105,7 @@ public sealed class SemanticsHintOverrides : DiagnosticableTree, IEquatable<Sema
 /// render object's <see cref="RenderSemanticsAnnotations.Properties"/> setter compares by reference,
 /// exactly as Dart does, which is why the widget layer rebuilds one on every update.
 /// </remarks>
-public sealed class SemanticsProperties : DiagnosticableTree
+public class SemanticsProperties : DiagnosticableTree
 {
     public SemanticsProperties(
         bool? enabled = null,

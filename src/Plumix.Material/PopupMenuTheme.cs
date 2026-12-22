@@ -118,7 +118,7 @@ public sealed partial record PopupMenuThemeData : IDiagnosticable
     }
 }
 
-public sealed class PopupMenuTheme : InheritedTheme
+public class PopupMenuTheme : InheritedTheme
 {
     public PopupMenuTheme(PopupMenuThemeData data, Widget child, Key? key = null) : base(child, key)
     {

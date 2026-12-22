@@ -7,7 +7,7 @@ using Plumix.Painting;
 namespace Plumix.UI;
 
 /// Builds a <see cref="Paragraph"/> from a stack of text styles, text and placeholders.
-public sealed class ParagraphBuilder
+public class ParagraphBuilder
 {
     private readonly ParagraphStyle _style;
     private readonly StringBuilder _text = new();

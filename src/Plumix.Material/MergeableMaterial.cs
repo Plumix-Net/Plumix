@@ -25,7 +25,7 @@ public abstract class MergeableMaterialItem
     public LocalKey Key { get; }
 }
 
-public sealed class MaterialSlice : MergeableMaterialItem
+public class MaterialSlice : MergeableMaterialItem
 {
     public MaterialSlice(LocalKey key, Widget child, Color? color = null) : base(key)
     {
@@ -40,7 +40,7 @@ public sealed class MaterialSlice : MergeableMaterialItem
     public override string ToString() => $"MergeableSlice(key: {Key}, child: {Child}, color: {Color})";
 }
 
-public sealed class MaterialGap : MergeableMaterialItem
+public class MaterialGap : MergeableMaterialItem
 {
     public MaterialGap(LocalKey key, double size = 16.0) : base(key)
     {
@@ -52,7 +52,7 @@ public sealed class MaterialGap : MergeableMaterialItem
     public override string ToString() => $"MaterialGap(key: {Key}, child: {Size})";
 }
 
-public sealed class MergeableMaterial : StatefulWidget
+public class MergeableMaterial : StatefulWidget
 {
     public MergeableMaterial(
         Axis mainAxis = Axis.Vertical,

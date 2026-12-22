@@ -28,7 +28,7 @@ public enum KeyDataTransitMode
 /// </summary>
 [Obsolete("No longer supported. Once RawKeyEvent is removed, it will no longer be needed. "
           + "Mirrors Flutter's deprecation after v3.18.0-2.0.pre.")]
-public sealed class KeyMessage
+public class KeyMessage
 {
     /// <summary>Create a <see cref="KeyMessage"/> by specifying all information.</summary>
     public KeyMessage(IReadOnlyList<KeyEvent> events, RawKeyEvent? rawEvent)
@@ -84,7 +84,7 @@ public delegate bool KeyMessageHandler(KeyMessage message);
 /// </remarks>
 [Obsolete("No longer supported. Once RawKeyEvent is removed, will no longer be needed. "
           + "Mirrors Flutter's deprecation after v3.18.0-2.0.pre.")]
-public sealed class KeyEventManager
+public class KeyEventManager
 {
     private readonly HardwareKeyboard _hardwareKeyboard;
     private readonly RawKeyboard _rawKeyboard;

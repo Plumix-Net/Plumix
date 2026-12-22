@@ -9,7 +9,7 @@ namespace Plumix.Material;
 // material_ui/lib/src/drawer_header.dart
 // material_ui/lib/src/user_accounts_drawer_header.dart
 
-public sealed class DrawerHeader : StatelessWidget
+public class DrawerHeader : StatelessWidget
 {
     private const double DrawerHeaderHeight = 161.0;
 
@@ -78,7 +78,7 @@ public sealed class DrawerHeader : StatelessWidget
     }
 }
 
-public sealed class UserAccountsDrawerHeader : StatefulWidget
+public class UserAccountsDrawerHeader : StatefulWidget
 {
     private const string AccountNameId = "accountName";
     private const string AccountEmailId = "accountEmail";

@@ -10,7 +10,7 @@ namespace Plumix.UI;
 /// display to go fullscreen on. Plumix's engine role is played by its hosts, which report a display
 /// for each screen they know about.
 /// </remarks>
-public sealed class Display
+public class Display
 {
     /// <summary>Creates a display with the given metrics.</summary>
     public Display(int id, double devicePixelRatio, Size size, double refreshRate)

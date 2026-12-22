@@ -6,7 +6,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/tab_view.dart
 
 /// <summary>A single tab view with its own navigator state and history.</summary>
-public sealed class CupertinoTabView : StatefulWidget
+public class CupertinoTabView : StatefulWidget
 {
     private static readonly IReadOnlyList<NavigatorObserver> DefaultNavigatorObservers =
         Array.Empty<NavigatorObserver>();

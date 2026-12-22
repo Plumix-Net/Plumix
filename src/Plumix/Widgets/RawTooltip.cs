@@ -84,7 +84,7 @@ public enum TooltipTriggerMode
     Tap,
 }
 
-public sealed class RawTooltip : StatefulWidget
+public class RawTooltip : StatefulWidget
 {
     private static readonly List<RawTooltipState> OpenedTooltips = [];
 
@@ -220,7 +220,7 @@ public sealed class RawTooltip : StatefulWidget
     }
 }
 
-public sealed class RawTooltipState : State<RawTooltip>
+public class RawTooltipState : State<RawTooltip>
 {
     private readonly OverlayPortalController _overlayController = new();
     private readonly HashSet<int> _activeHoveringPointers = [];

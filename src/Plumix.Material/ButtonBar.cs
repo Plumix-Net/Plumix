@@ -8,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/button_bar.dart
 
-public sealed class ButtonBar : StatelessWidget
+public class ButtonBar : StatelessWidget
 {
     public ButtonBar(
         MainAxisAlignment? alignment = null,

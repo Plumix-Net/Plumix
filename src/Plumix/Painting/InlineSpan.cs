@@ -10,7 +10,7 @@ namespace Plumix.Painting;
 
 /// Mutable wrapper of an integer that can be passed by reference to track a
 /// value across a recursive stack.
-public sealed class Accumulator
+public class Accumulator
 {
     private int _value;
 
@@ -66,7 +66,7 @@ public sealed record LocaleStringAttribute(TextRange Range, string Locale) : Str
 /// The textual and semantic label information for an [InlineSpan].
 ///
 /// For [PlaceholderSpan]s, [InlineSpanSemanticsInformation.Placeholder] is used by default.
-public sealed class InlineSpanSemanticsInformation
+public class InlineSpanSemanticsInformation
 {
     /// Constructs an object that holds the text and semantics label values of an
     /// [InlineSpan].

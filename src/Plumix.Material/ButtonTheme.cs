@@ -308,7 +308,7 @@ public sealed record ButtonThemeData : IDiagnosticable
     }
 }
 
-public sealed class ButtonTheme : InheritedTheme
+public class ButtonTheme : InheritedTheme
 {
     public ButtonTheme(
         Widget child,

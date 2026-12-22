@@ -59,7 +59,7 @@ public sealed partial record ToggleButtonsThemeData(
     }
 }
 
-public sealed class ToggleButtonsTheme : InheritedTheme
+public class ToggleButtonsTheme : InheritedTheme
 {
     public ToggleButtonsTheme(ToggleButtonsThemeData data, Widget child, Key? key = null) : base(child, key)
     {

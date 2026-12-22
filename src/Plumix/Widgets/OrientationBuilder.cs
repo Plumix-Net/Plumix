@@ -9,7 +9,7 @@ namespace Plumix.Widgets;
 public delegate Widget OrientationWidgetBuilder(BuildContext context, Orientation orientation);
 
 /// <summary>Builds a widget tree from the orientation of the incoming layout constraints.</summary>
-public sealed class OrientationBuilder : StatelessWidget
+public class OrientationBuilder : StatelessWidget
 {
     public OrientationBuilder(OrientationWidgetBuilder builder, Key? key = null) : base(key)
     {

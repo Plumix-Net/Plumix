@@ -547,7 +547,7 @@ public sealed record MediaQueryData
     }
 }
 
-public sealed class MediaQuery : InheritedModel<object>
+public class MediaQuery : InheritedModel<object>
 {
     /// <summary>Dart's <c>_MediaQueryAspect</c>: the properties a dependent can depend on alone.</summary>
     private enum Aspect

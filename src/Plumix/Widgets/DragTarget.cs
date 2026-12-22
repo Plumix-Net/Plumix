@@ -159,7 +159,7 @@ public class Draggable<T> : StatefulWidget
     public override State CreateState() => new DraggableState<T>();
 }
 
-public sealed class LongPressDraggable<T> : Draggable<T>
+public class LongPressDraggable<T> : Draggable<T>
 {
     public LongPressDraggable(
         Widget child,
@@ -359,7 +359,7 @@ internal sealed class DraggableState<T> : State<Draggable<T>>
 
 #pragma warning disable CS0618
 
-public sealed class DragTarget<T> : StatefulWidget
+public class DragTarget<T> : StatefulWidget
 {
     public DragTarget(
         DragTargetBuilder<T> builder,

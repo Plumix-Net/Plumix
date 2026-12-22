@@ -179,7 +179,7 @@ internal sealed class NavigationBarHeroTag
 }
 
 /// <summary>An iOS-styled navigation bar, drawn at the top of the screen.</summary>
-public sealed class CupertinoNavigationBar : StatefulWidget, IObstructingPreferredSizeWidget
+public class CupertinoNavigationBar : StatefulWidget, IObstructingPreferredSizeWidget
 {
     public CupertinoNavigationBar(
         Widget? leading = null,
@@ -644,7 +644,7 @@ internal sealed class CupertinoNavigationBarState : State<CupertinoNavigationBar
 }
 
 /// <summary>A nav bar back button typically used in <see cref="CupertinoNavigationBar"/>.</summary>
-public sealed class CupertinoNavigationBarBackButton : StatelessWidget
+public class CupertinoNavigationBarBackButton : StatelessWidget
 {
     public CupertinoNavigationBarBackButton(
         Color? color = null,

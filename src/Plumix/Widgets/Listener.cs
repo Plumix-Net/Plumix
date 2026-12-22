@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 /// in `basic.dart` next to the other proxy widgets even though `RawGestureDetector` is its main
 /// consumer.
 /// </summary>
-public sealed class Listener : SingleChildRenderObjectWidget
+public class Listener : SingleChildRenderObjectWidget
 {
     public Listener(
         Widget? child = null,

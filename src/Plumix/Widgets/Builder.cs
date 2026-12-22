@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 public delegate Widget WidgetBuilder(BuildContext context);
 
-public sealed class Builder : StatelessWidget
+public class Builder : StatelessWidget
 {
     public Builder(WidgetBuilder builder, Key? key = null) : base(key)
     {

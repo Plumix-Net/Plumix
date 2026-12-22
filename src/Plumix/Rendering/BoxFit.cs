@@ -15,7 +15,7 @@ public enum BoxFit
 }
 
 /// <summary>The source area and destination area returned by <see cref="BoxFitUtils.ApplyBoxFit"/>.</summary>
-public sealed class FittedSizes(Size source, Size destination)
+public class FittedSizes(Size source, Size destination)
 {
     public Size Source { get; } = source;
 

@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/icon.dart
 
-public sealed class Icon : StatelessWidget
+public class Icon : StatelessWidget
 {
     public Icon(
         IconData? icon,

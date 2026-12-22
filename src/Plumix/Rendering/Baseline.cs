@@ -5,7 +5,7 @@ namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/shifted_box.dart
 
-public sealed class RenderBaseline : RenderShiftedBox
+public class RenderBaseline : RenderShiftedBox
 {
     private double _baseline;
     private TextBaseline _baselineType;

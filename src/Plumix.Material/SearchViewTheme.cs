@@ -83,7 +83,7 @@ public sealed partial record SearchViewThemeData(
     }
 }
 
-public sealed class SearchViewTheme : InheritedTheme
+public class SearchViewTheme : InheritedTheme
 {
     public SearchViewTheme(
         SearchViewThemeData data,

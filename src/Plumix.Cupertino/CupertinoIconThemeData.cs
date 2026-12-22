@@ -10,7 +10,7 @@ namespace Plumix.Cupertino;
 /// An <see cref="IconThemeData"/> subclass that automatically resolves its <see cref="IconThemeData.Color"/>
 /// when retrieved using <see cref="IconTheme.Of"/>.
 /// </summary>
-public sealed class CupertinoIconThemeData : IconThemeData
+public class CupertinoIconThemeData : IconThemeData
 {
     /// <summary>Creates a <see cref="CupertinoIconThemeData"/>.</summary>
     public CupertinoIconThemeData(

@@ -606,7 +606,7 @@ public abstract class PointerEvent : Diagnosticable
 /// The leading parameters keep the positional order earlier Plumix releases used; every other one
 /// is named, as in Dart, where they are all named.
 /// </remarks>
-public sealed class PointerAddedEvent : PointerEvent
+public class PointerAddedEvent : PointerEvent
 {
     public PointerAddedEvent(
         int pointer = 0,
@@ -696,7 +696,7 @@ public sealed class PointerAddedEvent : PointerEvent
 /// The device is no longer tracking the pointer. Dart's <c>PointerRemovedEvent</c>: the mouse
 /// tracker treats it as an exit from every annotation and drops the device's cursor session.
 /// </summary>
-public sealed class PointerRemovedEvent : PointerEvent
+public class PointerRemovedEvent : PointerEvent
 {
     public PointerRemovedEvent(
         int pointer = 0,
@@ -781,7 +781,7 @@ public sealed class PointerRemovedEvent : PointerEvent
 /// The pointer has moved with respect to the device while the pointer is not in contact with the
 /// device. Dart's <c>PointerHoverEvent</c>; unlike the contact events it may come from a trackpad.
 /// </summary>
-public sealed class PointerHoverEvent : PointerEvent
+public class PointerHoverEvent : PointerEvent
 {
     public PointerHoverEvent(
         int pointer = 0,
@@ -891,7 +891,7 @@ public sealed class PointerHoverEvent : PointerEvent
 /// the device, and it has entered a target object. Dart's <c>PointerEnterEvent</c>; the
 /// <see cref="Plumix.Rendering.MouseTracker"/> synthesizes it, it is never dispatched by the binding.
 /// </summary>
-public sealed class PointerEnterEvent : PointerEvent
+public class PointerEnterEvent : PointerEvent
 {
     public PointerEnterEvent(
         int pointer = 0,
@@ -1037,7 +1037,7 @@ public sealed class PointerEnterEvent : PointerEvent
 /// The pointer has moved with respect to the device while the pointer is or is not in contact with
 /// the device, and exited a target object. Dart's <c>PointerExitEvent</c>.
 /// </summary>
-public sealed class PointerExitEvent : PointerEvent
+public class PointerExitEvent : PointerEvent
 {
     public PointerExitEvent(
         int pointer = 0,
@@ -1182,7 +1182,7 @@ public sealed class PointerExitEvent : PointerEvent
 /// The pointer has made contact with the device. Dart's <c>PointerDownEvent</c>: <c>down</c> is
 /// always true, <c>distance</c> always 0.0 and <c>delta</c> always zero.
 /// </summary>
-public sealed class PointerDownEvent : PointerEvent
+public class PointerDownEvent : PointerEvent
 {
     public PointerDownEvent(
         int pointer = 0,
@@ -1289,7 +1289,7 @@ public sealed class PointerDownEvent : PointerEvent
 /// The pointer has moved with respect to the device while the pointer is in contact with the
 /// device. Dart's <c>PointerMoveEvent</c>: <c>down</c> is always true and <c>distance</c> always 0.0.
 /// </summary>
-public sealed class PointerMoveEvent : PointerEvent
+public class PointerMoveEvent : PointerEvent
 {
     public PointerMoveEvent(
         int pointer = 0,
@@ -1404,7 +1404,7 @@ public sealed class PointerMoveEvent : PointerEvent
 /// The pointer has stopped making contact with the device. Dart's <c>PointerUpEvent</c>: pressure
 /// defaults to 0.0 but may be reported (flutter/flutter#31340); <c>down</c> is always false.
 /// </summary>
-public sealed class PointerUpEvent : PointerEvent
+public class PointerUpEvent : PointerEvent
 {
     public PointerUpEvent(
         int pointer = 0,
@@ -1604,7 +1604,7 @@ public abstract class PointerSignalEvent : PointerEvent
 /// The pointer issued a scroll event. Dart's <c>PointerScrollEvent</c>: it has no pointer of its
 /// own (always 0) and no buttons; <see cref="ScrollDelta"/> is never transformed.
 /// </summary>
-public sealed class PointerScrollEvent : PointerSignalEvent
+public class PointerScrollEvent : PointerSignalEvent
 {
     private readonly RespondPointerEventCallback? _onRespond;
 
@@ -1711,7 +1711,7 @@ public sealed class PointerScrollEvent : PointerSignalEvent
 /// The pointer issued a scroll-inertia cancel event: the platform stopped the inertia of an earlier
 /// scroll. Dart's <c>PointerScrollInertiaCancelEvent</c>; a trackpad may report it.
 /// </summary>
-public sealed class PointerScrollInertiaCancelEvent : PointerSignalEvent
+public class PointerScrollInertiaCancelEvent : PointerSignalEvent
 {
     public PointerScrollInertiaCancelEvent(
         PointerDeviceKind kind = PointerDeviceKind.Mouse,
@@ -1770,7 +1770,7 @@ public sealed class PointerScrollInertiaCancelEvent : PointerSignalEvent
 /// The pointer issued a scale event: a discrete zoom request, such as a platform pinch reported
 /// without a pan/zoom sequence. Dart's <c>PointerScaleEvent</c>.
 /// </summary>
-public sealed class PointerScaleEvent : PointerSignalEvent
+public class PointerScaleEvent : PointerSignalEvent
 {
     public PointerScaleEvent(
         PointerDeviceKind kind = PointerDeviceKind.Mouse,
@@ -1854,7 +1854,7 @@ public sealed class PointerScaleEvent : PointerSignalEvent
 /// deliberately not a <see cref="PointerSignalEvent"/>: it opens a pointer sequence with its own
 /// arena and hit-test path, exactly like a pointer going down.
 /// </remarks>
-public sealed class PointerPanZoomStartEvent : PointerEvent
+public class PointerPanZoomStartEvent : PointerEvent
 {
     public PointerPanZoomStartEvent(
         int pointer = 0,
@@ -1920,7 +1920,7 @@ public sealed class PointerPanZoomStartEvent : PointerEvent
 /// The trackpad reported new pan, zoom or rotation values for the pan/zoom gesture in progress.
 /// Dart's <c>PointerPanZoomUpdateEvent</c>.
 /// </summary>
-public sealed class PointerPanZoomUpdateEvent : PointerEvent
+public class PointerPanZoomUpdateEvent : PointerEvent
 {
     public PointerPanZoomUpdateEvent(
         int pointer = 0,
@@ -2066,7 +2066,7 @@ public sealed class PointerPanZoomUpdateEvent : PointerEvent
 /// The pan/zoom gesture in progress ended: the fingers left the trackpad. Dart's
 /// <c>PointerPanZoomEndEvent</c>.
 /// </summary>
-public sealed class PointerPanZoomEndEvent : PointerEvent
+public class PointerPanZoomEndEvent : PointerEvent
 {
     public PointerPanZoomEndEvent(
         int pointer = 0,
@@ -2132,7 +2132,7 @@ public sealed class PointerPanZoomEndEvent : PointerEvent
 /// The input from the pointer is no longer directed towards this receiver. Dart's
 /// <c>PointerCancelEvent</c>: <c>down</c> is always false and <c>pressure</c> always 0.0.
 /// </summary>
-public sealed class PointerCancelEvent : PointerEvent
+public class PointerCancelEvent : PointerEvent
 {
     public PointerCancelEvent(
         int pointer = 0,

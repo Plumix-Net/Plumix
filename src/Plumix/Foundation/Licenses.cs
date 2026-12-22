@@ -15,7 +15,7 @@ public abstract class LicenseEntry
     public abstract IEnumerable<LicenseParagraph> Paragraphs { get; }
 }
 
-public sealed class LicenseEntryWithLineBreaks : LicenseEntry
+public class LicenseEntryWithLineBreaks : LicenseEntry
 {
     public LicenseEntryWithLineBreaks(IEnumerable<string> packages, string text)
     {

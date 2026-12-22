@@ -16,7 +16,7 @@ public interface ISpellCheckService
     Task<IReadOnlyList<SuggestionSpan>?> FetchSpellCheckSuggestions(Locale locale, string text);
 }
 
-public sealed class DefaultSpellCheckService : ISpellCheckService
+public class DefaultSpellCheckService : ISpellCheckService
 {
     public static Func<Locale, string, Task<IReadOnlyList<SuggestionSpan>?>>? PlatformHandler { get; set; }
 

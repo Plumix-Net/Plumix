@@ -8,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/tooltip.dart
 
-public sealed class Tooltip : StatefulWidget
+public class Tooltip : StatefulWidget
 {
     public Tooltip(
         string? message = null,
@@ -195,7 +195,7 @@ public sealed class Tooltip : StatefulWidget
 /// Contains the state for a <see cref="Tooltip"/>. This class can be used to programmatically show the
 /// tooltip, see the <see cref="EnsureTooltipVisible"/> method.
 /// </summary>
-public sealed class TooltipState : State<Tooltip>
+public class TooltipState : State<Tooltip>
 {
     private const double DefaultVerticalOffset = 24.0;
     private const bool DefaultPreferBelow = true;

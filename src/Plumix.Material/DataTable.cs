@@ -123,7 +123,7 @@ public sealed record DataCell
     internal bool IsInteractive => OnTap is not null || OnDoubleTap is not null || OnLongPress is not null || OnTapDown is not null || OnTapCancel is not null;
 }
 
-public sealed class DataTable : StatelessWidget
+public class DataTable : StatelessWidget
 {
     private static readonly LocalKey HeadingRowKey = new UniqueKey();
 

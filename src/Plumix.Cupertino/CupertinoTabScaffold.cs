@@ -52,7 +52,7 @@ public class CupertinoTabController : ChangeNotifier
 }
 
 /// <summary>Implements a tabbed iOS application's root layout and behavior.</summary>
-public sealed class CupertinoTabScaffold : StatefulWidget
+public class CupertinoTabScaffold : StatefulWidget
 {
     public CupertinoTabScaffold(
         CupertinoTabBar tabBar,
@@ -396,7 +396,7 @@ internal sealed class TabSwitchingViewState : State<TabSwitchingView>
 }
 
 /// <summary>A restorable property that stores a <see cref="CupertinoTabController"/>.</summary>
-public sealed class RestorableCupertinoTabController : RestorableChangeNotifier<CupertinoTabController>
+public class RestorableCupertinoTabController : RestorableChangeNotifier<CupertinoTabController>
 {
     private readonly int _initialIndex;
 

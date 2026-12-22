@@ -9,7 +9,7 @@ public readonly record struct TickerModeData(bool Enabled, bool ForceFrames)
     public static TickerModeData Fallback { get; } = new(Enabled: true, ForceFrames: false);
 }
 
-public sealed class TickerMode : StatefulWidget
+public class TickerMode : StatefulWidget
 {
     public TickerMode(
         Widget child,

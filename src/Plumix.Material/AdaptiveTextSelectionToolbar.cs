@@ -10,7 +10,7 @@ namespace Plumix.Material;
 // material_ui/lib/src/adaptive_text_selection_toolbar.dart
 
 /// <summary>Selects the default Material text-selection toolbar for the ambient platform.</summary>
-public sealed class AdaptiveTextSelectionToolbar : StatelessWidget
+public class AdaptiveTextSelectionToolbar : StatelessWidget
 {
     public AdaptiveTextSelectionToolbar(
         IReadOnlyList<Widget> children,

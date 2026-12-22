@@ -145,7 +145,7 @@ public sealed record ButtonBarThemeData
     }
 }
 
-public sealed class ButtonBarTheme : InheritedWidget
+public class ButtonBarTheme : InheritedWidget
 {
     public ButtonBarTheme(ButtonBarThemeData data, Widget child, Key? key = null) : base(child, key)
     {

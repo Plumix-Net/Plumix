@@ -5,7 +5,7 @@ using Plumix.Widgets;
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/expand_icon.dart
-public sealed class ExpandIcon : StatefulWidget
+public class ExpandIcon : StatefulWidget
 {
     public ExpandIcon(
         Action<bool>? onPressed,

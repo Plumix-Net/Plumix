@@ -28,7 +28,7 @@ internal static class WindowWidgetBuilder
 /// It must be placed where a view may be: the root of the tree (<c>RunWidget</c>), a
 /// <see cref="ViewCollection"/> or a <see cref="ViewAnchor"/>'s view slot.
 /// </remarks>
-public sealed class RegularWindow : StatelessWidget
+public class RegularWindow : StatelessWidget
 {
     /// <summary>Creates a regular window widget.</summary>
     public RegularWindow(RegularWindowController controller, Widget child, Key? key = null) : base(key)
@@ -49,7 +49,7 @@ public sealed class RegularWindow : StatelessWidget
 
 /// <summary>A widget that creates a dialog window.</summary>
 /// <remarks>Dart's <c>DialogWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
-public sealed class DialogWindow : StatelessWidget
+public class DialogWindow : StatelessWidget
 {
     /// <summary>Creates a dialog window widget.</summary>
     public DialogWindow(DialogWindowController controller, Widget child, Key? key = null) : base(key)
@@ -70,7 +70,7 @@ public sealed class DialogWindow : StatelessWidget
 
 /// <summary>A widget that creates a tooltip window.</summary>
 /// <remarks>Dart's <c>TooltipWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
-public sealed class TooltipWindow : StatelessWidget
+public class TooltipWindow : StatelessWidget
 {
     /// <summary>Creates a tooltip window widget.</summary>
     public TooltipWindow(TooltipWindowController controller, Widget child, Key? key = null) : base(key)
@@ -91,7 +91,7 @@ public sealed class TooltipWindow : StatelessWidget
 
 /// <summary>A widget that creates a popup window.</summary>
 /// <remarks>Dart's <c>PopupWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
-public sealed class PopupWindow : StatelessWidget
+public class PopupWindow : StatelessWidget
 {
     /// <summary>Creates a popup window widget.</summary>
     public PopupWindow(PopupWindowController controller, Widget child, Key? key = null) : base(key)
@@ -112,7 +112,7 @@ public sealed class PopupWindow : StatelessWidget
 
 /// <summary>A widget that creates a satellite window.</summary>
 /// <remarks>Dart's <c>SatelliteWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
-public sealed class SatelliteWindow : StatelessWidget
+public class SatelliteWindow : StatelessWidget
 {
     /// <summary>Creates a satellite window widget.</summary>
     public SatelliteWindow(SatelliteWindowController controller, Widget child, Key? key = null) : base(key)
@@ -139,7 +139,7 @@ public sealed class SatelliteWindow : StatelessWidget
 /// cannot be generic over a private aspect type, so it is an <c>InheritedModel&lt;object&gt;</c> whose
 /// aspects are the private <see cref="WindowControllerAspect"/> values, as <see cref="MediaQuery"/> does.
 /// </remarks>
-public sealed class WindowScope : InheritedModel<object>
+public class WindowScope : InheritedModel<object>
 {
     /// <summary>Creates a new <see cref="WindowScope"/>.</summary>
     public WindowScope(BaseWindowController controller, Widget child, Key? key = null) : base(child, key)
@@ -364,7 +364,7 @@ public sealed class WindowScope : InheritedModel<object>
 /// <see cref="WindowManager"/> renders.
 /// </summary>
 /// <remarks>Dart's <c>WindowRegistry</c>.</remarks>
-public sealed class WindowRegistry : ChangeNotifier
+public class WindowRegistry : ChangeNotifier
 {
     private readonly List<WindowEntry> _windows = [];
 
@@ -440,7 +440,7 @@ internal sealed class WindowRegistryScope : InheritedWidget
 
 /// <summary>A window a <see cref="WindowRegistry"/> holds: its controller and its content builder.</summary>
 /// <remarks>Dart's <c>WindowEntry</c>; entries compare by identity.</remarks>
-public sealed class WindowEntry
+public class WindowEntry
 {
     /// <summary>Creates a window entry.</summary>
     public WindowEntry(BaseWindowController controller, WidgetBuilder builder)
@@ -466,7 +466,7 @@ public sealed class WindowEntry
 /// <see cref="ViewAnchor"/> over <see cref="Child"/>; outside any view they form a
 /// <see cref="ViewCollection"/> and <see cref="Child"/> is not rendered.
 /// </remarks>
-public sealed class WindowManager : StatefulWidget
+public class WindowManager : StatefulWidget
 {
     /// <summary>Creates a window manager over <paramref name="child"/>.</summary>
     public WindowManager(Widget child, Key? key = null) : base(key)

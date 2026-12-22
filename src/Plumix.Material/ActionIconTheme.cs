@@ -38,7 +38,7 @@ public sealed partial record ActionIconThemeData(
     }
 }
 
-public sealed class ActionIconTheme : InheritedTheme
+public class ActionIconTheme : InheritedTheme
 {
     public ActionIconTheme(
         ActionIconThemeData data,

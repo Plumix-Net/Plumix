@@ -55,7 +55,7 @@ public sealed record ElevatedButtonThemeData : IDiagnosticable
 }
 
 /// <summary>Dart parity: `ElevatedButtonTheme`.</summary>
-public sealed class ElevatedButtonTheme : InheritedTheme
+public class ElevatedButtonTheme : InheritedTheme
 {
     public ElevatedButtonTheme(
         ElevatedButtonThemeData data,

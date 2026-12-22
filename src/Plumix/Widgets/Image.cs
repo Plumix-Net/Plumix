@@ -25,7 +25,7 @@ public delegate Widget ImageErrorWidgetBuilder(
     Exception error,
     System.Diagnostics.StackTrace? stackTrace);
 
-public sealed class Image : StatefulWidget
+public class Image : StatefulWidget
 {
     public Image(
         ImageProvider image,
@@ -597,7 +597,7 @@ public sealed class Image : StatefulWidget
     }
 }
 
-public sealed class RawImage : LeafRenderObjectWidget
+public class RawImage : LeafRenderObjectWidget
 {
     public RawImage(
         RasterImage? image = null,

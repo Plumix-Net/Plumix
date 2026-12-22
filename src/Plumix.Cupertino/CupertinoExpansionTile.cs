@@ -14,7 +14,7 @@ public enum ExpansionTileTransitionMode
 }
 
 /// <summary>An iOS-style list tile that expands to reveal one child.</summary>
-public sealed class CupertinoExpansionTile : StatefulWidget
+public class CupertinoExpansionTile : StatefulWidget
 {
     public CupertinoExpansionTile(
         Widget title,

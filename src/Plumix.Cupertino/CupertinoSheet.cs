@@ -61,7 +61,7 @@ internal static class CupertinoSheetConstants
 }
 
 /// <summary>The iOS sheet transition used by <see cref="CupertinoSheetRoute{T}"/>.</summary>
-public sealed class CupertinoSheetTransition : StatefulWidget
+public class CupertinoSheetTransition : StatefulWidget
 {
     /// <summary>The default ratio of the screen height left above the sheet.</summary>
     public const double DefaultTopGap = CupertinoSheetConstants.TopGapRatio;
@@ -393,7 +393,7 @@ internal sealed class StretchDragControllerProvider : InheritedWidget
 }
 
 /// <summary>A non-opaque page route that presents content as an iOS sheet.</summary>
-public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionMixin
+public class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionMixin
 {
     private readonly ScrollableWidgetBuilder _effectiveBuilder;
     private readonly WidgetBuilder? _builder;

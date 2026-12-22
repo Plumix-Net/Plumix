@@ -17,7 +17,7 @@ namespace Plumix.Rendering;
 /// <c>flagsCollection</c>/<c>flags</c> collapse into <see cref="Flags"/>. Semantic text is non-null,
 /// with unset strings represented by <c>AttributedString('')</c> just as in Dart.
 /// </remarks>
-public sealed class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
+public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
 {
     /// <summary>Creates a flattened annotation record.</summary>
     public SemanticsData(
@@ -541,7 +541,7 @@ public sealed class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
     }
 }
 
-public sealed partial class SemanticsNode
+public partial class SemanticsNode
 {
     /// <summary>
     /// Flattens this node's annotations, merging in every descendant when

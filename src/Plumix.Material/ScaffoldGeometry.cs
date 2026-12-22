@@ -9,7 +9,7 @@ namespace Plumix.Material;
 /// <summary>
 /// Geometry information for <see cref="Scaffold"/> components after layout is finalized.
 /// </summary>
-public sealed class ScaffoldGeometry
+public class ScaffoldGeometry
 {
     public ScaffoldGeometry(double? bottomNavigationBarTop = null, Rect? floatingActionButtonArea = null)
     {

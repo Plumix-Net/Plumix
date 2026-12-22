@@ -26,7 +26,7 @@ public sealed partial record SegmentedButtonThemeData(
     }
 }
 
-public sealed class SegmentedButtonTheme : InheritedTheme
+public class SegmentedButtonTheme : InheritedTheme
 {
     public SegmentedButtonTheme(SegmentedButtonThemeData data, Widget child, Key? key = null) : base(child, key)
     {

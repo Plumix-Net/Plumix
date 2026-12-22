@@ -22,7 +22,7 @@ namespace Plumix.Widgets;
 [Obsolete(
     "Use PopScope instead. The Android predictive back feature will not work with WillPopScope. "
     + "Mirrors Flutter's deprecation after v3.12.0-1.0.pre.")]
-public sealed class WillPopScope : StatefulWidget
+public class WillPopScope : StatefulWidget
 {
     /// <summary>
     /// Creates a widget that registers a callback to veto attempts by the user to dismiss the

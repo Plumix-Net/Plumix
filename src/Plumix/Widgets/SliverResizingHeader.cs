@@ -16,7 +16,7 @@ namespace Plumix.Widgets;
 /// but not displayed. If a prototype is not specified, the minimum extent is 0 and the maximum
 /// extent is the child's intrinsic size.
 /// </remarks>
-public sealed class SliverResizingHeader : StatelessWidget
+public class SliverResizingHeader : StatelessWidget
 {
     /// <summary>Create a pinned header sliver that reacts to scrolling by resizing.</summary>
     public SliverResizingHeader(

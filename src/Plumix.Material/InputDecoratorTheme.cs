@@ -480,7 +480,7 @@ public class InputDecorationThemeData : IDiagnosticable
 ///
 /// Flutter keeps the obsolete per-field constructor alongside the `data`-based one; both are ported,
 /// including the field-based [CopyWith]/[Merge] pair and the forwarding getters.
-public sealed class InputDecorationTheme : InheritedTheme
+public class InputDecorationTheme : InheritedTheme
 {
     private readonly InputDecorationThemeData? _data;
     private readonly TextStyle? _labelStyle;

@@ -168,7 +168,7 @@ public class AnimationMean : CompoundAnimation<double>
 /// of the second (either because the second is going in the opposite direction, or because the one overtakes
 /// the other), the animation hops over to proxying the second animation.
 /// </summary>
-public sealed class TrainHoppingAnimation : Animation<double>, IDisposable
+public class TrainHoppingAnimation : Animation<double>, IDisposable
 {
     private readonly List<Action> _listeners = [];
     private readonly List<Action<AnimationStatus>> _statusListeners = [];

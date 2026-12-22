@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
-public sealed class Directionality : UbiquitousInheritedWidget
+public class Directionality : UbiquitousInheritedWidget
 {
     public Directionality(
         TextDirection textDirection,

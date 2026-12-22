@@ -9,7 +9,7 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
-public sealed partial class EditableText
+public partial class EditableText
 {
     public sealed partial class EditableTextState
     {

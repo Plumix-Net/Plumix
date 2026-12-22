@@ -19,7 +19,7 @@ namespace Plumix.Cupertino;
 /// <see cref="HideBelowThreshold"/> units below the line it sits on, follows the gesture's x
 /// coordinate, and drags downward with a <see cref="DragResistance"/> divisor.
 /// </remarks>
-public sealed class CupertinoTextMagnifier : StatefulWidget
+public class CupertinoTextMagnifier : StatefulWidget
 {
     /// <summary>The duration that the magnifier drags behind its final position.</summary>
     private static readonly TimeSpan DragAnimationDuration = TimeSpan.FromMilliseconds(45);
@@ -226,7 +226,7 @@ public sealed class CupertinoTextMagnifier : StatefulWidget
 /// blocking the point of interest, like a selection handle. Handles styling and transitions;
 /// positioning is left to <see cref="CupertinoTextMagnifier"/>.
 /// </summary>
-public sealed class CupertinoMagnifier : StatelessWidget
+public class CupertinoMagnifier : StatelessWidget
 {
     /// <summary>The vertical offset that the magnifier is along the Y axis above the focal point.</summary>
     public const double MagnifierAboveFocalPoint = -26.0;

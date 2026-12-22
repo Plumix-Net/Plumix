@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/text.dart
 
-public sealed class DefaultTextStyle : InheritedTheme
+public class DefaultTextStyle : InheritedTheme
 {
     public DefaultTextStyle(
         TextStyle style,
@@ -159,7 +159,7 @@ public sealed class DefaultTextStyle : InheritedTheme
 /// below this widget, the [DefaultTextStyle.TextHeightBehavior] will be used
 /// over this widget's [TextHeightBehavior].
 /// Dart's <c>DefaultTextHeightBehavior</c>.
-public sealed class DefaultTextHeightBehavior : InheritedTheme
+public class DefaultTextHeightBehavior : InheritedTheme
 {
     /// Creates a default text height behavior for the given subtree.
     public DefaultTextHeightBehavior(TextHeightBehavior textHeightBehavior, Widget child, Key? key = null)

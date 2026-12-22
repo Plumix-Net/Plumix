@@ -6,7 +6,7 @@ using Plumix.Rendering;
 namespace Plumix.Widgets;
 
 /// <summary>Isolates repaint work for its child subtree.</summary>
-public sealed class RepaintBoundary : SingleChildRenderObjectWidget
+public class RepaintBoundary : SingleChildRenderObjectWidget
 {
     public RepaintBoundary(Widget? child = null, Key? key = null) : base(child, key)
     {

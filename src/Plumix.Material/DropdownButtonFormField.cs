@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/dropdown.dart
 
-public sealed class DropdownButtonFormField<T> : FormField<T>
+public class DropdownButtonFormField<T> : FormField<T>
 {
     /// <summary>
     /// Creates a <see cref="DropdownButton{T}"/> widget that is a <see cref="FormField{T}"/>, wrapped in

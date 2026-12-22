@@ -161,7 +161,7 @@ internal sealed class RenderSliverFractionalPadding : RenderSliverEdgeInsetsPadd
     }
 }
 
-public sealed class RenderSliverFillRemainingWithScrollable : RenderSliverSingleBoxAdapter
+public class RenderSliverFillRemainingWithScrollable : RenderSliverSingleBoxAdapter
 {
     public RenderSliverFillRemainingWithScrollable(RenderBox? child = null)
     {
@@ -205,7 +205,7 @@ public sealed class RenderSliverFillRemainingWithScrollable : RenderSliverSingle
     }
 }
 
-public sealed class RenderSliverFillRemaining : RenderSliverSingleBoxAdapter
+public class RenderSliverFillRemaining : RenderSliverSingleBoxAdapter
 {
     public RenderSliverFillRemaining(RenderBox? child = null)
     {
@@ -260,7 +260,7 @@ public sealed class RenderSliverFillRemaining : RenderSliverSingleBoxAdapter
     }
 }
 
-public sealed class RenderSliverFillRemainingAndOverscroll : RenderSliverSingleBoxAdapter
+public class RenderSliverFillRemainingAndOverscroll : RenderSliverSingleBoxAdapter
 {
     public RenderSliverFillRemainingAndOverscroll(RenderBox? child = null)
     {

@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// <summary>
 /// A one- or two-line header or footer for a <see cref="GridTile"/>.
 /// </summary>
-public sealed class GridTileBar : StatelessWidget
+public class GridTileBar : StatelessWidget
 {
     public GridTileBar(
         Color? backgroundColor = null,

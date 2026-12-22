@@ -103,7 +103,7 @@ internal sealed class SemanticsClipper : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class ModalBarrier : StatelessWidget
+public class ModalBarrier : StatelessWidget
 {
     public ModalBarrier(
         Color? color = null,
@@ -204,7 +204,7 @@ public sealed class ModalBarrier : StatelessWidget
     }
 }
 
-public sealed class AnimatedModalBarrier : AnimatedWidget
+public class AnimatedModalBarrier : AnimatedWidget
 {
     public AnimatedModalBarrier(
         Animation<Color?> color,

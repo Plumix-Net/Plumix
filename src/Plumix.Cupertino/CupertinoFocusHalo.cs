@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/cupertino_focus_halo.dart
 
 /// Applies an iOS-style focus border while any focus node in its child subtree has focus.
-public sealed class CupertinoFocusHalo : StatefulWidget
+public class CupertinoFocusHalo : StatefulWidget
 {
     private readonly BorderRadiusGeometry _borderRadius;
     private readonly Func<BorderSide, BorderRadiusGeometry, ShapeBorder> _shapeBuilder;

@@ -35,7 +35,7 @@ public enum FramePhase
 /// <see cref="PlatformDispatcher.ReportTimings"/>; the framework hands them to every callback
 /// registered with <c>SchedulerBinding.Instance.AddTimingsCallback</c>.
 /// </remarks>
-public sealed class FrameTiming
+public class FrameTiming
 {
     private readonly long[] _data;
 

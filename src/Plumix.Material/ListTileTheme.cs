@@ -148,7 +148,7 @@ public sealed partial record ListTileThemeData(
     }
 }
 
-public sealed class ListTileTheme : InheritedTheme
+public class ListTileTheme : InheritedTheme
 {
     private readonly ListTileThemeData? _data;
     private readonly bool? _dense;

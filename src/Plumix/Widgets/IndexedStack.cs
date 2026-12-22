@@ -7,7 +7,7 @@ using Plumix.UI;
 namespace Plumix.Widgets;
 
 /// <summary>A <see cref="Stack"/> that shows a single child from a list of children.</summary>
-public sealed class IndexedStack : StatelessWidget
+public class IndexedStack : StatelessWidget
 {
     public IndexedStack(
         IReadOnlyList<Widget>? children = null,

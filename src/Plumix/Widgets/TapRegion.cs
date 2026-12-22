@@ -25,7 +25,7 @@ public abstract class TapRegionRegistry
     }
 }
 
-public sealed class TapRegionSurface : SingleChildRenderObjectWidget
+public class TapRegionSurface : SingleChildRenderObjectWidget
 {
     public TapRegionSurface(Widget child, Key? key = null) : base(child, key)
     {
@@ -135,7 +135,7 @@ public class TapRegion : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class TextFieldTapRegion : TapRegion
+public class TextFieldTapRegion : TapRegion
 {
     public TextFieldTapRegion(
         Widget child,

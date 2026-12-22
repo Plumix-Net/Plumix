@@ -21,7 +21,7 @@ namespace Plumix.Widgets;
 ///
 /// Using the [Text.Rich] constructor, the [Text] widget can display a paragraph
 /// with differently styled [TextSpan]s and inline [WidgetSpan]s.
-public sealed class Text : StatelessWidget
+public class Text : StatelessWidget
 {
     /// Creates a text widget.
     ///

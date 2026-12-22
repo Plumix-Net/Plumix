@@ -210,7 +210,7 @@ public class DraggableScrollableController : ChangeNotifier
 /// A container for a scrollable that grows and shrinks as the user drags it, letting the scrollable
 /// take over once the sheet has reached its maximum size.
 /// </summary>
-public sealed class DraggableScrollableSheet : StatefulWidget
+public class DraggableScrollableSheet : StatefulWidget
 {
     public DraggableScrollableSheet(
         ScrollableWidgetBuilder builder,
@@ -379,7 +379,7 @@ public class DraggableScrollableNotification : Notification, IViewportNotificati
 /// A widget that can notify a descendant <see cref="DraggableScrollableSheet"/> that it should reset
 /// its position to its initial state.
 /// </summary>
-public sealed class DraggableScrollableActuator : StatefulWidget
+public class DraggableScrollableActuator : StatefulWidget
 {
     public DraggableScrollableActuator(Widget child, Key? key = null) : base(key)
     {

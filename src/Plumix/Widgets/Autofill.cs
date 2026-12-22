@@ -25,7 +25,7 @@ public enum AutofillContextAction
 /// considered to be in the same autofill group, and are cross-referenced to each other by the
 /// platform when it decides what values to fill in.
 /// </remarks>
-public sealed class AutofillGroup : StatefulWidget
+public class AutofillGroup : StatefulWidget
 {
     /// <summary>Creates a scope for autofillable input fields.</summary>
     public AutofillGroup(
@@ -77,7 +77,7 @@ public sealed class AutofillGroup : StatefulWidget
 /// C# has no mixins, so Dart's <c>AutofillScopeMixin</c> body is reached through the
 /// <see cref="AutofillScopeMixin"/> companion.
 /// </remarks>
-public sealed class AutofillGroupState : State<AutofillGroup>, IAutofillScope
+public class AutofillGroupState : State<AutofillGroup>, IAutofillScope
 {
     private readonly Dictionary<string, IAutofillClient> _clients = [];
     private readonly List<string> _registrationOrder = [];

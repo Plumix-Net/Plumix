@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (CustomPaint)
 
-public sealed class CustomPaint : SingleChildRenderObjectWidget
+public class CustomPaint : SingleChildRenderObjectWidget
 {
     public CustomPaint(
         CustomPainter? painter = null,

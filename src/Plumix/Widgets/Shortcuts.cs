@@ -94,7 +94,7 @@ public class KeySet<T> : IEquatable<KeySet<T>> where T : notnull
 /// <summary>
 /// A set of <see cref="LogicalKeyboardKey"/>s that can be used as a <see cref="ShortcutActivator"/>.
 /// </summary>
-public sealed class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivator, IDiagnosticable, IEquatable<LogicalKeySet>
+public class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivator, IDiagnosticable, IEquatable<LogicalKeySet>
 {
     private IReadOnlySet<LogicalKeyboardKey>? _triggers;
 
@@ -236,7 +236,7 @@ public class ShortcutMapProperty : DiagnosticsProperty<IReadOnlyDictionary<Short
 /// <summary>
 /// A shortcut key combination of a single key and modifiers.
 /// </summary>
-public sealed class SingleActivator : Diagnosticable, IMenuSerializableShortcut, IEquatable<SingleActivator>
+public class SingleActivator : Diagnosticable, IMenuSerializableShortcut, IEquatable<SingleActivator>
 {
     public SingleActivator(
         LogicalKeyboardKey trigger,
@@ -415,7 +415,7 @@ internal static class ActivatorModifiers
 /// <summary>
 /// A shortcut combination that is triggered by a key event producing a specific character.
 /// </summary>
-public sealed class CharacterActivator : Diagnosticable, IMenuSerializableShortcut, IEquatable<CharacterActivator>
+public class CharacterActivator : Diagnosticable, IMenuSerializableShortcut, IEquatable<CharacterActivator>
 {
     public CharacterActivator(
         string character,
@@ -658,7 +658,7 @@ public class ShortcutManager : ChangeNotifier
     }
 }
 
-public sealed class Shortcuts : StatefulWidget
+public class Shortcuts : StatefulWidget
 {
     public Shortcuts(
         IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts,
@@ -776,7 +776,7 @@ public sealed class Shortcuts : StatefulWidget
     }
 }
 
-public sealed class CallbackShortcuts : StatelessWidget
+public class CallbackShortcuts : StatelessWidget
 {
     public CallbackShortcuts(
         IReadOnlyDictionary<ShortcutActivator, System.Action> bindings,
@@ -808,7 +808,7 @@ public sealed class CallbackShortcuts : StatelessWidget
     }
 }
 
-public sealed class ShortcutRegistryEntry : IDisposable
+public class ShortcutRegistryEntry : IDisposable
 {
     private ShortcutRegistry? _registry;
 
@@ -835,7 +835,7 @@ public sealed class ShortcutRegistryEntry : IDisposable
     }
 }
 
-public sealed class ShortcutRegistry : ChangeNotifier
+public class ShortcutRegistry : ChangeNotifier
 {
     private readonly Dictionary<ShortcutRegistryEntry, IReadOnlyDictionary<ShortcutActivator, Intent>> _entries = [];
     private bool _notificationScheduled;
@@ -936,7 +936,7 @@ public sealed class ShortcutRegistry : ChangeNotifier
     }
 }
 
-public sealed class ShortcutRegistrar : StatefulWidget
+public class ShortcutRegistrar : StatefulWidget
 {
     public ShortcutRegistrar(Widget child, Key? key = null) : base(key)
     {

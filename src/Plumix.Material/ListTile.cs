@@ -8,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/list_tile.dart
 
-public sealed class ListTile : StatelessWidget
+public class ListTile : StatelessWidget
 {
     private static readonly TimeSpan ThemeChangeDuration = TimeSpan.FromMilliseconds(200);
     private static readonly Color M2LightDefaultIconColor = Color.FromARGB(0x73, 0x00, 0x00, 0x00);

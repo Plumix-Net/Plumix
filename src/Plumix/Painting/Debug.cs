@@ -13,7 +13,7 @@ public delegate void PaintImageCallback(ImageSizeInfo info);
 /// <summary>Tracks the bytes used by a <c>dart:ui</c> image compared to the bytes needed to paint it.</summary>
 /// <remarks>Dart's <c>ImageSizeInfo</c>; reported by <c>paintImage</c> to <see cref="PaintingDebug.DebugOnPaintImage"/>
 /// and the <c>Flutter.ImageSizesForFrame</c> event.</remarks>
-public sealed class ImageSizeInfo : IEquatable<ImageSizeInfo>
+public class ImageSizeInfo : IEquatable<ImageSizeInfo>
 {
     /// <summary>Creates an object to track the backing size of a <c>dart:ui</c> image.</summary>
     public ImageSizeInfo(Size displaySize, Size imageSize, string? source = null)

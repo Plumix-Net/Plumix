@@ -240,7 +240,7 @@ internal enum PickerColumnType
     TimeSeparator,
 }
 
-public sealed class CupertinoDatePicker : StatefulWidget
+public class CupertinoDatePicker : StatefulWidget
 {
     public CupertinoDatePicker(
         Action<DateTime> onDateTimeChanged,
@@ -2103,7 +2103,7 @@ public enum CupertinoTimerPickerMode
     Hms,
 }
 
-public sealed class CupertinoTimerPicker : StatefulWidget
+public class CupertinoTimerPicker : StatefulWidget
 {
     public CupertinoTimerPicker(
         Action<TimeSpan> onTimerDurationChanged,

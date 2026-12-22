@@ -27,7 +27,7 @@ public abstract class KeyboardKey : Diagnosticable
 /// <see cref="KeyEvent.LogicalKey"/> — keys interpreted in the context of any modifiers, modes,
 /// or keyboard layouts which may be in effect.
 /// </summary>
-public sealed partial class LogicalKeyboardKey : KeyboardKey, IEquatable<LogicalKeyboardKey>
+public partial class LogicalKeyboardKey : KeyboardKey, IEquatable<LogicalKeyboardKey>
 {
     public LogicalKeyboardKey(long keyId)
     {
@@ -233,7 +233,7 @@ public sealed partial class LogicalKeyboardKey : KeyboardKey, IEquatable<Logical
 /// <see cref="KeyEvent.PhysicalKey"/> — the physical location of a key on the keyboard,
 /// independent of modifiers, modes, or keyboard layout.
 /// </summary>
-public sealed partial class PhysicalKeyboardKey : KeyboardKey, IEquatable<PhysicalKeyboardKey>
+public partial class PhysicalKeyboardKey : KeyboardKey, IEquatable<PhysicalKeyboardKey>
 {
     public PhysicalKeyboardKey(long usbHidUsage)
     {

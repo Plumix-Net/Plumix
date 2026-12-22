@@ -70,7 +70,7 @@ internal static class KeyEventTypeLabels
 public delegate bool KeyDataCallback(KeyData data);
 
 /// <summary>Information about a key event.</summary>
-public sealed class KeyData
+public class KeyData
 {
     /// <summary>Creates an object that represents a key event.</summary>
     public KeyData(

@@ -10,7 +10,7 @@ namespace Plumix.Widgets;
 /// <summary>
 /// A box in which a single widget can be scrolled.
 /// </summary>
-public sealed class SingleChildScrollView : StatelessWidget
+public class SingleChildScrollView : StatelessWidget
 {
     public SingleChildScrollView(
         Widget? child = null,

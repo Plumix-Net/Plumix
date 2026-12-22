@@ -59,7 +59,7 @@ public abstract class GestureRecognizerFactory<TRecognizer> : IGestureRecognizer
 /// A <see cref="GestureRecognizerFactory{TRecognizer}"/> built from a constructor and an
 /// initializer callback.
 /// </summary>
-public sealed class GestureRecognizerFactoryWithHandlers<TRecognizer> : GestureRecognizerFactory<TRecognizer>
+public class GestureRecognizerFactoryWithHandlers<TRecognizer> : GestureRecognizerFactory<TRecognizer>
     where TRecognizer : GestureRecognizer
 {
     private readonly Func<TRecognizer> _constructor;

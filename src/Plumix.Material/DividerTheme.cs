@@ -45,7 +45,7 @@ public sealed partial record DividerThemeData(
     }
 }
 
-public sealed class DividerTheme : InheritedTheme
+public class DividerTheme : InheritedTheme
 {
     public DividerTheme(
         DividerThemeData data,

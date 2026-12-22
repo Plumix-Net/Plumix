@@ -36,7 +36,7 @@ public enum DeviceOrientation
 /// A description of the current application used to describe this application in the operating
 /// system's task switcher.
 /// </summary>
-public sealed class ApplicationSwitcherDescription
+public class ApplicationSwitcherDescription
 {
     /// <summary>Creates an application switcher description.</summary>
     public ApplicationSwitcherDescription(string? label = null, long? primaryColor = null)
@@ -103,7 +103,7 @@ public enum SystemUiMode
 /// <c>docs/ai/DIVERGENCES.md</c>); the wire format and the diagnostics still spell it
 /// <c>Brightness.light</c>/<c>Brightness.dark</c>, as Dart does.
 /// </remarks>
-public sealed class SystemUiOverlayStyle : Diagnosticable, IEquatable<SystemUiOverlayStyle>
+public class SystemUiOverlayStyle : Diagnosticable, IEquatable<SystemUiOverlayStyle>
 {
     /// <summary>
     /// System overlays should be drawn with a light color. Intended for applications with a dark

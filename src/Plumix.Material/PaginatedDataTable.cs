@@ -17,7 +17,7 @@ public abstract class DataTableSource : ChangeNotifier
     public abstract int SelectedRowCount { get; }
 }
 
-public sealed class PaginatedDataTable : StatefulWidget
+public class PaginatedDataTable : StatefulWidget
 {
     public const int DefaultRowsPerPage = 10;
     private static readonly int[] DefaultAvailableRowsPerPage = [10, 20, 50, 100];
@@ -153,7 +153,7 @@ public sealed class PaginatedDataTable : StatefulWidget
     }
 }
 
-public sealed class PaginatedDataTableState : State<PaginatedDataTable>
+public class PaginatedDataTableState : State<PaginatedDataTable>
 {
     private int _firstRowIndex;
     private int _rowCount;

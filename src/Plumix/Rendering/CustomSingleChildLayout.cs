@@ -25,7 +25,7 @@ public abstract class SingleChildLayoutDelegate
 }
 
 /// <summary>Defers its size and child placement to a <see cref="SingleChildLayoutDelegate"/>.</summary>
-public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
+public class RenderCustomSingleChildLayoutBox : RenderShiftedBox
 {
     private SingleChildLayoutDelegate _delegate;
 

@@ -76,7 +76,7 @@ public interface IConstraints
 /// reporters can transform it into the widget that created the render object.
 /// </summary>
 /// <remarks>Flutter's <c>DiagnosticsDebugCreator</c>.</remarks>
-public sealed class DiagnosticsDebugCreator : DiagnosticsProperty<object>
+public class DiagnosticsDebugCreator : DiagnosticsProperty<object>
 {
     public DiagnosticsDebugCreator(object value)
         : base("debugCreator", value, level: DiagnosticLevel.Hidden)

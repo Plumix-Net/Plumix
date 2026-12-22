@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/list_tile.dart
 
 /// <summary>An iOS-style single-line list tile.</summary>
-public sealed class CupertinoListTile : StatefulWidget
+public class CupertinoListTile : StatefulWidget
 {
     private const double LeadingSizeDefault = 28.0;
     private const double NotchedLeadingSizeDefault = 30.0;
@@ -312,7 +312,7 @@ public sealed class CupertinoListTile : StatefulWidget
 }
 
 /// <summary>The standard trailing chevron for an actionable <see cref="CupertinoListTile"/>.</summary>
-public sealed class CupertinoListTileChevron : StatelessWidget
+public class CupertinoListTileChevron : StatelessWidget
 {
     public CupertinoListTileChevron(Key? key = null) : base(key)
     {

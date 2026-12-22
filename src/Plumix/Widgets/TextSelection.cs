@@ -22,7 +22,7 @@ public enum TextSelectionHandleType
 /// <summary>
 /// The parent data of a selection-toolbar item, tracking whether the item is on the visible page.
 /// </summary>
-public sealed class ToolbarItemsParentData : ContainerBoxParentData<RenderBox>
+public class ToolbarItemsParentData : ContainerBoxParentData<RenderBox>
 {
     /// <summary>Whether the child should be painted (and hit-tested) on the current page.</summary>
     public bool ShouldPaint { get; set; }
@@ -443,7 +443,7 @@ public class EmptyTextSelectionControls : TextSelectionControls
 /// <see cref="SelectionOverlay"/>. It turns handle drags into selection changes and builds the
 /// magnifier's info from the editable's geometry.
 /// </remarks>
-public sealed class TextSelectionOverlay : IDisposable
+public class TextSelectionOverlay : IDisposable
 {
     private readonly ValueNotifier<bool> _effectiveStartHandleVisibility = new(false);
     private readonly ValueNotifier<bool> _effectiveEndHandleVisibility = new(false);
@@ -1133,7 +1133,7 @@ public sealed class TextSelectionOverlay : IDisposable
 /// <see cref="TextSelectionControls.BuildToolbar"/> entry or a context menu shown through a
 /// <see cref="ContextMenuController"/>.
 /// </remarks>
-public sealed class SelectionOverlay : IDisposable
+public class SelectionOverlay : IDisposable
 {
     private const string ContextMenuBuilderDeprecation =
         "Use `contextMenuBuilder` instead. This feature was deprecated after v3.3.0-0.5.pre.";

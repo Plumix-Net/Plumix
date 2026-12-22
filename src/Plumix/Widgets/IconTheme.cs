@@ -253,7 +253,7 @@ public class IconThemeData : Diagnosticable, IEquatable<IconThemeData>
     }
 }
 
-public sealed class IconTheme : InheritedTheme
+public class IconTheme : InheritedTheme
 {
     public IconTheme(
         IconThemeData data,

@@ -9,7 +9,7 @@ namespace Plumix.Widgets;
 /// <summary>
 /// A widget with the shortcuts used for the default text editing behavior.
 /// </summary>
-public sealed class DefaultTextEditingShortcuts : StatelessWidget
+public class DefaultTextEditingShortcuts : StatelessWidget
 {
     private static readonly DoNothingAndStopPropagationTextIntent DoNothing = new();
 

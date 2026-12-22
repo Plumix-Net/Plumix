@@ -39,7 +39,7 @@ public readonly record struct TextSelectionPoint(Offset Point, TextDirection? Di
 /// horizontal location within that line, and restores the original horizontal location when a long
 /// enough line is encountered.
 /// </remarks>
-public sealed class VerticalCaretMovementRun : IEnumerator<TextPosition>
+public class VerticalCaretMovementRun : IEnumerator<TextPosition>
 {
     private readonly RenderEditable _editable;
     private readonly IReadOnlyList<LineMetrics> _lineMetrics;

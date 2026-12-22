@@ -46,7 +46,7 @@ internal sealed class StorageEntryIdentifier : IEquatable<StorageEntryIdentifier
     }
 }
 
-public sealed class PageStorageBucket
+public class PageStorageBucket
 {
     private static bool MaybeAddKey(BuildContext context, List<Key> keys)
     {
@@ -113,7 +113,7 @@ public sealed class PageStorageBucket
     }
 }
 
-public sealed class PageStorage : StatelessWidget
+public class PageStorage : StatelessWidget
 {
     public PageStorage(PageStorageBucket bucket, Widget child, Key? key = null) : base(key)
     {

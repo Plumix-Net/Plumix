@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/safe_area.dart
 
-public sealed class SafeArea : StatelessWidget
+public class SafeArea : StatelessWidget
 {
     public SafeArea(
         Widget child,
@@ -80,7 +80,7 @@ public sealed class SafeArea : StatelessWidget
 }
 
 /// <summary>A sliver that insets another sliver to avoid operating system intrusions.</summary>
-public sealed class SliverSafeArea : StatelessWidget
+public class SliverSafeArea : StatelessWidget
 {
     public SliverSafeArea(
         Widget sliver,

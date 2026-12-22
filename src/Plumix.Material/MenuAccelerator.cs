@@ -10,7 +10,7 @@ namespace Plumix.Material;
 
 public delegate Widget MenuAcceleratorChildBuilder(BuildContext context, string label, int index);
 
-public sealed class MenuAcceleratorCallbackBinding : InheritedWidget
+public class MenuAcceleratorCallbackBinding : InheritedWidget
 {
     public MenuAcceleratorCallbackBinding(
         Widget child,
@@ -46,7 +46,7 @@ public sealed class MenuAcceleratorCallbackBinding : InheritedWidget
     }
 }
 
-public sealed class MenuAcceleratorLabel : StatefulWidget
+public class MenuAcceleratorLabel : StatefulWidget
 {
     public MenuAcceleratorLabel(
         string label,

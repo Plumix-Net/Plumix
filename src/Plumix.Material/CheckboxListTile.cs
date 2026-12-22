@@ -16,7 +16,7 @@ internal enum CheckboxListTileType
 /// <summary>
 /// A <see cref="ListTile"/> with a <see cref="Checkbox"/>. In other words, a checkbox with a label.
 /// </summary>
-public sealed class CheckboxListTile : StatelessWidget
+public class CheckboxListTile : StatelessWidget
 {
     /// <summary>Creates a combination of a list tile and a checkbox.</summary>
     public CheckboxListTile(

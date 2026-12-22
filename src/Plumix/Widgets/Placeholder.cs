@@ -38,7 +38,7 @@ internal sealed class PlaceholderPainter : CustomPainter
     public override bool? HitTest(Offset position) => false;
 }
 
-public sealed class Placeholder : StatelessWidget
+public class Placeholder : StatelessWidget
 {
     public static Color DefaultColor { get; } = Color.FromARGB(0xFF, 0x45, 0x5A, 0x64);
 

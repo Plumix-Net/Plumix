@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (ConstraintsTransformBox)
 
-public sealed class ConstraintsTransformBox : SingleChildRenderObjectWidget
+public class ConstraintsTransformBox : SingleChildRenderObjectWidget
 {
     public ConstraintsTransformBox(
         BoxConstraintsTransform constraintsTransform,

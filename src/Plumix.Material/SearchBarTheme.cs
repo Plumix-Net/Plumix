@@ -79,7 +79,7 @@ public sealed partial record SearchBarThemeData(
     }
 }
 
-public sealed class SearchBarTheme : InheritedWidget
+public class SearchBarTheme : InheritedWidget
 {
     public SearchBarTheme(
         SearchBarThemeData data,

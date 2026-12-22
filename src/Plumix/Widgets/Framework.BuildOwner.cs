@@ -9,7 +9,7 @@ namespace Plumix.Widgets;
 /// Manager class for the widgets framework: tracks which widgets need rebuilding and handles the
 /// other tasks that apply to widget trees as a whole. Dart's <c>BuildOwner</c>.
 /// </summary>
-public sealed class BuildOwner
+public class BuildOwner
 {
     // Dart reads `GlobalKey.currentContext` through the one binding's build owner. Plumix has no
     // binding singleton — every host and harness owns its BuildOwner — so the key asks the live owners.

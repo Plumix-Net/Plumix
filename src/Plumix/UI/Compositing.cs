@@ -279,7 +279,7 @@ internal sealed class MagnifierEngineLayer : EngineLayer
 /// An exception thrown by <see cref="Scene.ToImageSync"/> when the scene cannot be rasterized.
 /// </summary>
 /// <remarks>dart:ui's <c>PictureRasterizationException</c> (painting.dart).</remarks>
-public sealed class PictureRasterizationException : Exception
+public class PictureRasterizationException : Exception
 {
     internal PictureRasterizationException(string message, string? stack = null) : base(message)
     {
@@ -314,7 +314,7 @@ public sealed class PictureRasterizationException : Exception
 /// shown with <see cref="Widgets.FlutterView.Render"/>. The scene holds the engine's layer tree; its
 /// images are rasterized by the host's scene rasterizer (<see cref="RenderBackend"/>).
 /// </remarks>
-public sealed class Scene : IDisposable
+public class Scene : IDisposable
 {
     private ContainerFlowLayer? _rootLayer;
 

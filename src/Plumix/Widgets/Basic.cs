@@ -9,7 +9,7 @@ using RelativeRect = Plumix.Rendering.RelativeRect;
 namespace Plumix.Widgets;
 
 /// <summary>A widget that makes its child partially transparent.</summary>
-public sealed class Opacity : SingleChildRenderObjectWidget
+public class Opacity : SingleChildRenderObjectWidget
 {
     public Opacity(double opacity, Widget? child = null, Key? key = null)
         : this(opacity, child, alwaysIncludeSemantics: false, key)
@@ -66,7 +66,7 @@ public sealed class Opacity : SingleChildRenderObjectWidget
 }
 
 /// <summary>A widget that clips its child using a rectangle.</summary>
-public sealed class ClipRect : SingleChildRenderObjectWidget
+public class ClipRect : SingleChildRenderObjectWidget
 {
     public ClipRect(
         CustomClipper<Rect>? clipper = null,
@@ -111,7 +111,7 @@ public sealed class ClipRect : SingleChildRenderObjectWidget
 }
 
 /// <summary>A widget that clips its child using a rounded rectangle.</summary>
-public sealed class ClipRRect : SingleChildRenderObjectWidget
+public class ClipRRect : SingleChildRenderObjectWidget
 {
     public ClipRRect(
         BorderRadiusGeometry? borderRadius = null,
@@ -168,7 +168,7 @@ public sealed class ClipRRect : SingleChildRenderObjectWidget
 }
 
 /// <summary>A widget that applies a transformation before painting its child.</summary>
-public sealed class Transform : SingleChildRenderObjectWidget
+public class Transform : SingleChildRenderObjectWidget
 {
     public Transform(
         Matrix4 transform,
@@ -365,7 +365,7 @@ public sealed class Transform : SingleChildRenderObjectWidget
 }
 
 /// <summary>Scales and positions its child within itself according to a <see cref="BoxFit"/>.</summary>
-public sealed class FittedBox : SingleChildRenderObjectWidget
+public class FittedBox : SingleChildRenderObjectWidget
 {
     public FittedBox(
         Widget? child = null,
@@ -417,7 +417,7 @@ public sealed class FittedBox : SingleChildRenderObjectWidget
 }
 
 /// <summary>Applies a translation expressed as a fraction of the box's own size before painting.</summary>
-public sealed class FractionalTranslation : SingleChildRenderObjectWidget
+public class FractionalTranslation : SingleChildRenderObjectWidget
 {
     public FractionalTranslation(
         Offset translation,
@@ -449,7 +449,7 @@ public sealed class FractionalTranslation : SingleChildRenderObjectWidget
 }
 
 /// <summary>Rotates its child by an integral number of quarter turns before layout.</summary>
-public sealed class RotatedBox : SingleChildRenderObjectWidget
+public class RotatedBox : SingleChildRenderObjectWidget
 {
     public RotatedBox(
         int quarterTurns,
@@ -474,7 +474,7 @@ public sealed class RotatedBox : SingleChildRenderObjectWidget
 }
 
 /// <summary>Insets its child by the given padding.</summary>
-public sealed class Padding : SingleChildRenderObjectWidget
+public class Padding : SingleChildRenderObjectWidget
 {
     public Padding(EdgeInsetsGeometry insets, Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -572,7 +572,7 @@ public class Align : SingleChildRenderObjectWidget
 }
 
 /// <summary>Centers its child within itself.</summary>
-public sealed class Center : Align
+public class Center : Align
 {
     public Center(
         Widget? child = null,
@@ -589,7 +589,7 @@ public sealed class Center : Align
 }
 
 /// <summary>A box with a specified size.</summary>
-public sealed class SizedBox : SingleChildRenderObjectWidget
+public class SizedBox : SingleChildRenderObjectWidget
 {
     public SizedBox(double? width = null, double? height = null, Widget? child = null, Key? key = null)
         : base(child, key)
@@ -661,7 +661,7 @@ public sealed class SizedBox : SingleChildRenderObjectWidget
 }
 
 /// <summary>Imposes additional constraints on its child.</summary>
-public sealed class ConstrainedBox : SingleChildRenderObjectWidget
+public class ConstrainedBox : SingleChildRenderObjectWidget
 {
     public ConstrainedBox(BoxConstraints constraints, Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -691,7 +691,7 @@ public sealed class ConstrainedBox : SingleChildRenderObjectWidget
 }
 
 /// <summary>Imposes no constraints on its child, allowing it to render at its natural size.</summary>
-public sealed class UnconstrainedBox : StatelessWidget
+public class UnconstrainedBox : StatelessWidget
 {
     public UnconstrainedBox(
         Widget? child = null,
@@ -753,7 +753,7 @@ public sealed class UnconstrainedBox : StatelessWidget
 }
 
 /// <summary>Sizes its child to a fraction of the total available space.</summary>
-public sealed class FractionallySizedBox : SingleChildRenderObjectWidget
+public class FractionallySizedBox : SingleChildRenderObjectWidget
 {
     public FractionallySizedBox(
         Widget? child = null,
@@ -816,7 +816,7 @@ public sealed class FractionallySizedBox : SingleChildRenderObjectWidget
 }
 
 /// <summary>A box that limits its size only when it is unconstrained.</summary>
-public sealed class LimitedBox : SingleChildRenderObjectWidget
+public class LimitedBox : SingleChildRenderObjectWidget
 {
     public LimitedBox(
         Widget? child = null,
@@ -870,7 +870,7 @@ public sealed class LimitedBox : SingleChildRenderObjectWidget
 
 /// <summary>Imposes different constraints on its child than it gets from its parent, possibly allowing
 /// the child to overflow the parent.</summary>
-public sealed class OverflowBox : SingleChildRenderObjectWidget
+public class OverflowBox : SingleChildRenderObjectWidget
 {
     public OverflowBox(
         Widget? child = null,
@@ -948,7 +948,7 @@ public sealed class OverflowBox : SingleChildRenderObjectWidget
 
 /// <summary>A widget that is a specific size but passes its original constraints through to its child,
 /// which it allows to overflow.</summary>
-public sealed class SizedOverflowBox : SingleChildRenderObjectWidget
+public class SizedOverflowBox : SingleChildRenderObjectWidget
 {
     public SizedOverflowBox(
         Size size,
@@ -994,7 +994,7 @@ public sealed class SizedOverflowBox : SingleChildRenderObjectWidget
 
 /// <summary>Lays the child out as if it was in the tree, but without painting anything, without making
 /// the child available for hit testing, and without taking any room in the parent.</summary>
-public sealed class Offstage : SingleChildRenderObjectWidget
+public class Offstage : SingleChildRenderObjectWidget
 {
     public Offstage(
         Widget? child = null,
@@ -1048,7 +1048,7 @@ internal sealed class OffstageElement : SingleChildRenderObjectElement
 }
 
 /// <summary>Attempts to size the child to a specific aspect ratio.</summary>
-public sealed class AspectRatio : SingleChildRenderObjectWidget
+public class AspectRatio : SingleChildRenderObjectWidget
 {
     public AspectRatio(double aspectRatio, Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -1336,7 +1336,7 @@ public class Positioned : ParentDataWidget<StackParentData>
 
 /// <summary>Controls where a child of a <see cref="Stack"/> is positioned, using start/end resolved
 /// against the ambient <see cref="Directionality"/>.</summary>
-public sealed class PositionedDirectional : StatelessWidget
+public class PositionedDirectional : StatelessWidget
 {
     public PositionedDirectional(
         Widget child,
@@ -1532,7 +1532,7 @@ public class Flex : MultiChildRenderObjectWidget
 }
 
 /// <summary>Displays its children in a horizontal array.</summary>
-public sealed class Row : Flex
+public class Row : Flex
 {
     public Row(
         IReadOnlyList<Widget>? children = null,
@@ -1559,7 +1559,7 @@ public sealed class Row : Flex
 }
 
 /// <summary>Displays its children in a vertical array.</summary>
-public sealed class Column : Flex
+public class Column : Flex
 {
     public Column(
         IReadOnlyList<Widget>? children = null,
@@ -1639,7 +1639,7 @@ public class Flexible : ParentDataWidget<FlexParentData>
 }
 
 /// <summary>A <see cref="Flexible"/> that forces its child to fill the available space.</summary>
-public sealed class Expanded : Flexible
+public class Expanded : Flexible
 {
     public Expanded(Widget child, int flex = 1, Key? key = null) : base(
         child: child,
@@ -1651,7 +1651,7 @@ public sealed class Expanded : Flexible
 }
 
 /// <summary>Displays its children in multiple horizontal or vertical runs.</summary>
-public sealed class Wrap : MultiChildRenderObjectWidget
+public class Wrap : MultiChildRenderObjectWidget
 {
     public Wrap(
         IReadOnlyList<Widget>? children = null,
@@ -1755,7 +1755,7 @@ public sealed class Wrap : MultiChildRenderObjectWidget
 #pragma warning disable CS0618
 
 /// <summary>A widget that is invisible during hit testing.</summary>
-public sealed class IgnorePointer : SingleChildRenderObjectWidget
+public class IgnorePointer : SingleChildRenderObjectWidget
 {
     public IgnorePointer(
         Widget? child = null,
@@ -1804,7 +1804,7 @@ public sealed class IgnorePointer : SingleChildRenderObjectWidget
 }
 
 /// <summary>A widget that absorbs pointers during hit testing.</summary>
-public sealed class AbsorbPointer : SingleChildRenderObjectWidget
+public class AbsorbPointer : SingleChildRenderObjectWidget
 {
     public AbsorbPointer(
         Widget? child = null,

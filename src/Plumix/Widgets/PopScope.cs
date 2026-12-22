@@ -6,7 +6,7 @@ using Plumix.Foundation;
 
 namespace Plumix.Widgets;
 
-public sealed class PopScope<T> : StatefulWidget
+public class PopScope<T> : StatefulWidget
 {
     public PopScope(
         Widget child,
@@ -119,7 +119,7 @@ internal sealed class PopScopeState<T> : State<PopScope<T>>, PopEntry
     }
 }
 
-public sealed class NavigatorPopHandler<T> : StatefulWidget
+public class NavigatorPopHandler<T> : StatefulWidget
 {
     public NavigatorPopHandler(
         Widget child,
@@ -199,7 +199,7 @@ internal sealed class NavigatorPopHandlerState<T> : State<NavigatorPopHandler<T>
     }
 }
 
-public sealed class NavigationNotification : Notification
+public class NavigationNotification : Notification
 {
     public NavigationNotification(bool canHandlePop)
     {

@@ -59,7 +59,7 @@ public abstract class PopupMenuEntry<T> : PopupMenuEntry
 }
 
 /// <summary>A horizontal divider in a Material Design popup menu.</summary>
-public sealed class PopupMenuDivider : PopupMenuEntry
+public class PopupMenuDivider : PopupMenuEntry
 {
     public PopupMenuDivider(
         double height = PopupMenuConstants.MenuDividerHeight,
@@ -281,7 +281,7 @@ public class PopupMenuItemState<T, W> : State<W> where W : PopupMenuItem<T>
 }
 
 /// <summary>An item with a checkmark in a Material Design popup menu.</summary>
-public sealed class CheckedPopupMenuItem<T> : PopupMenuItem<T>
+public class CheckedPopupMenuItem<T> : PopupMenuItem<T>
 {
     public CheckedPopupMenuItem(
         Widget? child = null,
@@ -1006,7 +1006,7 @@ public static class PopupMenus
 /// its nullable form (<c>PopupMenuButton&lt;MyEnum?&gt;</c>) to leave <see cref="InitialValue"/> unset: C#'s
 /// <c>default</c> of an unconstrained <c>T?</c> is the zero value, not null.
 /// </remarks>
-public sealed class PopupMenuButton<T> : StatefulWidget
+public class PopupMenuButton<T> : StatefulWidget
 {
     public PopupMenuButton(
         PopupMenuItemBuilder<T> itemBuilder,
@@ -1111,7 +1111,7 @@ public sealed class PopupMenuButton<T> : StatefulWidget
 }
 
 /// <summary>The <see cref="State"/> for a <see cref="PopupMenuButton{T}"/>.</summary>
-public sealed class PopupMenuButtonState<T> : State<PopupMenuButton<T>>
+public class PopupMenuButtonState<T> : State<PopupMenuButton<T>>
 {
     private bool _isMenuExpanded;
 

@@ -91,7 +91,7 @@ public class ExpansionPanelRadio : ExpansionPanel
     public object Value { get; }
 }
 
-public sealed class ExpansionPanelList : StatefulWidget
+public class ExpansionPanelList : StatefulWidget
 {
     private const double PanelHeaderCollapsedHeight = WidgetConstants.MinInteractiveDimension;
 

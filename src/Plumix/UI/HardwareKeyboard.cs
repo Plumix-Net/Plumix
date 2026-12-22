@@ -121,7 +121,7 @@ public abstract class KeyEvent : Diagnosticable
 }
 
 /// <summary>An event indicating that the user has pressed a key down on the keyboard.</summary>
-public sealed class KeyDownEvent : KeyEvent
+public class KeyDownEvent : KeyEvent
 {
     public KeyDownEvent(
         PhysicalKeyboardKey physicalKey,
@@ -136,7 +136,7 @@ public sealed class KeyDownEvent : KeyEvent
 }
 
 /// <summary>An event indicating that the user has released a key on the keyboard.</summary>
-public sealed class KeyUpEvent : KeyEvent
+public class KeyUpEvent : KeyEvent
 {
     // Dart does not expose `character` on this subclass at all, which is how it guarantees that a
     // key up never carries one; the C# constructor drops the parameter for the same reason.
@@ -152,7 +152,7 @@ public sealed class KeyUpEvent : KeyEvent
 }
 
 /// <summary>An event indicating that the user has been holding a key and causing repeated events.</summary>
-public sealed class KeyRepeatEvent : KeyEvent
+public class KeyRepeatEvent : KeyEvent
 {
     // Dart omits `synthesized` here: a repeat event is never synthesized.
     public KeyRepeatEvent(
@@ -253,7 +253,7 @@ public static class KeyboardDebug
 /// physical and logical key. Desynchronization is repaired with <see cref="KeyEvent.Synthesized"/>
 /// events.
 /// </remarks>
-public sealed class HardwareKeyboard
+public class HardwareKeyboard
 {
     private readonly OrderedDictionary<PhysicalKeyboardKey, LogicalKeyboardKey> _pressedKeys = [];
     private readonly HashSet<KeyboardLockMode> _lockModes = [];

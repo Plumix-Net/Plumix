@@ -45,7 +45,7 @@ public sealed partial record DropdownMenuThemeData(
 /// An <see cref="InheritedTheme"/> that overrides the default properties of the
 /// <see cref="DropdownMenu{T}"/> widgets below it.
 /// </summary>
-public sealed class DropdownMenuTheme : InheritedTheme
+public class DropdownMenuTheme : InheritedTheme
 {
     public DropdownMenuTheme(DropdownMenuThemeData data, Widget child, Key? key = null) : base(child, key)
     {

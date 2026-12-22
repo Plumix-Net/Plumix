@@ -21,7 +21,7 @@ public sealed record MagnifierInfo(
     public static MagnifierInfo Empty { get; } = new(default, default, default, default);
 }
 
-public sealed class TextMagnifierConfiguration
+public class TextMagnifierConfiguration
 {
     public TextMagnifierConfiguration(
         MagnifierBuilder? magnifierBuilder = null,
@@ -46,7 +46,7 @@ public sealed class TextMagnifierConfiguration
     }
 }
 
-public sealed class MagnifierController
+public class MagnifierController
 {
     private OverlayEntry? _overlayEntry;
 
@@ -180,7 +180,7 @@ public sealed class MagnifierController
 /// <see cref="RenderMagnifier"/>, whose Plumix-only lens layer the host fills from a lens-free snapshot
 /// (docs/ai/DIVERGENCES.md).
 /// </remarks>
-public sealed class RawMagnifier : StatelessWidget
+public class RawMagnifier : StatelessWidget
 {
     public RawMagnifier(
         Size size,

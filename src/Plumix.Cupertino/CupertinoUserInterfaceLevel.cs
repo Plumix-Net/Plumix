@@ -16,7 +16,7 @@ public enum CupertinoUserInterfaceLevelData
 }
 
 /// <summary>Establishes the visual elevation used by descendant dynamic-color resolution.</summary>
-public sealed class CupertinoUserInterfaceLevel : InheritedWidget
+public class CupertinoUserInterfaceLevel : InheritedWidget
 {
     public CupertinoUserInterfaceLevel(
         CupertinoUserInterfaceLevelData data,

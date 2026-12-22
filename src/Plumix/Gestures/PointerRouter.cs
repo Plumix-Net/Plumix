@@ -9,7 +9,7 @@ namespace Plumix.Gestures;
 public delegate void PointerRoute(PointerEvent @event);
 
 /// <summary>A routing table for <see cref="PointerEvent"/> events.</summary>
-public sealed class PointerRouter
+public class PointerRouter
 {
     // Dart keys these by the route in an insertion-ordered LinkedHashMap; the documented contract is
     // that routes run in the order they were added, so C# keeps ordered lists instead of a

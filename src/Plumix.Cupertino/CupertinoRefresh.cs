@@ -183,7 +183,7 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
     }
 }
 
-public sealed class CupertinoSliverRefreshControl : StatefulWidget
+public class CupertinoSliverRefreshControl : StatefulWidget
 {
     private const double DefaultRefreshTriggerPullDistance = 100.0;
     private const double DefaultRefreshIndicatorExtent = 60.0;

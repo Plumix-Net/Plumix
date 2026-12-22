@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/form_section.dart
 
 /// <summary>An iOS-style form section composed from <see cref="CupertinoListSection"/>.</summary>
-public sealed class CupertinoFormSection : StatelessWidget
+public class CupertinoFormSection : StatelessWidget
 {
     private static readonly EdgeInsetsGeometry DefaultInsetGroupedRowsMargin =
         EdgeInsetsGeometry.Directional(start: 20.0, end: 20.0, bottom: 10.0);

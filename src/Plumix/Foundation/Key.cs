@@ -45,7 +45,7 @@ public abstract class LocalKey : Key;
 /// <summary>
 /// A key that is only equal to itself.
 /// </summary>
-public sealed class UniqueKey : LocalKey
+public class UniqueKey : LocalKey
 {
     public override string ToString()
     {

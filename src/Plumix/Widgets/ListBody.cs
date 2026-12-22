@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (ListBody)
 
-public sealed class ListBody : MultiChildRenderObjectWidget
+public class ListBody : MultiChildRenderObjectWidget
 {
     public ListBody(
         IReadOnlyList<Widget>? children = null,

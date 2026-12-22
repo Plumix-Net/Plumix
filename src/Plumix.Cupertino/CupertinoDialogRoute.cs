@@ -17,7 +17,7 @@ public static class CupertinoRouteConstants
 }
 
 /// <summary>A dialog route with iOS-style spring entrance/exit transitions.</summary>
-public sealed class CupertinoDialogRoute<T> : RawDialogRoute<T>
+public class CupertinoDialogRoute<T> : RawDialogRoute<T>
 {
     // The curve and initial scale values were mostly eyeballed from iOS, however they reuse the same
     // animation curve that was modeled after native page transitions.

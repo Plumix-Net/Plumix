@@ -27,7 +27,7 @@ public delegate void PlatformMessageCallback(
 /// <see cref="FrameRequested"/> instead of asking an engine for a vsync, and whatever answers it
 /// calls <see cref="OnBeginFrame"/> and then <see cref="OnDrawFrame"/>.
 /// </remarks>
-public sealed class PlatformDispatcher
+public class PlatformDispatcher
 {
     private PlatformDispatcher()
     {
@@ -1083,7 +1083,7 @@ public sealed class PlatformDispatcher
 
 /// <summary>Data for a frame provided by the engine.</summary>
 /// <remarks>dart:ui's <c>FrameData</c>.</remarks>
-public sealed class FrameData
+public class FrameData
 {
     internal FrameData(int frameNumber)
     {

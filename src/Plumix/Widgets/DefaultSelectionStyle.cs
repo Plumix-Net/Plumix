@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/default_selection_style.dart
 
-public sealed class DefaultSelectionStyle : InheritedTheme
+public class DefaultSelectionStyle : InheritedTheme
 {
     public DefaultSelectionStyle(
         Widget child,

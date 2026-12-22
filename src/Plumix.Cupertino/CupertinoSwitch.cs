@@ -10,7 +10,7 @@ namespace Plumix.Cupertino;
 
 // Dart parity source: cupertino_ui/lib/src/switch.dart
 
-public sealed class CupertinoSwitch : StatefulWidget
+public class CupertinoSwitch : StatefulWidget
 {
     public CupertinoSwitch(
         bool value,

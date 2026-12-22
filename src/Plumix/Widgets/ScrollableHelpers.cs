@@ -23,7 +23,7 @@ public enum ScrollIncrementType
 /// A details object that describes the type of scroll increment being requested, plus the current
 /// metrics of the scrollable being scrolled.
 /// </summary>
-public sealed class ScrollIncrementDetails
+public class ScrollIncrementDetails
 {
     public ScrollIncrementDetails(ScrollIncrementType type, IScrollMetrics metrics)
     {
@@ -45,7 +45,7 @@ public delegate double ScrollIncrementCalculator(ScrollIncrementDetails details)
 /// An [Intent] that represents scrolling the nearest scrollable by an amount appropriate for the
 /// [Type] specified.
 /// </summary>
-public sealed class ScrollIntent : Intent
+public class ScrollIntent : Intent
 {
     public ScrollIntent(AxisDirection direction, ScrollIncrementType type = ScrollIncrementType.Line)
     {
@@ -64,7 +64,7 @@ public sealed class ScrollIntent : Intent
 /// An action that scrolls the relevant [Scrollable] by the amount configured in the
 /// <see cref="ScrollIntent"/> given to it.
 /// </summary>
-public sealed class ScrollAction : ContextAction<ScrollIntent>
+public class ScrollAction : ContextAction<ScrollIntent>
 {
     /// The duration of the animation a keyboard-driven scroll runs.
     private static readonly TimeSpan ScrollDuration = TimeSpan.FromMilliseconds(100);
@@ -165,7 +165,7 @@ public sealed class ScrollAction : ContextAction<ScrollIntent>
 /// a fresh target stops once the content has scrolled far enough to bring the anchored target back
 /// inside the viewport.
 /// </remarks>
-public sealed class EdgeDraggingAutoScroller
+public class EdgeDraggingAutoScroller
 {
     private const double OverDragMax = 20.0;
 

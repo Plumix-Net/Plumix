@@ -925,7 +925,7 @@ public partial class WidgetsBinding
     }
 }
 
-public sealed class AppLifecycleListener : WidgetsBindingObserver, IDisposable, IDiagnosticable
+public class AppLifecycleListener : WidgetsBindingObserver, IDisposable, IDiagnosticable
 {
     private bool _isDisposed;
     private AppLifecycleState? _lifecycleState;

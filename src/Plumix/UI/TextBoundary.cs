@@ -126,7 +126,7 @@ public abstract class TextBoundary
 
 /// A [TextBoundary] subclass for retrieving the range of the grapheme the given
 /// `position` is in.
-public sealed class CharacterBoundary : TextBoundary
+public class CharacterBoundary : TextBoundary
 {
     private readonly string _text;
 
@@ -220,7 +220,7 @@ public sealed class CharacterBoundary : TextBoundary
 
 /// A [TextBoundary] subclass for locating closest line breaks to a given
 /// `position`.
-public sealed class LineBoundary : TextBoundary
+public class LineBoundary : TextBoundary
 {
     private readonly ITextLayoutMetrics _textLayout;
 
@@ -240,7 +240,7 @@ public sealed class LineBoundary : TextBoundary
 ///
 /// A paragraph is defined as the range between line terminators. If no
 /// line terminators exist then the paragraph boundary is the entire document.
-public sealed class ParagraphBoundary : TextBoundary
+public class ParagraphBoundary : TextBoundary
 {
     private readonly string _text;
 
@@ -318,7 +318,7 @@ public sealed class ParagraphBoundary : TextBoundary
 }
 
 /// A text boundary that uses the entire document as logical boundary.
-public sealed class DocumentBoundary : TextBoundary
+public class DocumentBoundary : TextBoundary
 {
     private readonly string _text;
 

@@ -45,7 +45,7 @@ public sealed record ImageStreamListener(
     ImageErrorListener? OnError = null,
     bool ReportErrors = true);
 
-public sealed class ImageInfo : IDisposable
+public class ImageInfo : IDisposable
 {
     private int _disposed;
 
@@ -89,7 +89,7 @@ public sealed class ImageInfo : IDisposable
     public override string ToString() => $"{DebugLabel ?? Image.ToString()} @ {Scale:0.0}x";
 }
 
-public sealed class ImageStream : IDiagnosticable
+public class ImageStream : IDiagnosticable
 {
     private ImageStreamCompleter? _completer;
     private List<ImageStreamListener>? _listeners;
@@ -166,7 +166,7 @@ public sealed class ImageStream : IDiagnosticable
     }
 }
 
-public sealed class ImageStreamCompleterHandle : IDisposable
+public class ImageStreamCompleterHandle : IDisposable
 {
     private ImageStreamCompleter? _completer;
 
@@ -452,7 +452,7 @@ public abstract class ImageStreamCompleter
     }
 }
 
-public sealed class OneFrameImageStreamCompleter : ImageStreamCompleter
+public class OneFrameImageStreamCompleter : ImageStreamCompleter
 {
     public OneFrameImageStreamCompleter(Task<ImageInfo> image, string? debugLabel = null)
     {

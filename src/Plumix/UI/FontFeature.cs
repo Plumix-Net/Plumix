@@ -5,7 +5,7 @@ namespace Plumix.UI;
 // Dart parity source: dart:ui FontFeature and FontVariation (engine/src/flutter/lib/ui/text.dart).
 
 /// A feature tag and value that affect the selection of glyphs in a font.
-public sealed class FontFeature : IEquatable<FontFeature>
+public class FontFeature : IEquatable<FontFeature>
 {
     /// Creates a <see cref="FontFeature"/> object, which can be added to a text style to control
     /// the selection of glyphs in a font.
@@ -148,7 +148,7 @@ public sealed class FontFeature : IEquatable<FontFeature>
 }
 
 /// An axis tag and value that can be used to customize variable fonts.
-public sealed class FontVariation : IEquatable<FontVariation>
+public class FontVariation : IEquatable<FontVariation>
 {
     // Dart's `32768.0 - 1.0 / 65536.0`: the largest signed 16.16 fixed-point value.
     private const double MaxValue = 32768.0 - (1.0 / 65536.0);

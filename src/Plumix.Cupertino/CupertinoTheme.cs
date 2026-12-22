@@ -6,7 +6,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/theme.dart
 
 /// <summary>Applies a visual styling theme to descendant Cupertino widgets.</summary>
-public sealed class CupertinoTheme : StatelessWidget
+public class CupertinoTheme : StatelessWidget
 {
     internal static readonly CupertinoThemeDefaults KDefaultTheme = new(
         brightness: null,
@@ -66,7 +66,7 @@ public sealed class CupertinoTheme : StatelessWidget
 }
 
 /// <summary>Provides a <see cref="CupertinoTheme"/> to the widgets below it.</summary>
-public sealed class InheritedCupertinoTheme : InheritedTheme
+public class InheritedCupertinoTheme : InheritedTheme
 {
     public InheritedCupertinoTheme(CupertinoTheme theme, Widget child, Key? key = null) : base(child, key)
     {

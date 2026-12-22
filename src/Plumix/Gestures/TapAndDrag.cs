@@ -21,7 +21,7 @@ internal enum TapDragState
 }
 
 /// <summary>Details for [GestureTapDragDownCallback], such as the position of the pointer.</summary>
-public sealed class TapDragDownDetails : IDiagnosticable
+public class TapDragDownDetails : IDiagnosticable
 {
     public TapDragDownDetails(
         Offset globalPosition,
@@ -55,7 +55,7 @@ public sealed class TapDragDownDetails : IDiagnosticable
 }
 
 /// <summary>Details for [GestureTapDragUpCallback].</summary>
-public sealed class TapDragUpDetails : IDiagnosticable
+public class TapDragUpDetails : IDiagnosticable
 {
     public TapDragUpDetails(
         Offset globalPosition,
@@ -88,7 +88,7 @@ public sealed class TapDragUpDetails : IDiagnosticable
 }
 
 /// <summary>Details for [GestureTapDragStartCallback].</summary>
-public sealed class TapDragStartDetails : IDiagnosticable
+public class TapDragStartDetails : IDiagnosticable
 {
     public TapDragStartDetails(
         Offset globalPosition,
@@ -128,7 +128,7 @@ public sealed class TapDragStartDetails : IDiagnosticable
 }
 
 /// <summary>Details for [GestureTapDragUpdateCallback].</summary>
-public sealed class TapDragUpdateDetails : IDiagnosticable
+public class TapDragUpdateDetails : IDiagnosticable
 {
     public TapDragUpdateDetails(
         Offset globalPosition,
@@ -201,7 +201,7 @@ public sealed class TapDragUpdateDetails : IDiagnosticable
 }
 
 /// <summary>Details for [GestureTapDragEndCallback].</summary>
-public sealed class TapDragEndDetails : IDiagnosticable
+public class TapDragEndDetails : IDiagnosticable
 {
     public TapDragEndDetails(
         int consecutiveTapCount,
@@ -981,7 +981,7 @@ public class TapAndPanGestureRecognizer : BaseTapAndDragGestureRecognizer
 [Obsolete("Use TapAndPanGestureRecognizer instead. TapAndPanGestureRecognizer works exactly the same "
           + "but has a more disambiguated name from BaseTapAndDragGestureRecognizer. "
           + "This feature was deprecated after v3.9.0-19.0.pre.")]
-public sealed class TapAndDragGestureRecognizer : BaseTapAndDragGestureRecognizer
+public class TapAndDragGestureRecognizer : BaseTapAndDragGestureRecognizer
 {
     public TapAndDragGestureRecognizer(GestureBinding? binding = null) : base(binding)
     {

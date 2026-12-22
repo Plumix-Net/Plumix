@@ -92,7 +92,7 @@ public class MenuController
 }
 
 /// <summary>Closes the whole menu tree that owns <see cref="Controller"/>.</summary>
-public sealed class DismissMenuAction : DismissAction
+public class DismissMenuAction : DismissAction
 {
     public DismissMenuAction(MenuController controller)
     {
@@ -332,7 +332,7 @@ public abstract class RawMenuAnchorBaseState<TWidget> : RawMenuAnchorBaseState w
 }
 
 /// <summary>A menu anchor that shows an overlay built by <see cref="OverlayBuilder"/>.</summary>
-public sealed class RawMenuAnchor : StatefulWidget
+public class RawMenuAnchor : StatefulWidget
 {
     public RawMenuAnchor(
         MenuController controller,
@@ -560,7 +560,7 @@ public sealed class RawMenuAnchorState : RawMenuAnchorBaseState<RawMenuAnchor>
 }
 
 /// <summary>Groups sibling menu anchors so that only one of them is open at a time.</summary>
-public sealed class RawMenuAnchorGroup : StatefulWidget
+public class RawMenuAnchorGroup : StatefulWidget
 {
     public RawMenuAnchorGroup(Widget child, MenuController controller, Key? key = null) : base(key)
     {

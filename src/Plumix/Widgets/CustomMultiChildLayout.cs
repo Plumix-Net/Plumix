@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
-public sealed class LayoutId : ParentDataWidget<MultiChildLayoutParentData>
+public class LayoutId : ParentDataWidget<MultiChildLayoutParentData>
 {
     public LayoutId(
         object id,
@@ -40,7 +40,7 @@ public sealed class LayoutId : ParentDataWidget<MultiChildLayoutParentData>
     }
 }
 
-public sealed class CustomMultiChildLayout : MultiChildRenderObjectWidget
+public class CustomMultiChildLayout : MultiChildRenderObjectWidget
 {
     public CustomMultiChildLayout(
         MultiChildLayoutDelegate @delegate,

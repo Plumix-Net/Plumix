@@ -9,7 +9,7 @@ namespace Plumix.Physics;
 /// The limits are only applied to the other simulation's outputs: <see cref="IsDone"/> reports the
 /// unclamped simulation's state.
 /// </remarks>
-public sealed class ClampedSimulation : Simulation
+public class ClampedSimulation : Simulation
 {
     public ClampedSimulation(
         Simulation simulation,

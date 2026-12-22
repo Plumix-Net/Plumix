@@ -1383,7 +1383,7 @@ internal static class MenuButtonDefaults
     }
 }
 
-public sealed class MenuItemButton : StatefulWidget
+public class MenuItemButton : StatefulWidget
 {
     public MenuItemButton(
         Widget? child = null,
@@ -1679,7 +1679,7 @@ internal sealed class MenuItemButtonState : State<MenuItemButton>
 
 /// <summary>A menu item that combines a <see cref="Checkbox"/> with a <see cref="MenuItemButton"/>.</summary>
 /// <remarks>Dart parity source: material_ui/lib/src/menu_anchor.dart.</remarks>
-public sealed class CheckboxMenuButton : StatelessWidget
+public class CheckboxMenuButton : StatelessWidget
 {
     public CheckboxMenuButton(
         bool? value,
@@ -1777,7 +1777,7 @@ public sealed class CheckboxMenuButton : StatelessWidget
 
 /// <summary>A menu item that combines a <see cref="Radio{T}"/> with a <see cref="MenuItemButton"/>.</summary>
 /// <remarks>Dart parity source: material_ui/lib/src/menu_anchor.dart.</remarks>
-public sealed class RadioMenuButton<T> : StatelessWidget
+public class RadioMenuButton<T> : StatelessWidget
 {
     public RadioMenuButton(
         T value,
@@ -1863,7 +1863,7 @@ public sealed class RadioMenuButton<T> : StatelessWidget
 
 /// <summary>A horizontal collection of top-level <see cref="SubmenuButton"/> controls.</summary>
 /// <remarks>Dart parity source: material_ui/lib/src/menu_anchor.dart (MenuBar).</remarks>
-public sealed class MenuBar : StatelessWidget
+public class MenuBar : StatelessWidget
 {
     public MenuBar(
         IReadOnlyList<Widget> children,
@@ -1957,7 +1957,7 @@ internal sealed class MenuBarAnchorState : MenuAnchorState
 
 /// <summary>A menu button that opens a nested vertical menu.</summary>
 /// <remarks>Dart parity source: material_ui/lib/src/menu_anchor.dart (SubmenuButton).</remarks>
-public sealed class SubmenuButton : StatefulWidget
+public class SubmenuButton : StatefulWidget
 {
     public SubmenuButton(
         IReadOnlyList<Widget> menuChildren,

@@ -62,7 +62,7 @@ public sealed partial record DrawerThemeData(
     }
 }
 
-public sealed class DrawerTheme : InheritedTheme
+public class DrawerTheme : InheritedTheme
 {
     public DrawerTheme(
         DrawerThemeData data,

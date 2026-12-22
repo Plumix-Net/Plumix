@@ -14,7 +14,7 @@ internal enum CardVariant
     Outlined,
 }
 
-public sealed class Card : StatelessWidget
+public class Card : StatelessWidget
 {
     private static readonly EdgeInsets DefaultMargin = EdgeInsets.All(4);
 

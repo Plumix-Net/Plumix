@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/outlined_button.dart
 
-public sealed class OutlinedButton : ButtonStyleButton
+public class OutlinedButton : ButtonStyleButton
 {
     public OutlinedButton(
         Widget child,

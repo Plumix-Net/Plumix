@@ -250,7 +250,7 @@ public abstract class TextEditingDelta : Diagnosticable
 /// A structure representing an insertion of a single or contiguous sequence of characters at some
 /// offset of an editing state.
 /// </summary>
-public sealed class TextEditingDeltaInsertion : TextEditingDelta
+public class TextEditingDeltaInsertion : TextEditingDelta
 {
     /// <summary>Creates an insertion delta for a given change to the editing state.</summary>
     public TextEditingDeltaInsertion(
@@ -303,7 +303,7 @@ public sealed class TextEditingDeltaInsertion : TextEditingDelta
 /// A structure representing the deletion of a single or contiguous sequence of characters in an
 /// editing state.
 /// </summary>
-public sealed class TextEditingDeltaDeletion : TextEditingDelta
+public class TextEditingDeltaDeletion : TextEditingDelta
 {
     /// <summary>Creates a deletion delta for a given change to the editing state.</summary>
     public TextEditingDeltaDeletion(
@@ -348,7 +348,7 @@ public sealed class TextEditingDeltaDeletion : TextEditingDelta
 /// <summary>
 /// A structure representing a replacement of a range of characters with a new sequence of text.
 /// </summary>
-public sealed class TextEditingDeltaReplacement : TextEditingDelta
+public class TextEditingDeltaReplacement : TextEditingDelta
 {
     /// <summary>Creates a replacement delta for a given change to the editing state.</summary>
     public TextEditingDeltaReplacement(
@@ -402,7 +402,7 @@ public sealed class TextEditingDeltaReplacement : TextEditingDelta
 /// A structure representing changes to the selection and/or composing regions of an editing state
 /// with no changes to the text value.
 /// </summary>
-public sealed class TextEditingDeltaNonTextUpdate : TextEditingDelta
+public class TextEditingDeltaNonTextUpdate : TextEditingDelta
 {
     /// <summary>Creates a delta representing no updates to the text value.</summary>
     public TextEditingDeltaNonTextUpdate(string oldText, TextSelection selection, TextRange composing)

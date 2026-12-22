@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/activity_indicator.dart
 
 /// <summary>An iOS-style activity indicator that spins clockwise.</summary>
-public sealed class CupertinoActivityIndicator : StatefulWidget
+public class CupertinoActivityIndicator : StatefulWidget
 {
     internal const double DefaultIndicatorRadius = 10.0;
 
@@ -233,7 +233,7 @@ internal sealed class CupertinoActivityIndicatorPainter : CustomPainter
 /// An iOS-style linear activity indicator: a linear progress bar that displays a colored bar to
 /// indicate the progress of an ongoing task.
 /// </summary>
-public sealed class CupertinoLinearActivityIndicator : StatelessWidget
+public class CupertinoLinearActivityIndicator : StatelessWidget
 {
     /// <summary>Creates a linear iOS-style activity indicator.</summary>
     public CupertinoLinearActivityIndicator(

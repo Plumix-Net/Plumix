@@ -20,7 +20,7 @@ public delegate HitTestResult MouseTrackerHitTest(Offset position, int viewId);
 /// <see cref="UpdateAllDevices"/> once per frame, so a region that appears, disappears or moves
 /// under a motionless pointer still produces the right enter and exit events.
 /// </remarks>
-public sealed class MouseTracker : ChangeNotifier
+public class MouseTracker : ChangeNotifier
 {
     private readonly MouseTrackerHitTest _hitTestInView;
     private readonly MouseCursorManager _mouseCursorMixin = new(SystemMouseCursors.Basic);

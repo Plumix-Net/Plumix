@@ -33,7 +33,7 @@ public enum BottomNavigationBarLandscapeLayout
     Linear,
 }
 
-public sealed class BottomNavigationBar : StatefulWidget
+public class BottomNavigationBar : StatefulWidget
 {
     public BottomNavigationBar(
         IReadOnlyList<BottomNavigationBarItem> items,

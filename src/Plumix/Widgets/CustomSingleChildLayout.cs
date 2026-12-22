@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
 /// <summary>Uses a delegate to size and position one child.</summary>
-public sealed class CustomSingleChildLayout : SingleChildRenderObjectWidget
+public class CustomSingleChildLayout : SingleChildRenderObjectWidget
 {
     public CustomSingleChildLayout(
         SingleChildLayoutDelegate @delegate,

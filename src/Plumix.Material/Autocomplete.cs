@@ -6,7 +6,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/autocomplete.dart
 
-public sealed class Autocomplete<T> : StatelessWidget
+public class Autocomplete<T> : StatelessWidget
 {
     public Autocomplete(
         Func<TextEditingValue, IEnumerable<T>> optionsBuilder,

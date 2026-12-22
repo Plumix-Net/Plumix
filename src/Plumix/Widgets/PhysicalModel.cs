@@ -8,7 +8,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (PhysicalModel)
 
-public sealed class PhysicalModel : SingleChildRenderObjectWidget
+public class PhysicalModel : SingleChildRenderObjectWidget
 {
     public PhysicalModel(
         Color color,
@@ -79,7 +79,7 @@ public sealed class PhysicalModel : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (PhysicalShape)
-public sealed class PhysicalShape : SingleChildRenderObjectWidget
+public class PhysicalShape : SingleChildRenderObjectWidget
 {
     public PhysicalShape(
         CustomClipper<Path> clipper,

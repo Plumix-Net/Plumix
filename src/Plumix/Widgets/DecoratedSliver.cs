@@ -5,7 +5,7 @@ using Plumix.Rendering;
 
 namespace Plumix.Widgets;
 
-public sealed class DecoratedSliver : SingleChildRenderObjectWidget
+public class DecoratedSliver : SingleChildRenderObjectWidget
 {
     public DecoratedSliver(
         Decoration decoration,

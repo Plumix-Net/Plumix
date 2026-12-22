@@ -87,7 +87,7 @@ public class ListenableBuilder : AnimatedWidget
     public override Widget Build(BuildContext context) => Builder(context, Child);
 }
 
-public sealed class AnimatedBuilder : ListenableBuilder
+public class AnimatedBuilder : ListenableBuilder
 {
     public AnimatedBuilder(
         IListenable animation,
@@ -104,7 +104,7 @@ public sealed class AnimatedBuilder : ListenableBuilder
     public IListenable Animation => Listenable;
 }
 
-public sealed class SlideTransition : AnimatedWidget
+public class SlideTransition : AnimatedWidget
 {
     public SlideTransition(
         Animation<Offset> position,
@@ -141,7 +141,7 @@ public sealed class SlideTransition : AnimatedWidget
     }
 }
 
-public sealed class FadeTransition : SingleChildRenderObjectWidget
+public class FadeTransition : SingleChildRenderObjectWidget
 {
     public FadeTransition(
         Animation<double> opacity,
@@ -180,7 +180,7 @@ public sealed class FadeTransition : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class DecoratedBoxTransition : AnimatedWidget
+public class DecoratedBoxTransition : AnimatedWidget
 {
     public DecoratedBoxTransition(
         Animation<Decoration> decoration,
@@ -248,7 +248,7 @@ public class MatrixTransition : AnimatedWidget
     }
 }
 
-public sealed class ScaleTransition : MatrixTransition
+public class ScaleTransition : MatrixTransition
 {
     public ScaleTransition(
         Animation<double> scale,
@@ -270,7 +270,7 @@ public sealed class ScaleTransition : MatrixTransition
     private static Matrix4 HandleScaleMatrix(double value) => Matrix4.Diagonal3Values(value, value, 1.0);
 }
 
-public sealed class RotationTransition : MatrixTransition
+public class RotationTransition : MatrixTransition
 {
     public RotationTransition(
         Animation<double> turns,
@@ -292,7 +292,7 @@ public sealed class RotationTransition : MatrixTransition
     private static Matrix4 HandleTurnsMatrix(double value) => Matrix4.RotationZ(value * Math.PI * 2.0);
 }
 
-public sealed class SizeTransition : AnimatedWidget
+public class SizeTransition : AnimatedWidget
 {
     private readonly double? _axisAlignment;
 
@@ -377,7 +377,7 @@ public sealed class SizeTransition : AnimatedWidget
     }
 }
 
-public sealed class RelativeRectTween : Tween<RelativeRect>
+public class RelativeRectTween : Tween<RelativeRect>
 {
     public RelativeRectTween(RelativeRect? begin = null, RelativeRect? end = null)
     {
@@ -420,7 +420,7 @@ public sealed class RelativeRectTween : Tween<RelativeRect>
     public override RelativeRect Lerp(double t) => RelativeRect.Lerp(Begin, End, t)!.Value;
 }
 
-public sealed class PositionedTransition : AnimatedWidget
+public class PositionedTransition : AnimatedWidget
 {
     public PositionedTransition(
         Animation<RelativeRect> rect,
@@ -442,7 +442,7 @@ public sealed class PositionedTransition : AnimatedWidget
     }
 }
 
-public sealed class RelativePositionedTransition : AnimatedWidget
+public class RelativePositionedTransition : AnimatedWidget
 {
     public RelativePositionedTransition(
         Animation<Rect?> rect,
@@ -472,7 +472,7 @@ public sealed class RelativePositionedTransition : AnimatedWidget
     }
 }
 
-public sealed class AlignTransition : AnimatedWidget
+public class AlignTransition : AnimatedWidget
 {
     public AlignTransition(
         Animation<AlignmentGeometry> alignment,
@@ -504,7 +504,7 @@ public sealed class AlignTransition : AnimatedWidget
     }
 }
 
-public sealed class DefaultTextStyleTransition : AnimatedWidget
+public class DefaultTextStyleTransition : AnimatedWidget
 {
     public DefaultTextStyleTransition(
         Animation<TextStyle> style,
@@ -546,7 +546,7 @@ public sealed class DefaultTextStyleTransition : AnimatedWidget
     }
 }
 
-public sealed class SliverFadeTransition : SingleChildRenderObjectWidget
+public class SliverFadeTransition : SingleChildRenderObjectWidget
 {
     public SliverFadeTransition(
         Animation<double> opacity,

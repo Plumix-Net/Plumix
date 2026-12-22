@@ -14,7 +14,7 @@ namespace Plumix.Cupertino;
 /// widget calls the <see cref="OnChanged"/> callback. The checkbox can optionally display three
 /// values — true, false, and null — if <see cref="Tristate"/> is true; when <see cref="Value"/> is
 /// null a dash is displayed.
-public sealed class CupertinoCheckbox : StatefulWidget
+public class CupertinoCheckbox : StatefulWidget
 {
     public CupertinoCheckbox(
         bool? value,

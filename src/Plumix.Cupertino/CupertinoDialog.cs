@@ -122,7 +122,7 @@ internal static class CupertinoDialogConstants
 }
 
 /// <summary>An iOS-style alert dialog.</summary>
-public sealed class CupertinoAlertDialog : StatefulWidget
+public class CupertinoAlertDialog : StatefulWidget
 {
     public CupertinoAlertDialog(
         Widget? title = null,
@@ -336,7 +336,7 @@ internal sealed class CupertinoAlertDialogState : State<CupertinoAlertDialog>
 }
 
 /// <summary>A button typically used in a <see cref="CupertinoAlertDialog"/>.</summary>
-public sealed class CupertinoDialogAction : StatefulWidget
+public class CupertinoDialogAction : StatefulWidget
 {
     public CupertinoDialogAction(
         Widget child,
@@ -441,7 +441,7 @@ internal sealed class CupertinoDialogActionState : State<CupertinoDialogAction>,
 }
 
 /// <summary>The rounded, blurred surface behind iOS-style popups.</summary>
-public sealed class CupertinoPopupSurface : StatelessWidget
+public class CupertinoPopupSurface : StatelessWidget
 {
     public const double DefaultBlurSigma = 30.0;
 

@@ -223,7 +223,7 @@ public static class AutofillHints
 /// <remarks>
 /// Typically used in a <see cref="TextInputConfiguration"/> to request autofill for a text field.
 /// </remarks>
-public sealed class AutofillConfiguration : IEquatable<AutofillConfiguration>
+public class AutofillConfiguration : IEquatable<AutofillConfiguration>
 {
     /// <summary>Creates an enabled autofill configuration.</summary>
     public AutofillConfiguration(

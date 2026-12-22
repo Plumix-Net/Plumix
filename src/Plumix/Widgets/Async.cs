@@ -13,7 +13,7 @@ public enum ConnectionState
     Done,
 }
 
-public sealed class AsyncSnapshot<T> : IEquatable<AsyncSnapshot<T>>
+public class AsyncSnapshot<T> : IEquatable<AsyncSnapshot<T>>
 {
     private readonly ExceptionDispatchInfo? _errorDispatchInfo;
     private readonly bool _hasData;
@@ -286,7 +286,7 @@ public abstract class StreamBuilderBase<T, TSummary> : StatefulWidget
     }
 }
 
-public sealed class StreamBuilder<T> : StreamBuilderBase<T, AsyncSnapshot<T>>
+public class StreamBuilder<T> : StreamBuilderBase<T, AsyncSnapshot<T>>
 {
     private readonly bool _hasInitialData;
 
@@ -354,7 +354,7 @@ public sealed class StreamBuilder<T> : StreamBuilderBase<T, AsyncSnapshot<T>>
     }
 }
 
-public sealed class FutureBuilder<T> : StatefulWidget
+public class FutureBuilder<T> : StatefulWidget
 {
     private readonly bool _hasInitialData;
 

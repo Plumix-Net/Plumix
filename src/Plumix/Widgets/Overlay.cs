@@ -24,7 +24,7 @@ public enum OverlayChildLocation
     RootOverlay,
 }
 
-public sealed class OverlayPortalController
+public class OverlayPortalController
 {
     private static long _wallTime = long.MinValue;
     private OverlayPortalState? _attachTarget;
@@ -110,7 +110,7 @@ public sealed class OverlayPortalController
     }
 }
 
-public sealed class OverlayPortal : StatefulWidget
+public class OverlayPortal : StatefulWidget
 {
     private readonly OverlayChildLayoutBuilder? _overlayChildLayoutBuilder;
 
@@ -591,7 +591,7 @@ internal sealed class OverlayEntryLocationList
     internal bool Contains(OverlayEntryLocation entry) => ReferenceEquals(entry.List, this);
 }
 
-public sealed class OverlayEntry : IListenable, IDisposable
+public class OverlayEntry : IListenable, IDisposable
 {
     private OverlayState? _overlay;
     private bool _disposed;
@@ -779,7 +779,7 @@ public sealed class OverlayEntry : IListenable, IDisposable
     }
 }
 
-public sealed class Overlay : StatefulWidget
+public class Overlay : StatefulWidget
 {
     public Overlay(
         IReadOnlyList<OverlayEntry>? initialEntries = null,
@@ -862,7 +862,7 @@ public sealed class Overlay : StatefulWidget
     public override State CreateState() => new OverlayState();
 }
 
-public sealed class OverlayState : State<Overlay>
+public class OverlayState : State<Overlay>
 {
     private readonly List<OverlayEntry> _entries = [];
 

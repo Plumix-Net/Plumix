@@ -454,7 +454,7 @@ public abstract class BoxScrollView : ScrollView
 /// <summary>
 /// A scrollable list of widgets arranged linearly.
 /// </summary>
-public sealed class ListView : BoxScrollView
+public class ListView : BoxScrollView
 {
     private ListView(
         SliverChildDelegate childrenDelegate,
@@ -808,7 +808,7 @@ public sealed class ListView : BoxScrollView
 /// <summary>
 /// A scrollable, 2D array of widgets.
 /// </summary>
-public sealed class GridView : BoxScrollView
+public class GridView : BoxScrollView
 {
     private GridView(
         SliverGridDelegate gridDelegate,

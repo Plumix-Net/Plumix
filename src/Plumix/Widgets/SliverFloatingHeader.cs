@@ -35,7 +35,7 @@ public enum FloatingHeaderSnapMode
 /// view, depending on the scroll direction, with <see cref="AnimationStyle"/>'s curve and duration
 /// (300 ms and <see cref="Curves.EaseInOut"/> by default).
 /// </remarks>
-public sealed class SliverFloatingHeader : StatefulWidget
+public class SliverFloatingHeader : StatefulWidget
 {
     /// <summary>Create a floating header sliver that animates into view when the user scrolls forward.</summary>
     public SliverFloatingHeader(

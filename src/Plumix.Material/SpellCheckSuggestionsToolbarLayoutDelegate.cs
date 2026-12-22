@@ -10,7 +10,7 @@ namespace Plumix.Material;
 /// Positions the toolbar below <see cref="Anchor"/> or adjusts it higher to fit above the bottom view insets, if
 /// applicable.
 /// </summary>
-public sealed class SpellCheckSuggestionsToolbarLayoutDelegate : SingleChildLayoutDelegate
+public class SpellCheckSuggestionsToolbarLayoutDelegate : SingleChildLayoutDelegate
 {
     public SpellCheckSuggestionsToolbarLayoutDelegate(Offset anchor)
     {

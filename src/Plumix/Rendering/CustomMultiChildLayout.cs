@@ -4,7 +4,7 @@ namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/custom_layout.dart
 
-public sealed class MultiChildLayoutParentData : ContainerBoxParentData<RenderBox>
+public class MultiChildLayoutParentData : ContainerBoxParentData<RenderBox>
 {
     public object? Id { get; set; }
 
@@ -134,7 +134,7 @@ public abstract class MultiChildLayoutDelegate
 }
 
 /// <summary>Defers the layout of multiple children to a <see cref="MultiChildLayoutDelegate"/>.</summary>
-public sealed class RenderCustomMultiChildLayoutBox : RenderBox,
+public class RenderCustomMultiChildLayoutBox : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData>,
     IRenderObjectContainer
 {

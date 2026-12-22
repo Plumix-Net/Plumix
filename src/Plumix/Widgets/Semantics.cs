@@ -193,7 +193,7 @@ public abstract class SemanticsBase : SingleChildRenderObjectWidget
 /// Annotates its box child's subtree with the semantics described by <see cref="SemanticsProperties"/>.
 /// </summary>
 /// <remarks>Flutter's <c>Semantics</c>.</remarks>
-public sealed class Semantics : SemanticsBase
+public class Semantics : SemanticsBase
 {
     /// <summary>
     /// Builds a <see cref="SemanticsProperties"/> out of the individual annotations and annotates
@@ -437,7 +437,7 @@ public sealed class Semantics : SemanticsBase
 /// The sliver counterpart of <see cref="Semantics"/>: annotates a sliver subtree instead of a box one.
 /// </summary>
 /// <remarks>Flutter's <c>SliverSemantics</c>.</remarks>
-public sealed class SliverSemantics : SemanticsBase
+public class SliverSemantics : SemanticsBase
 {
     public SliverSemantics(
         Widget sliver,
@@ -488,7 +488,7 @@ public sealed class SliverSemantics : SemanticsBase
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (MergeSemantics)
-public sealed class MergeSemantics : SingleChildRenderObjectWidget
+public class MergeSemantics : SingleChildRenderObjectWidget
 {
     public MergeSemantics(Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -498,7 +498,7 @@ public sealed class MergeSemantics : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (ExcludeSemantics)
-public sealed class ExcludeSemantics : SingleChildRenderObjectWidget
+public class ExcludeSemantics : SingleChildRenderObjectWidget
 {
     public ExcludeSemantics(
         Widget? child = null,
@@ -528,7 +528,7 @@ public sealed class ExcludeSemantics : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (BlockSemantics)
-public sealed class BlockSemantics : SingleChildRenderObjectWidget
+public class BlockSemantics : SingleChildRenderObjectWidget
 {
     public BlockSemantics(
         Widget? child = null,
@@ -558,7 +558,7 @@ public sealed class BlockSemantics : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (IndexedSemantics)
-public sealed class IndexedSemantics : SingleChildRenderObjectWidget
+public class IndexedSemantics : SingleChildRenderObjectWidget
 {
     public IndexedSemantics(
         int index,

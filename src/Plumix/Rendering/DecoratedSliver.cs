@@ -4,7 +4,7 @@ using Plumix.Foundation;
 
 namespace Plumix.Rendering;
 
-public sealed class RenderDecoratedSliver : RenderProxySliver
+public class RenderDecoratedSliver : RenderProxySliver
 {
     private Decoration _decoration;
     private DecorationPosition _position;

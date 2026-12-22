@@ -29,7 +29,7 @@ public delegate void ObjectEventListener(ObjectEvent @event);
 
 /// <summary>An event reporting that an object was created.</summary>
 /// <remarks>Dart's <c>ObjectCreated</c>.</remarks>
-public sealed class ObjectCreated : ObjectEvent
+public class ObjectCreated : ObjectEvent
 {
     /// <summary>Creates the event.</summary>
     public ObjectCreated(string library, string className, object @object) : base(@object)
@@ -61,7 +61,7 @@ public sealed class ObjectCreated : ObjectEvent
 
 /// <summary>An event reporting that an object was disposed.</summary>
 /// <remarks>Dart's <c>ObjectDisposed</c>.</remarks>
-public sealed class ObjectDisposed : ObjectEvent
+public class ObjectDisposed : ObjectEvent
 {
     /// <summary>Creates the event.</summary>
     public ObjectDisposed(object @object) : base(@object)
@@ -95,7 +95,7 @@ internal static class FieldNames
 /// subscribes to <c>ui.Image.onCreate</c>/<c>onDispose</c>; Plumix's image type is Avalonia's
 /// <c>IImage</c>, which has no handle class to carry those hooks (see <c>docs/ai/DIVERGENCES.md</c>).
 /// </remarks>
-public sealed class FlutterMemoryAllocations
+public class FlutterMemoryAllocations
 {
     /// <summary>
     /// Whether object lifecycle events are dispatched. Dart's <c>kFlutterMemoryAllocationsEnabled</c>,

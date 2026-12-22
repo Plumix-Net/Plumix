@@ -16,7 +16,7 @@ namespace Plumix.Widgets;
 /// <c>Map&lt;Type, GestureRecognizerFactory&gt;</c> and hands that to a
 /// <see cref="RawGestureDetector"/>.
 /// </remarks>
-public sealed class GestureDetector : StatelessWidget
+public class GestureDetector : StatelessWidget
 {
     public GestureDetector(
         Widget? child = null,
@@ -625,7 +625,7 @@ public sealed class GestureDetector : StatelessWidget
 /// directly, which lets a caller configure them fully and swap them from layout through
 /// <see cref="RawGestureDetectorState.ReplaceGestureRecognizers"/>.
 /// </remarks>
-public sealed class RawGestureDetector : StatefulWidget
+public class RawGestureDetector : StatefulWidget
 {
     /// <summary>Dart's `const <Type, GestureRecognizerFactory>{}` default.</summary>
     public static readonly IReadOnlyDictionary<Type, IGestureRecognizerFactory> NoGestures =
@@ -674,7 +674,7 @@ public sealed class RawGestureDetector : StatefulWidget
 }
 
 /// <summary>State for a <see cref="RawGestureDetector"/>.</summary>
-public sealed class RawGestureDetectorState : State<RawGestureDetector>
+public class RawGestureDetectorState : State<RawGestureDetector>
 {
     // Dart initializes this to a const empty map and nulls it on dispose; the null is the disposed
     // sentinel `debugFillProperties` reports as DISPOSED.

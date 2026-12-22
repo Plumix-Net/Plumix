@@ -121,7 +121,7 @@ public abstract class StackFilter
 /// <summary>
 /// A [StackFilter] that filters based on repeating lists of [PartialStackFrame]s.
 /// </summary>
-public sealed class RepetitiveStackFrameFilter : StackFilter
+public class RepetitiveStackFrameFilter : StackFilter
 {
     /// Creates a new RepetitiveStackFrameFilter.
     public RepetitiveStackFrameFilter(IReadOnlyList<PartialStackFrame> frames, string replacement)
@@ -240,7 +240,7 @@ public abstract class ErrorDiagnostic : DiagnosticsProperty<List<object>>
 /// An explanation of the problem and its cause, any information that may help track down the
 /// problem, background information, etc.
 /// </summary>
-public sealed class ErrorDescription : ErrorDiagnostic
+public class ErrorDescription : ErrorDiagnostic
 {
     /// Creates an error description from a message.
     public ErrorDescription(string message)
@@ -261,7 +261,7 @@ public sealed class ErrorDescription : ErrorDiagnostic
 /// <remarks>
 /// A [FlutterError] must start with an [ErrorSummary] and may not contain multiple summaries.
 /// </remarks>
-public sealed class ErrorSummary : ErrorDiagnostic
+public class ErrorSummary : ErrorDiagnostic
 {
     /// Creates an error summary from a message.
     public ErrorSummary(string message)
@@ -279,7 +279,7 @@ public sealed class ErrorSummary : ErrorDiagnostic
 /// <summary>
 /// An [ErrorHint] provides specific, non-obvious advice that may be applicable.
 /// </summary>
-public sealed class ErrorHint : ErrorDiagnostic
+public class ErrorHint : ErrorDiagnostic
 {
     /// Creates an error hint from a message.
     public ErrorHint(string message)
@@ -298,7 +298,7 @@ public sealed class ErrorHint : ErrorDiagnostic
 /// An [ErrorSpacer] creates an empty [DiagnosticsNode], that can be used to tune the spacing
 /// between other DiagnosticsNode objects.
 /// </summary>
-public sealed class ErrorSpacer : DiagnosticsProperty<object>
+public class ErrorSpacer : DiagnosticsProperty<object>
 {
     /// Creates an empty space to insert into a list of [DiagnosticsNode] objects.
     public ErrorSpacer()

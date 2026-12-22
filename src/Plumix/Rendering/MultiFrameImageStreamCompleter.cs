@@ -8,7 +8,7 @@ namespace Plumix.Rendering;
 // Dart parity source: flutter/packages/flutter/lib/src/painting/image_stream.dart
 
 /// <summary>Decodes images on demand and emits animated frames on the framework's frame clock.</summary>
-public sealed class MultiFrameImageStreamCompleter : ImageStreamCompleter
+public class MultiFrameImageStreamCompleter : ImageStreamCompleter
 {
     private IDisposable? _chunkSubscription;
     private Codec? _codec;

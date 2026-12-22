@@ -7,7 +7,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/page_scaffold.dart
 
 /// <summary>Implements a single iOS application page's layout.</summary>
-public sealed class CupertinoPageScaffold : StatefulWidget
+public class CupertinoPageScaffold : StatefulWidget
 {
     public CupertinoPageScaffold(
         Widget child,
@@ -171,7 +171,7 @@ internal sealed class CupertinoPageScaffoldState : State<CupertinoPageScaffold>,
 }
 
 /// <summary>Exposes the resolved page-scaffold background color to descendants.</summary>
-public sealed class CupertinoPageScaffoldBackgroundColor : InheritedWidget
+public class CupertinoPageScaffoldBackgroundColor : InheritedWidget
 {
     public CupertinoPageScaffoldBackgroundColor(Color color, Widget child, Key? key = null) : base(child, key)
     {

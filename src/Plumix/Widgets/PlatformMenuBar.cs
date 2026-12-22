@@ -18,7 +18,7 @@ public interface IMenuSerializableShortcut : ShortcutActivator
 /// <summary>
 /// Flutter's `ShortcutSerialization`: a platform-channel description of an activator.
 /// </summary>
-public sealed class ShortcutSerialization
+public class ShortcutSerialization
 {
     private const string ShortcutCharacterKey = "shortcutCharacter";
     private const string ShortcutTriggerKey = "shortcutTrigger";

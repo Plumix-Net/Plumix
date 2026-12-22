@@ -8,7 +8,7 @@ namespace Plumix.Material;
 // Dart parity source: material_ui/lib/src/navigation_bar.dart
 
 /// <summary>Material 3 Navigation Bar component.</summary>
-public sealed class NavigationBar : StatelessWidget
+public class NavigationBar : StatelessWidget
 {
     public NavigationBar(
         IReadOnlyList<Widget> destinations,
@@ -159,7 +159,7 @@ public enum NavigationDestinationLabelBehavior
 }
 
 /// <summary>A Material 3 <see cref="NavigationBar"/> destination.</summary>
-public sealed class NavigationDestination : StatelessWidget
+public class NavigationDestination : StatelessWidget
 {
     private static readonly HashSet<WidgetState> SelectedState = [WidgetState.Selected];
     private static readonly HashSet<WidgetState> UnselectedState = [];
@@ -428,7 +428,7 @@ internal sealed class NavigationDestinationInfo : InheritedWidget
 }
 
 /// <summary>Selection indicator of the Material 3 <see cref="NavigationBar"/> and rail.</summary>
-public sealed class NavigationIndicator : StatelessWidget
+public class NavigationIndicator : StatelessWidget
 {
     public NavigationIndicator(
         Animation<double> animation,

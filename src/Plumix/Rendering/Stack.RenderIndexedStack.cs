@@ -6,7 +6,7 @@ using System.Diagnostics;
 
 namespace Plumix.Rendering;
 
-public sealed class RenderIndexedStack : RenderStack
+public class RenderIndexedStack : RenderStack
 {
     private int? _index;
 

@@ -27,7 +27,7 @@ public enum AnimationBehavior
     Preserve,
 }
 
-public sealed class AnimationController : Animation<double>, IDisposable
+public class AnimationController : Animation<double>, IDisposable
 {
     private static readonly SpringDescription _flingSpringDescription =
         SpringDescription.WithDampingRatio(mass: 1.0, stiffness: 500.0);

@@ -15,7 +15,7 @@ public enum CupertinoListSectionType
 }
 
 /// <summary>An iOS-style list section with headers, footers, row dividers, and grouped decoration.</summary>
-public sealed class CupertinoListSection : StatelessWidget
+public class CupertinoListSection : StatelessWidget
 {
     private const double MarginTop = 22.0;
     private const double BaseDividerMargin = 20.0;

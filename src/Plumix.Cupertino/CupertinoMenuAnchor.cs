@@ -396,7 +396,7 @@ internal sealed class CupertinoMenuFocusLastAction : ContextAction<CupertinoMenu
     }
 }
 
-public sealed class CupertinoMenuAnchor : StatefulWidget
+public class CupertinoMenuAnchor : StatefulWidget
 {
     public CupertinoMenuAnchor(
         IReadOnlyList<Widget> menuChildren,

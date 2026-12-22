@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/color_filter.dart
 
-public sealed class ColorFiltered : SingleChildRenderObjectWidget
+public class ColorFiltered : SingleChildRenderObjectWidget
 {
     public ColorFiltered(
         ColorFilter colorFilter,

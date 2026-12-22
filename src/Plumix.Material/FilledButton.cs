@@ -14,7 +14,7 @@ internal enum FilledButtonVariant
     Tonal,
 }
 
-public sealed class FilledButton : ButtonStyleButton
+public class FilledButton : ButtonStyleButton
 {
     public FilledButton(
         Widget child,

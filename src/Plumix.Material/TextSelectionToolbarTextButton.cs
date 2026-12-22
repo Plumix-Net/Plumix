@@ -8,7 +8,7 @@ namespace Plumix.Material;
 // Dart parity source: material_ui/lib/src/text_selection_toolbar_text_button.dart
 
 /// <summary>A button styled like a Material native Android text selection menu button.</summary>
-public sealed class TextSelectionToolbarTextButton : StatelessWidget
+public class TextSelectionToolbarTextButton : StatelessWidget
 {
     // These values were eyeballed to match the native text selection menu on a Pixel 2 running Android 10.
     private const double MiddlePadding = 9.5;

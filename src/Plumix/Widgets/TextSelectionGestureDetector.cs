@@ -1079,7 +1079,7 @@ public class TextSelectionGestureDetectorBuilder
 /// A gesture detector to respond to non-exclusive event chains for a text field: taps, tap series,
 /// long presses, drags, force presses and secondary taps.
 /// </summary>
-public sealed class TextSelectionGestureDetector : StatefulWidget
+public class TextSelectionGestureDetector : StatefulWidget
 {
     public TextSelectionGestureDetector(
         Widget child,

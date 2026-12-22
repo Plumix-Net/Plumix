@@ -716,7 +716,7 @@ public class MultiChildRenderObjectElement : RenderObjectElement
     }
 }
 
-public sealed class SlottedRenderObjectElement<TSlot> : RenderObjectElement
+public class SlottedRenderObjectElement<TSlot> : RenderObjectElement
     where TSlot : notnull
 {
     private readonly Dictionary<TSlot, Element> _children = [];
@@ -848,7 +848,7 @@ public sealed class SlottedRenderObjectElement<TSlot> : RenderObjectElement
 /// widget chain that produced the offending render object.
 /// </summary>
 /// <remarks>Flutter's <c>DebugCreator</c>.</remarks>
-public sealed class DebugCreator
+public class DebugCreator
 {
     /// <summary>Creates a creator marker for <paramref name="element"/>.</summary>
     public DebugCreator(Element element)

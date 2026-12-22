@@ -234,7 +234,7 @@ public partial class SnackBarThemeData : IDiagnosticable
 }
 
 /// Applies a snack bar theme to descendant [SnackBar] widgets.
-public sealed class SnackBarTheme : InheritedTheme
+public class SnackBarTheme : InheritedTheme
 {
     public SnackBarTheme(SnackBarThemeData data, Widget child, Key? key = null) : base(child, key)
     {

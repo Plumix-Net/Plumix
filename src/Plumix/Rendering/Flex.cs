@@ -111,7 +111,7 @@ public enum Axis
 }
 
 /// Parent data for use with [RenderFlex].
-public sealed class FlexParentData : ContainerBoxParentData<RenderBox>
+public class FlexParentData : ContainerBoxParentData<RenderBox>
 {
     /// The flex factor to use for this child.
     ///

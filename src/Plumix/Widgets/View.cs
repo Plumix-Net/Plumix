@@ -24,7 +24,7 @@ namespace Plumix.Widgets;
 /// deprecated <c>RendererBinding.pipelineOwner</c>/<c>renderView</c>.
 /// </para>
 /// </remarks>
-public sealed class View : StatefulWidget
+public class View : StatefulWidget
 {
     /// <summary>Creates a widget that bootstraps a render tree for <paramref name="view"/>.</summary>
     public View(
@@ -232,7 +232,7 @@ public sealed class View : StatefulWidget
 /// installs no <see cref="MediaQuery"/> or focus scope.
 /// </summary>
 /// <remarks>Flutter's <c>RawView</c>.</remarks>
-public sealed class RawView : StatelessWidget
+public class RawView : StatelessWidget
 {
     /// <summary>Creates a widget that bootstraps a render tree for <paramref name="view"/>.</summary>
     public RawView(
@@ -647,7 +647,7 @@ public class MultiChildComponentWidget : Widget
 /// <remarks>
 /// Flutter's <c>ViewCollection</c>. Every entry must be a <see cref="View"/> or another collection.
 /// </remarks>
-public sealed class ViewCollection : MultiChildComponentWidget
+public class ViewCollection : MultiChildComponentWidget
 {
     /// <summary>Creates a collection of <paramref name="views"/>.</summary>
     public ViewCollection(IReadOnlyList<Widget> views, Key? key = null) : base(views: views, key: key)
@@ -664,7 +664,7 @@ public sealed class ViewCollection : MultiChildComponentWidget
 /// in the surrounding render tree, the view becomes the root of an independent one.
 /// </summary>
 /// <remarks>Flutter's <c>ViewAnchor</c>. The view sits behind a <see cref="LookupBoundary"/>.</remarks>
-public sealed class ViewAnchor : StatelessWidget
+public class ViewAnchor : StatelessWidget
 {
     /// <summary>Creates a view anchor.</summary>
     public ViewAnchor(Widget child, Widget? view = null, Key? key = null) : base(key)

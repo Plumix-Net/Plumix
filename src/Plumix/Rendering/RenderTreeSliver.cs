@@ -31,7 +31,7 @@ public class TreeSliverNodeParentData : SliverMultiBoxAdaptorParentData
 /// handled by <see cref="RenderTreeSliver"/>.
 /// </summary>
 /// <remarks>Dart's <c>TreeSliverIndentationType</c>.</remarks>
-public sealed class TreeSliverIndentationType
+public class TreeSliverIndentationType
 {
     private TreeSliverIndentationType(double value)
     {

@@ -82,7 +82,7 @@ public sealed partial record MaterialBannerThemeData : IDiagnosticable
     }
 }
 
-public sealed class MaterialBannerTheme : InheritedTheme
+public class MaterialBannerTheme : InheritedTheme
 {
     public MaterialBannerTheme(MaterialBannerThemeData? data, Widget child, Key? key = null) : base(child, key)
     {

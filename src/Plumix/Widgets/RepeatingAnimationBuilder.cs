@@ -10,7 +10,7 @@ public enum RepeatMode
     Reverse,
 }
 
-public sealed class RepeatingAnimationBuilder<T> : StatefulWidget
+public class RepeatingAnimationBuilder<T> : StatefulWidget
     where T : notnull
 {
     public RepeatingAnimationBuilder(

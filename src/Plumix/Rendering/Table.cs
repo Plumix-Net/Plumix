@@ -7,7 +7,7 @@ namespace Plumix.Rendering;
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/table.dart
 
 /// Parent data used by [RenderTable] for its children.
-public sealed class TableCellParentData : BoxParentData
+public class TableCellParentData : BoxParentData
 {
     /// Where this cell should be placed vertically.
     ///
@@ -239,7 +239,7 @@ public enum TableCellVerticalAlignment
 }
 
 /// A table where the columns and rows are sized to fit the contents of the cells.
-public sealed class RenderTable : RenderBox
+public class RenderTable : RenderBox
 {
     private List<RenderBox?> _children;
     private int _columns;

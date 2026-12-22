@@ -10,7 +10,7 @@ namespace Plumix;
 /// Dart's immutable <c>Priority</c>, which keeps identity equality: like Dart, this class does not
 /// override equality, so compare <see cref="Value"/>s.
 /// </remarks>
-public sealed class Priority
+public class Priority
 {
     private readonly int _value;
 

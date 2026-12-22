@@ -31,7 +31,7 @@ internal static class ThemeModeExtensions
     }
 }
 
-public sealed class MaterialApp : StatefulWidget
+public class MaterialApp : StatefulWidget
 {
     private static readonly IReadOnlyList<Locale> DefaultSupportedLocalesValue =
         [new Locale("en", "US")];

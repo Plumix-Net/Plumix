@@ -177,7 +177,7 @@ public sealed record FloatingActionButtonThemeData(
     }
 }
 
-public sealed class FloatingActionButtonTheme : InheritedTheme
+public class FloatingActionButtonTheme : InheritedTheme
 {
     public FloatingActionButtonTheme(
         FloatingActionButtonThemeData data,

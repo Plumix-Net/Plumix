@@ -178,7 +178,7 @@ internal static class ScrollDelegateSupport
 /// </remarks>
 internal sealed class SliverChildKey(Key value) : ValueKey<Key>(value);
 
-public sealed class SliverChildBuilderDelegate : SliverChildDelegate
+public class SliverChildBuilderDelegate : SliverChildDelegate
 {
     public SliverChildBuilderDelegate(
         NullableIndexedWidgetBuilder builder,
@@ -276,7 +276,7 @@ public sealed class SliverChildBuilderDelegate : SliverChildDelegate
     }
 }
 
-public sealed class SliverChildListDelegate : SliverChildDelegate
+public class SliverChildListDelegate : SliverChildDelegate
 {
     /// <summary>
     /// Maps a child's key to its index, filled lazily by <see cref="FindIndexByKey"/>. Null for a

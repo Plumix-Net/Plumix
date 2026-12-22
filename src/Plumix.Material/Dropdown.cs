@@ -802,7 +802,7 @@ public abstract class DropdownMenuItemContainer : StatelessWidget
             new Align(alignment: Alignment, child: Child)));
 }
 
-public sealed class DropdownMenuItem<T> : DropdownMenuItemContainer
+public class DropdownMenuItem<T> : DropdownMenuItemContainer
 {
     public DropdownMenuItem(
         Widget child,
@@ -827,7 +827,7 @@ public sealed class DropdownMenuItem<T> : DropdownMenuItemContainer
     public bool Enabled { get; }
 }
 
-public sealed class DropdownButtonHideUnderline : InheritedWidget
+public class DropdownButtonHideUnderline : InheritedWidget
 {
     public DropdownButtonHideUnderline(Widget child, Key? key = null) : base(child, key)
     {
@@ -839,7 +839,7 @@ public sealed class DropdownButtonHideUnderline : InheritedWidget
         context.DependOnInheritedWidgetOfExactType<DropdownButtonHideUnderline>() is not null;
 }
 
-public sealed class DropdownButton<T> : StatefulWidget
+public class DropdownButton<T> : StatefulWidget
 {
     public DropdownButton(
         IReadOnlyList<DropdownMenuItem<T>>? items,

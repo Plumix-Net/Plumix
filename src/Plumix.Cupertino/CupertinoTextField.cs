@@ -17,7 +17,7 @@ public enum OverlayVisibilityMode
 }
 
 /// <summary>An iOS-style editable text field with optional prefix, suffix, placeholder, and clear button.</summary>
-public sealed class CupertinoTextField : StatefulWidget
+public class CupertinoTextField : StatefulWidget
 {
     // Value inspected from Xcode 11 & iOS 13.0 Simulator.
     private static readonly BorderSide DefaultRoundedBorderSide = new(

@@ -23,7 +23,7 @@ public enum FloatingCursorDragState
 }
 
 /// <summary>The current state and position of the floating cursor.</summary>
-public sealed class RawFloatingCursorPoint
+public class RawFloatingCursorPoint
 {
     /// <summary>Creates information for setting the position and state of a floating cursor.
     /// </summary>
@@ -58,7 +58,7 @@ public sealed class RawFloatingCursorPoint
 }
 
 /// <summary>Represents a selection rect for a character and its position in the text.</summary>
-public sealed class SelectionRect : IEquatable<SelectionRect>
+public class SelectionRect : IEquatable<SelectionRect>
 {
     /// <summary>Constructs a selection rect.</summary>
     public SelectionRect(int position, Rect bounds, TextDirection direction = TextDirection.Ltr)
@@ -235,7 +235,7 @@ public sealed class TextInputStyle : Diagnosticable, IEquatable<TextInputStyle>
 /// <summary>
 /// A class representing rich content (such as a PNG image) inserted via the system input method.
 /// </summary>
-public sealed class KeyboardInsertedContent : IEquatable<KeyboardInsertedContent>
+public class KeyboardInsertedContent : IEquatable<KeyboardInsertedContent>
 {
     /// <summary>Creates an object to represent content that has been inserted.</summary>
     public KeyboardInsertedContent(string mimeType, string uri, byte[]? data = null)

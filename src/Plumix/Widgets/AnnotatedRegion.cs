@@ -5,7 +5,7 @@ using Plumix.Rendering;
 
 namespace Plumix.Widgets;
 
-public sealed class AnnotatedRegion<T> : SingleChildRenderObjectWidget where T : notnull
+public class AnnotatedRegion<T> : SingleChildRenderObjectWidget where T : notnull
 {
     public AnnotatedRegion(
         T value,

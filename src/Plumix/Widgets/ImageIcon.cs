@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 // Dart parity source:
 // flutter/packages/flutter/lib/src/widgets/image_icon.dart
 
-public sealed class ImageIcon : StatelessWidget
+public class ImageIcon : StatelessWidget
 {
     private const double DefaultIconSize = 24.0;
 

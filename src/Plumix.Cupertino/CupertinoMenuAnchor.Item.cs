@@ -87,7 +87,7 @@ internal sealed class CupertinoMenuDividerPainter : CustomPainter
 }
 
 /// <summary>Dart parity source: <c>CupertinoMenuDivider</c>.</summary>
-public sealed class CupertinoMenuDivider : StatelessWidget, CupertinoMenuEntry
+public class CupertinoMenuDivider : StatelessWidget, CupertinoMenuEntry
 {
     private const double KDividerHeight = 8.0;
 
@@ -112,7 +112,7 @@ public sealed class CupertinoMenuDivider : StatelessWidget, CupertinoMenuEntry
 }
 
 /// <summary>Dart parity source: <c>CupertinoMenuItem</c>.</summary>
-public sealed class CupertinoMenuItem : StatelessWidget, CupertinoMenuEntry
+public class CupertinoMenuItem : StatelessWidget, CupertinoMenuEntry
 {
     private const int KDefaultMaxLines = 2;
 

@@ -601,7 +601,7 @@ internal sealed class FocusScopeState : FocusState
 }
 
 /// <summary>Dart parity source: <c>ExcludeFocus</c>.</summary>
-public sealed class ExcludeFocus : StatelessWidget
+public class ExcludeFocus : StatelessWidget
 {
     public ExcludeFocus(
         Widget child,

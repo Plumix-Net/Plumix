@@ -14,7 +14,7 @@ public delegate Widget AnimatedSwitcherLayoutBuilder(
     Widget? currentChild,
     IReadOnlyList<Widget> previousChildren);
 
-public sealed class AnimatedSwitcher : StatefulWidget
+public class AnimatedSwitcher : StatefulWidget
 {
     public AnimatedSwitcher(
         TimeSpan duration,
@@ -301,7 +301,7 @@ public delegate Widget AnimatedCrossFadeBuilder(
     Widget bottomChild,
     Key bottomChildKey);
 
-public sealed class AnimatedCrossFade : StatefulWidget
+public class AnimatedCrossFade : StatefulWidget
 {
     public AnimatedCrossFade(
         Widget firstChild,

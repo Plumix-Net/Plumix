@@ -23,11 +23,11 @@ public enum WrapCrossAlignment
     Center,
 }
 
-public sealed class WrapParentData : ContainerBoxParentData<RenderBox>
+public class WrapParentData : ContainerBoxParentData<RenderBox>
 {
 }
 
-public sealed class RenderWrap : RenderBox,
+public class RenderWrap : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, WrapParentData>,
     IRenderObjectContainer
 {

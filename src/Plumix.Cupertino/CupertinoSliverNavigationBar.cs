@@ -10,7 +10,7 @@ namespace Plumix.Cupertino;
 /// <summary>
 /// An iOS-styled navigation bar with iOS-11-style large titles using slivers.
 /// </summary>
-public sealed class CupertinoSliverNavigationBar : StatefulWidget
+public class CupertinoSliverNavigationBar : StatefulWidget
 {
     public CupertinoSliverNavigationBar(
         Widget? largeTitle = null,

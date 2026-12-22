@@ -42,7 +42,7 @@ public abstract class ScrollNotification : LayoutChangedNotification, IViewportN
     }
 }
 
-public sealed class ScrollMetricsNotification : Notification, IViewportNotification
+public class ScrollMetricsNotification : Notification, IViewportNotification
 {
     public ScrollMetricsNotification(
         IScrollMetrics metrics,
@@ -75,7 +75,7 @@ public sealed class ScrollMetricsNotification : Notification, IViewportNotificat
     }
 }
 
-public sealed class ScrollStartNotification : ScrollNotification
+public class ScrollStartNotification : ScrollNotification
 {
     public ScrollStartNotification(
         IScrollMetrics metrics,
@@ -101,7 +101,7 @@ public sealed class ScrollStartNotification : ScrollNotification
     internal bool HasDragDetails => DragDetails.HasValue;
 }
 
-public sealed class ScrollUpdateNotification : ScrollNotification
+public class ScrollUpdateNotification : ScrollNotification
 {
     public ScrollUpdateNotification(
         IScrollMetrics metrics,
@@ -135,7 +135,7 @@ public sealed class ScrollUpdateNotification : ScrollNotification
     internal bool HasDragDetails => DragDetails.HasValue;
 }
 
-public sealed class OverscrollNotification : ScrollNotification
+public class OverscrollNotification : ScrollNotification
 {
     public OverscrollNotification(
         IScrollMetrics metrics,
@@ -184,7 +184,7 @@ public sealed class OverscrollNotification : ScrollNotification
     internal bool HasDragDetails => DragDetails.HasValue;
 }
 
-public sealed class ScrollEndNotification : ScrollNotification
+public class ScrollEndNotification : ScrollNotification
 {
     public ScrollEndNotification(
         IScrollMetrics metrics,
@@ -207,7 +207,7 @@ public sealed class ScrollEndNotification : ScrollNotification
 /// <summary>
 /// A notification that the user has changed the direction in which they are scrolling.
 /// </summary>
-public sealed class UserScrollNotification : ScrollNotification
+public class UserScrollNotification : ScrollNotification
 {
     public UserScrollNotification(
         IScrollMetrics metrics,
@@ -222,7 +222,7 @@ public sealed class UserScrollNotification : ScrollNotification
     public ScrollDirection Direction { get; }
 }
 
-public sealed class KeepAliveNotification : Notification
+public class KeepAliveNotification : Notification
 {
     public KeepAliveNotification(KeepAliveHandle handle)
     {
@@ -232,7 +232,7 @@ public sealed class KeepAliveNotification : Notification
     public KeepAliveHandle Handle { get; }
 }
 
-public sealed class KeepAliveHandle : ChangeNotifier
+public class KeepAliveHandle : ChangeNotifier
 {
     private bool _released;
 
@@ -256,7 +256,7 @@ public sealed class KeepAliveHandle : ChangeNotifier
     }
 }
 
-public sealed class AutomaticKeepAlive : StatefulWidget
+public class AutomaticKeepAlive : StatefulWidget
 {
     public AutomaticKeepAlive(Widget child, Key? key = null) : base(key)
     {
@@ -481,7 +481,7 @@ public abstract class AutomaticKeepAliveClientMixin<TWidget> : AutomaticKeepAliv
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/primary_scroll_controller.dart
-public sealed class PrimaryScrollController : InheritedWidget
+public class PrimaryScrollController : InheritedWidget
 {
     private static readonly IReadOnlySet<TargetPlatform> MobilePlatforms = new HashSet<TargetPlatform>
     {
@@ -822,7 +822,7 @@ public class TrackingScrollController : ScrollController
     }
 }
 
-public sealed class SliverToBoxAdapter : SingleChildRenderObjectWidget
+public class SliverToBoxAdapter : SingleChildRenderObjectWidget
 {
     public SliverToBoxAdapter(Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -835,7 +835,7 @@ public sealed class SliverToBoxAdapter : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/sliver.dart
-public sealed class SliverIgnorePointer : SingleChildRenderObjectWidget
+public class SliverIgnorePointer : SingleChildRenderObjectWidget
 {
     public SliverIgnorePointer(
         Widget? sliver = null,
@@ -875,7 +875,7 @@ public sealed class SliverIgnorePointer : SingleChildRenderObjectWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/sliver.dart
-public sealed class SliverOffstage : SingleChildRenderObjectWidget
+public class SliverOffstage : SingleChildRenderObjectWidget
 {
     public SliverOffstage(
         Widget? sliver = null,
@@ -925,7 +925,7 @@ internal sealed class SliverOffstageElement : SingleChildRenderObjectElement
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/sliver.dart
-public sealed class SliverOpacity : SingleChildRenderObjectWidget
+public class SliverOpacity : SingleChildRenderObjectWidget
 {
     public SliverOpacity(
         double opacity,
@@ -980,7 +980,7 @@ public sealed class SliverOpacity : SingleChildRenderObjectWidget
 /// The child may still be excluded when its <see cref="RenderSliver.SemanticBounds"/> is invalid,
 /// and this widget does not guarantee that its child is laid out.
 /// </remarks>
-public sealed class SliverEnsureSemantics : SingleChildRenderObjectWidget
+public class SliverEnsureSemantics : SingleChildRenderObjectWidget
 {
     public SliverEnsureSemantics(Widget sliver, Key? key = null) : base(sliver, key)
     {
@@ -1000,7 +1000,7 @@ internal sealed class RenderSliverEnsureSemantics : RenderProxySliver
 
 /// <summary>A sliver that applies padding on each side of another sliver.</summary>
 /// <remarks>Flutter's <c>SliverPadding</c> (widgets/basic.dart).</remarks>
-public sealed class SliverPadding : SingleChildRenderObjectWidget
+public class SliverPadding : SingleChildRenderObjectWidget
 {
     public SliverPadding(EdgeInsetsGeometry padding, Widget? sliver = null, Key? key = null) : base(sliver, key)
     {
@@ -1030,7 +1030,7 @@ public sealed class SliverPadding : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class KeepAlive : ParentDataWidget<IKeepAliveParentData>
+public class KeepAlive : ParentDataWidget<IKeepAliveParentData>
 {
     public KeepAlive(
         bool keepAlive,
@@ -1597,7 +1597,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     }
 }
 
-public sealed class SliverList : SliverMultiBoxAdaptorWidget
+public class SliverList : SliverMultiBoxAdaptorWidget
 {
     public SliverList(SliverChildDelegate @delegate, Key? key = null) : base(@delegate, key)
     {
@@ -1725,7 +1725,7 @@ public sealed class SliverList : SliverMultiBoxAdaptorWidget
     }
 }
 
-public sealed class SliverFixedExtentList : SliverMultiBoxAdaptorWidget
+public class SliverFixedExtentList : SliverMultiBoxAdaptorWidget
 {
     public SliverFixedExtentList(
         SliverChildDelegate @delegate,
@@ -1882,7 +1882,7 @@ public class SliverVariedExtentList : SliverMultiBoxAdaptorWidget
 /// Places box children in a linear array and derives their common main-axis
 /// extent from an offstage prototype child.
 /// </summary>
-public sealed class SliverPrototypeExtentList : SliverMultiBoxAdaptorWidget
+public class SliverPrototypeExtentList : SliverMultiBoxAdaptorWidget
 {
     public SliverPrototypeExtentList(
         SliverChildDelegate @delegate,
@@ -2042,7 +2042,7 @@ internal sealed class SliverPrototypeExtentListElement : SliverMultiBoxAdaptorEl
     }
 }
 
-public sealed class SliverGrid : SliverMultiBoxAdaptorWidget
+public class SliverGrid : SliverMultiBoxAdaptorWidget
 {
     public SliverGrid(
         SliverChildDelegate @delegate,

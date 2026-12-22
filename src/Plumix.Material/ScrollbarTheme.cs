@@ -112,7 +112,7 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
     }
 }
 
-public sealed class ScrollbarTheme : InheritedTheme
+public class ScrollbarTheme : InheritedTheme
 {
     public ScrollbarTheme(ScrollbarThemeData data, Widget child, Key? key = null) : base(child, key)
     {

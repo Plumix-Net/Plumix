@@ -150,7 +150,7 @@ public sealed partial record TooltipThemeData : IDiagnosticable
     }
 }
 
-public sealed class TooltipTheme : InheritedTheme
+public class TooltipTheme : InheritedTheme
 {
     public TooltipTheme(TooltipThemeData data, Widget child, Key? key = null) : base(child, key)
     {

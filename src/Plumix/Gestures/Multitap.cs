@@ -588,7 +588,7 @@ public class MultiTapGestureRecognizer : GestureRecognizer
 }
 
 /// <summary>Details for `GestureSerialTapDownCallback`, such as the tap count within the series.</summary>
-public sealed class SerialTapDownDetails : IPositionedGestureDetails, IDiagnosticable
+public class SerialTapDownDetails : IPositionedGestureDetails, IDiagnosticable
 {
     public SerialTapDownDetails(
         PointerDeviceKind kind,
@@ -634,7 +634,7 @@ public sealed class SerialTapDownDetails : IPositionedGestureDetails, IDiagnosti
 }
 
 /// <summary>Details for `GestureSerialTapCancelCallback`, namely the count of the canceled tap.</summary>
-public sealed class SerialTapCancelDetails : IDiagnosticable
+public class SerialTapCancelDetails : IDiagnosticable
 {
     public SerialTapCancelDetails(int count = 1)
     {
@@ -657,7 +657,7 @@ public sealed class SerialTapCancelDetails : IDiagnosticable
 }
 
 /// <summary>Details for `GestureSerialTapUpCallback`, such as the tap count within the series.</summary>
-public sealed class SerialTapUpDetails : IPositionedGestureDetails, IDiagnosticable
+public class SerialTapUpDetails : IPositionedGestureDetails, IDiagnosticable
 {
     public SerialTapUpDetails(
         Offset globalPosition = default,

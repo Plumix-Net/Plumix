@@ -224,7 +224,7 @@ public class ActionDispatcher
     }
 }
 
-public sealed class ActionListener : StatefulWidget
+public class ActionListener : StatefulWidget
 {
     public ActionListener(
         FlutterAction action,
@@ -280,7 +280,7 @@ public sealed class ActionListener : StatefulWidget
     }
 }
 
-public sealed class Actions : StatefulWidget
+public class Actions : StatefulWidget
 {
     public Actions(
         IReadOnlyDictionary<Type, FlutterAction> actions,
@@ -613,7 +613,7 @@ internal sealed class ActionsScope : InheritedWidget
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/actions.dart
-public sealed class FocusableActionDetector : StatefulWidget
+public class FocusableActionDetector : StatefulWidget
 {
     public FocusableActionDetector(
         Widget child,
@@ -836,7 +836,7 @@ public sealed class FocusableActionDetector : StatefulWidget
     }
 }
 
-public sealed class VoidCallbackIntent : Intent
+public class VoidCallbackIntent : Intent
 {
     public VoidCallbackIntent(System.Action callback)
     {
@@ -846,7 +846,7 @@ public sealed class VoidCallbackIntent : Intent
     public System.Action Callback { get; }
 }
 
-public sealed class VoidCallbackAction : FlutterAction<VoidCallbackIntent>
+public class VoidCallbackAction : FlutterAction<VoidCallbackIntent>
 {
     public override object? Invoke(VoidCallbackIntent intent)
     {
@@ -855,14 +855,14 @@ public sealed class VoidCallbackAction : FlutterAction<VoidCallbackIntent>
     }
 }
 
-public sealed class DoNothingIntent : Intent
+public class DoNothingIntent : Intent
 {
     public DoNothingIntent()
     {
     }
 }
 
-public sealed class DoNothingAndStopPropagationIntent : Intent
+public class DoNothingAndStopPropagationIntent : Intent
 {
     public static DoNothingAndStopPropagationIntent Instance { get; } = new();
 
@@ -871,7 +871,7 @@ public sealed class DoNothingAndStopPropagationIntent : Intent
     }
 }
 
-public sealed class DoNothingAction : FlutterAction<Intent>
+public class DoNothingAction : FlutterAction<Intent>
 {
     public DoNothingAction(bool consumesKey = true)
     {
@@ -885,7 +885,7 @@ public sealed class DoNothingAction : FlutterAction<Intent>
     public override object? Invoke(Intent intent) => null;
 }
 
-public sealed class ActivateIntent : Intent
+public class ActivateIntent : Intent
 {
 }
 
@@ -893,11 +893,11 @@ public abstract class ActivateAction : FlutterAction<ActivateIntent>
 {
 }
 
-public sealed class ButtonActivateIntent : Intent
+public class ButtonActivateIntent : Intent
 {
 }
 
-public sealed class SelectIntent : Intent
+public class SelectIntent : Intent
 {
 }
 
@@ -905,7 +905,7 @@ public abstract class SelectAction : FlutterAction<SelectIntent>
 {
 }
 
-public sealed class DismissIntent : Intent
+public class DismissIntent : Intent
 {
 }
 
@@ -913,7 +913,7 @@ public abstract class DismissAction : FlutterAction<DismissIntent>
 {
 }
 
-public sealed class PrioritizedIntents : Intent
+public class PrioritizedIntents : Intent
 {
     public PrioritizedIntents(IReadOnlyList<Intent> orderedIntents)
     {
@@ -923,7 +923,7 @@ public sealed class PrioritizedIntents : Intent
     public IReadOnlyList<Intent> OrderedIntents { get; }
 }
 
-public sealed class PrioritizedAction : ContextAction<PrioritizedIntents>
+public class PrioritizedAction : ContextAction<PrioritizedIntents>
 {
     public override bool IsEnabled(PrioritizedIntents intent, BuildContext? context)
     {

@@ -37,7 +37,7 @@ internal static class SearchViewChoreography
     }
 }
 
-public sealed class SearchController : TextEditingController
+public class SearchController : TextEditingController
 {
     private SearchAnchor.SearchAnchorState? _anchor;
 
@@ -1264,7 +1264,7 @@ internal sealed class ViewContent : StatefulWidget
     }
 }
 
-public sealed class SearchBar : StatefulWidget
+public class SearchBar : StatefulWidget
 {
     public SearchBar(
         TextEditingController? controller = null,

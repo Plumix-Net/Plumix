@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/text_editing_intents.dart
 
 /// A [Intent] to send the event straight to the engine.
-public sealed class DoNothingAndStopPropagationTextIntent : Intent
+public class DoNothingAndStopPropagationTextIntent : Intent
 {
 }
 
@@ -56,7 +56,7 @@ public abstract class DirectionalCaretMovementIntent : DirectionalTextEditingInt
 
 /// Deletes the character before or after the caret location, based on whether
 /// [DirectionalTextEditingIntent.Forward] is true.
-public sealed class DeleteCharacterIntent : DirectionalTextEditingIntent
+public class DeleteCharacterIntent : DirectionalTextEditingIntent
 {
     public DeleteCharacterIntent(bool forward) : base(forward)
     {
@@ -65,7 +65,7 @@ public sealed class DeleteCharacterIntent : DirectionalTextEditingIntent
 
 /// Deletes from the current caret location to the previous or next word
 /// boundary, based on whether [DirectionalTextEditingIntent.Forward] is true.
-public sealed class DeleteToNextWordBoundaryIntent : DirectionalTextEditingIntent
+public class DeleteToNextWordBoundaryIntent : DirectionalTextEditingIntent
 {
     public DeleteToNextWordBoundaryIntent(bool forward) : base(forward)
     {
@@ -74,7 +74,7 @@ public sealed class DeleteToNextWordBoundaryIntent : DirectionalTextEditingInten
 
 /// Deletes from the current caret location to the previous or next soft or hard
 /// line break, based on whether [DirectionalTextEditingIntent.Forward] is true.
-public sealed class DeleteToLineBreakIntent : DirectionalTextEditingIntent
+public class DeleteToLineBreakIntent : DirectionalTextEditingIntent
 {
     public DeleteToLineBreakIntent(bool forward) : base(forward)
     {
@@ -83,7 +83,7 @@ public sealed class DeleteToLineBreakIntent : DirectionalTextEditingIntent
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest character boundary.
-public sealed class ExtendSelectionByCharacterIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionByCharacterIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionByCharacterIntent(bool forward, bool collapseSelection)
         : base(forward, collapseSelection)
@@ -93,7 +93,7 @@ public sealed class ExtendSelectionByCharacterIntent : DirectionalCaretMovementI
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest word boundary.
-public sealed class ExtendSelectionToNextWordBoundaryIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionToNextWordBoundaryIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToNextWordBoundaryIntent(
         bool forward,
@@ -107,7 +107,7 @@ public sealed class ExtendSelectionToNextWordBoundaryIntent : DirectionalCaretMo
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest word boundary, or the
 /// [TextSelection.base] position if it is closer in the given direction.
-public sealed class ExtendSelectionToNextWordBoundaryOrCaretLocationIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionToNextWordBoundaryOrCaretLocationIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToNextWordBoundaryOrCaretLocationIntent(bool forward)
         : base(forward, collapseSelection: false, collapseAtReversal: true)
@@ -117,7 +117,7 @@ public sealed class ExtendSelectionToNextWordBoundaryOrCaretLocationIntent : Dir
 
 /// Expands the current selection to the document boundary in the direction
 /// given by [DirectionalTextEditingIntent.Forward].
-public sealed class ExpandSelectionToDocumentBoundaryIntent : DirectionalCaretMovementIntent
+public class ExpandSelectionToDocumentBoundaryIntent : DirectionalCaretMovementIntent
 {
     public ExpandSelectionToDocumentBoundaryIntent(bool forward) : base(forward, collapseSelection: false)
     {
@@ -126,7 +126,7 @@ public sealed class ExpandSelectionToDocumentBoundaryIntent : DirectionalCaretMo
 
 /// Expands the current selection to the closest line break in the direction
 /// given by [DirectionalTextEditingIntent.Forward].
-public sealed class ExpandSelectionToLineBreakIntent : DirectionalCaretMovementIntent
+public class ExpandSelectionToLineBreakIntent : DirectionalCaretMovementIntent
 {
     public ExpandSelectionToLineBreakIntent(bool forward) : base(forward, collapseSelection: false)
     {
@@ -135,7 +135,7 @@ public sealed class ExpandSelectionToLineBreakIntent : DirectionalCaretMovementI
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest line break.
-public sealed class ExtendSelectionToLineBreakIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionToLineBreakIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToLineBreakIntent(
         bool forward,
@@ -149,7 +149,7 @@ public sealed class ExtendSelectionToLineBreakIntent : DirectionalCaretMovementI
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest position on the adjacent line.
-public sealed class ExtendSelectionVerticallyToAdjacentLineIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionVerticallyToAdjacentLineIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionVerticallyToAdjacentLineIntent(bool forward, bool collapseSelection)
         : base(forward, collapseSelection)
@@ -160,7 +160,7 @@ public sealed class ExtendSelectionVerticallyToAdjacentLineIntent : DirectionalC
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest position on the adjacent
 /// page.
-public sealed class ExtendSelectionVerticallyToAdjacentPageIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionVerticallyToAdjacentPageIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionVerticallyToAdjacentPageIntent(bool forward, bool collapseSelection)
         : base(forward, collapseSelection)
@@ -170,7 +170,7 @@ public sealed class ExtendSelectionVerticallyToAdjacentPageIntent : DirectionalC
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest paragraph boundary.
-public sealed class ExtendSelectionToNextParagraphBoundaryIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionToNextParagraphBoundaryIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToNextParagraphBoundaryIntent(bool forward, bool collapseSelection)
         : base(forward, collapseSelection)
@@ -181,7 +181,7 @@ public sealed class ExtendSelectionToNextParagraphBoundaryIntent : DirectionalCa
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the closest paragraph boundary, or the
 /// [TextSelection.base] position if it is closer in the given direction.
-public sealed class ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent
+public class ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent
     : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent(bool forward)
@@ -192,7 +192,7 @@ public sealed class ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent
 
 /// Extends, or moves the current selection from the current
 /// [TextSelection.extent] position to the start or the end of the document.
-public sealed class ExtendSelectionToDocumentBoundaryIntent : DirectionalCaretMovementIntent
+public class ExtendSelectionToDocumentBoundaryIntent : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToDocumentBoundaryIntent(bool forward, bool collapseSelection)
         : base(forward, collapseSelection)
@@ -202,7 +202,7 @@ public sealed class ExtendSelectionToDocumentBoundaryIntent : DirectionalCaretMo
 
 /// Scrolls to the beginning or end of the document depending on the
 /// [DirectionalTextEditingIntent.Forward] property.
-public sealed class ScrollToDocumentBoundaryIntent : DirectionalTextEditingIntent
+public class ScrollToDocumentBoundaryIntent : DirectionalTextEditingIntent
 {
     public ScrollToDocumentBoundaryIntent(bool forward) : base(forward)
     {
@@ -210,7 +210,7 @@ public sealed class ScrollToDocumentBoundaryIntent : DirectionalTextEditingInten
 }
 
 /// Selects the entire text.
-public sealed class SelectAllTextIntent : Intent
+public class SelectAllTextIntent : Intent
 {
     public SelectAllTextIntent(SelectionChangedCause cause)
     {
@@ -222,7 +222,7 @@ public sealed class SelectAllTextIntent : Intent
 }
 
 /// Copies the current text selection to the clipboard.
-public sealed class CopySelectionTextIntent : Intent
+public class CopySelectionTextIntent : Intent
 {
     private CopySelectionTextIntent(SelectionChangedCause cause, bool collapseSelection)
     {
@@ -245,7 +245,7 @@ public sealed class CopySelectionTextIntent : Intent
 }
 
 /// Pastes the current clipboard content into the text field.
-public sealed class PasteTextIntent : Intent
+public class PasteTextIntent : Intent
 {
     public PasteTextIntent(SelectionChangedCause cause)
     {
@@ -258,7 +258,7 @@ public sealed class PasteTextIntent : Intent
 
 /// An [Intent] that represents a user interaction that attempts to go back to
 /// the previous editing state.
-public sealed class RedoTextIntent : Intent
+public class RedoTextIntent : Intent
 {
     public RedoTextIntent(SelectionChangedCause cause)
     {
@@ -271,7 +271,7 @@ public sealed class RedoTextIntent : Intent
 
 /// An [Intent] that represents a user interaction that attempts to modify the
 /// current [TextEditingValue] in an input field.
-public sealed class ReplaceTextIntent : Intent
+public class ReplaceTextIntent : Intent
 {
     public ReplaceTextIntent(
         TextEditingValue currentTextEditingValue,
@@ -300,7 +300,7 @@ public sealed class ReplaceTextIntent : Intent
 
 /// An [Intent] that represents a user interaction that attempts to go back to
 /// the previous editing state.
-public sealed class UndoTextIntent : Intent
+public class UndoTextIntent : Intent
 {
     public UndoTextIntent(SelectionChangedCause cause)
     {
@@ -313,7 +313,7 @@ public sealed class UndoTextIntent : Intent
 
 /// An [Intent] that represents a user interaction that attempts to change the
 /// selection in an input field.
-public sealed class UpdateSelectionIntent : Intent
+public class UpdateSelectionIntent : Intent
 {
     public UpdateSelectionIntent(
         TextEditingValue currentTextEditingValue,
@@ -337,13 +337,13 @@ public sealed class UpdateSelectionIntent : Intent
 
 /// An [Intent] that represents a user interaction that attempts to swap the
 /// characters immediately around the cursor.
-public sealed class TransposeCharactersIntent : Intent
+public class TransposeCharactersIntent : Intent
 {
 }
 
 /// An [Intent] that is invoked when a pointer goes down outside of an
 /// [EditableText].
-public sealed class EditableTextTapOutsideIntent : Intent
+public class EditableTextTapOutsideIntent : Intent
 {
     public EditableTextTapOutsideIntent(FocusNode focusNode, PointerDownEvent pointerDownEvent)
     {
@@ -360,7 +360,7 @@ public sealed class EditableTextTapOutsideIntent : Intent
 
 /// An [Intent] that is invoked when a pointer goes up outside of an
 /// [EditableText].
-public sealed class EditableTextTapUpOutsideIntent : Intent
+public class EditableTextTapUpOutsideIntent : Intent
 {
     public EditableTextTapUpOutsideIntent(FocusNode focusNode, PointerUpEvent pointerUpEvent)
     {

@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 
 public delegate void ScrollNotificationCallback(ScrollNotification notification);
 
-public sealed class ScrollNotificationObserver : StatefulWidget
+public class ScrollNotificationObserver : StatefulWidget
 {
     public ScrollNotificationObserver(
         Widget child,
@@ -39,7 +39,7 @@ public sealed class ScrollNotificationObserver : StatefulWidget
     }
 }
 
-public sealed class ScrollNotificationObserverState : State<ScrollNotificationObserver>
+public class ScrollNotificationObserverState : State<ScrollNotificationObserver>
 {
     private List<ListenerEntry>? _listeners = [];
 

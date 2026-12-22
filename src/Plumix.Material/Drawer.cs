@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/drawer.dart
 
-public sealed class Drawer : StatelessWidget
+public class Drawer : StatelessWidget
 {
     private const double DefaultWidth = 304.0;
     private const double DefaultM2Elevation = 16.0;

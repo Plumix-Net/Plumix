@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/segmented_control.dart
 
 /// <summary>An iOS-style, mutually exclusive segmented control.</summary>
-public sealed class CupertinoSegmentedControl<T> : StatefulWidget where T : notnull
+public class CupertinoSegmentedControl<T> : StatefulWidget where T : notnull
 {
     public CupertinoSegmentedControl(
         IReadOnlyDictionary<T, Widget> children,

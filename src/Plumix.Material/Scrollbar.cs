@@ -14,7 +14,7 @@ namespace Plumix.Material;
 /// To add a scrollbar to a <see cref="ScrollView"/>, wrap the scroll view widget in a
 /// <see cref="Scrollbar"/> widget. On iOS the widget delegates to <see cref="CupertinoScrollbar"/>.
 /// </remarks>
-public sealed class Scrollbar : StatelessWidget
+public class Scrollbar : StatelessWidget
 {
     internal const double KScrollbarThickness = 8.0;
     internal const double KScrollbarThicknessWithTrack = 12.0;

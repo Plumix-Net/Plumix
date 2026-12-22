@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 /// <summary>Creates an adjustable, empty spacer that can flex to fill space in a
 /// <see cref="Flex"/> container.</summary>
-public sealed class Spacer : StatelessWidget
+public class Spacer : StatelessWidget
 {
     public Spacer(int flex = 1, Key? key = null) : base(key)
     {

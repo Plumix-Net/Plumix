@@ -8,7 +8,7 @@ using Plumix.Foundation;
 namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class LayerHandle<T> where T : Layer
+public class LayerHandle<T> where T : Layer
 {
     private T? _layer;
 
@@ -54,7 +54,7 @@ public sealed record AnnotationEntry<T>(
     where T : notnull;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class AnnotationResult<T> where T : notnull
+public class AnnotationResult<T> where T : notnull
 {
     private readonly List<AnnotationEntry<T>> _entries = [];
 
@@ -996,7 +996,7 @@ public class ContainerLayer : Layer
 /// <remarks>
 /// Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart (LayerLink).
 /// </remarks>
-public sealed class LayerLink
+public class LayerLink
 {
     private LeaderLayer? _leader;
 
@@ -1075,7 +1075,7 @@ public sealed class LayerLink
 /// <see cref="Point"/> zero to its child layers in <see cref="AddToScene"/>, so the follower can compute
 /// its transform from the layer chain alone.
 /// </remarks>
-public sealed class LeaderLayer : ContainerLayer
+public class LeaderLayer : ContainerLayer
 {
     private LayerLink _link;
     private Offset _offset;
@@ -1203,7 +1203,7 @@ public sealed class LeaderLayer : ContainerLayer
 /// between the leader, the follower and their common ancestor, so the leader must be composited before
 /// the follower.
 /// </remarks>
-public sealed class FollowerLayer : ContainerLayer
+public class FollowerLayer : ContainerLayer
 {
     private Offset? _lastOffset;
     private Matrix4? _lastTransform;
@@ -1526,7 +1526,7 @@ public sealed class FollowerLayer : ContainerLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart (AnnotatedRegionLayer).
-public sealed class AnnotatedRegionLayer<T> : ContainerLayer where T : notnull
+public class AnnotatedRegionLayer<T> : ContainerLayer where T : notnull
 {
     public AnnotatedRegionLayer(
         T value,
@@ -1775,7 +1775,7 @@ public class OffsetLayer : ContainerLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class OpacityLayer : OffsetLayer
+public class OpacityLayer : OffsetLayer
 {
     private int? _alpha;
 
@@ -1866,7 +1866,7 @@ public sealed class OpacityLayer : OffsetLayer
     }
 }
 
-public sealed class ColorFilterLayer : ContainerLayer
+public class ColorFilterLayer : ContainerLayer
 {
     private ColorFilter? _colorFilter;
     private Rect _filterBounds;
@@ -1938,7 +1938,7 @@ public sealed class ColorFilterLayer : ContainerLayer
 
 /// <summary>A composite layer that applies an <see cref="Rendering.ImageFilter"/> to its children.</summary>
 /// <remarks>Flutter's <c>ImageFilterLayer</c>.</remarks>
-public sealed class ImageFilterLayer : OffsetLayer
+public class ImageFilterLayer : OffsetLayer
 {
     private ImageFilter? _imageFilter;
     private Rect _filterBounds;
@@ -2031,7 +2031,7 @@ public sealed class BackdropKey
 /// A composited layer that applies a filter to the existing contents of the scene.
 /// </summary>
 /// <remarks>Flutter's <c>BackdropFilterLayer</c>.</remarks>
-public sealed class BackdropFilterLayer : ContainerLayer
+public class BackdropFilterLayer : ContainerLayer
 {
     private ImageFilter? _imageFilter;
     private BlendMode _blendMode;
@@ -2124,7 +2124,7 @@ public sealed class BackdropFilterLayer : ContainerLayer
 /// (docs/ai/DIVERGENCES.md).
 /// </summary>
 /// <remarks>Flutter's <c>ShaderMaskLayer</c>.</remarks>
-public sealed class ShaderMaskLayer : ContainerLayer
+public class ShaderMaskLayer : ContainerLayer
 {
     private Shader? _shader;
     private Rect? _maskRect;
@@ -2209,7 +2209,7 @@ public sealed class ShaderMaskLayer : ContainerLayer
     }
 }
 
-public sealed class ClipRectLayer : ContainerLayer
+public class ClipRectLayer : ContainerLayer
 {
     private Rect _clipRect;
 
@@ -2299,7 +2299,7 @@ public sealed class ClipRectLayer : ContainerLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class ClipRRectLayer : ContainerLayer
+public class ClipRRectLayer : ContainerLayer
 {
     private RRect _clipRRect;
 
@@ -2390,7 +2390,7 @@ public sealed class ClipRRectLayer : ContainerLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class ClipRSuperellipseLayer : ContainerLayer
+public class ClipRSuperellipseLayer : ContainerLayer
 {
     private RSuperellipse _clipRSuperellipse;
 
@@ -2481,7 +2481,7 @@ public sealed class ClipRSuperellipseLayer : ContainerLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class ClipPathLayer : ContainerLayer
+public class ClipPathLayer : ContainerLayer
 {
     private Plumix.UI.Path _clipPath = new();
 
@@ -2576,7 +2576,7 @@ public sealed class ClipPathLayer : ContainerLayer
 /// Flutter's <c>TransformLayer</c>. This class inherits from <see cref="OffsetLayer"/> to make it one of
 /// the layers that can be used at the root of a <see cref="RenderObject"/> hierarchy.
 /// </remarks>
-public sealed class TransformLayer : OffsetLayer
+public class TransformLayer : OffsetLayer
 {
     private Matrix4? _transform;
     private Matrix4? _lastEffectiveTransform;
@@ -2684,7 +2684,7 @@ public sealed class TransformLayer : OffsetLayer
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
-public sealed class PictureLayer : Layer
+public class PictureLayer : Layer
 {
     public PictureLayer(Rect canvasBounds = default)
     {
@@ -2784,7 +2784,7 @@ public sealed class PictureLayer : Layer
 /// registry (<see cref="TextureRegistry"/>). A texture layer can be assigned a frozen state, in which
 /// it keeps showing the frame it last painted.
 /// </remarks>
-public sealed class TextureLayer : Layer
+public class TextureLayer : Layer
 {
     public TextureLayer(
         Rect rect,
@@ -2839,7 +2839,7 @@ public sealed class TextureLayer : Layer
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
 /// <summary>A layer that shows an embedded UIView on iOS.</summary>
 /// <remarks>Flutter's <c>PlatformViewLayer</c>; no Plumix host embeds platform views yet.</remarks>
-public sealed class PlatformViewLayer : Layer
+public class PlatformViewLayer : Layer
 {
     public PlatformViewLayer(Rect rect, int viewId)
     {
@@ -2873,7 +2873,7 @@ public sealed class PlatformViewLayer : Layer
 /// Flutter's <c>PerformanceOverlayLayer</c>. Performance overlay layers are always leaves in the layer
 /// tree.
 /// </remarks>
-public sealed class PerformanceOverlayLayer : Layer
+public class PerformanceOverlayLayer : Layer
 {
     private Rect _overlayRect;
 

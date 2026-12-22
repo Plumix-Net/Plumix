@@ -317,7 +317,7 @@ public static class MatrixUtils
 /// <summary>
 /// Property which handles [Matrix4] that represent transforms.
 /// </summary>
-public sealed class TransformProperty : DiagnosticsProperty<Matrix4>
+public class TransformProperty : DiagnosticsProperty<Matrix4>
 {
     /// Create a diagnostics property for [Matrix4] objects.
     public TransformProperty(

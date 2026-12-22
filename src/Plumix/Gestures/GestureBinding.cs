@@ -595,7 +595,7 @@ public sealed class GestureBinding : IHitTestTarget
 }
 
 /// <summary>Dart's error details for one failing pointer event target.</summary>
-public sealed class FlutterErrorDetailsForPointerEventDispatcher : FlutterErrorDetails
+public class FlutterErrorDetailsForPointerEventDispatcher : FlutterErrorDetails
 {
     public FlutterErrorDetailsForPointerEventDispatcher(
         object exception,

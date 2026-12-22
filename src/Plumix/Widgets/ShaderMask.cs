@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (ShaderMask)
 
-public sealed class ShaderMask : SingleChildRenderObjectWidget
+public class ShaderMask : SingleChildRenderObjectWidget
 {
     public ShaderMask(
         ShaderCallback shaderCallback,

@@ -9,7 +9,7 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
-public sealed partial class NavigatorState : RestorationState<Navigator>
+public partial class NavigatorState : RestorationState<Navigator>
 {
     private readonly RouteHistory _history = new();
     private readonly HashSet<RouteEntry> _entriesWaitingForSubtreeDisposal = [];

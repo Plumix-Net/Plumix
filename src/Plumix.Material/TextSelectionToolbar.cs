@@ -17,7 +17,7 @@ public delegate Widget ToolbarBuilder(BuildContext context, Widget child);
 /// Tries to position itself above <see cref="AnchorAbove"/>, but if it doesn't fit, then it positions itself below
 /// <see cref="AnchorBelow"/>. If any children don't fit in the menu, an overflow menu will automatically be created.
 /// </remarks>
-public sealed class TextSelectionToolbar : StatelessWidget
+public class TextSelectionToolbar : StatelessWidget
 {
     internal const double ToolbarHeight = 44.0;
     internal const double ToolbarContentDistance = 8.0;

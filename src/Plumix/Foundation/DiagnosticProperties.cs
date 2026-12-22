@@ -11,7 +11,7 @@ public delegate T? ComputePropertyValueCallback<out T>();
 /// Builder to accumulate properties and configuration used to assemble a
 /// [DiagnosticsNode] from a [IDiagnosticable] object.
 /// </summary>
-public sealed class DiagnosticPropertiesBuilder
+public class DiagnosticPropertiesBuilder
 {
     /// Creates a [DiagnosticPropertiesBuilder] with an empty `properties` list.
     public DiagnosticPropertiesBuilder()
@@ -482,7 +482,7 @@ public class DiagnosticsProperty<T> : DiagnosticsNode
 /// <summary>
 /// Property containing a single string as a description.
 /// </summary>
-public sealed class MessageProperty : DiagnosticsProperty<object>
+public class MessageProperty : DiagnosticsProperty<object>
 {
     /// Create a diagnostics property that displays a message.
     public MessageProperty(
@@ -500,7 +500,7 @@ public sealed class MessageProperty : DiagnosticsProperty<object>
 /// <summary>
 /// Property which encloses its string [Value] in quotes.
 /// </summary>
-public sealed class StringProperty : DiagnosticsProperty<string>
+public class StringProperty : DiagnosticsProperty<string>
 {
     /// Create a diagnostics property for strings.
     public StringProperty(
@@ -750,7 +750,7 @@ public class DoubleProperty : NumProperty<double>
 /// <summary>
 /// An int valued property with an optional unit the value is measured in.
 /// </summary>
-public sealed class IntProperty : NumProperty<int>
+public class IntProperty : NumProperty<int>
 {
     /// Create a diagnostics property for integers.
     public IntProperty(
@@ -782,7 +782,7 @@ public sealed class IntProperty : NumProperty<int>
 /// <summary>
 /// Property which clamps a `double` to between 0 and 1 and formats it as a percentage.
 /// </summary>
-public sealed class PercentProperty : DoubleProperty
+public class PercentProperty : DoubleProperty
 {
     /// Create a diagnostics property for doubles that represent percentages or
     /// fractions.
@@ -842,7 +842,7 @@ public sealed class PercentProperty : DoubleProperty
 /// Property where the description is either [IfTrue] or [IfFalse] depending on
 /// whether [DiagnosticsProperty{T}.Value] is true or false.
 /// </summary>
-public sealed class FlagProperty : DiagnosticsProperty<bool?>
+public class FlagProperty : DiagnosticsProperty<bool?>
 {
     /// Constructs a FlagProperty with the given descriptions with default values.
     public FlagProperty(
@@ -955,7 +955,7 @@ public sealed class FlagProperty : DiagnosticsProperty<bool?>
 /// Property with an `IEnumerable{T}` [DiagnosticsProperty{T}.Value] that can be displayed with
 /// different formatting depending on the [DiagnosticsNode.Style].
 /// </summary>
-public sealed class IterableProperty<T> : DiagnosticsProperty<IEnumerable<T>>
+public class IterableProperty<T> : DiagnosticsProperty<IEnumerable<T>>
 {
     /// Create a diagnostics property for iterables (e.g. lists).
     public IterableProperty(
@@ -1045,7 +1045,7 @@ public sealed class IterableProperty<T> : DiagnosticsProperty<IEnumerable<T>>
 /// <summary>
 /// An property than displays enum values tersely.
 /// </summary>
-public sealed class EnumProperty<T> : DiagnosticsProperty<T?>
+public class EnumProperty<T> : DiagnosticsProperty<T?>
     where T : struct, Enum
 {
     /// Create a diagnostics property that displays an enum.
@@ -1071,7 +1071,7 @@ public sealed class EnumProperty<T> : DiagnosticsProperty<T?>
 /// the [DiagnosticsProperty{T}.Value] is present (non-null) or absent (null),
 /// rather than the actual value of the property itself.
 /// </summary>
-public sealed class ObjectFlagProperty<T> : DiagnosticsProperty<T>
+public class ObjectFlagProperty<T> : DiagnosticsProperty<T>
 {
     /// Create a diagnostics property for values that can be present (non-null) or
     /// absent (null), but for which the exact value's [object.ToString]
@@ -1186,7 +1186,7 @@ public sealed class ObjectFlagProperty<T> : DiagnosticsProperty<T>
 /// A summary of multiple properties, indicating whether each of them is present
 /// (non-null) or absent (null).
 /// </summary>
-public sealed class FlagsSummary<T> : DiagnosticsProperty<IReadOnlyList<KeyValuePair<string, T?>>>
+public class FlagsSummary<T> : DiagnosticsProperty<IReadOnlyList<KeyValuePair<string, T?>>>
 {
     /// Create a summary for multiple properties, indicating whether each of them
     /// is present (non-null) or absent (null).

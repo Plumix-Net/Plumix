@@ -10,7 +10,7 @@ using Plumix.Foundation;
 namespace Plumix;
 
 /// A render object that displays a paragraph of text.
-public sealed partial class RenderParagraph : RenderBox,
+public partial class RenderParagraph : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, TextParentData>,
     IRenderObjectContainer
 {

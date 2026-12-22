@@ -45,7 +45,7 @@ public enum PaintingStyle
 }
 
 /// A mask filter to apply to shapes as they are painted.
-public sealed class MaskFilter : IEquatable<MaskFilter>
+public class MaskFilter : IEquatable<MaskFilter>
 {
     private MaskFilter(BlurStyle style, double sigma)
     {

@@ -113,7 +113,7 @@ public sealed record BadgeThemeData(
     }
 }
 
-public sealed class BadgeTheme : InheritedTheme
+public class BadgeTheme : InheritedTheme
 {
     public BadgeTheme(BadgeThemeData data, Widget child, Key? key = null) : base(child, key)
     {

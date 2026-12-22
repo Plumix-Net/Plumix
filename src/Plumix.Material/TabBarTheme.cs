@@ -174,7 +174,7 @@ public sealed partial record TabBarThemeData : IDiagnosticable
 /// <summary>
 /// Applies a <see cref="TabBarThemeData"/> to descendant <see cref="TabBar"/> widgets.
 /// </summary>
-public sealed class TabBarTheme : InheritedTheme
+public class TabBarTheme : InheritedTheme
 {
     private readonly TabBarThemeData? _data;
     private readonly Decoration? _indicator;

@@ -20,7 +20,7 @@ public delegate void PlatformViewCreatedCallback(int id);
 /// Flutter's <c>PlatformViewsRegistry</c>. A Flutter application has a single
 /// <see cref="Instance"/> (Dart's top-level <c>platformViewsRegistry</c>).
 /// </remarks>
-public sealed class PlatformViewsRegistry
+public class PlatformViewsRegistry
 {
     private int _nextPlatformViewId;
 
@@ -57,7 +57,7 @@ public sealed class PlatformViewsRegistry
 /// Flutter's <c>PlatformViewsService</c>. This service allows creating and controlling platform-specific
 /// views.
 /// </remarks>
-public sealed class PlatformViewsService
+public class PlatformViewsService
 {
     private static PlatformViewsService? _instance;
 
@@ -303,7 +303,7 @@ public sealed class PlatformViewsService
 
 /// <summary>Properties of an Android pointer.</summary>
 /// <remarks>A Dart version of Android's <c>MotionEvent.PointerProperties</c>.</remarks>
-public sealed class AndroidPointerProperties
+public class AndroidPointerProperties
 {
     /// <summary>The tool type is unknown.</summary>
     public const int ToolTypeUnknown = 0;
@@ -342,7 +342,7 @@ public sealed class AndroidPointerProperties
 
 /// <summary>Position information for an Android pointer.</summary>
 /// <remarks>A Dart version of Android's <c>MotionEvent.PointerCoords</c>.</remarks>
-public sealed class AndroidPointerCoords
+public class AndroidPointerCoords
 {
     /// <summary>Creates an AndroidPointerCoords.</summary>
     public AndroidPointerCoords(
@@ -417,7 +417,7 @@ public sealed class AndroidPointerCoords
 /// embedded Android Views. Dart's <c>downTime</c>/<c>eventTime</c> are <c>int</c>s, which are 64-bit;
 /// they are <c>long</c> here.
 /// </remarks>
-public sealed class AndroidMotionEvent
+public class AndroidMotionEvent
 {
     /// <summary>Creates an AndroidMotionEvent.</summary>
     public AndroidMotionEvent(

@@ -96,7 +96,7 @@ public class CupertinoTextSelectionControls : TextSelectionControls
 
 /// <summary>iOS selection handles that leave toolbar construction to a context-menu builder.</summary>
 [Obsolete("Use CupertinoTextSelectionControls instead. This feature was deprecated after Flutter v3.3.0-0.5.pre.")]
-public sealed class CupertinoTextSelectionHandleControls
+public class CupertinoTextSelectionHandleControls
     : CupertinoTextSelectionControls, ITextSelectionHandleControls
 {
     public static new TextSelectionControls Instance { get; } = new CupertinoTextSelectionHandleControls();

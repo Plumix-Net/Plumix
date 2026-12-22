@@ -188,7 +188,7 @@ public sealed class RouteData
     }
 }
 
-public sealed class LocalHistoryEntry
+public class LocalHistoryEntry
 {
     private bool _removed;
 
@@ -1865,7 +1865,7 @@ public class RouteObserver<TRoute> : NavigatorObserver where TRoute : Route
 
 }
 
-public sealed partial class Navigator : StatefulWidget
+public partial class Navigator : StatefulWidget
 {
     /// <summary>Flutter's <c>kDefaultRouteTraversalEdgeBehavior</c>.</summary>
     public const TraversalEdgeBehavior DefaultRouteTraversalEdgeBehavior = TraversalEdgeBehavior.ParentScope;

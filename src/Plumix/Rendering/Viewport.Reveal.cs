@@ -7,7 +7,7 @@ namespace Plumix.Rendering;
 /// The offset a viewport must be scrolled to in order to reveal a particular element, together with
 /// the rectangle that element would then occupy.
 /// </summary>
-public sealed class RevealedOffset
+public class RevealedOffset
 {
     public RevealedOffset(double offset, Rect rect)
     {

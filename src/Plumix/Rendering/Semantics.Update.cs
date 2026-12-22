@@ -48,7 +48,7 @@ public sealed record CustomSemanticsActionUpdate(int Id, string? Label, string? 
 /// dirty are present: a node merged into an ancestor, or detached before the update was built, is
 /// omitted.
 /// </remarks>
-public sealed class SemanticsUpdate
+public class SemanticsUpdate
 {
     internal SemanticsUpdate(
         IReadOnlyList<SemanticsNodeUpdate> nodes,
@@ -67,7 +67,7 @@ public sealed class SemanticsUpdate
 
 /// <summary>Accumulates the nodes and custom actions of one <see cref="SemanticsUpdate"/>.</summary>
 /// <remarks>Flutter's <c>SemanticsUpdateBuilder</c>.</remarks>
-public sealed class SemanticsUpdateBuilder
+public class SemanticsUpdateBuilder
 {
     private readonly List<SemanticsNodeUpdate> _nodes = [];
     private readonly List<CustomSemanticsActionUpdate> _customActions = [];
@@ -90,7 +90,7 @@ public sealed class SemanticsUpdateBuilder
     public SemanticsUpdate Build() => new(_nodes, _customActions);
 }
 
-public sealed partial class SemanticsNode
+public partial class SemanticsNode
 {
     /// <summary>Sends a <see cref="SemanticsEvent"/> associated with this node; nothing if it is detached.</summary>
     /// <remarks>

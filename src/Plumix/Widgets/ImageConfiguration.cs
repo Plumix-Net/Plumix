@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/image.dart
 
-public sealed class DefaultAssetBundle : InheritedWidget
+public class DefaultAssetBundle : InheritedWidget
 {
     public DefaultAssetBundle(AssetBundle bundle, Widget child, Key? key = null) : base(child, key)
     {

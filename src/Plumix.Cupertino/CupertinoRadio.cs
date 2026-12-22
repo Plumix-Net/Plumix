@@ -14,7 +14,7 @@ namespace Plumix.Cupertino;
 /// selected, the other radio buttons in the group are deselected. This widget typically has a
 /// <see cref="RadioGroup{T}"/> ancestor, which takes in a group value, and the
 /// <see cref="CupertinoRadio{T}"/> under it with a matching <see cref="Value"/> will be selected.
-public sealed class CupertinoRadio<T> : StatefulWidget
+public class CupertinoRadio<T> : StatefulWidget
 {
     /// Creates a macOS-styled radio button.
     public CupertinoRadio(

@@ -9,7 +9,7 @@ namespace Plumix.Material;
 // Dart parity source: material_ui/lib/src/dialog_theme.dart
 
 /// <summary>An inherited theme supplying defaults for descendant dialogs.</summary>
-public sealed class DialogTheme : InheritedTheme
+public class DialogTheme : InheritedTheme
 {
     public DialogTheme(
         DialogThemeData? data = null,

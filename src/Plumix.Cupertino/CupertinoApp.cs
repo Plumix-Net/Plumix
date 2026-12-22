@@ -9,7 +9,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/app.dart
 
 /// <summary>An application shell with Cupertino routing, theming, localization, and scrolling defaults.</summary>
-public sealed class CupertinoApp : StatefulWidget
+public class CupertinoApp : StatefulWidget
 {
     private static readonly IReadOnlyList<Locale> DefaultSupportedLocalesValue =
         [new Locale("en", "US")];
@@ -478,7 +478,7 @@ public sealed class CupertinoApp : StatefulWidget
 }
 
 /// <summary>Cupertino scrolling defaults: bouncing physics, no glow, and desktop scrollbars.</summary>
-public sealed class CupertinoScrollBehavior : ScrollBehavior
+public class CupertinoScrollBehavior : ScrollBehavior
 {
     private static readonly ScrollPhysics DefaultPhysics =
         new BouncingScrollPhysics(parent: new RangeMaintainingScrollPhysics());

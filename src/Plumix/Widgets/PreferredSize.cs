@@ -75,7 +75,7 @@ public interface IPreferredSizeWidget
 }
 
 /// <summary>A widget with a preferred size: Dart's <c>PreferredSize</c>.</summary>
-public sealed class PreferredSize : StatelessWidget, IPreferredSizeWidget
+public class PreferredSize : StatelessWidget, IPreferredSizeWidget
 {
     public PreferredSize(PreferredSizeValue preferredSize, Widget child, Key? key = null) : base(key)
     {

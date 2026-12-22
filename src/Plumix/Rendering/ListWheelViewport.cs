@@ -45,7 +45,7 @@ public interface IListWheelChildManager
 }
 
 /// <summary><see cref="IParentData"/> for use with <see cref="RenderListWheelViewport"/>.</summary>
-public sealed class ListWheelParentData : ContainerBoxParentData<RenderBox>
+public class ListWheelParentData : ContainerBoxParentData<RenderBox>
 {
     /// <summary>Index of this child in its parent's child list. This must be maintained by the
     /// <see cref="IListWheelChildManager"/>.</summary>

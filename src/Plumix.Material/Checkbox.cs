@@ -9,7 +9,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/checkbox.dart
 
-public sealed class Checkbox : StatefulWidget
+public class Checkbox : StatefulWidget
 {
     private readonly CheckboxType _checkboxType;
 

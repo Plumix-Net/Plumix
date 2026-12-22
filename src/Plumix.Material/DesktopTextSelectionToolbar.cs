@@ -11,7 +11,7 @@ namespace Plumix.Material;
 // - flutter/packages/flutter/lib/src/widgets/desktop_text_selection_toolbar_layout_delegate.dart
 
 /// <summary>A Material-style desktop text selection toolbar.</summary>
-public sealed class DesktopTextSelectionToolbar : StatelessWidget
+public class DesktopTextSelectionToolbar : StatelessWidget
 {
     internal const double ToolbarScreenPadding = 8.0;
     internal const double ToolbarWidth = 222.0;
@@ -65,7 +65,7 @@ public sealed class DesktopTextSelectionToolbar : StatelessWidget
 }
 
 /// <summary>A full-width text button styled for a Material desktop selection toolbar.</summary>
-public sealed class DesktopTextSelectionToolbarButton : StatelessWidget
+public class DesktopTextSelectionToolbarButton : StatelessWidget
 {
     private static readonly EdgeInsets ToolbarButtonPadding = EdgeInsets.FromLTRB(20.0, 0.0, 20.0, 3.0);
 

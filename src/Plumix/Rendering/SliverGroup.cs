@@ -6,7 +6,7 @@ using Plumix.Foundation;
 
 namespace Plumix.Rendering;
 
-public sealed class RenderSliverConstrainedCrossAxis : RenderProxySliver
+public class RenderSliverConstrainedCrossAxis : RenderProxySliver
 {
     private double _maxExtent;
 
@@ -55,7 +55,7 @@ public sealed class RenderSliverConstrainedCrossAxis : RenderProxySliver
     }
 }
 
-public sealed class RenderSliverCrossAxisGroup : RenderSliver,
+public class RenderSliverCrossAxisGroup : RenderSliver,
     IContainerRenderObjectMixin<RenderSliver, SliverPhysicalContainerParentData>, IRenderObjectContainer
 {
     private readonly ContainerRenderObjectMixin<RenderSliver, SliverPhysicalContainerParentData> _container;
@@ -257,7 +257,7 @@ public sealed class RenderSliverCrossAxisGroup : RenderSliver,
     public override List<DiagnosticsNode> DebugDescribeChildren() => _container.DebugDescribeChildren();
 }
 
-public sealed class RenderSliverMainAxisGroup : RenderSliver,
+public class RenderSliverMainAxisGroup : RenderSliver,
     IContainerRenderObjectMixin<RenderSliver, SliverPhysicalContainerParentData>, IRenderObjectContainer
 {
     private const double PrecisionErrorTolerance = 0.0001;

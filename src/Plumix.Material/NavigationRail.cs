@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// A Material Design widget that is meant to be displayed at the left or right of an app to navigate between a
 /// small number of views, typically between three and five.
 /// </summary>
-public sealed class NavigationRail : StatefulWidget
+public class NavigationRail : StatefulWidget
 {
     public NavigationRail(
         IReadOnlyList<NavigationRailDestination> destinations,
@@ -791,7 +791,7 @@ public enum NavigationRailLabelType
 }
 
 /// <summary>Defines a <see cref="NavigationRail"/> button that represents one "destination" view.</summary>
-public sealed class NavigationRailDestination
+public class NavigationRailDestination
 {
     public NavigationRailDestination(
         Widget icon,

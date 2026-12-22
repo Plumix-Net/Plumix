@@ -18,7 +18,7 @@ internal enum SwitchType
     Adaptive
 }
 
-public sealed class Switch : StatelessWidget
+public class Switch : StatelessWidget
 {
     private readonly SwitchType _switchType;
 

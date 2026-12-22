@@ -83,7 +83,7 @@ public sealed partial record ExpansionTileThemeData(
     }
 }
 
-public sealed class ExpansionTileTheme : InheritedTheme
+public class ExpansionTileTheme : InheritedTheme
 {
     public ExpansionTileTheme(
         ExpansionTileThemeData data,

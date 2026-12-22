@@ -115,7 +115,7 @@ public delegate void PictureEventCallback(Picture picture);
 /// Dart's <c>ui.Picture</c>: the typed entries a <see cref="Canvas"/> recorded (the engine's display
 /// list), which the host backend plays back.
 /// </remarks>
-public sealed class Picture
+public class Picture
 {
     private readonly IReadOnlyList<CanvasOp> _commands;
     private bool _disposed;
@@ -222,7 +222,7 @@ public sealed class Picture
 
 /// <summary>Records a <see cref="Picture"/> containing the drawing operations of a <see cref="Canvas"/>.</summary>
 /// <remarks>Dart's <c>ui.PictureRecorder</c>.</remarks>
-public sealed class PictureRecorder
+public class PictureRecorder
 {
     private List<CanvasOp>? _commands;
     private List<CanvasCall>? _debugCalls;

@@ -9,7 +9,7 @@ public delegate Widget AnimatedTransitionBuilder(
     Animation<double> animation,
     Widget? child);
 
-public sealed class DualTransitionBuilder : StatefulWidget
+public class DualTransitionBuilder : StatefulWidget
 {
     public DualTransitionBuilder(
         Animation<double> animation,

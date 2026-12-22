@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 public delegate Widget ValueWidgetBuilder<in T>(BuildContext context, T value, Widget? child);
 
-public sealed class ValueListenableBuilder<T> : StatefulWidget
+public class ValueListenableBuilder<T> : StatefulWidget
 {
     public ValueListenableBuilder(
         IValueListenable<T> valueListenable,

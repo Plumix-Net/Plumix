@@ -124,7 +124,7 @@ public enum SchedulerPhase
 /// Dart's <c>PerformanceModeRequestHandle</c>. To create a request, call
 /// <see cref="SchedulerBinding.RequestPerformanceMode"/>; to remove it, call <see cref="Dispose"/>.
 /// </remarks>
-public sealed class PerformanceModeRequestHandle : IDisposable
+public class PerformanceModeRequestHandle : IDisposable
 {
     private Action? _cleanup;
 

@@ -15,7 +15,7 @@ public abstract class DragBoundaryDelegate<T>
 }
 
 /// <summary>Provides the bounds used to constrain descendant drag operations.</summary>
-public sealed class DragBoundary : InheritedWidget
+public class DragBoundary : InheritedWidget
 {
     public DragBoundary(Widget child, Key? key = null) : base(child, key)
     {

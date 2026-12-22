@@ -102,7 +102,7 @@ public class MaterialTextSelectionControls : TextSelectionControls
 }
 
 /// <summary>Material selection handles that leave the toolbar to a context-menu builder.</summary>
-public sealed class MaterialTextSelectionHandleControls
+public class MaterialTextSelectionHandleControls
     : MaterialTextSelectionControls, ITextSelectionHandleControls
 {
     public static new TextSelectionControls Instance { get; } = new MaterialTextSelectionHandleControls();

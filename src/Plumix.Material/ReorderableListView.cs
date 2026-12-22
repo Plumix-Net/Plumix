@@ -10,7 +10,7 @@ namespace Plumix.Material;
 #pragma warning disable CS0618
 
 /// <summary>A Material scrolling list whose keyed items can be reordered by dragging.</summary>
-public sealed class ReorderableListView : StatefulWidget
+public class ReorderableListView : StatefulWidget
 {
     public ReorderableListView(
         IReadOnlyList<Widget> children,

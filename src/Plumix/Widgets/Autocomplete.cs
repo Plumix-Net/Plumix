@@ -30,31 +30,31 @@ public enum OptionsViewOpenDirection
     MostSpace,
 }
 
-public sealed class AutocompletePreviousOptionIntent : Intent
+public class AutocompletePreviousOptionIntent : Intent
 {
 }
 
-public sealed class AutocompleteNextOptionIntent : Intent
+public class AutocompleteNextOptionIntent : Intent
 {
 }
 
-public sealed class AutocompleteFirstOptionIntent : Intent
+public class AutocompleteFirstOptionIntent : Intent
 {
 }
 
-public sealed class AutocompleteLastOptionIntent : Intent
+public class AutocompleteLastOptionIntent : Intent
 {
 }
 
-public sealed class AutocompleteNextPageOptionIntent : Intent
+public class AutocompleteNextPageOptionIntent : Intent
 {
 }
 
-public sealed class AutocompletePreviousPageOptionIntent : Intent
+public class AutocompletePreviousPageOptionIntent : Intent
 {
 }
 
-public sealed class RawAutocomplete<T> : StatefulWidget
+public class RawAutocomplete<T> : StatefulWidget
 {
     public RawAutocomplete(
         AutocompleteOptionsViewBuilder<T> optionsViewBuilder,
@@ -730,7 +730,7 @@ internal sealed class RawAutocompleteState<T> : State<RawAutocomplete<T>>
     }
 }
 
-public sealed class AutocompleteHighlightedOption : InheritedNotifier<ValueNotifier<int>>
+public class AutocompleteHighlightedOption : InheritedNotifier<ValueNotifier<int>>
 {
     public AutocompleteHighlightedOption(
         ValueNotifier<int> highlightIndexNotifier,

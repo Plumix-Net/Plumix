@@ -58,7 +58,7 @@ internal enum CupertinoButtonStyle
 /// <see cref="IconThemeData.Color"/> with the theme's primary color (or its primary contrasting
 /// color if the button is filled).
 /// </summary>
-public sealed class CupertinoButton : StatefulWidget
+public class CupertinoButton : StatefulWidget
 {
     /// <summary>Creates an iOS-style button.</summary>
     public CupertinoButton(

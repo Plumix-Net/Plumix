@@ -159,6 +159,7 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `RefreshIndicator` uses `RefreshCallback`/`ScrollNotificationPredicate`; no `Refresh` status report.
 - Fixed: `ReorderableListView` checks for an `Overlay` (`reorderable_list.dart`).
 - Fixed: `SegmentedButton` `StyleFrom`, overlay order, borders and semantics follow Flutter.
+- Classes that Flutter leaves open for extension are no longer `sealed` in all three libraries.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

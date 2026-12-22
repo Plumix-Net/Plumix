@@ -27,7 +27,7 @@ public readonly record struct SliverLayoutDimensions(
 public delegate double? ItemExtentBuilder(int index, SliverLayoutDimensions dimensions);
 
 /// <summary>A scrolling list whose keyed children can be reordered by a drag listener.</summary>
-public sealed class ReorderableList : StatefulWidget
+public class ReorderableList : StatefulWidget
 {
     public ReorderableList(
         IndexedWidgetBuilder itemBuilder,
@@ -195,7 +195,7 @@ public sealed class ReorderableList : StatefulWidget
     }
 }
 
-public sealed class ReorderableListState : State<ReorderableList>
+public class ReorderableListState : State<ReorderableList>
 {
     private readonly GlobalKey<SliverReorderableListState> _sliverKey =
         new LabeledGlobalKey<SliverReorderableListState>("ReorderableList");
@@ -256,7 +256,7 @@ public sealed class ReorderableListState : State<ReorderableList>
 }
 
 /// <summary>A sliver list that coordinates keyed item drag, gap, proxy, and reorder behavior.</summary>
-public sealed class SliverReorderableList : StatefulWidget
+public class SliverReorderableList : StatefulWidget
 {
     public SliverReorderableList(
         IndexedWidgetBuilder itemBuilder,
@@ -354,7 +354,7 @@ public sealed class SliverReorderableList : StatefulWidget
     }
 }
 
-public sealed class SliverReorderableListState : State<SliverReorderableList>
+public class SliverReorderableListState : State<SliverReorderableList>
 {
     private readonly Dictionary<int, ReorderableItemState> _items = [];
     private OverlayEntry? _overlayEntry;
@@ -1063,7 +1063,7 @@ public class ReorderableDragStartListener : StatelessWidget
 }
 
 /// <summary>Starts an item drag after Flutter's 500ms long-press deadline.</summary>
-public sealed class ReorderableDelayedDragStartListener : ReorderableDragStartListener
+public class ReorderableDelayedDragStartListener : ReorderableDragStartListener
 {
     public ReorderableDelayedDragStartListener(
         Widget child,

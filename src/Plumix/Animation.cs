@@ -215,7 +215,7 @@ public static class AnimationConstants
     }
 }
 
-public sealed class AlwaysStoppedAnimation<T> : Animation<T>
+public class AlwaysStoppedAnimation<T> : Animation<T>
 {
     public AlwaysStoppedAnimation(T value)
     {
@@ -245,7 +245,7 @@ public sealed class AlwaysStoppedAnimation<T> : Animation<T>
     public override string ToStringDetails() => $"{base.ToStringDetails()} {Diagnostics.DescribeValue(Value)}; paused";
 }
 
-public sealed class ProxyAnimation : Animation<double>
+public class ProxyAnimation : Animation<double>
 {
     private readonly List<Action> _listeners = [];
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
@@ -386,7 +386,7 @@ public sealed class ProxyAnimation : Animation<double>
     }
 }
 
-public sealed class ReverseAnimation : Animation<double>
+public class ReverseAnimation : Animation<double>
 {
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
 

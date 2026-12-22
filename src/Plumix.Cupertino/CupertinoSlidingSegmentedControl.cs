@@ -312,7 +312,7 @@ internal sealed class SegmentSeparatorState : State<SegmentSeparator>
 }
 
 /// <summary>An iOS sliding segmented control with a spring-animated selection thumb.</summary>
-public sealed class CupertinoSlidingSegmentedControl<T> : StatefulWidget where T : notnull
+public class CupertinoSlidingSegmentedControl<T> : StatefulWidget where T : notnull
 {
     // Minimum padding from edges of the segmented control to edges of
     // encompassing widget.

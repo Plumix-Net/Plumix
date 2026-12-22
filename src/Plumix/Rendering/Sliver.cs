@@ -1531,7 +1531,7 @@ public abstract class RenderProxySliver : RenderSliver, IRenderObjectSingleChild
 /// <see cref="RenderSemanticsAnnotations"/> — in Dart through <c>SemanticsAnnotationsMixin</c>, here
 /// through the same <see cref="SemanticsAnnotations"/> helper — and differs only in its base class.
 /// </remarks>
-public sealed class RenderSliverSemanticsAnnotations : RenderProxySliver
+public class RenderSliverSemanticsAnnotations : RenderProxySliver
 {
     private readonly SemanticsAnnotations _annotations;
 
@@ -1624,7 +1624,7 @@ public sealed class RenderSliverSemanticsAnnotations : RenderProxySliver
     }
 }
 
-public sealed class RenderSliverIgnorePointer : RenderProxySliver
+public class RenderSliverIgnorePointer : RenderProxySliver
 {
     private bool _ignoring;
     private bool? _ignoringSemantics;
@@ -1705,7 +1705,7 @@ public sealed class RenderSliverIgnorePointer : RenderProxySliver
     }
 }
 
-public sealed class RenderSliverOffstage : RenderProxySliver
+public class RenderSliverOffstage : RenderProxySliver
 {
     private bool _offstage;
 
@@ -1863,7 +1863,7 @@ internal sealed class RenderSliverVisibility : RenderProxySliver
 /// buffer. For the value 0.0, the sliver child is not painted at all. For the value 1.0, the sliver
 /// child is painted immediately without an intermediate buffer.
 /// </remarks>
-public sealed class RenderSliverOpacity : RenderProxySliver
+public class RenderSliverOpacity : RenderProxySliver
 {
     private int _alpha;
     private double _opacity;
@@ -1990,7 +1990,7 @@ public sealed class RenderSliverOpacity : RenderProxySliver
     }
 }
 
-public sealed class RenderSliverAnimatedOpacity : RenderProxySliver
+public class RenderSliverAnimatedOpacity : RenderProxySliver
 {
     private readonly RenderAnimatedOpacityMixin _animatedOpacity;
 

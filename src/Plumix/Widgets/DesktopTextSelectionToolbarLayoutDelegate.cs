@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 // flutter/packages/flutter/lib/src/widgets/desktop_text_selection_toolbar_layout_delegate.dart
 
 /// <summary>Positions a desktop selection toolbar at its anchor while keeping it inside the viewport.</summary>
-public sealed class DesktopTextSelectionToolbarLayoutDelegate : SingleChildLayoutDelegate
+public class DesktopTextSelectionToolbarLayoutDelegate : SingleChildLayoutDelegate
 {
     public DesktopTextSelectionToolbarLayoutDelegate(Offset anchor)
     {

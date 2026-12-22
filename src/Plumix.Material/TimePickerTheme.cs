@@ -161,7 +161,7 @@ public sealed partial record TimePickerThemeData(
     }
 }
 
-public sealed class TimePickerTheme : InheritedTheme
+public class TimePickerTheme : InheritedTheme
 {
     public TimePickerTheme(TimePickerThemeData data, Widget child, Key? key = null) : base(child, key)
     {

@@ -158,7 +158,7 @@ public sealed record BottomNavigationBarThemeData(
     }
 }
 
-public sealed class BottomNavigationBarTheme : InheritedWidget
+public class BottomNavigationBarTheme : InheritedWidget
 {
     public BottomNavigationBarTheme(
         BottomNavigationBarThemeData data,

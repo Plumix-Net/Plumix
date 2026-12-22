@@ -5,7 +5,7 @@ using Plumix.Rendering;
 
 namespace Plumix.Widgets;
 
-public sealed class MetaData : SingleChildRenderObjectWidget
+public class MetaData : SingleChildRenderObjectWidget
 {
     public MetaData(
         object? metaData = null,

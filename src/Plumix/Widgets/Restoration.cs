@@ -9,7 +9,7 @@ namespace Plumix.Widgets;
 /// Creates a new scope for restoration IDs used by descendant widgets to claim
 /// <see cref="RestorationBucket"/>s.
 /// </summary>
-public sealed class RestorationScope : StatefulWidget
+public class RestorationScope : StatefulWidget
 {
     public RestorationScope(string? restorationId, Widget child, Key? key = null) : base(key)
     {
@@ -63,7 +63,7 @@ public sealed class RestorationScope : StatefulWidget
 /// Inserts a provided <see cref="RestorationBucket"/> into the widget tree and makes it available to
 /// descendants via <see cref="RestorationScope.MaybeOf"/>.
 /// </summary>
-public sealed class UnmanagedRestorationScope : InheritedWidget
+public class UnmanagedRestorationScope : InheritedWidget
 {
     public UnmanagedRestorationScope(Widget child, RestorationBucket? bucket = null, Key? key = null) : base(child, key)
     {
@@ -83,7 +83,7 @@ public sealed class UnmanagedRestorationScope : InheritedWidget
 /// Inserts a child bucket of <see cref="RestorationManager.GetRootBucket"/> into the widget tree and
 /// makes it available to descendants via <see cref="RestorationScope.MaybeOf"/>.
 /// </summary>
-public sealed class RootRestorationScope : StatefulWidget
+public class RootRestorationScope : StatefulWidget
 {
     public RootRestorationScope(string? restorationId, Widget child, Key? key = null) : base(key)
     {

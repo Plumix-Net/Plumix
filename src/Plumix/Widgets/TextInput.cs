@@ -1087,7 +1087,7 @@ public class ContentInsertionConfiguration
 /// source: <c>AppPrivateCommandCallback</c>.</summary>
 public delegate void AppPrivateCommandCallback(string action, IDictionary data);
 
-public sealed partial class EditableText : StatefulWidget
+public partial class EditableText : StatefulWidget
 {
     public EditableText(
         TextEditingController controller,

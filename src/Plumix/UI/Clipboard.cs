@@ -5,7 +5,7 @@ namespace Plumix.UI;
 // Dart parity source: flutter/packages/flutter/lib/src/services/clipboard.dart
 
 /// <summary>Plain text data stored on the system clipboard.</summary>
-public sealed class ClipboardData
+public class ClipboardData
 {
     public ClipboardData(string text)
     {

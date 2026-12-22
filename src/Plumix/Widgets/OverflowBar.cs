@@ -14,7 +14,7 @@ public enum OverflowBarAlignment
     Center,
 }
 
-public sealed class OverflowBar : MultiChildRenderObjectWidget
+public class OverflowBar : MultiChildRenderObjectWidget
 {
     public OverflowBar(
         IReadOnlyList<Widget>? children = null,

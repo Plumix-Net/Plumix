@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/selection_container.dart
 
 /// A container that handles [SelectionEvent]s for the [ISelectable]s in the subtree.
-public sealed class SelectionContainer : StatefulWidget
+public class SelectionContainer : StatefulWidget
 {
     public SelectionContainer(
         SelectionContainerDelegate @delegate,
@@ -201,7 +201,7 @@ public sealed class SelectionContainerState : State<SelectionContainer>, ISelect
 }
 
 /// An inherited widget that hosts a [ISelectionRegistrar] for the subtree.
-public sealed class SelectionRegistrarScope : InheritedWidget
+public class SelectionRegistrarScope : InheritedWidget
 {
     public SelectionRegistrarScope(ISelectionRegistrar registrar, Widget child, Key? key = null) : base(child, key)
     {

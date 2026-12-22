@@ -37,7 +37,7 @@ public enum HeroFlightDirection
 /// <summary>
 /// A widget that marks its child as a candidate for hero animations. Dart's `Hero`.
 /// </summary>
-public sealed class Hero : StatefulWidget
+public class Hero : StatefulWidget
 {
     public Hero(
         object tag,
@@ -703,7 +703,7 @@ internal sealed class HeroFlight : IDisposable
 /// <summary>
 /// Dart's `HeroController`: a <see cref="NavigatorObserver"/> that runs hero flights between routes.
 /// </summary>
-public sealed class HeroController : NavigatorObserver, IDisposable
+public class HeroController : NavigatorObserver, IDisposable
 {
     private readonly Dictionary<object, HeroFlight> _flights = [];
 
@@ -987,7 +987,7 @@ public sealed class HeroController : NavigatorObserver, IDisposable
 /// Dart's `HeroControllerScope`: supplies the <see cref="HeroController"/> a descendant
 /// <see cref="Navigator"/> registers as an observer.
 /// </summary>
-public sealed class HeroControllerScope : InheritedWidget
+public class HeroControllerScope : InheritedWidget
 {
     public HeroControllerScope(
         HeroController controller,
@@ -1037,7 +1037,7 @@ public sealed class HeroControllerScope : InheritedWidget
 }
 
 /// <summary>Dart's `HeroMode`: enables or disables hero flights for a subtree.</summary>
-public sealed class HeroMode : StatelessWidget
+public class HeroMode : StatelessWidget
 {
     public HeroMode(
         Widget child,

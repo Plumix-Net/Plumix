@@ -15,7 +15,7 @@ public delegate void BottomSheetDragStartHandler(DragStartDetails details);
 
 public delegate void BottomSheetDragEndHandler(DragEndDetails details, bool isClosing);
 
-public sealed class BottomSheet : StatefulWidget
+public class BottomSheet : StatefulWidget
 {
     internal static readonly TimeSpan EnterDuration = TimeSpan.FromMilliseconds(250);
     internal static readonly TimeSpan ExitDuration = TimeSpan.FromMilliseconds(200);
@@ -716,7 +716,7 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
     }
 }
 
-public sealed class ModalBottomSheetRoute<T> : PopupRoute
+public class ModalBottomSheetRoute<T> : PopupRoute
 {
     public const double DefaultScrollControlDisabledMaxHeightRatio = 9.0 / 16.0;
 

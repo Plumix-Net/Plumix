@@ -84,7 +84,7 @@ public abstract class TreeSliverNode
 /// Dart's <c>TreeSliverNode&lt;T&gt;</c>. The <see cref="Children"/> list is stored by reference, so
 /// mutating it (and rebuilding the <see cref="TreeSliver{T}"/>) changes the tree. Equality is identity.
 /// </remarks>
-public sealed class TreeSliverNode<T> : TreeSliverNode
+public class TreeSliverNode<T> : TreeSliverNode
 {
     /// <summary>Creates a <see cref="TreeSliverNode{T}"/> instance for use in a <see cref="TreeSliver{T}"/>.</summary>
     public TreeSliverNode(T content, List<TreeSliverNode<T>>? children = null, bool expanded = false)
@@ -164,7 +164,7 @@ internal interface ITreeSliverState
 /// Dart's <c>TreeSliverController</c>. It can be provided to a <see cref="TreeSliver{T}"/>, or
 /// retrieved from one through <see cref="Of"/>.
 /// </remarks>
-public sealed class TreeSliverController
+public class TreeSliverController
 {
     // Dart's library-private `_state`.
     internal ITreeSliverState? State { get; set; }
@@ -383,7 +383,7 @@ public static class TreeSliver
 /// Dart's <c>TreeSliver&lt;T&gt;</c>. Only supports a vertical axis in the
 /// <see cref="AxisDirection.Down"/> direction. Its static members live on <see cref="TreeSliver"/>.
 /// </remarks>
-public sealed class TreeSliver<T> : StatefulWidget
+public class TreeSliver<T> : StatefulWidget
 {
     /// <summary>Creates an instance of a <see cref="TreeSliver{T}"/> for displaying <see cref="TreeSliverNode{T}"/>s
     /// that animate expanding and collapsing of nodes.</summary>

@@ -17,7 +17,7 @@ namespace Plumix.Widgets;
 /// needs to distinguish an absent previous value from <c>default(T)</c>.
 /// </remarks>
 /// <typeparam name="T">The type of the recorded value.</typeparam>
-public sealed class UndoHistory<T> : StatefulWidget
+public class UndoHistory<T> : StatefulWidget
 {
     public UndoHistory(
         ValueNotifier<T> value,
@@ -64,7 +64,7 @@ public sealed class UndoHistory<T> : StatefulWidget
 
 /// <summary>State for an <see cref="UndoHistory{T}"/>.</summary>
 /// <typeparam name="T">The type of the recorded value.</typeparam>
-public sealed class UndoHistoryState<T> : State<UndoHistory<T>>, IUndoManagerClient
+public class UndoHistoryState<T> : State<UndoHistory<T>>, IUndoManagerClient
 {
     // This duration was chosen as a best fit for the behavior of Mac, Linux, and Windows undo/redo
     // state save durations, but it is not perfect for any of them.
@@ -437,7 +437,7 @@ public sealed class UndoHistoryState<T> : State<UndoHistory<T>>, IUndoManagerCli
 }
 
 /// <summary>Represents whether the current undo history can undo or redo.</summary>
-public sealed class UndoHistoryValue : IEquatable<UndoHistoryValue>
+public class UndoHistoryValue : IEquatable<UndoHistoryValue>
 {
     public UndoHistoryValue(bool canUndo = false, bool canRedo = false)
     {

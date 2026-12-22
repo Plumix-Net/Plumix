@@ -22,7 +22,7 @@ public enum ContextMenuButtonType
     Custom,
 }
 
-public sealed class ContextMenuButtonItem
+public class ContextMenuButtonItem
 {
     public ContextMenuButtonItem(
         Action? onPressed,
@@ -50,7 +50,7 @@ public delegate Widget SelectableRegionContextMenuBuilder(
     SelectableRegionState selectableRegionState);
 
 /// <summary>Builds and manages the single application-wide context menu in the root overlay.</summary>
-public sealed class ContextMenuController
+public class ContextMenuController
 {
     public ContextMenuController(Action? onRemove = null)
     {

@@ -38,13 +38,13 @@ public abstract class FlowDelegate
     public abstract bool ShouldRepaint(FlowDelegate oldDelegate);
 }
 
-public sealed class FlowParentData : ContainerBoxParentData<RenderBox>
+public class FlowParentData : ContainerBoxParentData<RenderBox>
 {
     internal Matrix4? Transform { get; set; }
 }
 
 /// <summary>Delegate-driven multi-child layout whose children are positioned during paint.</summary>
-public sealed class RenderFlow : RenderBox,
+public class RenderFlow : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, FlowParentData>,
     IRenderObjectContainer
 {

@@ -7,7 +7,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/form_row.dart
 
 /// <summary>An iOS-style split form row with optional helper and error content.</summary>
-public sealed class CupertinoFormRow : StatelessWidget
+public class CupertinoFormRow : StatelessWidget
 {
     private static readonly EdgeInsetsGeometry DefaultPadding =
         EdgeInsetsGeometry.Directional(start: 20.0, top: 6.0, end: 6.0, bottom: 6.0);

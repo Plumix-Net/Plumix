@@ -361,7 +361,7 @@ public delegate void ScrollToOffsetHandler(Offset targetOffset);
 /// <see cref="GetIdentifier"/> hands out the process-global integer id the platform channel uses to
 /// name one in a <see cref="SemanticsActions.CustomAction"/> payload.
 /// </remarks>
-public sealed class CustomSemanticsAction
+public class CustomSemanticsAction
 {
     /// <summary>Creates an action the platform announces with <paramref name="label"/>.</summary>
     public CustomSemanticsAction(string label)
@@ -477,7 +477,7 @@ public class SemanticsTag
 public delegate ChildSemanticsConfigurationsResult ChildSemanticsConfigurationsDelegate(
     List<SemanticsConfiguration> childConfigurations);
 
-public sealed class ChildSemanticsConfigurationsResult
+public class ChildSemanticsConfigurationsResult
 {
     public ChildSemanticsConfigurationsResult(
         List<SemanticsConfiguration> mergeUp,
@@ -493,7 +493,7 @@ public sealed class ChildSemanticsConfigurationsResult
 }
 
 /// The builder to build a [ChildSemanticsConfigurationsResult] based on its annotations.
-public sealed class ChildSemanticsConfigurationsResultBuilder
+public class ChildSemanticsConfigurationsResultBuilder
 {
     private readonly List<SemanticsConfiguration> _mergeUp = [];
     private readonly List<List<SemanticsConfiguration>> _siblingMergeGroups = [];
@@ -517,7 +517,7 @@ public sealed class ChildSemanticsConfigurationsResultBuilder
     }
 }
 
-public sealed class SemanticsConfiguration
+public class SemanticsConfiguration
 {
     public bool IsSemanticBoundary { get; set; }
     public bool IsMergingSemanticsOfDescendants
@@ -2389,7 +2389,7 @@ public sealed class SemanticsConfiguration
     }
 }
 
-public sealed partial class SemanticsNode
+public partial class SemanticsNode
 {
     /// <remarks>Flutter's private <c>SemanticsNode._maxFrameworkAccessibilityIdentifier</c>.</remarks>
     private const int MaxFrameworkAccessibilityIdentifier = (1 << 16) - 1;
@@ -3074,7 +3074,7 @@ public sealed partial class SemanticsNode
     }
 }
 
-public sealed partial class SemanticsOwner : ChangeNotifier
+public partial class SemanticsOwner : ChangeNotifier
 {
     /// <summary>Creates the node a render object owns, attaching it when it is the tree root.</summary>
     /// <remarks>Flutter's private <c>_RenderObjectSemantics._createSemanticsNode</c>.</remarks>

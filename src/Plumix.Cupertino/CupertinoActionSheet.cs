@@ -16,7 +16,7 @@ internal delegate void PressedUpdateHandler(int actionIndex, bool pressed);
 /// more choices related to the current context. Typically passed as the child widget to
 /// <see cref="CupertinoDialogs.ShowCupertinoModalPopup{T}"/>.
 /// </summary>
-public sealed class CupertinoActionSheet : StatefulWidget
+public class CupertinoActionSheet : StatefulWidget
 {
     public CupertinoActionSheet(
         Widget? title = null,
@@ -280,7 +280,7 @@ internal sealed class CupertinoActionSheetState : State<CupertinoActionSheet>
 }
 
 /// <summary>The content of a typical action button in a <see cref="CupertinoActionSheet"/>.</summary>
-public sealed class CupertinoActionSheetAction : StatefulWidget
+public class CupertinoActionSheetAction : StatefulWidget
 {
     public CupertinoActionSheetAction(
         Widget child,

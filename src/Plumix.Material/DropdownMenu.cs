@@ -21,7 +21,7 @@ public delegate InputDecoration DropdownMenuDecorationBuilder(
     MenuController controller);
 
 /// <summary>Defines a <see cref="DropdownMenu{T}"/> menu entry.</summary>
-public sealed class DropdownMenuEntry<T>
+public class DropdownMenuEntry<T>
 {
     public DropdownMenuEntry(
         T value,
@@ -73,7 +73,7 @@ internal sealed class EnterIntent : Intent;
 /// A dropdown menu that can be opened from a <see cref="TextField"/>. The selected menu item is
 /// displayed in that field, which allows the user to filter and search the entries.
 /// </summary>
-public sealed class DropdownMenu<T> : StatefulWidget
+public class DropdownMenu<T> : StatefulWidget
 {
     public DropdownMenu(
         IReadOnlyList<DropdownMenuEntry<T>> dropdownMenuEntries,

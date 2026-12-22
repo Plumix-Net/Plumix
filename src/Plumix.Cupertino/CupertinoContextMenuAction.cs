@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/context_menu_action.dart
 
 /// <summary>An iOS context-menu action row.</summary>
-public sealed class CupertinoContextMenuAction : StatefulWidget
+public class CupertinoContextMenuAction : StatefulWidget
 {
     public CupertinoContextMenuAction(
         Widget child,

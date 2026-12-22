@@ -36,7 +36,7 @@ public sealed record FilledButtonThemeData : IDiagnosticable
 }
 
 /// <summary>Dart parity: `FilledButtonTheme`.</summary>
-public sealed class FilledButtonTheme : InheritedTheme
+public class FilledButtonTheme : InheritedTheme
 {
     public FilledButtonTheme(
         FilledButtonThemeData data,

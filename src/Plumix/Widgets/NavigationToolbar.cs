@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/navigation_toolbar.dart
 
-public sealed class NavigationToolbar : StatelessWidget
+public class NavigationToolbar : StatelessWidget
 {
     public const double KMiddleSpacing = 16.0;
 

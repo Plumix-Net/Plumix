@@ -169,7 +169,7 @@ public sealed partial record DataTableThemeData : IDiagnosticable
     }
 }
 
-public sealed class DataTableTheme : InheritedWidget
+public class DataTableTheme : InheritedWidget
 {
     public DataTableTheme(DataTableThemeData data, Widget child, Key? key = null) : base(child, key)
     {

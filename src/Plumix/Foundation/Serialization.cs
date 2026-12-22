@@ -11,7 +11,7 @@ namespace Plumix.Foundation;
 /// A <see cref="WriteBuffer"/> instance can be used only once. Attempts to reuse will result in
 /// errors being thrown.
 /// </remarks>
-public sealed class WriteBuffer
+public class WriteBuffer
 {
     private static readonly byte[] ZeroBuffer = new byte[8];
 
@@ -254,7 +254,7 @@ public sealed class WriteBuffer
 /// <remarks>
 /// The byte order used is <see cref="Endian.Host"/> throughout.
 /// </remarks>
-public sealed class ReadBuffer
+public class ReadBuffer
 {
     private int _position;
 

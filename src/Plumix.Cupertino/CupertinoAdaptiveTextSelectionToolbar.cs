@@ -7,7 +7,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/adaptive_text_selection_toolbar.dart
 
 /// <summary>Selects the mobile or desktop Cupertino text-selection toolbar for the platform.</summary>
-public sealed class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
+public class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
 {
     public CupertinoAdaptiveTextSelectionToolbar(
         IReadOnlyList<Widget> children,

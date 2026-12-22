@@ -73,7 +73,7 @@ internal static class ContextMenuConstants
 }
 
 /// <summary>A full-screen modal route that opens when its child is long-pressed.</summary>
-public sealed class CupertinoContextMenu : StatefulWidget
+public class CupertinoContextMenu : StatefulWidget
 {
     /// <summary>The radius of the child's rounded corners when the menu is open.</summary>
     public const double KOpenBorderRadius = ContextMenuConstants.PreviewBorderRadiusRatio;

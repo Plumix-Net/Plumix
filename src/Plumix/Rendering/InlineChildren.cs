@@ -6,7 +6,7 @@ using Plumix.UI;
 namespace Plumix.Rendering;
 
 /// Parent data used by [RenderParagraph] to position its inline children.
-public sealed class TextParentData : ContainerBoxParentData<RenderBox>
+public class TextParentData : ContainerBoxParentData<RenderBox>
 {
     /// The offset at which to paint the child in the parent's coordinate system.
     ///
@@ -39,7 +39,7 @@ public sealed class TextParentData : ContainerBoxParentData<RenderBox>
 ///
 /// The [RichText] and [EditableText] use this tag to mark the semantics nodes of their
 /// [PlaceholderSpan]s' children.
-public sealed class PlaceholderSpanIndexSemanticsTag : SemanticsTag
+public class PlaceholderSpanIndexSemanticsTag : SemanticsTag
 {
     /// Creates a semantics tag with the input `index`.
     ///

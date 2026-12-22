@@ -136,7 +136,7 @@ public sealed record NavigationRailThemeData(
     }
 }
 
-public sealed class NavigationRailTheme : InheritedTheme
+public class NavigationRailTheme : InheritedTheme
 {
     public NavigationRailTheme(NavigationRailThemeData data, Widget child, Key? key = null) : base(child, key)
     {

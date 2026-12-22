@@ -9,7 +9,7 @@ namespace Plumix.Widgets;
 
 /// <summary>A widget that paints a <see cref="Painting.Decoration"/> either before or after it paints
 /// its child.</summary>
-public sealed class DecoratedBox : SingleChildRenderObjectWidget
+public class DecoratedBox : SingleChildRenderObjectWidget
 {
     public DecoratedBox(
         Decoration decoration,
@@ -64,7 +64,7 @@ public sealed class DecoratedBox : SingleChildRenderObjectWidget
 
 /// <summary>A convenience widget that combines common painting, positioning, and sizing widgets.
 /// </summary>
-public sealed class Container : StatelessWidget
+public class Container : StatelessWidget
 {
     public Container(
         Widget? child = null,

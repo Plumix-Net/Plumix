@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
-public sealed class IntrinsicWidth : SingleChildRenderObjectWidget
+public class IntrinsicWidth : SingleChildRenderObjectWidget
 {
     public IntrinsicWidth(
         Widget? child = null,
@@ -45,7 +45,7 @@ public sealed class IntrinsicWidth : SingleChildRenderObjectWidget
     private static double? EffectiveStep(double? value) => value == 0.0 ? null : value;
 }
 
-public sealed class IntrinsicHeight : SingleChildRenderObjectWidget
+public class IntrinsicHeight : SingleChildRenderObjectWidget
 {
     public IntrinsicHeight(Widget? child = null, Key? key = null) : base(child, key)
     {

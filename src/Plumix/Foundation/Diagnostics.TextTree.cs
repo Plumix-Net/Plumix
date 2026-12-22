@@ -92,7 +92,7 @@ public enum DiagnosticsTreeStyle
 /// Configuration specifying how a particular [DiagnosticsTreeStyle] should be
 /// rendered as text art.
 /// </summary>
-public sealed class TextTreeConfiguration
+public class TextTreeConfiguration
 {
     /// Create a configuration object describing how to render a tree as text art.
     public TextTreeConfiguration(
@@ -781,7 +781,7 @@ internal sealed class PrefixedStringBuilder
 /// Renderer that creates ASCII art representations of trees of
 /// [DiagnosticsNode] objects.
 /// </summary>
-public sealed class TextTreeRenderer
+public class TextTreeRenderer
 {
     private readonly int _wrapWidth;
     private readonly int _wrapWidthProperties;

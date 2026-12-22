@@ -68,7 +68,7 @@ public sealed partial record SwitchThemeData(
     }
 }
 
-public sealed class SwitchTheme : InheritedWidget
+public class SwitchTheme : InheritedWidget
 {
     public SwitchTheme(
         SwitchThemeData data,

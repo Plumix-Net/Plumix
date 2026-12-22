@@ -97,7 +97,7 @@ public sealed partial record ProgressIndicatorThemeData(
     }
 }
 
-public sealed class ProgressIndicatorTheme : InheritedTheme
+public class ProgressIndicatorTheme : InheritedTheme
 {
     public ProgressIndicatorTheme(
         ProgressIndicatorThemeData data,

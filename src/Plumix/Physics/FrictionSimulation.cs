@@ -143,7 +143,7 @@ public class FrictionSimulation : Simulation
 }
 
 /// <summary>A <see cref="FrictionSimulation"/> that clamps the particle to a range of positions.</summary>
-public sealed class BoundedFrictionSimulation : FrictionSimulation
+public class BoundedFrictionSimulation : FrictionSimulation
 {
     private readonly double _minX;
     private readonly double _maxX;

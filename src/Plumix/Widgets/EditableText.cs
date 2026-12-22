@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 // wrapper, caret-on-screen scheduling, the input connection's per-frame geometry and its
 // `_CompositionCallback`, the floating cursor, the autocorrection prompt rect, and the context menu
 // hiding on scroll start and re-showing on scroll end.
-public sealed partial class EditableText
+public partial class EditableText
 {
     public sealed partial class EditableTextState
     {

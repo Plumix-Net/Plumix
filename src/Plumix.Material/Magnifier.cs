@@ -9,7 +9,7 @@ using BoxShadow = Plumix.Rendering.BoxShadow;
 
 namespace Plumix.Material;
 
-public sealed class TextMagnifier : StatefulWidget
+public class TextMagnifier : StatefulWidget
 {
     public static readonly TimeSpan JumpBetweenLinesAnimationDuration = TimeSpan.FromMilliseconds(70);
 
@@ -159,7 +159,7 @@ public sealed class TextMagnifier : StatefulWidget
     }
 }
 
-public sealed class Magnifier : StatelessWidget
+public class Magnifier : StatelessWidget
 {
     internal const double Magnification = 1.25;
     public static readonly Size DefaultMagnifierSize = new(77.37, 37.9);

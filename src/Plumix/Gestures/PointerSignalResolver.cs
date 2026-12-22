@@ -15,7 +15,7 @@ public delegate void PointerSignalResolvedCallback(PointerSignalEvent @event);
 /// listeners wish to handle those events. Signals are dispatched to the first registered handler,
 /// which corresponds to the widget deepest in the hierarchy. Ports Dart's `PointerSignalResolver`.
 /// </summary>
-public sealed class PointerSignalResolver
+public class PointerSignalResolver
 {
     private PointerSignalResolvedCallback? _firstRegisteredCallback;
     private PointerSignalEvent? _currentEvent;

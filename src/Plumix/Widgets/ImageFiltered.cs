@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/image_filter.dart
 
-public sealed class ImageFiltered : SingleChildRenderObjectWidget
+public class ImageFiltered : SingleChildRenderObjectWidget
 {
     public ImageFiltered(
         ImageFilter imageFilter,

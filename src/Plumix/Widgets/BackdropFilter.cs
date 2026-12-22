@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
-public sealed class BackdropGroup : InheritedWidget
+public class BackdropGroup : InheritedWidget
 {
     public BackdropGroup(
         Widget child,
@@ -28,7 +28,7 @@ public sealed class BackdropGroup : InheritedWidget
     }
 }
 
-public sealed class BackdropFilter : SingleChildRenderObjectWidget
+public class BackdropFilter : SingleChildRenderObjectWidget
 {
     private BackdropFilter(
         ImageFilter? filter,

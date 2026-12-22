@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/segmented_button.dart
 
-public sealed class ButtonSegment<T>
+public class ButtonSegment<T>
 {
     public ButtonSegment(
         T value,
@@ -35,7 +35,7 @@ public sealed class ButtonSegment<T>
     public bool Enabled { get; }
 }
 
-public sealed class SegmentedButton<T> : StatefulWidget
+public class SegmentedButton<T> : StatefulWidget
 {
     public SegmentedButton(
         IReadOnlyList<ButtonSegment<T>> segments,
@@ -174,7 +174,7 @@ public sealed class SegmentedButton<T> : StatefulWidget
     public override State CreateState() => new SegmentedButtonState<T>();
 }
 
-public sealed class SegmentedButtonState<T> : State<SegmentedButton<T>>
+public class SegmentedButtonState<T> : State<SegmentedButton<T>>
 {
     private static readonly IReadOnlySet<WidgetState> NoStates = new HashSet<WidgetState>();
     private static readonly IReadOnlySet<WidgetState> DisabledState =

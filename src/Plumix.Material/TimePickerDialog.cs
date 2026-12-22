@@ -2288,7 +2288,7 @@ internal sealed class TimePickerBodyState : RestorationState<TimePickerBody>
     }
 }
 
-public sealed class TimePickerDialog : StatefulWidget
+public class TimePickerDialog : StatefulWidget
 {
     public TimePickerDialog(
         TimeOfDay initialTime,

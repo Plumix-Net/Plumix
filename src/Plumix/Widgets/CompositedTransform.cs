@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 // (CompositedTransformTarget, CompositedTransformFollower)
 
-public sealed class CompositedTransformTarget : SingleChildRenderObjectWidget
+public class CompositedTransformTarget : SingleChildRenderObjectWidget
 {
     public CompositedTransformTarget(LayerLink link, Widget? child = null, Key? key = null) : base(child, key)
     {
@@ -26,7 +26,7 @@ public sealed class CompositedTransformTarget : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class CompositedTransformFollower : SingleChildRenderObjectWidget
+public class CompositedTransformFollower : SingleChildRenderObjectWidget
 {
     public CompositedTransformFollower(
         LayerLink link,

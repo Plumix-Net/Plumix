@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/divider.dart
 
-public sealed class Divider : StatelessWidget
+public class Divider : StatelessWidget
 {
     public Divider(
         double? height = null,
@@ -99,7 +99,7 @@ public sealed class Divider : StatelessWidget
     }
 }
 
-public sealed class VerticalDivider : StatelessWidget
+public class VerticalDivider : StatelessWidget
 {
     public VerticalDivider(
         double? width = null,

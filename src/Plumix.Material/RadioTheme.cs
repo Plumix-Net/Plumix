@@ -64,7 +64,7 @@ public sealed partial record RadioThemeData(
     }
 }
 
-public sealed class RadioTheme : InheritedWidget
+public class RadioTheme : InheritedWidget
 {
     public RadioTheme(
         RadioThemeData data,

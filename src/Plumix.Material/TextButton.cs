@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/text_button.dart
 
-public sealed class TextButton : ButtonStyleButton
+public class TextButton : ButtonStyleButton
 {
     public TextButton(
         Widget child,

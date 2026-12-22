@@ -429,7 +429,7 @@ public sealed partial record InputDecoration
 
 }
 
-public sealed class InputDecorator : StatefulWidget
+public class InputDecorator : StatefulWidget
 {
     public InputDecorator(
         InputDecoration decoration,

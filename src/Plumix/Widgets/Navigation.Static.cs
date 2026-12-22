@@ -4,7 +4,7 @@ using Plumix.Foundation;
 
 namespace Plumix.Widgets;
 
-public sealed partial class Navigator
+public partial class Navigator
 {
     /// <summary>
     /// Turn a route name into a set of routes: the default of <see cref="OnGenerateInitialRoutes"/>.

@@ -244,7 +244,7 @@ public class DefaultWidgetsLocalizations : WidgetsLocalizations
     }
 }
 
-public sealed class Localizations : StatefulWidget
+public class Localizations : StatefulWidget
 {
     public Localizations(
         Locale locale,
@@ -675,7 +675,7 @@ public sealed class Localizations : StatefulWidget
 /// Flutter's <c>LocalizationsResolver</c>, which <see cref="WidgetsApp"/> uses to resolve its locale
 /// from <see cref="PlatformDispatcher.Locales"/> and to follow the platform's locale changes.
 /// </remarks>
-public sealed class LocalizationsResolver : ChangeNotifier, WidgetsBindingObserver
+public class LocalizationsResolver : ChangeNotifier, WidgetsBindingObserver
 {
     private Locale? _locale;
     private LocaleListResolutionCallback? _localeListResolutionCallback;

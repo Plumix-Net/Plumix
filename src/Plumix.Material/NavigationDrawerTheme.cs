@@ -112,7 +112,7 @@ public sealed record NavigationDrawerThemeData(
     }
 }
 
-public sealed class NavigationDrawerTheme : InheritedTheme
+public class NavigationDrawerTheme : InheritedTheme
 {
     public NavigationDrawerTheme(
         NavigationDrawerThemeData data,

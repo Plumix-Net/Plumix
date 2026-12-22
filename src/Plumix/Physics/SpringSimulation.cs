@@ -3,7 +3,7 @@
 namespace Plumix.Physics;
 
 /// <summary>A spring description, in terms of its mass, stiffness, and damping coefficient.</summary>
-public sealed class SpringDescription
+public class SpringDescription
 {
     private const double MillisecondsPerSecond = 1000.0;
 
@@ -137,7 +137,7 @@ public class SpringSimulation : Simulation
 /// A <see cref="SpringSimulation"/> where the value of <see cref="X"/> is guaranteed to have exactly
 /// the end value when the simulation is done.
 /// </summary>
-public sealed class ScrollSpringSimulation : SpringSimulation
+public class ScrollSpringSimulation : SpringSimulation
 {
     public ScrollSpringSimulation(
         SpringDescription spring,

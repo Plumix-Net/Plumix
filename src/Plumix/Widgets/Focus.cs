@@ -98,7 +98,7 @@ internal readonly record struct PendingAutofocus(FocusScopeNode Scope, FocusNode
 }
 
 /// <summary>Dart parity source: <c>FocusAttachment</c>.</summary>
-public sealed class FocusAttachment
+public class FocusAttachment
 {
     private readonly FocusNode _node;
 
@@ -846,7 +846,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
 }
 
 /// <summary>Dart parity source: <c>FocusScopeNode</c>.</summary>
-public sealed class FocusScopeNode : FocusNode
+public class FocusScopeNode : FocusNode
 {
     private readonly List<FocusNode> _focusedChildren = [];
 
@@ -1018,7 +1018,7 @@ internal sealed class FocusAppLifecycleListener : WidgetsBindingObserver
 /// <summary>Dart parity source: <c>FocusManager</c>.</summary>
 /// <remarks>Dart's <c>DiagnosticableTreeMixin</c> is the <see cref="IDiagnosticableTree"/> surface at the end
 /// of the class.</remarks>
-public sealed class FocusManager : ChangeNotifier, IDiagnosticableTree
+public class FocusManager : ChangeNotifier, IDiagnosticableTree
 {
     /// <summary>
     /// Setting to true will cause extensive logging to occur when focus changes occur.

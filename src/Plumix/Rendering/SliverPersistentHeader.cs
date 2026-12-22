@@ -40,7 +40,7 @@ public class OverScrollHeaderStretchConfiguration
 /// enclosing viewport scrolls) so its extent falls in
 /// [<see cref="MinShowOnScreenExtent"/>, <see cref="MaxShowOnScreenExtent"/>].
 /// </remarks>
-public sealed class PersistentHeaderShowOnScreenConfiguration
+public class PersistentHeaderShowOnScreenConfiguration
 {
     /// <summary>
     /// Creates an object that specifies how a pinned or floating persistent header should behave in response to

@@ -322,7 +322,7 @@ public class BoxHitTestResult : HitTestResult
     }
 }
 
-public sealed class BoxHitTestEntry(RenderBox target, Offset localPosition) : HitTestEntry(target)
+public class BoxHitTestEntry(RenderBox target, Offset localPosition) : HitTestEntry(target)
 {
     /// <summary>The position of the hit test in the local coordinates of the target.</summary>
     public Offset LocalPosition { get; } = localPosition;

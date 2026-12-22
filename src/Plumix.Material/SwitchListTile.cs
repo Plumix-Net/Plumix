@@ -16,7 +16,7 @@ internal enum SwitchListTileType
 /// <summary>
 /// A <see cref="ListTile"/> with a <see cref="Switch"/>. In other words, a switch with a label.
 /// </summary>
-public sealed class SwitchListTile : StatelessWidget
+public class SwitchListTile : StatelessWidget
 {
     /// <summary>Creates a combination of a list tile and a switch.</summary>
     public SwitchListTile(

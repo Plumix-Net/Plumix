@@ -134,7 +134,7 @@ public abstract class MouseCursor : Diagnosticable
 /// A mouse cursor that is natively supported by the platform. Dart's `SystemMouseCursor`; instances
 /// are only created by <see cref="SystemMouseCursors"/>.
 /// </summary>
-public sealed class SystemMouseCursor : MouseCursor
+public class SystemMouseCursor : MouseCursor
 {
     internal SystemMouseCursor(string kind)
     {
@@ -317,7 +317,7 @@ public static class SystemMouseCursors
 /// Maintains the current mouse cursor state per device. Dart's `MouseCursorManager`, which
 /// <see cref="Plumix.Rendering.MouseTracker"/> owns.
 /// </summary>
-public sealed class MouseCursorManager
+public class MouseCursorManager
 {
     private readonly Dictionary<int, MouseCursorSession> _lastSession = [];
 

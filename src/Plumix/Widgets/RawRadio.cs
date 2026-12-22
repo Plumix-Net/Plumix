@@ -206,7 +206,7 @@ internal sealed class WidgetStateColorMapper : WidgetStateColor
             + "for a package contains a link to \"View/report issues\".)");
 }
 
-public sealed class WidgetStatePropertyAll<T> : WidgetStateProperty<T>
+public class WidgetStatePropertyAll<T> : WidgetStateProperty<T>
 {
     public WidgetStatePropertyAll(T value)
     {
@@ -339,7 +339,7 @@ internal sealed class WidgetStateMapper<T> : WidgetStateProperty<T>, IWidgetStat
 /// </summary>
 public delegate Widget RadioBuilder(BuildContext context, ToggleableState state);
 
-public sealed class RawRadio<T> : StatefulWidget
+public class RawRadio<T> : StatefulWidget
 {
     public RawRadio(
         T value,

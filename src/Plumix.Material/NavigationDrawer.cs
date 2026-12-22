@@ -8,7 +8,7 @@ namespace Plumix.Material;
 // Dart parity source: material_ui/lib/src/navigation_drawer.dart
 
 /// <summary>Material Design Navigation Drawer component.</summary>
-public sealed class NavigationDrawer : StatelessWidget
+public class NavigationDrawer : StatelessWidget
 {
     public NavigationDrawer(
         IReadOnlyList<Widget> children,
@@ -116,7 +116,7 @@ public sealed class NavigationDrawer : StatelessWidget
 }
 
 /// <summary>A Material Design <see cref="NavigationDrawer"/> destination: an icon and a label.</summary>
-public sealed class NavigationDrawerDestination : StatelessWidget
+public class NavigationDrawerDestination : StatelessWidget
 {
     private static readonly HashSet<WidgetState> SelectedState = [WidgetState.Selected];
     private static readonly HashSet<WidgetState> UnselectedState = [];

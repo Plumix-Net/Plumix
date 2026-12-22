@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/sliver_fill.dart
 
-public sealed class SliverFillViewport : StatelessWidget
+public class SliverFillViewport : StatelessWidget
 {
     public SliverFillViewport(
         SliverChildDelegate @delegate,
@@ -106,7 +106,7 @@ internal sealed class SliverFractionalPadding : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class SliverFillRemaining : StatelessWidget
+public class SliverFillRemaining : StatelessWidget
 {
     public SliverFillRemaining(
         Widget? child = null,

@@ -74,7 +74,7 @@ public delegate void PointerDataRespondCallback(bool allowPlatformDefault);
 /// places it on the timeline of <see cref="PointerEvent.TimestampUtc"/>, whose zero is
 /// <c>default(DateTime)</c> (see <c>docs/ai/DIVERGENCES.md</c>).
 /// </remarks>
-public sealed class PointerData
+public class PointerData
 {
     private readonly PointerDataRespondCallback? _onRespond;
 
@@ -335,7 +335,7 @@ public sealed class PointerData
 }
 
 /// <summary>A sequence of reports about the state of pointers. Dart's <c>PointerDataPacket</c>.</summary>
-public sealed class PointerDataPacket
+public class PointerDataPacket
 {
     public PointerDataPacket(IReadOnlyList<PointerData>? data = null)
     {

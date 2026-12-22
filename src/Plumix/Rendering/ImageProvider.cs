@@ -310,7 +310,7 @@ public class NetworkAssetBundle : AssetBundle
     public override string ToString() => $"{Plumix.Foundation.Diagnostics.DescribeIdentity(this)}({_baseUrl})";
 }
 
-public sealed class PlatformAssetBundle : CachingAssetBundle
+public class PlatformAssetBundle : CachingAssetBundle
 {
     public PlatformAssetBundle(Uri? baseUri = null)
     {
@@ -588,7 +588,7 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
     }
 }
 
-public sealed class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
+public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 {
     public MemoryImage(byte[] bytes, double scale = 1.0)
     {
@@ -643,7 +643,7 @@ public sealed class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryI
     }
 }
 
-public sealed class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
+public class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
 {
     public FileImage(string filePath, double scale = 1.0)
     {
@@ -689,7 +689,7 @@ public sealed class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
     public override string ToString() => $"FileImage(\"{FilePath}\", scale: {Scale:0.0})";
 }
 
-public sealed class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage>
+public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage>
 {
     private static readonly HttpClient SharedClient = new();
 
@@ -805,7 +805,7 @@ public sealed class NetworkImage : ImageProvider<NetworkImage>, IEquatable<Netwo
     public override string ToString() => $"NetworkImage(\"{Url}\", scale: {Scale:0.0})";
 }
 
-public sealed class NetworkImageLoadException : Exception
+public class NetworkImageLoadException : Exception
 {
     public NetworkImageLoadException(int statusCode, Uri uri)
         : base($"HTTP request failed, statusCode: {statusCode}, {uri}")
@@ -847,7 +847,7 @@ public abstract class AssetBundleImageProvider : ImageProvider<AssetBundleImageK
     }
 }
 
-public sealed class ExactAssetImage : AssetBundleImageProvider, IEquatable<ExactAssetImage>
+public class ExactAssetImage : AssetBundleImageProvider, IEquatable<ExactAssetImage>
 {
     public ExactAssetImage(
         string assetName,
@@ -888,7 +888,7 @@ public sealed class ExactAssetImage : AssetBundleImageProvider, IEquatable<Exact
     public override int GetHashCode() => HashCode.Combine(KeyName, Scale, Bundle);
 }
 
-public sealed class AssetImage : AssetBundleImageProvider, IEquatable<AssetImage>
+public class AssetImage : AssetBundleImageProvider, IEquatable<AssetImage>
 {
     private const double NaturalResolution = 1.0;
     private const double LowDprLimit = 2.0;
@@ -979,7 +979,7 @@ public enum ResizeImagePolicy
     Fit,
 }
 
-public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
+public class ResizeImageKey : IEquatable<ResizeImageKey>
 {
     internal ResizeImageKey(
         object providerCacheKey,
@@ -1021,7 +1021,7 @@ public sealed class ResizeImageKey : IEquatable<ResizeImageKey>
     public override int GetHashCode() => HashCode.Combine(ProviderCacheKey, Policy, Width, Height, AllowUpscaling);
 }
 
-public sealed class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage>
+public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage>
 {
     public ResizeImage(
         ImageProvider imageProvider,

@@ -35,7 +35,7 @@ internal enum ForceState
 /// Details for the callbacks of a <see cref="ForcePressGestureRecognizer"/>.
 /// </summary>
 /// <remarks>Flutter's <c>ForcePressDetails</c>.</remarks>
-public sealed class ForcePressDetails : Diagnosticable, IPositionedGestureDetails
+public class ForcePressDetails : Diagnosticable, IPositionedGestureDetails
 {
     /// <summary>
     /// Creates the details. An omitted <paramref name="localPosition"/> falls back to

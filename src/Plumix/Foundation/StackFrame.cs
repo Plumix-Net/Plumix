@@ -15,7 +15,7 @@ namespace Plumix.Foundation;
 /// in file:line N`. Dart's dart2js/DDC web-frame parsers have no CLR counterpart and are not
 /// ported; see `docs/ai/DIVERGENCES.md`.
 /// </remarks>
-public sealed class StackFrame : IEquatable<StackFrame>
+public class StackFrame : IEquatable<StackFrame>
 {
     private static readonly Regex VmFramePattern =
         new(@"^#(\d+) +(.+) \((.+?):?(\d+){0,1}:?(\d+){0,1}\)$", RegexOptions.Compiled);

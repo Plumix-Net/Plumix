@@ -13,7 +13,7 @@ namespace Plumix.Cupertino;
 internal delegate void CupertinoSliderValueChanged(double value, bool isFastDrag);
 
 /// <summary>An iOS-style slider, used to select from a range of values.</summary>
-public sealed class CupertinoSlider : StatefulWidget
+public class CupertinoSlider : StatefulWidget
 {
     /// <summary>
     /// Defines the threshold for determining a "fast" slider drag, measured in slider extent per

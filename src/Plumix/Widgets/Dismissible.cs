@@ -24,7 +24,7 @@ public enum DismissDirection
     None,
 }
 
-public sealed class DismissUpdateDetails
+public class DismissUpdateDetails
 {
     public DismissUpdateDetails(
         DismissDirection direction = DismissDirection.Horizontal,
@@ -47,7 +47,7 @@ public sealed class DismissUpdateDetails
     public double Progress { get; }
 }
 
-public sealed class Dismissible : StatefulWidget
+public class Dismissible : StatefulWidget
 {
     public Dismissible(
         Key key,

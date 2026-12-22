@@ -3,7 +3,7 @@
 namespace Plumix.Gestures;
 
 /// <summary>Gesture arena members that compete as one entry and may elect a captain.</summary>
-public sealed class GestureArenaTeam
+public class GestureArenaTeam
 {
     private readonly Dictionary<int, CombiningGestureArenaMember> _combiners = [];
 

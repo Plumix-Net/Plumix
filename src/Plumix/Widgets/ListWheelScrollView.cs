@@ -540,7 +540,7 @@ public class FixedExtentScrollPhysics : ScrollPhysics
 /// offset, the last child is aligned with the middle of the viewport. The children are rendered as
 /// if rotating on a wheel instead of scrolling on a plane.
 /// </remarks>
-public sealed class ListWheelScrollView : StatefulWidget
+public class ListWheelScrollView : StatefulWidget
 {
     /// <summary>Constructs a list in which children are scrolled a wheel. Its children are passed
     /// to a delegate and lazily built during layout.</summary>
@@ -902,7 +902,7 @@ internal sealed class FixedExtentScrollableState : ScrollableState
 /// <summary>
 /// Element that supports building children lazily for <see cref="ListWheelViewport"/>.
 /// </summary>
-public sealed class ListWheelElement : RenderObjectElement, IListWheelChildManager
+public class ListWheelElement : RenderObjectElement, IListWheelChildManager
 {
     /// <summary>
     /// A cache of widgets so that we don't have to rebuild every time. Values may be null when
@@ -1086,7 +1086,7 @@ public sealed class ListWheelElement : RenderObjectElement, IListWheelChildManag
 /// scrolling offset and the children's dimensions. But uses <see cref="RenderListWheelViewport"/>
 /// to display the children on a wheel.
 /// </remarks>
-public sealed class ListWheelViewport : RenderObjectWidget
+public class ListWheelViewport : RenderObjectWidget
 {
     /// <summary>Creates a viewport where children are rendered onto a wheel.</summary>
     public ListWheelViewport(

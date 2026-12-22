@@ -6,7 +6,7 @@ using Plumix.Foundation;
 namespace Plumix.UI;
 
 /// <summary>A data structure describing text processing actions.</summary>
-public sealed class ProcessTextAction : IEquatable<ProcessTextAction>
+public class ProcessTextAction : IEquatable<ProcessTextAction>
 {
     /// <summary>Creates text processing actions based on those returned by the engine.</summary>
     public ProcessTextAction(string id, string label)

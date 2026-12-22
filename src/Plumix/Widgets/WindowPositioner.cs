@@ -132,7 +132,7 @@ internal static class WindowPositionerAnchorExtensions
 /// to the platform to determine; for example, the surface may be partly outside the output's "work area",
 /// thus necessitating the child surface's position be adjusted until it is entirely inside the work area.
 /// </remarks>
-public sealed class WindowPositionerConstraintAdjustment
+public class WindowPositionerConstraintAdjustment
 {
     /// <summary>Creates a new <see cref="WindowPositionerConstraintAdjustment"/>.</summary>
     public WindowPositionerConstraintAdjustment(
@@ -188,7 +188,7 @@ public sealed class WindowPositionerConstraintAdjustment
 /// visible area's borders, and to specify how the child window changes its position, such as sliding
 /// along an axis, or flipping around a rectangle.
 /// </remarks>
-public sealed class WindowPositioner
+public class WindowPositioner
 {
     private static readonly WindowPositionerConstraintAdjustment DefaultConstraintAdjustment = new();
 

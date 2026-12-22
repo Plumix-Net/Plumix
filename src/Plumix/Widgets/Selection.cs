@@ -85,7 +85,7 @@ public sealed class SelectableRegionSelectionStatusScope : InheritedWidget
 }
 
 /// A widget that introduces an area for user-driven content selection.
-public sealed class SelectableRegion : StatefulWidget
+public class SelectableRegion : StatefulWidget
 {
     public SelectableRegion(
         Widget child,
@@ -160,7 +160,7 @@ public sealed class SelectableRegion : StatefulWidget
     public override State CreateState() => new SelectableRegionState();
 }
 
-public sealed class SelectableRegionState
+public class SelectableRegionState
     : State<SelectableRegion>, ITextSelectionDelegate, ISelectionRegistrar
 {
     /// Dart's `_kLongPressSelectionDevices`.

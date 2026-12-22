@@ -83,7 +83,7 @@ internal sealed class PathShape
 }
 
 /// <summary>A mutable collection of line, quadratic, conic and cubic contours.</summary>
-public sealed class Path
+public class Path
 {
     private const int InitialLastMoveToIndex = ~0;
 

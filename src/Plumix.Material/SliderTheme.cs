@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// <summary>
 /// Applies a slider theme to descendant [Slider] widgets.
 /// </summary>
-public sealed class SliderTheme : InheritedTheme
+public class SliderTheme : InheritedTheme
 {
     /// Applies the given theme [data] to [child].
     public SliderTheme(SliderThemeData data, Widget child, Key? key = null) : base(child, key)

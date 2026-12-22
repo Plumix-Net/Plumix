@@ -64,7 +64,7 @@ public abstract class CustomPainter : IListenable, IDisposable
 /// Contains properties describing information drawn in a rectangle contained by the canvas used by a
 /// <see cref="CustomPainter"/>.
 /// </summary>
-public sealed class CustomPainterSemantics
+public class CustomPainterSemantics
 {
     public CustomPainterSemantics(
         Rect rect,

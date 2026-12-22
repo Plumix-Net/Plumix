@@ -16,7 +16,7 @@ public delegate Widget AnimatedRemovedItemBuilder(
     Animation<double> animation);
 
 /// <summary>A scrolling list that animates items as they are inserted and removed.</summary>
-public sealed class AnimatedList : StatefulWidget
+public class AnimatedList : StatefulWidget
 {
     public AnimatedList(
         AnimatedItemBuilder itemBuilder,
@@ -168,7 +168,7 @@ public sealed class AnimatedList : StatefulWidget
     }
 }
 
-public sealed class AnimatedListState : State<AnimatedList>
+public class AnimatedListState : State<AnimatedList>
 {
     private readonly LabeledGlobalKey<SliverAnimatedListState> _sliverKey = new("AnimatedList");
 
@@ -350,7 +350,7 @@ public sealed class AnimatedListState : State<AnimatedList>
 }
 
 /// <summary>A sliver list that animates items as they are inserted and removed.</summary>
-public sealed class SliverAnimatedList : StatefulWidget
+public class SliverAnimatedList : StatefulWidget
 {
     public SliverAnimatedList(
         AnimatedItemBuilder itemBuilder,
@@ -389,7 +389,7 @@ public sealed class SliverAnimatedList : StatefulWidget
     public override State CreateState() => new SliverAnimatedListState();
 }
 
-public sealed class SliverAnimatedListState : State<SliverAnimatedList>
+public class SliverAnimatedListState : State<SliverAnimatedList>
 {
     private static readonly TimeSpan DefaultDuration = TimeSpan.FromMilliseconds(300);
 

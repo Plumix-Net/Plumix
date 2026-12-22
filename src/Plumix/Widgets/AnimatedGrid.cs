@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/animated_scroll_view.dart
 
 /// <summary>A scrolling grid that animates items as they are inserted and removed.</summary>
-public sealed class AnimatedGrid : StatefulWidget
+public class AnimatedGrid : StatefulWidget
 {
     public AnimatedGrid(
         AnimatedItemBuilder itemBuilder,
@@ -78,7 +78,7 @@ public sealed class AnimatedGrid : StatefulWidget
     public override State CreateState() => new AnimatedGridState();
 }
 
-public sealed class AnimatedGridState : State<AnimatedGrid>
+public class AnimatedGridState : State<AnimatedGrid>
 {
     private readonly LabeledGlobalKey<SliverAnimatedGridState> _sliverKey = new("AnimatedGrid");
 
@@ -153,7 +153,7 @@ public sealed class AnimatedGridState : State<AnimatedGrid>
 }
 
 /// <summary>A sliver grid that animates items as they are inserted and removed.</summary>
-public sealed class SliverAnimatedGrid : StatefulWidget
+public class SliverAnimatedGrid : StatefulWidget
 {
     public SliverAnimatedGrid(
         AnimatedItemBuilder itemBuilder,
@@ -196,7 +196,7 @@ public sealed class SliverAnimatedGrid : StatefulWidget
     public override State CreateState() => new SliverAnimatedGridState();
 }
 
-public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
+public class SliverAnimatedGridState : State<SliverAnimatedGrid>
 {
     private static readonly TimeSpan DefaultDuration = TimeSpan.FromMilliseconds(300);
 

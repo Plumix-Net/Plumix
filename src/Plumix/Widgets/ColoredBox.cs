@@ -6,7 +6,7 @@ using Plumix.Painting;
 
 namespace Plumix.Widgets;
 
-public sealed class ColoredBox : SingleChildRenderObjectWidget
+public class ColoredBox : SingleChildRenderObjectWidget
 {
     public ColoredBox(
         Color color,

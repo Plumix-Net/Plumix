@@ -6,7 +6,7 @@ namespace Plumix.Cupertino;
 
 // Dart parity source: cupertino_ui/lib/src/thumb_painter.dart
 
-public sealed class CupertinoThumbPainter
+public class CupertinoThumbPainter
 {
     private static readonly Color ThumbBorderColor = new Color(0x0A000000);
     private static readonly IReadOnlyList<BoxShadow> SliderShadows =

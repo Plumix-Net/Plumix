@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/indexed_stack.dart
 
-public sealed class Visibility : StatelessWidget
+public class Visibility : StatelessWidget
 {
     public Visibility(
         Widget child,
@@ -175,7 +175,7 @@ public sealed class Visibility : StatelessWidget
     }
 }
 
-public sealed class SliverVisibility : StatelessWidget
+public class SliverVisibility : StatelessWidget
 {
     public SliverVisibility(
         Widget sliver,

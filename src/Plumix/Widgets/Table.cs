@@ -12,7 +12,7 @@ namespace Plumix.Widgets;
 ///
 /// The alignment of individual cells in a row can be controlled using a
 /// [TableCell].
-public sealed class TableRow
+public class TableRow
 {
     public TableRow(
         IReadOnlyList<Widget>? children = null,
@@ -61,7 +61,7 @@ public sealed class TableRow
 /// [TableColumnWidth] for each column. If [ColumnWidths] is null, or there is a
 /// null entry for a given column in [ColumnWidths], the table uses the
 /// [DefaultColumnWidth] instead.
-public sealed class Table : RenderObjectWidget
+public class Table : RenderObjectWidget
 {
     private static readonly IReadOnlyDictionary<int, TableColumnWidth> EmptyColumnWidths =
         new Dictionary<int, TableColumnWidth>();
@@ -382,7 +382,7 @@ internal sealed record TableSlot(int Column, int Row);
 /// the [TableCell] widget to its enclosing [Table] must contain only
 /// [TableRow]s, [StatelessWidget]s, or [StatefulWidget]s (not
 /// other kinds of widgets, like [RenderObjectWidget]s).
-public sealed class TableCell : StatelessWidget
+public class TableCell : StatelessWidget
 {
     public TableCell(
         Widget child,

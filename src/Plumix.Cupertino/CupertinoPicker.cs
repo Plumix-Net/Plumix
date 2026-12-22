@@ -9,7 +9,7 @@ using Plumix.Widgets;
 namespace Plumix.Cupertino;
 
 /// <summary>An iOS-styled fixed-extent wheel picker.</summary>
-public sealed class CupertinoPicker : StatefulWidget
+public class CupertinoPicker : StatefulWidget
 {
     internal const double DefaultDiameterRatio = 1.07;
     internal const double DefaultSqueeze = 1.45;
@@ -384,7 +384,7 @@ public sealed class CupertinoPicker : StatefulWidget
 }
 
 /// <summary>The iOS 14-style gray rounded selection overlay used by <see cref="CupertinoPicker"/>.</summary>
-public sealed class CupertinoPickerDefaultSelectionOverlay : StatelessWidget
+public class CupertinoPickerDefaultSelectionOverlay : StatelessWidget
 {
     internal const double DefaultHorizontalMargin = 9.0;
     internal const double DefaultRadius = 8.0;

@@ -34,7 +34,7 @@ public readonly struct GestureArenaEntry
     }
 }
 
-public sealed class GestureArenaManager
+public class GestureArenaManager
 {
     private readonly Dictionary<int, GestureArena> _arenas = [];
 

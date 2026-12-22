@@ -55,7 +55,7 @@ internal enum RefreshIndicatorType
     NoSpinner,
 }
 
-public sealed class RefreshIndicator : StatefulWidget
+public class RefreshIndicator : StatefulWidget
 {
     public RefreshIndicator(
         RefreshCallback onRefresh,
@@ -204,7 +204,7 @@ public sealed class RefreshIndicator : StatefulWidget
 /// Contains the state for a <see cref="RefreshIndicator"/>. This class can be used to programmatically show the
 /// refresh indicator, see the <see cref="Show"/> method.
 /// </summary>
-public sealed class RefreshIndicatorState : State<RefreshIndicator>
+public class RefreshIndicatorState : State<RefreshIndicator>
 {
     // The over-scroll distance that moves the indicator to its maximum displacement, as a percentage of the
     // scrollable's container extent.

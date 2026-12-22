@@ -79,7 +79,7 @@ public interface MaterialInkController
 /// A piece of material: clips its subtree (when <see cref="ClipBehavior"/> asks for it), elevates it
 /// with a shadow, and shows <see cref="InkFeature"/>s below its children.
 /// </summary>
-public sealed class Material : StatefulWidget
+public class Material : StatefulWidget
 {
     /// <summary>The default radius of an ink splash in logical pixels.</summary>
     public const double DefaultSplashRadius = 35.0;
@@ -618,7 +618,7 @@ public abstract class InkFeature : IDisposable
 /// An interpolation between two <see cref="ShapeBorder"/>s: specializes <see cref="Tween{T}"/> to
 /// use <see cref="ShapeBorder.Lerp"/>.
 /// </summary>
-public sealed class ShapeBorderTween : Tween<ShapeBorder?>
+public class ShapeBorderTween : Tween<ShapeBorder?>
 {
     /// <summary>
     /// Creates a <see cref="ShapeBorder"/> tween. The begin and end properties may be null; see

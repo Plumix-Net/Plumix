@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/elevated_button.dart
 
-public sealed class ElevatedButton : ButtonStyleButton
+public class ElevatedButton : ButtonStyleButton
 {
     public ElevatedButton(
         Widget child,

@@ -15,7 +15,7 @@ namespace Plumix.Cupertino;
 /// <see cref="RawScrollbar.Thickness"/> and <see cref="RawScrollbar.Radius"/> to
 /// <see cref="ThicknessWhileDragging"/> and <see cref="RadiusWhileDragging"/>.
 /// </remarks>
-public sealed class CupertinoScrollbar : RawScrollbar
+public class CupertinoScrollbar : RawScrollbar
 {
     // All values eyeballed.
     private const double KScrollbarMinLength = 36.0;

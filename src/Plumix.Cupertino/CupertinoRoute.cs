@@ -165,7 +165,7 @@ public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRo
 }
 
 /// <summary>A page route with the native iOS push, pop, and leading-edge swipe transitions.</summary>
-public sealed class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
+public class CupertinoPageRoute<T> : CupertinoRouteTransitionMixin<T>
 {
 
     public CupertinoPageRoute(
@@ -297,7 +297,7 @@ internal sealed class PageBasedCupertinoPageRoute<T> : CupertinoRouteTransitionM
 }
 
 /// <summary>The horizontal iOS page transition with parallax and a directional leading-edge shadow.</summary>
-public sealed class CupertinoPageTransition : StatefulWidget
+public class CupertinoPageTransition : StatefulWidget
 {
     public CupertinoPageTransition(
         Animation<double> primaryRouteAnimation,
@@ -434,7 +434,7 @@ public sealed class CupertinoPageTransition : StatefulWidget
 }
 
 /// <summary>The bottom-up iOS transition used by fullscreen dialogs.</summary>
-public sealed class CupertinoFullscreenDialogTransition : StatefulWidget
+public class CupertinoFullscreenDialogTransition : StatefulWidget
 {
     public CupertinoFullscreenDialogTransition(
         Animation<double> primaryRouteAnimation,
@@ -571,7 +571,7 @@ public class CupertinoPageTransitionsBuilder : PageTransitionsBuilder
 }
 
 /// <summary>A non-opaque iOS popup route that springs up from the bottom edge.</summary>
-public sealed class CupertinoModalPopupRoute<T> : PopupRoute
+public class CupertinoModalPopupRoute<T> : PopupRoute
 {
     private static readonly VectorTween OffsetTween = new(
         begin: new Offset(0.0, 1.0),

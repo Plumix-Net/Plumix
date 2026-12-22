@@ -135,7 +135,7 @@ public abstract class RenderShiftedBox : RenderBox, IRenderObjectSingleChildCont
 }
 
 /// <summary>Insets its child by the given padding.</summary>
-public sealed class RenderPadding : RenderShiftedBox
+public class RenderPadding : RenderShiftedBox
 {
     private EdgeInsetsGeometry _padding;
     private TextDirection? _textDirection;
@@ -618,7 +618,7 @@ public enum OverflowBoxFit
 
 /// <summary>Imposes different constraints on its child than it gets from its parent, possibly
 /// allowing the child to overflow the parent.</summary>
-public sealed class RenderConstrainedOverflowBox : RenderAligningShiftedBox
+public class RenderConstrainedOverflowBox : RenderAligningShiftedBox
 {
     private double? _minWidth;
     private double? _maxWidth;
@@ -800,7 +800,7 @@ public sealed class RenderConstrainedOverflowBox : RenderAligningShiftedBox
 
 /// <summary>A render box that is a specific size but passes its original constraints through to its
 /// child, which it allows to overflow.</summary>
-public sealed class RenderSizedOverflowBox : RenderAligningShiftedBox
+public class RenderSizedOverflowBox : RenderAligningShiftedBox
 {
     private Size _requestedSize;
 
@@ -886,7 +886,7 @@ public sealed class RenderSizedOverflowBox : RenderAligningShiftedBox
 }
 
 /// <summary>Sizes its child to a fraction of the total available space.</summary>
-public sealed class RenderFractionallySizedOverflowBox : RenderAligningShiftedBox
+public class RenderFractionallySizedOverflowBox : RenderAligningShiftedBox
 {
     private double? _widthFactor;
     private double? _heightFactor;
@@ -1059,7 +1059,7 @@ public sealed class RenderFractionallySizedOverflowBox : RenderAligningShiftedBo
 }
 
 // (RenderConstraintsTransformBox)
-public sealed class RenderConstraintsTransformBox : RenderAligningShiftedBox
+public class RenderConstraintsTransformBox : RenderAligningShiftedBox
 {
     private BoxConstraintsTransform _constraintsTransform;
     private Clip _clipBehavior;

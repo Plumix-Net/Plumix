@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/title.dart
 
-public sealed class Title : StatefulWidget
+public class Title : StatefulWidget
 {
     public Title(
         Color color,

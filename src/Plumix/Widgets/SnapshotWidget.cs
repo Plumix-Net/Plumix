@@ -60,7 +60,7 @@ public class SnapshotController : ChangeNotifier
 /// <summary>
 /// A widget that can replace its child with a snapshotted version of the child.
 /// </summary>
-public sealed class SnapshotWidget : SingleChildRenderObjectWidget
+public class SnapshotWidget : SingleChildRenderObjectWidget
 {
     public SnapshotWidget(
         SnapshotController controller,

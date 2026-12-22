@@ -5,7 +5,7 @@ namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/list_body.dart
 
-public sealed class ListBodyParentData : ContainerBoxParentData<RenderBox>;
+public class ListBodyParentData : ContainerBoxParentData<RenderBox>;
 
 public class RenderListBody : RenderBox,
     IRenderBoxContainerDefaultsMixin<RenderBox, ListBodyParentData>,

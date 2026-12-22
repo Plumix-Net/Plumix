@@ -21,7 +21,7 @@ public enum StretchMode
     FadeTitle,
 }
 
-public sealed class FlexibleSpaceBar : StatefulWidget
+public class FlexibleSpaceBar : StatefulWidget
 {
     public FlexibleSpaceBar(
         Widget? title = null,
@@ -315,7 +315,7 @@ internal sealed class RenderFlexibleSpaceHeaderOpacity : RenderOpacity
     }
 }
 
-public sealed class FlexibleSpaceBarSettings : InheritedWidget
+public class FlexibleSpaceBarSettings : InheritedWidget
 {
     public FlexibleSpaceBarSettings(
         double toolbarOpacity,

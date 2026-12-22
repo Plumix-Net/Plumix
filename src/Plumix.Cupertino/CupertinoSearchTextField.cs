@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/search_field.dart
 
 /// <summary>A Cupertino text field styled and configured like UIKit's search field.</summary>
-public sealed class CupertinoSearchTextField : StatefulWidget
+public class CupertinoSearchTextField : StatefulWidget
 {
     public CupertinoSearchTextField(
         TextEditingController? controller = null,

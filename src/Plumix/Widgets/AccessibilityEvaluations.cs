@@ -12,7 +12,7 @@ namespace Plumix.Widgets;
 /// Flutter's <c>@internal</c> <c>Violation</c>. Do not use in production: Flutter will make breaking
 /// changes to this API, even in patch versions.
 /// </remarks>
-public sealed class Violation
+public class Violation
 {
     /// <summary>Creates a violation.</summary>
     public Violation(SemanticsNode node, string reason)
@@ -30,7 +30,7 @@ public sealed class Violation
 
 /// <summary>The result of an accessibility evaluation.</summary>
 /// <remarks>Flutter's <c>@internal</c> <c>EvaluationResult</c>. Do not use in production.</remarks>
-public sealed class EvaluationResult
+public class EvaluationResult
 {
     /// <summary>Creates an evaluation result.</summary>
     public EvaluationResult(List<Violation> violations)

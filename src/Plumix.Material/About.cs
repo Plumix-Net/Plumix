@@ -45,7 +45,7 @@ internal enum MasterDetailFocus
     Detail,
 }
 
-public sealed class AboutListTile : StatelessWidget
+public class AboutListTile : StatelessWidget
 {
     public AboutListTile(
         Widget? icon = null,
@@ -271,7 +271,7 @@ internal sealed class AdaptiveAboutDialog : AboutDialog
     }
 }
 
-public sealed class LicensePage : StatefulWidget
+public class LicensePage : StatefulWidget
 {
     public LicensePage(
         string? applicationName = null,

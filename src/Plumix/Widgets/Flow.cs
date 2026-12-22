@@ -7,7 +7,7 @@ using Plumix.UI;
 namespace Plumix.Widgets;
 
 /// <summary>Sizes and positions children during paint according to a <see cref="FlowDelegate"/>.</summary>
-public sealed class Flow : MultiChildRenderObjectWidget
+public class Flow : MultiChildRenderObjectWidget
 {
     public Flow(
         FlowDelegate @delegate,

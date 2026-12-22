@@ -13,7 +13,7 @@ namespace Plumix.Widgets;
 /// Dart's deprecated <c>location</c> constructor parameter and getter are not ported; the current
 /// <c>uri</c> API is the only surface.
 /// </remarks>
-public sealed class RouteInformation
+public class RouteInformation
 {
     public RouteInformation(Uri uri, object? state = null)
     {
@@ -165,7 +165,7 @@ public static class Router
 }
 
 /// <summary>The dispatcher for opening and closing pages of an application.</summary>
-public sealed class Router<T> : StatefulWidget
+public class Router<T> : StatefulWidget
 {
     public Router(
         RouterDelegate<T> routerDelegate,
@@ -802,7 +802,7 @@ public class ChildBackButtonDispatcher : BackButtonDispatcher
 }
 
 /// <summary>Registers a callback for when the back button is pressed.</summary>
-public sealed class BackButtonListener : StatefulWidget
+public class BackButtonListener : StatefulWidget
 {
     public BackButtonListener(Widget child, Func<Task<bool>> onBackButtonPressed, Key? key = null) : base(key)
     {

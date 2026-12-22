@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart
 
-public sealed class ClipOval : SingleChildRenderObjectWidget
+public class ClipOval : SingleChildRenderObjectWidget
 {
     public ClipOval(
         CustomClipper<Rect>? clipper = null,
@@ -45,7 +45,7 @@ public sealed class ClipOval : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class ClipPath : SingleChildRenderObjectWidget
+public class ClipPath : SingleChildRenderObjectWidget
 {
     public ClipPath(
         CustomClipper<Path>? clipper = null,
@@ -101,7 +101,7 @@ public sealed class ClipPath : SingleChildRenderObjectWidget
 }
 
 /// <summary>Clips its child to an iOS-style rounded superellipse.</summary>
-public sealed class ClipRSuperellipse : SingleChildRenderObjectWidget
+public class ClipRSuperellipse : SingleChildRenderObjectWidget
 {
     public ClipRSuperellipse(
         BorderRadiusGeometry? borderRadius = null,

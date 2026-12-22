@@ -516,7 +516,7 @@ internal sealed class PagePosition(
 /// <summary>
 /// Scroll physics used by page views, which always land on a whole page boundary.
 /// </summary>
-public sealed class PageScrollPhysics : ScrollPhysics
+public class PageScrollPhysics : ScrollPhysics
 {
     public PageScrollPhysics(ScrollPhysics? parent = null) : base(parent)
     {
@@ -591,7 +591,7 @@ internal sealed class ForceImplicitScrollPhysics : ScrollPhysics
 /// <summary>
 /// A scrollable list that works page by page.
 /// </summary>
-public sealed class PageView : StatefulWidget
+public class PageView : StatefulWidget
 {
     private static readonly PageScrollPhysics KPagePhysics = new();
 

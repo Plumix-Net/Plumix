@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 // Dart parity source:
 // flutter/packages/flutter/lib/src/widgets/fade_in_image.dart
 
-public sealed class FadeInImage : StatefulWidget
+public class FadeInImage : StatefulWidget
 {
     private static readonly Animation<double> OpaqueAnimation = new ConstantDoubleAnimation(1.0);
 

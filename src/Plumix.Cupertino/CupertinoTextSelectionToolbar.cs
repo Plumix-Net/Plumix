@@ -16,7 +16,7 @@ public delegate Widget CupertinoToolbarBuilder(
     Widget child);
 
 /// <summary>An iOS-style text-selection toolbar with horizontal overflow pages.</summary>
-public sealed class CupertinoTextSelectionToolbar : StatelessWidget
+public class CupertinoTextSelectionToolbar : StatelessWidget
 {
     /// <summary>The size of the arrow pointing at the anchor.</summary>
     internal static readonly Size ToolbarArrowSize = new(14.0, 7.0);

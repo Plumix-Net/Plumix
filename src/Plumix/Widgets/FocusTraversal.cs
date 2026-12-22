@@ -882,7 +882,7 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
 }
 
 /// <summary>Dart parity source: <c>WidgetOrderTraversalPolicy</c>.</summary>
-public sealed class WidgetOrderTraversalPolicy : DirectionalFocusTraversalPolicy
+public class WidgetOrderTraversalPolicy : DirectionalFocusTraversalPolicy
 {
     public WidgetOrderTraversalPolicy(TraversalRequestFocusCallback? requestFocusCallback = null)
         : base(requestFocusCallback)
@@ -1171,7 +1171,7 @@ public abstract class FocusOrder : Diagnosticable, IComparable<FocusOrder>
 }
 
 /// <summary>Dart parity source: <c>NumericFocusOrder</c>.</summary>
-public sealed class NumericFocusOrder : FocusOrder
+public class NumericFocusOrder : FocusOrder
 {
     public NumericFocusOrder(double order)
     {
@@ -1190,7 +1190,7 @@ public sealed class NumericFocusOrder : FocusOrder
 }
 
 /// <summary>Dart parity source: <c>LexicalFocusOrder</c>.</summary>
-public sealed class LexicalFocusOrder : FocusOrder
+public class LexicalFocusOrder : FocusOrder
 {
     public LexicalFocusOrder(string order)
     {
@@ -1213,7 +1213,7 @@ public sealed class LexicalFocusOrder : FocusOrder
 internal readonly record struct OrderedFocusInfo(FocusNode Node, FocusOrder Order);
 
 /// <summary>Dart parity source: <c>OrderedTraversalPolicy</c>.</summary>
-public sealed class OrderedTraversalPolicy : DirectionalFocusTraversalPolicy
+public class OrderedTraversalPolicy : DirectionalFocusTraversalPolicy
 {
     public OrderedTraversalPolicy(
         FocusTraversalPolicy? secondary = null,
@@ -1252,7 +1252,7 @@ public sealed class OrderedTraversalPolicy : DirectionalFocusTraversalPolicy
 }
 
 /// <summary>Dart parity source: <c>FocusTraversalOrder</c>.</summary>
-public sealed class FocusTraversalOrder : InheritedWidget
+public class FocusTraversalOrder : InheritedWidget
 {
     public FocusTraversalOrder(FocusOrder order, Widget child, Key? key = null) : base(child, key)
     {
@@ -1299,7 +1299,7 @@ internal sealed class FocusTraversalGroupNode : FocusNode
 }
 
 /// <summary>Dart parity source: <c>FocusTraversalGroup</c>.</summary>
-public sealed class FocusTraversalGroup : StatefulWidget
+public class FocusTraversalGroup : StatefulWidget
 {
     public FocusTraversalGroup(
         Widget child,
@@ -1443,7 +1443,7 @@ public sealed class FocusTraversalGroup : StatefulWidget
 }
 
 /// <summary>Dart parity source: <c>RequestFocusIntent</c>.</summary>
-public sealed class RequestFocusIntent : Intent
+public class RequestFocusIntent : Intent
 {
     public RequestFocusIntent(FocusNode focusNode, TraversalRequestFocusCallback? requestFocusCallback = null)
     {
@@ -1458,7 +1458,7 @@ public sealed class RequestFocusIntent : Intent
 }
 
 /// <summary>Dart parity source: <c>RequestFocusAction</c>.</summary>
-public sealed class RequestFocusAction : FlutterAction<RequestFocusIntent>
+public class RequestFocusAction : FlutterAction<RequestFocusIntent>
 {
     public override object? Invoke(RequestFocusIntent intent)
     {
@@ -1468,12 +1468,12 @@ public sealed class RequestFocusAction : FlutterAction<RequestFocusIntent>
 }
 
 /// <summary>Dart parity source: <c>NextFocusIntent</c>.</summary>
-public sealed class NextFocusIntent : Intent
+public class NextFocusIntent : Intent
 {
 }
 
 /// <summary>Dart parity source: <c>NextFocusAction</c>.</summary>
-public sealed class NextFocusAction : FlutterAction<NextFocusIntent>
+public class NextFocusAction : FlutterAction<NextFocusIntent>
 {
     public override object? Invoke(NextFocusIntent intent)
     {
@@ -1487,12 +1487,12 @@ public sealed class NextFocusAction : FlutterAction<NextFocusIntent>
 }
 
 /// <summary>Dart parity source: <c>PreviousFocusIntent</c>.</summary>
-public sealed class PreviousFocusIntent : Intent
+public class PreviousFocusIntent : Intent
 {
 }
 
 /// <summary>Dart parity source: <c>PreviousFocusAction</c>.</summary>
-public sealed class PreviousFocusAction : FlutterAction<PreviousFocusIntent>
+public class PreviousFocusAction : FlutterAction<PreviousFocusIntent>
 {
     public override object? Invoke(PreviousFocusIntent intent)
     {
@@ -1526,7 +1526,7 @@ public class DirectionalFocusIntent : Intent
 }
 
 /// <summary>Dart parity source: <c>DirectionalFocusAction</c>.</summary>
-public sealed class DirectionalFocusAction : FlutterAction<DirectionalFocusIntent>
+public class DirectionalFocusAction : FlutterAction<DirectionalFocusIntent>
 {
     private readonly bool _isForTextField;
 
@@ -1555,7 +1555,7 @@ public sealed class DirectionalFocusAction : FlutterAction<DirectionalFocusInten
 }
 
 /// <summary>Dart parity source: <c>ExcludeFocusTraversal</c>.</summary>
-public sealed class ExcludeFocusTraversal : StatelessWidget
+public class ExcludeFocusTraversal : StatelessWidget
 {
     public ExcludeFocusTraversal(
         Widget child,

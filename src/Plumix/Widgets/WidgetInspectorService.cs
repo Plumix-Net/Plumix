@@ -33,7 +33,7 @@ public delegate void InspectorSelectionChangedCallback();
 /// <c>WeakReference</c>, which throws for a record. C# value types (which a weak reference cannot
 /// track, because every box is a new object) are held strongly; a value tuple, C#'s record, throws.
 /// </remarks>
-public sealed class InspectorReferenceData
+public class InspectorReferenceData
 {
     private readonly WeakReference<object>? _ref;
     private readonly object? _value;

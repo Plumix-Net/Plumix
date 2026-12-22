@@ -6,7 +6,7 @@ using Plumix.UI;
 namespace Plumix.Gestures;
 
 /// <summary>Details for `GestureTapDownCallback`, such as the position of the tap.</summary>
-public sealed class TapDownDetails : Diagnosticable, IPositionedGestureDetails
+public class TapDownDetails : Diagnosticable, IPositionedGestureDetails
 {
     public TapDownDetails(
         Offset globalPosition = default,
@@ -35,7 +35,7 @@ public sealed class TapDownDetails : Diagnosticable, IPositionedGestureDetails
 }
 
 /// <summary>Details for `GestureTapUpCallback`, such as the position of the tap.</summary>
-public sealed class TapUpDetails : Diagnosticable, IPositionedGestureDetails
+public class TapUpDetails : Diagnosticable, IPositionedGestureDetails
 {
     public TapUpDetails(
         PointerDeviceKind kind,
@@ -64,7 +64,7 @@ public sealed class TapUpDetails : Diagnosticable, IPositionedGestureDetails
 }
 
 /// <summary>Details for `GestureTapMoveCallback`, such as the new position of the pointer.</summary>
-public sealed class TapMoveDetails
+public class TapMoveDetails
 {
     public TapMoveDetails(
         PointerDeviceKind kind,

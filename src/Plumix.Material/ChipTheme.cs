@@ -174,7 +174,7 @@ public sealed partial record ChipThemeData(
     }
 }
 
-public sealed class ChipTheme : InheritedTheme
+public class ChipTheme : InheritedTheme
 {
     public ChipTheme(ChipThemeData data, Widget child, Key? key = null) : base(child, key)
     {

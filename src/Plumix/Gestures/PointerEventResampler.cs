@@ -5,7 +5,7 @@ using Plumix.UI;
 namespace Plumix.Gestures;
 
 /// <summary>Resamples one touch-device pointer sequence at frame-aligned times.</summary>
-public sealed class PointerEventResampler
+public class PointerEventResampler
 {
     private readonly Queue<PointerEvent> _queuedEvents = [];
     private PointerEvent? _last;

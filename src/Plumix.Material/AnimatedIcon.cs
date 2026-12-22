@@ -23,7 +23,7 @@ public static partial class AnimatedIcons
 {
 }
 
-public sealed class AnimatedIcon : StatelessWidget
+public class AnimatedIcon : StatelessWidget
 {
     private const double DefaultIconSize = 24.0;
 

@@ -125,7 +125,7 @@ public class ColorSwatch<T> : Color
 /// <summary>
 /// [DiagnosticsProperty] that has a [Color] as value.
 /// </summary>
-public sealed class ColorProperty : DiagnosticsProperty<Color?>
+public class ColorProperty : DiagnosticsProperty<Color?>
 {
     /// Create a diagnostics property for [Color].
     public ColorProperty(

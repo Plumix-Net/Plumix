@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/app_bar_theme.dart
 
-public sealed class AppBarTheme : InheritedTheme
+public class AppBarTheme : InheritedTheme
 {
     public AppBarTheme(
         Widget? child = null,

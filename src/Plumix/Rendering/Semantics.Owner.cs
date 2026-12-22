@@ -10,7 +10,7 @@ namespace Plumix.Rendering;
 /// <summary>
 /// The node registry and the incremental dirty pipeline of <see cref="SemanticsOwner"/>.
 /// </summary>
-public sealed partial class SemanticsOwner
+public partial class SemanticsOwner
 {
     private readonly Dictionary<int, SemanticsNode> _nodes = [];
     private readonly List<SemanticsNode> _dirtyNodes = [];

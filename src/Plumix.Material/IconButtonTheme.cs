@@ -60,7 +60,7 @@ public sealed record IconButtonThemeData : IDiagnosticable
 }
 
 /// <summary>Dart parity: `IconButtonTheme`.</summary>
-public sealed class IconButtonTheme : InheritedTheme
+public class IconButtonTheme : InheritedTheme
 {
     public IconButtonTheme(
         IconButtonThemeData data,

@@ -230,7 +230,7 @@ public class Dialog : StatelessWidget
         a.Bottom + b.Bottom);
 }
 
-public sealed class SimpleDialogOption : StatelessWidget
+public class SimpleDialogOption : StatelessWidget
 {
     public SimpleDialogOption(
         Action? onPressed = null,
@@ -260,7 +260,7 @@ public sealed class SimpleDialogOption : StatelessWidget
     }
 }
 
-public sealed class SimpleDialog : StatelessWidget
+public class SimpleDialog : StatelessWidget
 {
     public SimpleDialog(
         Widget? title = null,
@@ -758,7 +758,7 @@ internal sealed class AdaptiveAlertDialog : AlertDialog
     }
 }
 
-public sealed class DialogRoute<T> : RawDialogRoute<T>
+public class DialogRoute<T> : RawDialogRoute<T>
 {
     private readonly AnimationStyle? _animationStyle;
     private CurvedAnimation? _curvedAnimation;

@@ -299,7 +299,7 @@ internal sealed class WidgetTicker(TickerCallback onTick, Action<Ticker> onDispo
 /// disposed without being stopped, or stopped with <c>canceled: true</c>, the primary future never
 /// completes, exactly as in Flutter; <see cref="OrCancel"/> faults instead.
 /// </remarks>
-public sealed class TickerFuture
+public class TickerFuture
 {
     private readonly TaskCompletionSource _primaryCompleter = new();
     private TaskCompletionSource? _secondaryCompleter;
@@ -486,7 +486,7 @@ public sealed class TickerFuture
 /// Exception thrown by <see cref="Ticker"/> objects on the <see cref="TickerFuture.OrCancel"/> task
 /// when the ticker is canceled.
 /// </summary>
-public sealed class TickerCanceled : Exception
+public class TickerCanceled : Exception
 {
     /// <summary>Creates a canceled-ticker exception.</summary>
     public TickerCanceled(Ticker? ticker = null)

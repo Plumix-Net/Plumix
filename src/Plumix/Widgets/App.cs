@@ -11,7 +11,7 @@ public delegate PageRoute PageRouteFactory(RouteSettings settings, WidgetBuilder
 public delegate IReadOnlyList<Route> AppInitialRouteListFactory(string initialRoute);
 public delegate string GenerateAppTitle(BuildContext context);
 
-public sealed class WidgetsApp : StatefulWidget
+public class WidgetsApp : StatefulWidget
 {
     private static readonly IReadOnlyList<Locale> DefaultSupportedLocalesValue =
         [new Locale("en", "US")];

@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 /// <summary>Provides native browser selection menus for a selectable subtree.</summary>
 /// <remarks>The Browser host owns the invisible DOM view. A transparent render proxy identifies
 /// its subtree in the framework hit test, including clipping, transforms and overlay ordering.</remarks>
-public sealed class PlatformSelectableRegionContextMenu : SingleChildRenderObjectWidget
+public class PlatformSelectableRegionContextMenu : SingleChildRenderObjectWidget
 {
     private static SelectionContainerDelegate? _activeClient;
 

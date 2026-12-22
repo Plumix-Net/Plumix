@@ -18,7 +18,7 @@ public sealed record ChipAnimationStyle(
     AnimationStyle? DeleteDrawerAnimation = null);
 
 /// <summary>A raw Material Design chip, which the other chip types are built on.</summary>
-public sealed class RawChip : StatefulWidget,
+public class RawChip : StatefulWidget,
     IChipAttributes,
     IDeletableChipAttributes,
     ICheckmarkableChipAttributes,

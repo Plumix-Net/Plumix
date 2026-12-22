@@ -6,7 +6,7 @@ using Plumix.UI;
 namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/radio_group.dart
-public sealed class RadioGroup<T> : StatefulWidget
+public class RadioGroup<T> : StatefulWidget
 {
     public RadioGroup(
         T? groupValue,

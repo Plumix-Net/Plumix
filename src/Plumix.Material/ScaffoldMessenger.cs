@@ -33,7 +33,7 @@ public class ScaffoldFeatureController<TFeature, TClosedReason>
     internal void Complete(TClosedReason reason) => _closed.TrySetResult(reason);
 }
 
-public sealed class ScaffoldMessenger : StatefulWidget
+public class ScaffoldMessenger : StatefulWidget
 {
     public ScaffoldMessenger(Widget child, Key? key = null) : base(key)
     {
@@ -72,7 +72,7 @@ internal sealed class ScaffoldMessengerScope : InheritedWidget
     }
 }
 
-public sealed class ScaffoldMessengerState : State<ScaffoldMessenger>
+public class ScaffoldMessengerState : State<ScaffoldMessenger>
 {
     private sealed class MaterialBannerEntry
     {

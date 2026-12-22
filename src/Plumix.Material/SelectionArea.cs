@@ -8,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/selection_area.dart
 
-public sealed class SelectionArea : StatefulWidget
+public class SelectionArea : StatefulWidget
 {
     public SelectionArea(
         Widget child,
@@ -56,7 +56,7 @@ public sealed class SelectionArea : StatefulWidget
     }
 }
 
-public sealed class SelectionAreaState : State<SelectionArea>
+public class SelectionAreaState : State<SelectionArea>
 {
     private readonly GlobalKey<SelectableRegionState> _selectableRegionKey =
         new LabeledGlobalKey<SelectableRegionState>("SelectionArea");

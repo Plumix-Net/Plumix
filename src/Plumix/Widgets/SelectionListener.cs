@@ -10,7 +10,7 @@ namespace Plumix.Widgets;
 /// This widget does not listen to the selection of a nested [SelectableRegion] in its
 /// subtree: that region is self-contained and does not bubble its selection upwards.
 /// To listen to it, place another [SelectionListener] under the nested region.
-public sealed class SelectionListener : StatefulWidget
+public class SelectionListener : StatefulWidget
 {
     public SelectionListener(
         SelectionListenerNotifier selectionNotifier,

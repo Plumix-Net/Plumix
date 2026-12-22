@@ -16,7 +16,7 @@ public enum BannerLocation
     BottomEnd,
 }
 
-public sealed class BannerPainter : CustomPainter
+public class BannerPainter : CustomPainter
 {
     public const double Offset = 40.0;
     public const double Height = 12.0;
@@ -156,7 +156,7 @@ public sealed class BannerPainter : CustomPainter
     }
 }
 
-public sealed class Banner : StatefulWidget
+public class Banner : StatefulWidget
 {
     public Banner(
         string message,
@@ -224,7 +224,7 @@ public sealed class Banner : StatefulWidget
 
 }
 
-public sealed class CheckedModeBanner : StatelessWidget
+public class CheckedModeBanner : StatelessWidget
 {
     public CheckedModeBanner(Widget child, Key? key = null) : base(key)
     {

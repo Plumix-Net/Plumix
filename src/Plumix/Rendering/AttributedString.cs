@@ -16,7 +16,7 @@ namespace Plumix.Rendering;
 /// <c>operator +</c>) is how two of them are joined, shifting the right-hand attributes by the
 /// left-hand string's length.
 /// </remarks>
-public sealed class AttributedString : IEquatable<AttributedString>
+public class AttributedString : IEquatable<AttributedString>
 {
     private static readonly IReadOnlyList<StringAttribute> NoAttributes = [];
 
@@ -163,7 +163,7 @@ public sealed class AttributedString : IEquatable<AttributedString>
 /// empty string unless <see cref="ShowWhenEmpty"/> is set.
 /// </summary>
 /// <remarks>Flutter's <c>AttributedStringProperty</c>.</remarks>
-public sealed class AttributedStringProperty : DiagnosticsProperty<AttributedString>
+public class AttributedStringProperty : DiagnosticsProperty<AttributedString>
 {
     public AttributedStringProperty(
         string name,

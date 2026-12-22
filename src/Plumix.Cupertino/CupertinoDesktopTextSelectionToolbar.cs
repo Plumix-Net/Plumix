@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/desktop_text_selection_toolbar.dart
 
 /// <summary>A macOS-style desktop text-selection toolbar.</summary>
-public sealed class CupertinoDesktopTextSelectionToolbar : StatelessWidget
+public class CupertinoDesktopTextSelectionToolbar : StatelessWidget
 {
     // The minimum padding from all edges of the selection toolbar to all edges of the screen.
     public const double ToolbarScreenPadding = 8.0;

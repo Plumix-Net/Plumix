@@ -25,7 +25,7 @@ namespace Plumix.Widgets;
 ///  * [TextSpan], which is used to describe the text in a paragraph.
 ///  * [Text], which automatically applies the ambient styles described by a
 ///    [DefaultTextStyle] to a single string.
-public sealed class RichText : MultiChildRenderObjectWidget
+public class RichText : MultiChildRenderObjectWidget
 {
     /// Creates a paragraph of rich text.
     ///

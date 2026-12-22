@@ -10,7 +10,7 @@ namespace Plumix.Cupertino;
 // cupertino_ui/lib/src/desktop_text_selection_toolbar_button.dart
 
 /// <summary>An iOS-style text-selection toolbar button.</summary>
-public sealed class CupertinoTextSelectionToolbarButton : StatefulWidget
+public class CupertinoTextSelectionToolbarButton : StatefulWidget
 {
     private static readonly TextStyle ToolbarButtonFontStyle = new(
         Inherit: false,
@@ -250,7 +250,7 @@ public sealed class CupertinoTextSelectionToolbarButton : StatefulWidget
 }
 
 /// <summary>A macOS-style text-selection toolbar button.</summary>
-public sealed class CupertinoDesktopTextSelectionToolbarButton : StatefulWidget
+public class CupertinoDesktopTextSelectionToolbarButton : StatefulWidget
 {
     // These values were measured from a screenshot of the native context menu on macOS 13.2.
     private static readonly TextStyle ToolbarButtonFontStyle = new(

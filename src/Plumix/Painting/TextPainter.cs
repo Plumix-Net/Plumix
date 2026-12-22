@@ -10,7 +10,7 @@ namespace Plumix.Painting;
 ///
 /// The underlying implementation uses the paragraph's UAX #29 word boundaries. Obtain one from
 /// [TextPainter.WordBoundaries].
-public sealed class WordBoundary : TextBoundary
+public class WordBoundary : TextBoundary
 {
     private readonly InlineSpan _text;
     private readonly Paragraph _paragraph;
@@ -132,7 +132,7 @@ internal sealed class UntilTextBoundary : TextBoundary
 ///
 /// If the width of the area into which the text is being painted changes, return to step 2. If the
 /// text to be painted changes, return to step 1.
-public sealed class TextPainter : IDisposable
+public class TextPainter : IDisposable
 {
     private bool _debugNeedsRelayout = true;
     private LayoutCacheWithOffset? _layoutCache;

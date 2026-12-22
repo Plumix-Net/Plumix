@@ -14,7 +14,7 @@ public enum DrawerAlignment
     End,
 }
 
-public sealed class DrawerController : StatefulWidget
+public class DrawerController : StatefulWidget
 {
     public DrawerController(
         Widget child,
@@ -80,7 +80,7 @@ public sealed class DrawerController : StatefulWidget
     public override State CreateState() => new DrawerControllerState();
 }
 
-public sealed class DrawerControllerState : State<DrawerController>
+public class DrawerControllerState : State<DrawerController>
 {
     private const double Width = 304.0;
     private const double EdgeDragWidth = 20.0;

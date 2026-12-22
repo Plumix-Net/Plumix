@@ -8,7 +8,7 @@ namespace Plumix.Material;
 /// <summary>
 /// Coordinates tab selection between a <see cref="TabBar"/> and a <see cref="TabBarView"/>.
 /// </summary>
-public sealed class TabController : ChangeNotifier
+public class TabController : ChangeNotifier
 {
     private readonly TimeSpan _animationDuration;
     private Plumix.AnimationController? _animationController;
@@ -246,7 +246,7 @@ internal sealed class TabControllerScope : InheritedWidget
 /// <summary>
 /// The <see cref="TabController"/> for descendant widgets that do not specify one explicitly.
 /// </summary>
-public sealed class DefaultTabController : StatefulWidget
+public class DefaultTabController : StatefulWidget
 {
     public DefaultTabController(
         int length,

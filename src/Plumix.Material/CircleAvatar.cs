@@ -6,7 +6,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/circle_avatar.dart
 
-public sealed class CircleAvatar : StatelessWidget
+public class CircleAvatar : StatelessWidget
 {
     private const double DefaultRadius = 20.0;
     private const double DefaultMinRadius = 0.0;

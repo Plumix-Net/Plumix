@@ -13,7 +13,7 @@ namespace Plumix.Rendering;
 /// Flutter keeps these members inline in `semantics.dart`; they are split out here only so the
 /// annotation half of the node stays readable.
 /// </remarks>
-public sealed partial class SemanticsNode
+public partial class SemanticsNode
 {
     private SemanticsOwner? _owner;
     private bool _dirty;

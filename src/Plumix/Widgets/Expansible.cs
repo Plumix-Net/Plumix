@@ -63,7 +63,7 @@ public delegate Widget ExpansibleBuilder(
     Widget body,
     Animation<double> animation);
 
-public sealed class Expansible : StatefulWidget
+public class Expansible : StatefulWidget
 {
     public Expansible(
         ExpansibleController controller,

@@ -11,7 +11,7 @@ namespace Plumix.Rendering;
 /// Friction is applied while the position is in range, and a spring takes over once the position
 /// leaves the <c>leadingExtent</c>/<c>trailingExtent</c> range, producing the iOS rubber-band effect.
 /// </remarks>
-public sealed class BouncingScrollSimulation : Simulation
+public class BouncingScrollSimulation : Simulation
 {
     /// <summary>The maximum velocity that can be transferred from the friction to the spring.</summary>
     public const double MaxSpringTransferVelocity = 5000.0;
@@ -137,7 +137,7 @@ public sealed class BouncingScrollSimulation : Simulation
 /// <remarks>
 /// Based on <c>OverScroller.java</c> from Android, in particular <c>SplineOverScroller</c>.
 /// </remarks>
-public sealed class ClampingScrollSimulation : Simulation
+public class ClampingScrollSimulation : Simulation
 {
     // See DECELERATION_RATE.
     private static readonly double DecelerationRate = Math.Log(0.78) / Math.Log(0.9);

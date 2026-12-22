@@ -56,7 +56,7 @@ internal static class SnackBarConstants
 /// in the snack bar in the first place.
 ///
 /// Snack bar actions can only be pressed once. Subsequent presses are ignored.
-public sealed class SnackBarAction : StatefulWidget
+public class SnackBarAction : StatefulWidget
 {
     public SnackBarAction(
         string label,
@@ -187,7 +187,7 @@ public sealed class SnackBarAction : StatefulWidget
 }
 
 /// A lightweight message with an optional action which briefly displays at the bottom of the screen.
-public sealed class SnackBar : StatefulWidget
+public class SnackBar : StatefulWidget
 {
     public SnackBar(
         Widget content,

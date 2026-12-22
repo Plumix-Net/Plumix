@@ -21,7 +21,7 @@ namespace Plumix.Widgets;
 /// composites it headlessly. The semantics feed (<c>updateSemantics</c>) is published through
 /// <see cref="SemanticsUpdated"/>.
 /// </remarks>
-public sealed class FlutterView
+public class FlutterView
 {
     private BoxConstraints? _physicalConstraints;
 

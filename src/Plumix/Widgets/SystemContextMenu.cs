@@ -20,7 +20,7 @@ namespace Plumix.Widgets;
 /// when the user taps outside of it.
 /// </para>
 /// </remarks>
-public sealed class SystemContextMenu : StatefulWidget
+public class SystemContextMenu : StatefulWidget
 {
     private SystemContextMenu(
         Rect anchor,

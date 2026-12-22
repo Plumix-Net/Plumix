@@ -110,7 +110,7 @@ public sealed record CardThemeData : IDiagnosticable
     }
 }
 
-public sealed class CardTheme : InheritedWidget
+public class CardTheme : InheritedWidget
 {
     public CardTheme(
         Widget? child = null,

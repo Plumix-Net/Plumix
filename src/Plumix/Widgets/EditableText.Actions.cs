@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 /// Dart's `_ApplyTextBoundary`.
 internal delegate TextPosition ApplyTextBoundary(TextPosition extent, bool forward, TextBoundary textBoundary);
 
-public sealed partial class EditableText
+public partial class EditableText
 {
     public sealed partial class EditableTextState
     {

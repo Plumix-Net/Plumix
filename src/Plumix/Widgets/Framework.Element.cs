@@ -37,7 +37,7 @@ internal sealed class NullElement : Element
 /// the index of the child and the element that comes before it.
 /// </summary>
 /// <remarks>Dart's <c>IndexedSlot&lt;T extends Element?&gt;</c>.</remarks>
-public sealed class IndexedSlot<T> where T : Element?
+public class IndexedSlot<T> where T : Element?
 {
     public IndexedSlot(int index, T value)
     {
@@ -2535,7 +2535,7 @@ public class InheritedElement : ProxyElement
     }
 }
 
-public sealed class InheritedModelElement<TAspect> : InheritedElement
+public class InheritedModelElement<TAspect> : InheritedElement
 {
     public InheritedModelElement(InheritedModel<TAspect> widget) : base(widget)
     {

@@ -35,7 +35,7 @@ public sealed partial record TextSelectionThemeData(
     }
 }
 
-public sealed class TextSelectionTheme : InheritedTheme
+public class TextSelectionTheme : InheritedTheme
 {
     public TextSelectionTheme(TextSelectionThemeData data, Widget child, Key? key = null) : base(child, key)
     {

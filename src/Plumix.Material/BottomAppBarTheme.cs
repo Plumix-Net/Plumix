@@ -72,7 +72,7 @@ public sealed record BottomAppBarThemeData(
     }
 }
 
-public sealed class BottomAppBarTheme : InheritedTheme
+public class BottomAppBarTheme : InheritedTheme
 {
     public BottomAppBarTheme(
         BottomAppBarThemeData? data = null,

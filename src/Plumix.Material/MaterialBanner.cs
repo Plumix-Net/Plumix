@@ -15,7 +15,7 @@ public enum MaterialBannerClosedReason
     Remove,
 }
 
-public sealed class MaterialBanner : StatefulWidget
+public class MaterialBanner : StatefulWidget
 {
     public static readonly TimeSpan TransitionDuration = TimeSpan.FromMilliseconds(250);
     public const double MaxContentTextScaleFactor = 1.5;

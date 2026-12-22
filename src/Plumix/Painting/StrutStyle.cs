@@ -14,7 +14,7 @@ namespace Plumix.Widgets;
 ///
 /// As in Dart, `fontFamily` is a family name, typed the same way as <see cref="TextStyle.FontFamily"/>,
 /// and the `packages/` prefix is applied to it.
-public sealed class StrutStyle : Diagnosticable, IEquatable<StrutStyle>
+public class StrutStyle : Diagnosticable, IEquatable<StrutStyle>
 {
     private readonly IReadOnlyList<string>? _fontFamilyFallback;
     private readonly string? _package;

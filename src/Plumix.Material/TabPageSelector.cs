@@ -10,7 +10,7 @@ namespace Plumix.Material;
 /// Displays a single circle with the specified border and background colors. Used by
 /// <see cref="TabPageSelector"/> to indicate the selected page.
 /// </summary>
-public sealed class TabPageSelectorIndicator : StatelessWidget
+public class TabPageSelectorIndicator : StatelessWidget
 {
     public TabPageSelectorIndicator(
         Color backgroundColor,
@@ -49,7 +49,7 @@ public sealed class TabPageSelectorIndicator : StatelessWidget
 /// <summary>
 /// Displays a row of small circular indicators, one per tab.
 /// </summary>
-public sealed class TabPageSelector : StatefulWidget
+public class TabPageSelector : StatefulWidget
 {
     public TabPageSelector(
         TabController? controller = null,

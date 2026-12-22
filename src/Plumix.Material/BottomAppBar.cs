@@ -8,7 +8,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/bottom_app_bar.dart
 
-public sealed class BottomAppBar : StatefulWidget
+public class BottomAppBar : StatefulWidget
 {
     public BottomAppBar(
         Widget? child = null,

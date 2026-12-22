@@ -6,7 +6,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (Baseline, IgnoreBaseline)
 
-public sealed class Baseline : SingleChildRenderObjectWidget
+public class Baseline : SingleChildRenderObjectWidget
 {
     public Baseline(
         double baseline,
@@ -33,7 +33,7 @@ public sealed class Baseline : SingleChildRenderObjectWidget
     }
 }
 
-public sealed class IgnoreBaseline : SingleChildRenderObjectWidget
+public class IgnoreBaseline : SingleChildRenderObjectWidget
 {
     public IgnoreBaseline(Widget? child = null, Key? key = null) : base(child, key)
     {

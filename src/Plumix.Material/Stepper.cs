@@ -27,7 +27,7 @@ public enum StepperType
 /// Container for all the information necessary to build a Stepper widget's foreground controls for
 /// each step.
 /// </summary>
-public sealed class ControlsDetails
+public class ControlsDetails
 {
     public ControlsDetails(
         int currentStep,
@@ -155,7 +155,7 @@ public sealed record Step
 /// <summary>
 /// A material stepper widget that displays progress through a sequence of steps.
 /// </summary>
-public sealed class Stepper : StatefulWidget
+public class Stepper : StatefulWidget
 {
     internal static readonly TextStyle KStepStyle = new(FontSize: 12.0, Color: Colors.White);
     internal static readonly Color KErrorLight = Colors.Red;

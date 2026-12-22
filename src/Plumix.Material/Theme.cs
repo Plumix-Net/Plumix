@@ -6,7 +6,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/theme.dart
 
-public sealed class ThemeDataTween : Tween<ThemeData>
+public class ThemeDataTween : Tween<ThemeData>
 {
     public ThemeDataTween(ThemeData? begin = null, ThemeData? end = null)
     {
@@ -17,7 +17,7 @@ public sealed class ThemeDataTween : Tween<ThemeData>
     public override ThemeData Lerp(double t) => ThemeData.Lerp(Begin!, End!, t);
 }
 
-public sealed class Theme : StatelessWidget
+public class Theme : StatelessWidget
 {
     private static ThemeData? _cachedFallbackTheme;
 
@@ -155,7 +155,7 @@ internal sealed class InheritedMaterialTheme : InheritedTheme
 
 /// <summary>Animated version of <see cref="Theme"/> which automatically transitions the colors, etc, over a
 /// given duration whenever the given theme changes.</summary>
-public sealed class AnimatedTheme : ImplicitlyAnimatedWidget
+public class AnimatedTheme : ImplicitlyAnimatedWidget
 {
     /// <summary>Dart's <c>kThemeAnimationDuration</c>.</summary>
     internal static TimeSpan DefaultDuration { get; } = TimeSpan.FromMilliseconds(200);

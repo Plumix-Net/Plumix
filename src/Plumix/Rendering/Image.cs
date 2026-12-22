@@ -6,7 +6,7 @@ namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/image.dart
 
-public sealed class RenderImage : RenderBox
+public class RenderImage : RenderBox
 {
     private RasterImage? _image;
     private double? _width;

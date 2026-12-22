@@ -2,7 +2,7 @@ namespace Plumix.UI;
 
 // Dart parity source: flutter/engine/src/flutter/lib/ui/geometry.dart (RSTransform)
 /// <summary>A rotation, scale and translation stored at the engine's float32 precision.</summary>
-public sealed class RSTransform
+public class RSTransform
 {
     private readonly float _scos;
     private readonly float _ssin;

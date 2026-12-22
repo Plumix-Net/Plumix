@@ -221,7 +221,7 @@ public class IOSScrollViewFlingVelocityTracker : VelocityTracker
     }
 }
 
-public sealed class MacOSScrollViewFlingVelocityTracker : IOSScrollViewFlingVelocityTracker
+public class MacOSScrollViewFlingVelocityTracker : IOSScrollViewFlingVelocityTracker
 {
     public MacOSScrollViewFlingVelocityTracker(PointerDeviceKind kind) : base(kind)
     {

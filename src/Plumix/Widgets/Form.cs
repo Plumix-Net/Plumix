@@ -28,7 +28,7 @@ public delegate Widget FormFieldErrorBuilder(BuildContext context, string errorT
 public delegate void FormFieldSetter<T>(T? value);
 public delegate Widget FormFieldBuilder<T>(FormFieldState<T> field);
 
-public sealed class Form : StatefulWidget
+public class Form : StatefulWidget
 {
     public Form(
         Widget child,
@@ -94,7 +94,7 @@ public sealed class Form : StatefulWidget
     public override State CreateState() => new FormState();
 }
 
-public sealed class FormState : State<Form>
+public class FormState : State<Form>
 {
     // Dart's `Set` literal is a LinkedHashSet: iteration follows registration order, which decides
     // whose error `_validate` announces. A list with an add-once guard keeps that order.

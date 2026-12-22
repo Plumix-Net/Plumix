@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// The default spell check suggestions toolbar for Android: it tries to position itself below <see cref="Anchor"/>, but
 /// if it doesn't fit, then it readjusts to fit above the bottom view insets.
 /// </summary>
-public sealed class SpellCheckSuggestionsToolbar : StatelessWidget
+public class SpellCheckSuggestionsToolbar : StatelessWidget
 {
     // The default height of the toolbar, which assumes there are the maximum number of spell check suggestions
     // available, 3. Size eyeballed on Pixel 4 emulator running Android API 31.

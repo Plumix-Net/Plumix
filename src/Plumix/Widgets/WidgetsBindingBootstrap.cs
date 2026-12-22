@@ -364,7 +364,7 @@ public partial class WidgetsBinding
 
 /// <summary>The concrete binding installed by <c>RunApp</c> and <c>RunWidget</c>.</summary>
 /// <remarks>Flutter's <c>WidgetsFlutterBinding</c>.</remarks>
-public sealed class WidgetsFlutterBinding : WidgetsBinding
+public class WidgetsFlutterBinding : WidgetsBinding
 {
     /// <summary>Returns the process binding, creating it through static initialization when needed.</summary>
     public static WidgetsBinding EnsureInitialized() => Instance;

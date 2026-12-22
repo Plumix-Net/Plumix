@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/lookup_boundary.dart
 
-public sealed class LookupBoundary : InheritedWidget
+public class LookupBoundary : InheritedWidget
 {
     public LookupBoundary(Widget child, Key? key = null) : base(child, key)
     {

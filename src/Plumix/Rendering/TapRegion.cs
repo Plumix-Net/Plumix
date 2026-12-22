@@ -8,7 +8,7 @@ namespace Plumix.Rendering;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/tap_region.dart
 
-public sealed class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
+public class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
 {
     private readonly ConditionalWeakTable<HitTestEntry, BoxHitTestResult> _cachedResults = new();
     private readonly HashSet<RenderTapRegion> _registeredRegions = [];
@@ -269,7 +269,7 @@ public sealed class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
     }
 }
 
-public sealed class RenderTapRegion : RenderProxyBoxWithHitTestBehavior
+public class RenderTapRegion : RenderProxyBoxWithHitTestBehavior
 {
     private TapRegionRegistry? _registry;
     private bool _enabled;

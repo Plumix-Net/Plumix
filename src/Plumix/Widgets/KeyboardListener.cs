@@ -4,7 +4,7 @@ using Plumix.UI;
 namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/keyboard_listener.dart
-public sealed class KeyboardListener : StatelessWidget
+public class KeyboardListener : StatelessWidget
 {
     public KeyboardListener(
         FocusNode focusNode,
@@ -59,7 +59,7 @@ public sealed class KeyboardListener : StatelessWidget
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/raw_keyboard_listener.dart
 [Obsolete(
     "Use KeyboardListener instead. This API mirrors Flutter's RawKeyboardListener deprecated after v3.18.0-2.0.pre.")]
-public sealed class RawKeyboardListener : StatefulWidget
+public class RawKeyboardListener : StatefulWidget
 {
 #pragma warning disable CS0618
     public RawKeyboardListener(

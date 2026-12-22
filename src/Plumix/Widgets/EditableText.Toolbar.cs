@@ -28,7 +28,7 @@ internal sealed class WebClipboardStatusNotifier : ClipboardStatusNotifier
     public override Task Update() => Task.CompletedTask;
 }
 
-public sealed partial class EditableText
+public partial class EditableText
 {
     /// <summary>
     /// Returns the <see cref="ContextMenuButtonItem"/>s for the given callbacks, in the platform's

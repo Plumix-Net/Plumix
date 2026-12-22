@@ -7,7 +7,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/animated_size.dart
 
 /// <summary>Animates its own size whenever its child's laid-out size changes.</summary>
-public sealed class AnimatedSize : StatefulWidget
+public class AnimatedSize : StatefulWidget
 {
     public AnimatedSize(
         TimeSpan duration,

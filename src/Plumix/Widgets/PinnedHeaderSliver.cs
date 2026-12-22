@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 /// relatively narrow use case because there's no need to create a
 /// <see cref="SliverPersistentHeaderDelegate"/> or to predict the header's size.
 /// </remarks>
-public sealed class PinnedHeaderSliver : StatelessWidget
+public class PinnedHeaderSliver : StatelessWidget
 {
     /// <summary>
     /// Creates a sliver whose <see cref="Widget"/> child appears at the top of a <see cref="CustomScrollView"/>.

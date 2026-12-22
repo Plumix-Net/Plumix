@@ -9,7 +9,7 @@ namespace Plumix;
 
 // The text-metric queries of RenderParagraph. Each one makes sure the text painter is laid out with
 // the current constraints and delegates to it, as Dart does.
-public sealed partial class RenderParagraph
+public partial class RenderParagraph
 {
     /// Returns the offset at which to paint the caret.
     ///

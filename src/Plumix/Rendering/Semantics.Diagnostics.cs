@@ -20,7 +20,7 @@ public enum DebugSemanticsDumpOrder
     TraversalOrder,
 }
 
-public sealed partial class SemanticsNode : DiagnosticableTree
+public partial class SemanticsNode : DiagnosticableTree
 {
     private SemanticsActions[] _declaredActions = [];
 

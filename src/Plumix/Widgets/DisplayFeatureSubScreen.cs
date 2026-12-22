@@ -10,7 +10,7 @@ namespace Plumix.Widgets;
 /// Positions <see cref="Child"/> in the largest sub-screen that does not overlap any display feature
 /// (a hinge, fold, or cutout) and is closest to <see cref="AnchorPoint"/>.
 /// </summary>
-public sealed class DisplayFeatureSubScreen : StatelessWidget
+public class DisplayFeatureSubScreen : StatelessWidget
 {
     public DisplayFeatureSubScreen(
         Widget child,

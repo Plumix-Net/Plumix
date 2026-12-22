@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/bottom_tab_bar.dart
 
 /// <summary>An iOS-styled bottom navigation tab bar.</summary>
-public sealed class CupertinoTabBar : StatelessWidget, IPreferredSizeWidget
+public class CupertinoTabBar : StatelessWidget, IPreferredSizeWidget
 {
     private const double DefaultHeight = 50.0;
     private static readonly CupertinoDynamicColor DefaultTabBarBorderColor =

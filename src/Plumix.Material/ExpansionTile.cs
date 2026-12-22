@@ -6,7 +6,7 @@ using Plumix.Widgets;
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/expansion_tile.dart
-public sealed class ExpansionTile : StatefulWidget
+public class ExpansionTile : StatefulWidget
 {
     public ExpansionTile(
         Widget title,

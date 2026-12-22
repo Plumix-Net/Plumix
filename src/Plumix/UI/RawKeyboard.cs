@@ -380,7 +380,7 @@ public abstract class RawKeyEvent : Diagnosticable
 
 /// <summary>The user has pressed a key on the keyboard.</summary>
 [Obsolete("Use KeyDownEvent instead. Mirrors Flutter's deprecation after v3.18.0-2.0.pre.")]
-public sealed class RawKeyDownEvent : RawKeyEvent
+public class RawKeyDownEvent : RawKeyEvent
 {
     /// <summary>Creates a key event that represents the user pressing a key.</summary>
     public RawKeyDownEvent(RawKeyEventData data, string? character = null, bool repeat = false)
@@ -391,7 +391,7 @@ public sealed class RawKeyDownEvent : RawKeyEvent
 
 /// <summary>The user has released a key on the keyboard.</summary>
 [Obsolete("Use KeyUpEvent instead. Mirrors Flutter's deprecation after v3.18.0-2.0.pre.")]
-public sealed class RawKeyUpEvent : RawKeyEvent
+public class RawKeyUpEvent : RawKeyEvent
 {
     /// <summary>Creates a key event that represents the user releasing a key.</summary>
     public RawKeyUpEvent(RawKeyEventData data, string? character = null)
@@ -409,7 +409,7 @@ public delegate bool RawKeyEventHandler(RawKeyEvent @event);
 /// An interface for listening to raw key events.
 /// </summary>
 [Obsolete("Use HardwareKeyboard instead. Mirrors Flutter's deprecation after v3.18.0-2.0.pre.")]
-public sealed class RawKeyboard
+public class RawKeyboard
 {
     private readonly List<Action<RawKeyEvent>> _listeners = [];
     private readonly OrderedDictionary<PhysicalKeyboardKey, LogicalKeyboardKey> _keysPressed = [];

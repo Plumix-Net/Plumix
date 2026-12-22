@@ -8,7 +8,7 @@ using Plumix.Widgets;
 
 namespace Plumix;
 
-public sealed partial class RenderParagraph
+public partial class RenderParagraph
 {
     private const char PlaceholderCharacter = (char)PlaceholderSpan.PlaceholderCodeUnit;
 

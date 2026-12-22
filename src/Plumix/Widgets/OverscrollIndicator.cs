@@ -10,7 +10,7 @@ namespace Plumix.Widgets;
 // - flutter/packages/flutter/lib/src/widgets/overscroll_indicator.dart
 // - flutter/packages/flutter/lib/src/widgets/stretch_effect.dart
 
-public sealed class OverscrollIndicatorNotification : Notification, IViewportNotification
+public class OverscrollIndicatorNotification : Notification, IViewportNotification
 {
     public OverscrollIndicatorNotification(bool leading)
     {
@@ -43,7 +43,7 @@ public sealed class OverscrollIndicatorNotification : Notification, IViewportNot
     }
 }
 
-public sealed class StretchEffect : StatelessWidget
+public class StretchEffect : StatelessWidget
 {
     public StretchEffect(
         Axis axis,
@@ -99,7 +99,7 @@ public sealed class StretchEffect : StatelessWidget
     }
 }
 
-public sealed class GlowingOverscrollIndicator : StatefulWidget
+public class GlowingOverscrollIndicator : StatefulWidget
 {
     public GlowingOverscrollIndicator(
         AxisDirection axisDirection,
@@ -316,7 +316,7 @@ internal sealed class GlowingOverscrollIndicatorState : State<GlowingOverscrollI
     }
 }
 
-public sealed class StretchingOverscrollIndicator : StatefulWidget
+public class StretchingOverscrollIndicator : StatefulWidget
 {
     public StretchingOverscrollIndicator(
         AxisDirection axisDirection,

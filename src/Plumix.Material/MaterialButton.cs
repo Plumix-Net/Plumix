@@ -10,7 +10,7 @@ namespace Plumix.Material;
 // material_ui/lib/src/material_button.dart
 // material_ui/lib/src/button.dart
 
-public sealed class MaterialButton : StatelessWidget
+public class MaterialButton : StatelessWidget
 {
     public MaterialButton(
         Action? onPressed,
@@ -208,7 +208,7 @@ public sealed class MaterialButton : StatelessWidget
     }
 }
 
-public sealed class RawMaterialButton : StatefulWidget
+public class RawMaterialButton : StatefulWidget
 {
     public RawMaterialButton(
         Action? onPressed,

@@ -94,7 +94,7 @@ public sealed class WidgetFactoryAttribute : Attribute
 /// DevTools inspector.
 /// </summary>
 /// <remarks>Flutter's <c>DevToolsDeepLinkProperty</c>.</remarks>
-public sealed class DevToolsDeepLinkProperty : DiagnosticsProperty<string>
+public class DevToolsDeepLinkProperty : DiagnosticsProperty<string>
 {
     /// <summary>Creates a property that holds a DevTools deep link <paramref name="url"/>.</summary>
     public DevToolsDeepLinkProperty(string description, string url)
@@ -398,7 +398,7 @@ public static class WidgetInspectorDebug
 /// Flutter Inspector.
 /// </summary>
 /// <remarks>Flutter's <c>InspectorSerializationDelegate</c>.</remarks>
-public sealed class InspectorSerializationDelegate : DiagnosticsSerializationDelegate
+public class InspectorSerializationDelegate : DiagnosticsSerializationDelegate
 {
     private readonly List<DiagnosticsNode> _nodesCreatedByLocalProject = [];
 
@@ -585,7 +585,7 @@ public sealed class InspectorSerializationDelegate : DiagnosticsSerializationDel
 /// a regular map and every other key in an <c>Expando</c>. C# value types box to a fresh object on
 /// every use, so they have no identity to hold weakly: they are kept with the strong keys too.
 /// </remarks>
-public sealed class WeakMap<TKey, TValue>
+public class WeakMap<TKey, TValue>
 {
     private ConditionalWeakTable<object, StrongBox<TValue>> _objects = new();
     private readonly Dictionary<object, TValue> _primitives = [];

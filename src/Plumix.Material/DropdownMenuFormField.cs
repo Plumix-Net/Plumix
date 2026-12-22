@@ -11,7 +11,7 @@ namespace Plumix.Material;
 /// A <see cref="FormField{T}"/> that wraps a <see cref="DropdownMenu{T}"/> so the selection takes
 /// part in form validation, saving, resetting and state restoration.
 /// </summary>
-public sealed class DropdownMenuFormField<T> : FormField<T>
+public class DropdownMenuFormField<T> : FormField<T>
 {
     public DropdownMenuFormField(
         IReadOnlyList<DropdownMenuEntry<T>> dropdownMenuEntries,

@@ -5,7 +5,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/tooltip_visibility.dart
 
-public sealed class TooltipVisibility : StatelessWidget
+public class TooltipVisibility : StatelessWidget
 {
     public TooltipVisibility(bool visible, Widget child, Key? key = null) : base(key)
     {

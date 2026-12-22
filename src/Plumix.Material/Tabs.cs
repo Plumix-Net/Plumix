@@ -50,7 +50,7 @@ public delegate void TabValueChanged<in T>(T value, int index);
 /// <summary>
 /// A Material Design <see cref="TabBar"/> tab: an optional icon and an optional label.
 /// </summary>
-public sealed class Tab : StatelessWidget, IPreferredSizeWidget
+public class Tab : StatelessWidget, IPreferredSizeWidget
 {
     internal const double TabHeight = 46.0;
     internal const double TextAndIconTabHeight = 72.0;
@@ -1159,7 +1159,7 @@ public sealed class TabBarScrollController : ScrollController
 /// <summary>
 /// A Material Design widget that displays a horizontal row of tabs.
 /// </summary>
-public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
+public class TabBar : StatefulWidget, IPreferredSizeWidget
 {
     private const double StartOffset = 52.0;
 
@@ -2148,7 +2148,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
 /// <summary>
 /// A page view that displays the widget which corresponds to the currently selected tab.
 /// </summary>
-public sealed class TabBarView : StatefulWidget
+public class TabBarView : StatefulWidget
 {
     public TabBarView(
         IReadOnlyList<Widget> children,

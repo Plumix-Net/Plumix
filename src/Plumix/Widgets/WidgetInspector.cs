@@ -48,7 +48,7 @@ public delegate Widget TapBehaviorButtonBuilder(
 /// terse summary information is shown on device with detailed information is shown in the
 /// observatory or in IntelliJ when using the Flutter Plugin.
 /// </remarks>
-public sealed class WidgetInspector : StatefulWidget
+public class WidgetInspector : StatefulWidget
 {
     /// <summary>Creates a widget that enables inspection for the child.</summary>
     public WidgetInspector(
@@ -422,7 +422,7 @@ public abstract class InspectorButton : StatelessWidget
 /// Mutable selection state of the inspector.
 /// </summary>
 /// <remarks>Flutter's <c>InspectorSelection</c>.</remarks>
-public sealed class InspectorSelection : ChangeNotifier
+public class InspectorSelection : ChangeNotifier
 {
     private List<RenderObject> _candidates = [];
     private int _index;
@@ -554,7 +554,7 @@ public sealed class InspectorSelection : ChangeNotifier
 /// Flutter's <c>DisableWidgetInspectorScope</c>. Use an <see cref="EnableWidgetInspectorScope"/>
 /// inside it to show part of the subtree again.
 /// </remarks>
-public sealed class DisableWidgetInspectorScope : ProxyWidget
+public class DisableWidgetInspectorScope : ProxyWidget
 {
     /// <summary>Creates a scope that hides its subtree from the widget inspector.</summary>
     public DisableWidgetInspectorScope(Widget child, Key? key = null) : base(child, key)
@@ -580,7 +580,7 @@ internal sealed class DisableWidgetInspectorScopeProxyElement(DisableWidgetInspe
 /// <see cref="DisableWidgetInspectorScope"/>.
 /// </summary>
 /// <remarks>Flutter's <c>EnableWidgetInspectorScope</c>.</remarks>
-public sealed class EnableWidgetInspectorScope : ProxyWidget
+public class EnableWidgetInspectorScope : ProxyWidget
 {
     /// <summary>Creates a scope that shows its subtree in the widget inspector again.</summary>
     public EnableWidgetInspectorScope(Widget child, Key? key = null) : base(child, key)

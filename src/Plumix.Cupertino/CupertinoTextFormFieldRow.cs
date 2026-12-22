@@ -8,7 +8,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/text_form_field_row.dart
 
 /// <summary>A Cupertino form row containing a form field that wraps a borderless text field.</summary>
-public sealed class CupertinoTextFormFieldRow : FormField<string>
+public class CupertinoTextFormFieldRow : FormField<string>
 {
     public CupertinoTextFormFieldRow(
         Widget? prefix = null,

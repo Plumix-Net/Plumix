@@ -6,7 +6,7 @@ using Plumix.Widgets;
 namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/radio_list_tile.dart
-public sealed class RadioListTile<T> : StatefulWidget
+public class RadioListTile<T> : StatefulWidget
 {
     private readonly bool _adaptive;
 

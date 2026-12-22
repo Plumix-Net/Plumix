@@ -468,7 +468,7 @@ public enum DatePickerMode
 /// C# spells the type argument out.
 /// </para>
 /// </remarks>
-public sealed class DateTimeRange<T> : IEquatable<DateTimeRange<T>> where T : struct, IComparable<T>
+public class DateTimeRange<T> : IEquatable<DateTimeRange<T>> where T : struct, IComparable<T>
 {
     /// <summary>Creates a date range for the given start and end date.</summary>
     public DateTimeRange(T start, T end)

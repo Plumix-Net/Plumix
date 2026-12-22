@@ -6,7 +6,7 @@ namespace Plumix.Physics;
 /// Structure that specifies maximum allowable magnitudes for distances, durations, and velocity
 /// differences to be considered equal.
 /// </summary>
-public sealed class Tolerance
+public class Tolerance
 {
     private const double EpsilonDefault = 1e-3;
 

@@ -8,7 +8,7 @@ namespace Plumix.Widgets;
 /// <summary>
 /// Positions a text-selection toolbar above its primary anchor when it fits and below its fallback anchor otherwise.
 /// </summary>
-public sealed class TextSelectionToolbarLayoutDelegate : SingleChildLayoutDelegate
+public class TextSelectionToolbarLayoutDelegate : SingleChildLayoutDelegate
 {
     public TextSelectionToolbarLayoutDelegate(
         Offset anchorAbove,

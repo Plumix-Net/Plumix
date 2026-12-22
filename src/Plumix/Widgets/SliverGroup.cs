@@ -5,7 +5,7 @@ using Plumix.Rendering;
 
 namespace Plumix.Widgets;
 
-public sealed class SliverConstrainedCrossAxis : StatelessWidget
+public class SliverConstrainedCrossAxis : StatelessWidget
 {
     public SliverConstrainedCrossAxis(double maxExtent, Widget sliver, Key? key = null) : base(key)
     {
@@ -70,7 +70,7 @@ internal sealed class SliverConstrainedCrossAxisRenderWidget : SingleChildRender
     }
 }
 
-public sealed class SliverCrossAxisExpanded : ParentDataWidget<SliverPhysicalParentData>
+public class SliverCrossAxisExpanded : ParentDataWidget<SliverPhysicalParentData>
 {
     public SliverCrossAxisExpanded(int flex, Widget sliver, Key? key = null) : base(sliver, key)
     {
@@ -101,7 +101,7 @@ public sealed class SliverCrossAxisExpanded : ParentDataWidget<SliverPhysicalPar
     }
 }
 
-public sealed class SliverCrossAxisGroup : MultiChildRenderObjectWidget
+public class SliverCrossAxisGroup : MultiChildRenderObjectWidget
 {
     public SliverCrossAxisGroup(IReadOnlyList<Widget> slivers, Key? key = null) : base(slivers, key)
     {
@@ -116,7 +116,7 @@ public sealed class SliverCrossAxisGroup : MultiChildRenderObjectWidget
     }
 }
 
-public sealed class SliverMainAxisGroup : MultiChildRenderObjectWidget
+public class SliverMainAxisGroup : MultiChildRenderObjectWidget
 {
     public SliverMainAxisGroup(IReadOnlyList<Widget> slivers, Key? key = null) : base(slivers, key)
     {

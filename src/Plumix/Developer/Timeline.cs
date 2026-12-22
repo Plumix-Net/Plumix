@@ -20,7 +20,7 @@ namespace Plumix.Developer;
 /// example the scheduling and the running of a task.
 /// </summary>
 /// <remarks><c>dart:developer</c>'s <c>Flow</c>.</remarks>
-public sealed class Flow
+public class Flow
 {
     // These values must be kept in sync with the enum "EventType" in runtime/vm/timeline.h.
     internal const int BeginType = 9;

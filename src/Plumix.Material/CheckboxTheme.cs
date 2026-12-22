@@ -69,7 +69,7 @@ public sealed partial record CheckboxThemeData(
     }
 }
 
-public sealed class CheckboxTheme : InheritedWidget
+public class CheckboxTheme : InheritedWidget
 {
     public CheckboxTheme(
         CheckboxThemeData data,

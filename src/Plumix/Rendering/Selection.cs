@@ -49,7 +49,7 @@ public interface ISelectionHandler : IValueListenable<SelectionGeometry>
 }
 
 /// The length and the offsets of a selection relative to the content it belongs to.
-public sealed class SelectedContentRange : IEquatable<SelectedContentRange>, IDiagnosticable
+public class SelectedContentRange : IEquatable<SelectedContentRange>, IDiagnosticable
 {
     public SelectedContentRange(int startOffset, int endOffset)
     {
@@ -93,7 +93,7 @@ public sealed class SelectedContentRange : IEquatable<SelectedContentRange>, IDi
 }
 
 /// The selected content in a [ISelectionHandler].
-public sealed class SelectedContent : IDiagnosticable
+public class SelectedContent : IDiagnosticable
 {
     public SelectedContent(string plainText)
     {
@@ -331,7 +331,7 @@ public abstract class SelectionEvent
 }
 
 /// Selects all selectable contents.
-public sealed class SelectAllSelectionEvent : SelectionEvent
+public class SelectAllSelectionEvent : SelectionEvent
 {
     public SelectAllSelectionEvent() : base(SelectionEventType.SelectAll)
     {
@@ -339,7 +339,7 @@ public sealed class SelectAllSelectionEvent : SelectionEvent
 }
 
 /// Clears the selection from the [ISelectable] and removes any existing highlight.
-public sealed class ClearSelectionEvent : SelectionEvent
+public class ClearSelectionEvent : SelectionEvent
 {
     public ClearSelectionEvent() : base(SelectionEventType.Clear)
     {
@@ -347,7 +347,7 @@ public sealed class ClearSelectionEvent : SelectionEvent
 }
 
 /// Selects the whole word at the location.
-public sealed class SelectWordSelectionEvent : SelectionEvent
+public class SelectWordSelectionEvent : SelectionEvent
 {
     public SelectWordSelectionEvent(Offset globalPosition) : base(SelectionEventType.SelectWord)
     {
@@ -359,7 +359,7 @@ public sealed class SelectWordSelectionEvent : SelectionEvent
 }
 
 /// Selects the whole paragraph at the location.
-public sealed class SelectParagraphSelectionEvent : SelectionEvent
+public class SelectParagraphSelectionEvent : SelectionEvent
 {
     public SelectParagraphSelectionEvent(Offset globalPosition, bool absorb = false)
         : base(SelectionEventType.SelectParagraph)
@@ -377,7 +377,7 @@ public sealed class SelectParagraphSelectionEvent : SelectionEvent
 }
 
 /// Updates a selection edge.
-public sealed class SelectionEdgeUpdateEvent : SelectionEvent
+public class SelectionEdgeUpdateEvent : SelectionEvent
 {
     private SelectionEdgeUpdateEvent(
         SelectionEventType type,
@@ -413,7 +413,7 @@ public sealed class SelectionEdgeUpdateEvent : SelectionEvent
 }
 
 /// Extends the current selection with respect to a [TextGranularity].
-public sealed class GranularlyExtendSelectionEvent : SelectionEvent
+public class GranularlyExtendSelectionEvent : SelectionEvent
 {
     public GranularlyExtendSelectionEvent(bool forward, bool isEnd, TextGranularity granularity)
         : base(SelectionEventType.GranularlyExtendSelection)
@@ -434,7 +434,7 @@ public sealed class GranularlyExtendSelectionEvent : SelectionEvent
 }
 
 /// Extends the current selection with respect to a [SelectionExtendDirection].
-public sealed class DirectionallyExtendSelectionEvent : SelectionEvent
+public class DirectionallyExtendSelectionEvent : SelectionEvent
 {
     public DirectionallyExtendSelectionEvent(double dx, bool isEnd, SelectionExtendDirection direction)
         : base(SelectionEventType.DirectionallyExtendSelection)
@@ -490,7 +490,7 @@ public enum SelectionStatus
 }
 
 /// The geometry of the current selection.
-public sealed class SelectionGeometry : IEquatable<SelectionGeometry>, IDiagnosticable
+public class SelectionGeometry : IEquatable<SelectionGeometry>, IDiagnosticable
 {
     private static readonly IReadOnlyList<Rect> EmptyRects = [];
 
@@ -594,7 +594,7 @@ public sealed class SelectionGeometry : IEquatable<SelectionGeometry>, IDiagnost
 }
 
 /// The geometry information of a selection point.
-public sealed class SelectionPoint : IEquatable<SelectionPoint>, IDiagnosticable
+public class SelectionPoint : IEquatable<SelectionPoint>, IDiagnosticable
 {
     public SelectionPoint(Offset localPosition, double lineHeight, TextSelectionHandleType handleType)
     {

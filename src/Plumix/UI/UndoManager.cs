@@ -20,7 +20,7 @@ public enum UndoDirection
 /// <see cref="SystemChannels.UndoManager"/> and hands them to the current
 /// <see cref="IUndoManagerClient"/>, and reports the client's undo state back to the platform.
 /// </summary>
-public sealed class UndoManager
+public class UndoManager
 {
     private static readonly UndoManager Instance = new();
 

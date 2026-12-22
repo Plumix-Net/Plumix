@@ -5,7 +5,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/bottom_navigation_bar_item.dart
 
 /// <summary>An item used by Material bottom navigation bars and Cupertino tab bars.</summary>
-public sealed class BottomNavigationBarItem
+public class BottomNavigationBarItem
 {
     public BottomNavigationBarItem(
         Widget icon,

@@ -11,7 +11,7 @@ namespace Plumix.UI;
 /// Dart models this as a hand-rolled immutable value rather than an enum, because
 /// <see cref="NumberWithOptions"/> carries two extra flags.
 /// </remarks>
-public sealed class TextInputType : IEquatable<TextInputType>
+public class TextInputType : IEquatable<TextInputType>
 {
     private static readonly string[] Names =
     [

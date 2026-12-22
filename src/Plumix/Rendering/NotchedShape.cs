@@ -10,7 +10,7 @@ public abstract class NotchedShape
     public abstract Path GetOuterPath(Rect host, Rect? guest);
 }
 
-public sealed class CircularNotchedRectangle : NotchedShape
+public class CircularNotchedRectangle : NotchedShape
 {
     public CircularNotchedRectangle(bool inverted = false)
     {
@@ -95,7 +95,7 @@ public sealed class CircularNotchedRectangle : NotchedShape
     }
 }
 
-public sealed class AutomaticNotchedShape : NotchedShape
+public class AutomaticNotchedShape : NotchedShape
 {
     public AutomaticNotchedShape(ShapeBorder host, ShapeBorder? guest = null)
     {

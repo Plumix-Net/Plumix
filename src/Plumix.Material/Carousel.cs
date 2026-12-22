@@ -55,7 +55,7 @@ public sealed partial record CarouselViewThemeData(
     }
 }
 
-public sealed class CarouselViewTheme : InheritedTheme
+public class CarouselViewTheme : InheritedTheme
 {
     public CarouselViewTheme(CarouselViewThemeData data, Widget child, Key? key = null) : base(child, key)
     {
@@ -80,7 +80,7 @@ public sealed class CarouselViewTheme : InheritedTheme
 /// A Material Design carousel: a scrollable strip of items whose extents can vary with the scroll
 /// offset, so that items grow into and shrink out of the viewport edges.
 /// </summary>
-public sealed class CarouselView : StatefulWidget
+public class CarouselView : StatefulWidget
 {
     /// <summary>The uncontained layout: every item is <paramref name="itemExtent"/> wide.</summary>
     public CarouselView(
@@ -1248,7 +1248,7 @@ internal sealed class RenderSliverWeightedCarousel : RenderSliverFixedExtentBoxA
 }
 
 /// <summary>Scroll physics that snap the carousel to whole items.</summary>
-public sealed class CarouselScrollPhysics : ScrollPhysics
+public class CarouselScrollPhysics : ScrollPhysics
 {
     public CarouselScrollPhysics(ScrollPhysics? parent = null) : base(parent)
     {
@@ -1675,7 +1675,7 @@ internal sealed class CarouselScrollPosition(
 }
 
 /// <summary>A <see cref="ScrollController"/> that addresses a <see cref="CarouselView"/> by item.</summary>
-public sealed class CarouselController : ScrollController
+public class CarouselController : ScrollController
 {
     private CarouselViewState? _carouselState;
 

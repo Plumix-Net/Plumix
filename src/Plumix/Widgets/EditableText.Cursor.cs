@@ -108,7 +108,7 @@ internal sealed class DiscreteKeyFrameSimulation : Simulation
     }
 }
 
-public sealed partial class EditableText
+public partial class EditableText
 {
     /// <summary>
     /// Whether the blinking cursor is disabled, so it is always shown and does not blink. Dart's

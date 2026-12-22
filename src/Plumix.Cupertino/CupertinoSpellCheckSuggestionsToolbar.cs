@@ -6,7 +6,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/spell_check_suggestions_toolbar.dart
 
 /// <summary>The default iOS spell-check suggestions toolbar.</summary>
-public sealed class CupertinoSpellCheckSuggestionsToolbar : StatelessWidget
+public class CupertinoSpellCheckSuggestionsToolbar : StatelessWidget
 {
     public const int MaxSuggestions = 3;
 

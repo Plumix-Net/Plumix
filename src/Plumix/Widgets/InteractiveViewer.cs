@@ -24,7 +24,7 @@ public delegate Widget InteractiveViewerWidgetBuilder(BuildContext context, Quad
 /// <see cref="Builder"/>) for children larger than the viewport. Dart's <c>InteractiveViewer</c>; its <c>InteractiveViewer.builder</c> named constructor
 /// is the static <see cref="Builder"/> factory.
 /// </remarks>
-public sealed class InteractiveViewer : StatefulWidget
+public class InteractiveViewer : StatefulWidget
 {
     // This value was eyeballed to give a feel similar to Google Photos.
     private const double KDrag = 0.0000135;

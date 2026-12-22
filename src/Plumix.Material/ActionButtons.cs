@@ -67,7 +67,7 @@ internal sealed class ActionIcon : StatelessWidget
     }
 }
 
-public sealed class BackButtonIcon : StatelessWidget
+public class BackButtonIcon : StatelessWidget
 {
     public BackButtonIcon(Key? key = null) : base(key)
     {
@@ -94,7 +94,7 @@ public sealed class BackButtonIcon : StatelessWidget
     }
 }
 
-public sealed class BackButton : IconButton
+public class BackButton : IconButton
 {
     public BackButton(
         Color? color = null,
@@ -120,7 +120,7 @@ public sealed class BackButton : IconButton
     }
 }
 
-public sealed class CloseButtonIcon : StatelessWidget
+public class CloseButtonIcon : StatelessWidget
 {
     public CloseButtonIcon(Key? key = null) : base(key)
     {
@@ -135,7 +135,7 @@ public sealed class CloseButtonIcon : StatelessWidget
     }
 }
 
-public sealed class CloseButton : IconButton
+public class CloseButton : IconButton
 {
     public CloseButton(
         Color? color = null,
@@ -161,7 +161,7 @@ public sealed class CloseButton : IconButton
     }
 }
 
-public sealed class DrawerButtonIcon : StatelessWidget
+public class DrawerButtonIcon : StatelessWidget
 {
     public DrawerButtonIcon(Key? key = null) : base(key)
     {
@@ -178,7 +178,7 @@ public sealed class DrawerButtonIcon : StatelessWidget
     }
 }
 
-public sealed class DrawerButton : IconButton
+public class DrawerButton : IconButton
 {
     public DrawerButton(
         Color? color = null,
@@ -204,7 +204,7 @@ public sealed class DrawerButton : IconButton
     }
 }
 
-public sealed class EndDrawerButtonIcon : StatelessWidget
+public class EndDrawerButtonIcon : StatelessWidget
 {
     public EndDrawerButtonIcon(Key? key = null) : base(key)
     {
@@ -221,7 +221,7 @@ public sealed class EndDrawerButtonIcon : StatelessWidget
     }
 }
 
-public sealed class EndDrawerButton : IconButton
+public class EndDrawerButton : IconButton
 {
     public EndDrawerButton(
         Color? color = null,

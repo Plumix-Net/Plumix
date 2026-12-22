@@ -9,7 +9,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/scaffold.dart
 
-public sealed class Scaffold : StatefulWidget
+public class Scaffold : StatefulWidget
 {
     public Scaffold(
         Widget? body = null,
@@ -405,7 +405,7 @@ internal sealed class ScaffoldScope : InheritedModel<ScaffoldAspect>
     }
 }
 
-public sealed class ScaffoldState : RestorationState<Scaffold>, WidgetsBindingObserver
+public class ScaffoldState : RestorationState<Scaffold>, WidgetsBindingObserver
 {
     private static readonly TimeSpan StatusBarTapScrollDuration = TimeSpan.FromMilliseconds(1000);
     private readonly LabeledGlobalKey<DrawerControllerState> _drawerKey = new("Scaffold drawer");
@@ -1607,7 +1607,7 @@ internal sealed class StandardBottomSheetState : State<StandardBottomSheet>
 /// returned by <see cref="ScaffoldState.ShowBottomSheet"/>. A bottom sheet is only persistent when it is
 /// set as <see cref="Scaffold.BottomSheet"/>.
 /// </summary>
-public sealed class PersistentBottomSheetController : ScaffoldFeatureController<StandardBottomSheet, object?>
+public class PersistentBottomSheetController : ScaffoldFeatureController<StandardBottomSheet, object?>
 {
     internal PersistentBottomSheetController(
         StandardBottomSheet feature,
