@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/gestures/scale.dart
@@ -26,7 +27,7 @@ internal enum ScaleState
 }
 
 /// <summary>Details for a scale gesture that has just started. Ports Dart's `ScaleStartDetails`.</summary>
-public readonly record struct ScaleStartDetails
+public readonly record struct ScaleStartDetails : IDiagnosticable
 {
     public ScaleStartDetails(
         Offset focalPoint = default,
@@ -65,10 +66,20 @@ public readonly record struct ScaleStartDetails
     /// the kind of the pointer that started the gesture.
     /// </summary>
     public PointerDeviceKind? Kind { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("focalPoint", FocalPoint));
+        properties.Add(new DiagnosticsProperty<Offset?>("localFocalPoint", LocalFocalPoint));
+        properties.Add(new IntProperty("pointerCount", PointerCount));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+    }
 }
 
 /// <summary>Details for a scale gesture that is in progress. Ports Dart's `ScaleUpdateDetails`.</summary>
-public readonly record struct ScaleUpdateDetails
+public readonly record struct ScaleUpdateDetails : IDiagnosticable
 {
     public ScaleUpdateDetails(
         Offset focalPoint = default,
@@ -130,10 +141,25 @@ public readonly record struct ScaleUpdateDetails
     /// gesture came from a proxied source such as accessibility.
     /// </summary>
     public DateTime? SourceTimeStampUtc { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("focalPointDelta", FocalPointDelta));
+        properties.Add(new DiagnosticsProperty<Offset?>("focalPoint", FocalPoint));
+        properties.Add(new DiagnosticsProperty<Offset?>("localFocalPoint", LocalFocalPoint));
+        properties.Add(new DoubleProperty("scale", Scale));
+        properties.Add(new DoubleProperty("horizontalScale", HorizontalScale));
+        properties.Add(new DoubleProperty("verticalScale", VerticalScale));
+        properties.Add(new DoubleProperty("rotation", Rotation));
+        properties.Add(new IntProperty("pointerCount", PointerCount));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+    }
 }
 
 /// <summary>Details for a scale gesture that has ended. Ports Dart's `ScaleEndDetails`.</summary>
-public readonly record struct ScaleEndDetails
+public readonly record struct ScaleEndDetails : IDiagnosticable
 {
     public ScaleEndDetails(Velocity velocity = default, double scaleVelocity = 0.0, int pointerCount = 0)
     {
@@ -150,6 +176,14 @@ public readonly record struct ScaleEndDetails
 
     /// <summary>The number of pointers being tracked by the gesture recognizer.</summary>
     public int PointerCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Velocity?>("velocity", Velocity));
+        properties.Add(new DoubleProperty("scaleVelocity", ScaleVelocity));
+        properties.Add(new IntProperty("pointerCount", PointerCount));
+    }
 }
 
 /// <summary>

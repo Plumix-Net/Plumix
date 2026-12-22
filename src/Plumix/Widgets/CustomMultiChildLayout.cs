@@ -32,6 +32,12 @@ public sealed class LayoutId : ParentDataWidget<MultiChildLayoutParentData>
         parentData.Id = Id;
         renderObject.Parent?.MarkNeedsLayout();
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<Object?>("id", Id));
+    }
 }
 
 public sealed class CustomMultiChildLayout : MultiChildRenderObjectWidget

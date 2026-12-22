@@ -630,13 +630,32 @@ public readonly record struct OffsetPair(Offset Local, Offset Global)
 
 public readonly record struct DragDownDetails(
     Offset GlobalPosition,
-    Offset LocalPosition = default) : IPositionedGestureDetails;
+    Offset LocalPosition = default) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+    }
+}
 
 public readonly record struct DragStartDetails(
     Offset GlobalPosition,
     Offset LocalPosition = default,
     DateTime? SourceTimeStampUtc = null,
-    PointerDeviceKind? Kind = null) : IPositionedGestureDetails;
+    PointerDeviceKind? Kind = null) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+    }
+}
 
 /// <summary>
 /// Details for `GestureDragUpdateCallback`. <paramref name="PrimaryDelta"/> is null when the
@@ -648,7 +667,19 @@ public readonly record struct DragUpdateDetails(
     Offset Delta,
     double? PrimaryDelta,
     DateTime? SourceTimeStampUtc = null,
-    PointerDeviceKind? Kind = null) : IPositionedGestureDetails;
+    PointerDeviceKind? Kind = null) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+        properties.Add(new DiagnosticsProperty<Offset?>("delta", Delta));
+        properties.Add(new DoubleProperty("primaryDelta", PrimaryDelta));
+    }
+}
 
 public readonly record struct Velocity(Offset PixelsPerSecond)
 {
@@ -689,7 +720,7 @@ public readonly record struct Velocity(Offset PixelsPerSecond)
     }
 }
 
-public readonly record struct DragEndDetails : IPositionedGestureDetails
+public readonly record struct DragEndDetails : IPositionedGestureDetails, IDiagnosticable
 {
     public DragEndDetails(double primaryVelocity) : this(
         velocity: new Velocity(new Offset(primaryVelocity, 0)),
@@ -723,4 +754,13 @@ public readonly record struct DragEndDetails : IPositionedGestureDetails
 
     /// <summary>The local position in the receiving object's coordinate system.</summary>
     public Offset LocalPosition { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<Velocity?>("velocity", Velocity));
+        properties.Add(new DoubleProperty("primaryVelocity", PrimaryVelocity));
+    }
 }

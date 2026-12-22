@@ -377,28 +377,28 @@ public sealed class ToggleButtons : StatelessWidget
             bool left = textDirection == TextDirection.Ltr ? first : last;
             bool right = textDirection == TextDirection.Ltr ? last : first;
             return Plumix.Rendering.BorderRadius.Only(
-                topLeft: left ? radius.TopLeftRadius : Plumix.Rendering.Radius.Zero,
-                topRight: right ? radius.TopRightRadius : Plumix.Rendering.Radius.Zero,
-                bottomRight: right ? radius.BottomRightRadius : Plumix.Rendering.Radius.Zero,
-                bottomLeft: left ? radius.BottomLeftRadius : Plumix.Rendering.Radius.Zero);
+                topLeft: left ? radius.TopLeft : Plumix.Rendering.Radius.Zero,
+                topRight: right ? radius.TopRight : Plumix.Rendering.Radius.Zero,
+                bottomRight: right ? radius.BottomRight : Plumix.Rendering.Radius.Zero,
+                bottomLeft: left ? radius.BottomLeft : Plumix.Rendering.Radius.Zero);
         }
 
         bool top = VerticalDirection == VerticalDirection.Down ? first : last;
         bool bottom = VerticalDirection == VerticalDirection.Down ? last : first;
         return Plumix.Rendering.BorderRadius.Only(
-            topLeft: top ? radius.TopLeftRadius : Plumix.Rendering.Radius.Zero,
-            topRight: top ? radius.TopRightRadius : Plumix.Rendering.Radius.Zero,
-            bottomRight: bottom ? radius.BottomRightRadius : Plumix.Rendering.Radius.Zero,
-            bottomLeft: bottom ? radius.BottomLeftRadius : Plumix.Rendering.Radius.Zero);
+            topLeft: top ? radius.TopLeft : Plumix.Rendering.Radius.Zero,
+            topRight: top ? radius.TopRight : Plumix.Rendering.Radius.Zero,
+            bottomRight: bottom ? radius.BottomRight : Plumix.Rendering.Radius.Zero,
+            bottomLeft: bottom ? radius.BottomLeft : Plumix.Rendering.Radius.Zero);
     }
 
     private static BorderRadius DeflateRadius(BorderRadius radius, double amount)
     {
         return Plumix.Rendering.BorderRadius.Only(
-            topLeft: radius.TopLeftRadius.Deflate(amount),
-            topRight: radius.TopRightRadius.Deflate(amount),
-            bottomRight: radius.BottomRightRadius.Deflate(amount),
-            bottomLeft: radius.BottomLeftRadius.Deflate(amount));
+            topLeft: radius.TopLeft.Deflate(amount),
+            topRight: radius.TopRight.Deflate(amount),
+            bottomRight: radius.BottomRight.Deflate(amount),
+            bottomLeft: radius.BottomLeft.Deflate(amount));
     }
 
     private static Color WithOpacity(Color color, double opacity)
@@ -735,10 +735,10 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
         BorderSide horizontalSide = physicalLeftEdge
             ? LeadingBorderSide
             : physicalRightEdge ? TrailingBorderSide : BorderSide;
-        Radius topStart = physicalLeftEdge ? ClampRadius(BorderRadius.TopLeftRadius) : Radius.Zero;
-        Radius topEnd = physicalRightEdge ? ClampRadius(BorderRadius.TopRightRadius) : Radius.Zero;
-        Radius bottomStart = physicalLeftEdge ? ClampRadius(BorderRadius.BottomLeftRadius) : Radius.Zero;
-        Radius bottomEnd = physicalRightEdge ? ClampRadius(BorderRadius.BottomRightRadius) : Radius.Zero;
+        Radius topStart = physicalLeftEdge ? ClampRadius(BorderRadius.TopLeft) : Radius.Zero;
+        Radius topEnd = physicalRightEdge ? ClampRadius(BorderRadius.TopRight) : Radius.Zero;
+        Radius bottomStart = physicalLeftEdge ? ClampRadius(BorderRadius.BottomLeft) : Radius.Zero;
+        Radius bottomEnd = physicalRightEdge ? ClampRadius(BorderRadius.BottomRight) : Radius.Zero;
         PaintHorizontalLine(context, offset, horizontalSide, top: true, topStart.X, topEnd.X);
         PaintHorizontalLine(context, offset, horizontalSide, top: false, bottomStart.X, bottomEnd.X);
 
@@ -783,10 +783,10 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
         BorderSide verticalSide = physicalTopEdge
             ? LeadingBorderSide
             : physicalBottomEdge ? TrailingBorderSide : BorderSide;
-        Radius leftStart = physicalTopEdge ? ClampRadius(BorderRadius.TopLeftRadius) : Radius.Zero;
-        Radius leftEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomLeftRadius) : Radius.Zero;
-        Radius rightStart = physicalTopEdge ? ClampRadius(BorderRadius.TopRightRadius) : Radius.Zero;
-        Radius rightEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomRightRadius) : Radius.Zero;
+        Radius leftStart = physicalTopEdge ? ClampRadius(BorderRadius.TopLeft) : Radius.Zero;
+        Radius leftEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomLeft) : Radius.Zero;
+        Radius rightStart = physicalTopEdge ? ClampRadius(BorderRadius.TopRight) : Radius.Zero;
+        Radius rightEnd = physicalBottomEdge ? ClampRadius(BorderRadius.BottomRight) : Radius.Zero;
         PaintVerticalLine(context, offset, verticalSide, left: true, leftStart.Y, leftEnd.Y);
         PaintVerticalLine(context, offset, verticalSide, left: false, rightStart.Y, rightEnd.Y);
 
@@ -922,10 +922,10 @@ internal sealed class RenderSelectToggleButton : RenderShiftedBox
     private static BorderRadius NormalizeRadius(BorderRadius radius)
     {
         return new BorderRadius(
-            NormalizeCorner(radius.TopLeftRadius),
-            NormalizeCorner(radius.TopRightRadius),
-            NormalizeCorner(radius.BottomRightRadius),
-            NormalizeCorner(radius.BottomLeftRadius));
+            NormalizeCorner(radius.TopLeft),
+            NormalizeCorner(radius.TopRight),
+            NormalizeCorner(radius.BottomRight),
+            NormalizeCorner(radius.BottomLeft));
     }
 
     private static Radius NormalizeCorner(Radius radius)

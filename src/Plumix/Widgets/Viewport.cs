@@ -117,6 +117,26 @@ public class Viewport : MultiChildRenderObjectWidget
         viewport.PaintOrder = PaintOrder;
         viewport.ClipBehavior = ClipBehavior;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<AxisDirection>("axisDirection", AxisDirection));
+        properties.Add(new EnumProperty<AxisDirection>(
+            "crossAxisDirection", CrossAxisDirection, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("anchor", Anchor));
+        properties.Add(new DiagnosticsProperty<ViewportOffset?>("offset", Offset));
+        if (Center is not null)
+        {
+            properties.Add(new DiagnosticsProperty<Key?>("center", Center));
+        }
+        else if (Children.Count > 0 && Children[0].Key is not null)
+        {
+            properties.Add(new DiagnosticsProperty<Key?>("center", Children[0].Key, tooltip: "implicit"));
+        }
+
+        properties.Add(new DiagnosticsProperty<ScrollCacheExtent?>("scrollCacheExtent", ScrollCacheExtent));
+    }
 }
 
 /// <summary>
@@ -183,6 +203,17 @@ public class ShrinkWrappingViewport : MultiChildRenderObjectWidget
                                      ?? ScrollCacheExtent.Pixels(RenderAbstractViewport.DefaultCacheExtent);
         viewport.PaintOrder = PaintOrder;
         viewport.ClipBehavior = ClipBehavior;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<AxisDirection>("axisDirection", AxisDirection));
+        properties.Add(new EnumProperty<AxisDirection>(
+            "crossAxisDirection", CrossAxisDirection, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ViewportOffset?>("offset", Offset));
+        properties.Add(new DiagnosticsProperty<ScrollCacheExtent?>(
+            "scrollCacheExtent", ScrollCacheExtent, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

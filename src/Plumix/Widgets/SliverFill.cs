@@ -136,6 +136,29 @@ public sealed class SliverFillRemaining : StatelessWidget
             ? new SliverFillRemainingAndOverscroll(Child)
             : new SliverFillRemainingWithoutScrollable(Child);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<Widget?>("child", Child));
+        List<string> flags = [];
+        if (HasScrollBody)
+        {
+            flags.Add("scrollable");
+        }
+
+        if (FillOverscroll)
+        {
+            flags.Add("fillOverscroll");
+        }
+
+        if (flags.Count == 0)
+        {
+            flags.Add("nonscrollable");
+        }
+
+        properties.Add(new IterableProperty<string>("mode", flags));
+    }
 }
 
 internal sealed class SliverFillRemainingWithScrollable : SingleChildRenderObjectWidget

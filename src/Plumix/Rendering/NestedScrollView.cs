@@ -228,6 +228,12 @@ public class RenderSliverOverlapAbsorber : RenderSliver, IRenderObjectSingleChil
 
     /// <inheritdoc />
     public override List<DiagnosticsNode> DebugDescribeChildren() => DebugDescribeSingleChild(Child);
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<SliverOverlapAbsorberHandle?>("handle", Handle));
+    }
 }
 
 /// <summary>
@@ -422,5 +428,11 @@ public class RenderNestedScrollViewViewport : RenderViewport
         // to be laid out after the absorber during this frame.
         Handle.MarkNeedsLayout();
         base.MarkNeedsLayout();
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<SliverOverlapAbsorberHandle?>("handle", Handle));
     }
 }

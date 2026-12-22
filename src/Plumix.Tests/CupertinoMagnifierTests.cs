@@ -36,8 +36,8 @@ public sealed class CupertinoMagnifierTests : IDisposable
         Assert.Equal(-26.0, CupertinoMagnifier.MagnifierAboveFocalPoint);
         Assert.Equal(new Size(80, 47.5), CupertinoMagnifier.DefaultSize);
         Assert.Equal(CupertinoMagnifier.DefaultSize, magnifier.Size);
-        Assert.Equal(Radius.Elliptical(60, 50), magnifier.BorderRadius.TopLeftRadius);
-        Assert.True(magnifier.BorderRadius.IsUniform);
+        Assert.Equal(Radius.Elliptical(60, 50), magnifier.BorderRadius.TopLeft);
+        Assert.Equal(BorderRadius.All(magnifier.BorderRadius.TopLeft), magnifier.BorderRadius);
         Assert.Equal(default, magnifier.AdditionalFocalPointOffset);
         Assert.Equal(Clip.None, magnifier.ClipBehavior);
         Assert.Equal(Color.FromARGB(255, 0, 124, 255), magnifier.BorderSide.Color);
@@ -74,8 +74,8 @@ public sealed class CupertinoMagnifierTests : IDisposable
 
         var shape = Assert.IsType<RoundedRectangleBorder>(raw.Decoration.Shape);
         BorderRadius radius = shape.BorderRadius.Resolve(TextDirection.Ltr);
-        Assert.Equal(60.0, radius.TopLeftRadius.X);
-        Assert.Equal(50.0, radius.TopLeftRadius.Y);
+        Assert.Equal(60.0, radius.TopLeft.X);
+        Assert.Equal(50.0, radius.TopLeft.Y);
         Assert.Equal(2.0, shape.Side.Width);
     }
 

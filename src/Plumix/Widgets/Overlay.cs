@@ -1123,6 +1123,12 @@ public sealed class OverlayState : State<Overlay>
             throw new ArgumentException("Only one of below and above may be specified.");
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<IReadOnlyList<OverlayEntry>?>("entries", _entries));
+    }
 }
 
 internal sealed class WrappingOverlay : StatefulWidget

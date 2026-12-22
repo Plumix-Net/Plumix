@@ -211,10 +211,10 @@ public sealed class MaterialSegmentedButtonsTests
             FindDescendants<RenderBox>(harness.RenderView),
             renderBox => renderBox.GetType().Name == "RenderSelectToggleButton");
         var actual = Property<BorderRadius>(border, "BorderRadius");
-        Assert.Equal(Radius.Elliptical(12, 0), actual.TopLeftRadius);
-        Assert.Equal(Radius.Elliptical(16, 8), actual.TopRightRadius);
-        Assert.Equal(Radius.Elliptical(10, 6), actual.BottomRightRadius);
-        Assert.Equal(Radius.Elliptical(0, 14), actual.BottomLeftRadius);
+        Assert.Equal(Radius.Elliptical(12, 0), actual.TopLeft);
+        Assert.Equal(Radius.Elliptical(16, 8), actual.TopRight);
+        Assert.Equal(Radius.Elliptical(10, 6), actual.BottomRight);
+        Assert.Equal(Radius.Elliptical(0, 14), actual.BottomLeft);
     }
 
     [Fact]

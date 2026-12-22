@@ -94,7 +94,7 @@ public class KeySet<T> : IEquatable<KeySet<T>> where T : notnull
 /// <summary>
 /// A set of <see cref="LogicalKeyboardKey"/>s that can be used as a <see cref="ShortcutActivator"/>.
 /// </summary>
-public sealed class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivator, IEquatable<LogicalKeySet>
+public sealed class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivator, IDiagnosticable, IEquatable<LogicalKeySet>
 {
     private IReadOnlySet<LogicalKeyboardKey>? _triggers;
 
@@ -196,6 +196,41 @@ public sealed class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivato
         [LogicalKeyboardKey.Alt] = [LogicalKeyboardKey.AltLeft, LogicalKeyboardKey.AltRight],
         [LogicalKeyboardKey.Meta] = [LogicalKeyboardKey.MetaLeft, LogicalKeyboardKey.MetaRight],
     };
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IReadOnlySet<LogicalKeyboardKey>?>(
+            "keys", Keys, description: DebugDescribeKeys()));
+    }
+}
+
+/// <summary>
+/// A <see cref="DiagnosticsProperty{T}"/> which handles formatting a map of shortcuts, the same type
+/// as the <see cref="Widgets.Shortcuts.ShortcutsMap"/> property.
+/// </summary>
+public class ShortcutMapProperty : DiagnosticsProperty<IReadOnlyDictionary<ShortcutActivator, Intent>>
+{
+    public ShortcutMapProperty(
+        string name,
+        IReadOnlyDictionary<ShortcutActivator, Intent> value,
+        bool showName = true,
+        object? defaultValue = null,
+        DiagnosticLevel level = DiagnosticLevel.Info,
+        string? description = null)
+        : base(name, value, description: description, showName: showName, defaultValue: defaultValue, level: level)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        _shortcuts = value;
+    }
+
+    private readonly IReadOnlyDictionary<ShortcutActivator, Intent> _shortcuts;
+
+    public override string ValueToString(TextTreeConfiguration? parentConfiguration = null)
+    {
+        IEnumerable<string> entries = _shortcuts.Select(entry => $"{{{entry.Key.DebugDescribeKeys()}}}: {entry.Value}");
+        return $"{{{string.Join(", ", entries)}}}";
+    }
 }
 
 /// <summary>
@@ -613,6 +648,14 @@ public class ShortcutManager : ChangeNotifier
 
         return null;
     }
+
+    public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<IReadOnlyDictionary<ShortcutActivator, Intent>?>(
+            "shortcuts", Shortcuts));
+        properties.Add(new FlagProperty("modal", value: Modal, ifTrue: "modal", defaultValue: false));
+    }
 }
 
 public sealed class Shortcuts : StatefulWidget
@@ -721,6 +764,15 @@ public sealed class Shortcuts : StatefulWidget
                 ? KeyEventResult.Ignored
                 : EffectiveManager.HandleKeypress(focusedElement, @event);
         }
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ShortcutManager?>(
+            "manager", Manager, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ShortcutMapProperty(
+            "shortcuts", ShortcutsMap, description: string.IsNullOrEmpty(DebugLabel) ? null : DebugLabel));
     }
 }
 

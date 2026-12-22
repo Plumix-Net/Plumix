@@ -985,7 +985,7 @@ public sealed class ImplicitAnimationsTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.10));
         owner.PumpFrame();
         var halfway = RequireRenderObject<RenderPhysicalModel>(root.ChildElement);
-        Assert.InRange(halfway.BorderRadius!.Value.Radius, 0.1, 19.9);
+        Assert.InRange(halfway.BorderRadius!.Value.TopLeft.X, 0.1, 19.9);
         Assert.InRange(halfway.Elevation, 0.1, 11.9);
         Assert.NotEqual(Colors.Red, halfway.Color);
         Assert.NotEqual(Colors.Blue, halfway.Color);
@@ -1015,7 +1015,7 @@ public sealed class ImplicitAnimationsTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 2.0));
         owner.PumpFrame();
         var finished = RequireRenderObject<RenderPhysicalModel>(root.ChildElement);
-        Assert.Equal(4, finished.BorderRadius!.Value.Radius, precision: 6);
+        Assert.Equal(4, finished.BorderRadius!.Value.TopLeft.X, precision: 6);
         // The animation reports completion (below); the residual here is the frame it lands on, which
         // resolves the curve a few microseconds short of the exact endpoint.
         Assert.Equal(6, finished.Elevation, precision: 4);

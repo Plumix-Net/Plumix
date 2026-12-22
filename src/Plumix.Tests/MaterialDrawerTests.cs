@@ -56,7 +56,7 @@ public sealed class MaterialDrawerTests
             0.5)!;
         Assert.Equal(4.0, midpoint.Elevation);
         Assert.Equal(240.0, midpoint.Width);
-        Assert.Equal(8.0, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).Radius);
+        Assert.Equal(8.0, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).TopLeft.X);
         Assert.Equal(Clip.AntiAlias, midpoint.ClipBehavior);
 
         var child = new Text("wrapped");

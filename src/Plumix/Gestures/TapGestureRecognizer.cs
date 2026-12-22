@@ -286,6 +286,19 @@ public abstract class BaseTapGestureRecognizer : PrimaryPointerGestureRecognizer
     }
 
     public override string DebugDescription => "base tap";
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty(
+            "wonArenaForPrimaryPointer", value: _wonArenaForPrimaryPointer, ifTrue: "won arena"));
+        properties.Add(new DiagnosticsProperty<Offset?>(
+            "finalPosition", _up?.Position, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Offset?>(
+            "finalLocalPosition", _up?.LocalPosition, defaultValue: _up?.Position));
+        properties.Add(new IntProperty("button", (int?)_down?.Buttons, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty("sentTapDown", value: _sentTapDown, ifTrue: "sent tap down"));
+    }
 }
 
 /// <summary>

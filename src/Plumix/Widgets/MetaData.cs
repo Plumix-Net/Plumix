@@ -35,4 +35,11 @@ public sealed class MetaData : SingleChildRenderObjectWidget
         metadata.MetaData = Metadata;
         metadata.Behavior = Behavior;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<HitTestBehavior>("behavior", Behavior));
+        properties.Add(new DiagnosticsProperty<object?>("metaData", Metadata));
+    }
 }

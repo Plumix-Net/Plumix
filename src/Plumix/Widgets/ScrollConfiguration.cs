@@ -367,4 +367,10 @@ public sealed class ScrollConfiguration : InheritedWidget
         return Behavior.GetType() != oldBehavior.GetType()
                || (!ReferenceEquals(Behavior, oldBehavior) && Behavior.ShouldNotify(oldBehavior));
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ScrollBehavior?>("behavior", Behavior));
+    }
 }

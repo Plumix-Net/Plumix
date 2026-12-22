@@ -130,4 +130,15 @@ public sealed class BackdropFilter : SingleChildRenderObjectWidget
     {
         return UseSharedKey ? BackdropGroup.Of(context)?.BackdropKey : BackdropGroupKey;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ImageFilter?>(
+            "filter", Filter, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<ImageFilterConfig?>(
+            "filterConfig", FilterConfig, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<BlendMode>("blendMode", BlendMode));
+        properties.Add(new FlagProperty("enabled", value: Enabled, ifTrue: "enabled"));
+    }
 }

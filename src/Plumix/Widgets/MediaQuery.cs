@@ -1035,6 +1035,12 @@ public sealed class MediaQuery : InheritedModel<object>
                 removeBottom: removeBottom),
             child: child);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<MediaQueryData?>("data", Data, showName: false));
+    }
 }
 
 /// <summary>Flutter's <c>_MediaQueryFromView</c>: the widget behind <see cref="MediaQuery.FromView"/>.</summary>

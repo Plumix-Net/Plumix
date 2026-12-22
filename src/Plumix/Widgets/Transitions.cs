@@ -58,6 +58,12 @@ public abstract class AnimatedWidget : StatefulWidget
             }
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<IListenable?>("listenable", Listenable));
+    }
 }
 
 public delegate Widget TransitionBuilder(BuildContext context, Widget? child);
@@ -568,5 +574,13 @@ public sealed class SliverFadeTransition : SingleChildRenderObjectWidget
         var opacity = (RenderSliverAnimatedOpacity)renderObject;
         opacity.Opacity = Opacity;
         opacity.AlwaysIncludeSemantics = AlwaysIncludeSemantics;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<Animation<double>?>("opacity", Opacity));
+        properties.Add(new FlagProperty(
+            "alwaysIncludeSemantics", value: AlwaysIncludeSemantics, ifTrue: "alwaysIncludeSemantics"));
     }
 }

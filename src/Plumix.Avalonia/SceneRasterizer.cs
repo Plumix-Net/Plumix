@@ -354,10 +354,10 @@ internal static class SceneRasterizer
         // that clamping X to half the width and Y to half the height would give.
         RRect scaled = new RRect(
             rect,
-            ClipRadius(borderRadius.TopLeftRadius),
-            ClipRadius(borderRadius.TopRightRadius),
-            ClipRadius(borderRadius.BottomRightRadius),
-            ClipRadius(borderRadius.BottomLeftRadius)).ScaleRadii();
+            ClipRadius(borderRadius.TopLeft),
+            ClipRadius(borderRadius.TopRight),
+            ClipRadius(borderRadius.BottomRight),
+            ClipRadius(borderRadius.BottomLeft)).ScaleRadii();
         Radius topLeft = scaled.TopLeft;
         Radius topRight = scaled.TopRight;
         Radius bottomRight = scaled.BottomRight;

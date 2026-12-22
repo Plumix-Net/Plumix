@@ -800,7 +800,7 @@ public sealed class MaterialCheckboxTests
         CheckboxPainter checkedPainter = FindCheckboxPainter(checkedRoot.ChildElement);
         Assert.Equal(Colors.Coral, checkedPainter.ActiveColor);
         Assert.Equal(Colors.White, checkedPainter.CheckColor);
-        Assert.Equal(1.0, ShapeBorderGeometry.ResolveRadius(checkedPainter.Shape).Radius);
+        Assert.Equal(1.0, ShapeBorderGeometry.ResolveRadius(checkedPainter.Shape).TopLeft.X);
         Assert.Equal(2.0, checkedPainter.ActiveSide!.Value.Width);
 
         var uncheckedRoot = new TestRootElement(
@@ -1006,7 +1006,7 @@ public sealed class MaterialCheckboxTests
         Assert.Same(second.MouseCursor, midpoint.MouseCursor);
         Assert.Equal(MaterialTapTargetSize.ShrinkWrap, midpoint.MaterialTapTargetSize);
         Assert.Equal(VisualDensity.Standard, midpoint.VisualDensity);
-        Assert.Equal(4, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).Radius);
+        Assert.Equal(4, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).TopLeft.X);
         Assert.Equal(3, midpoint.Side!.Resolve(new HashSet<WidgetState>())!.Value.Width);
     }
 

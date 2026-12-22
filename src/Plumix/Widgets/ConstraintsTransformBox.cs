@@ -85,6 +85,22 @@ public sealed class ConstraintsTransformBox : SingleChildRenderObjectWidget
         };
     }
 
+    // Dart's `_debugKnownTransforms` map.
+    private static string? DebugKnownTransformLabel(BoxConstraintsTransform transform)
+    {
+        (BoxConstraintsTransform Transform, string Label)[] known =
+        [
+            (Unmodified, "unmodified"),
+            (Unconstrained, "unconstrained"),
+            (WidthUnconstrained, "width constraints removed"),
+            (HeightUnconstrained, "height constraints removed"),
+            (MaxWidthUnconstrained, "maxWidth constraint removed"),
+            (MaxHeightUnconstrained, "maxHeight constraint removed"),
+            (MaxUnconstrained, "maxWidth & maxHeight constraints removed"),
+        ];
+        return known.FirstOrDefault(entry => entry.Transform == transform).Label;
+    }
+
     public override RenderObject CreateRenderObject(BuildContext context)
     {
         return new RenderConstraintsTransformBox(
@@ -101,5 +117,20 @@ public sealed class ConstraintsTransformBox : SingleChildRenderObjectWidget
         transformBox.ConstraintsTransform = ConstraintsTransform;
         transformBox.Alignment = Alignment;
         transformBox.ClipBehavior = ClipBehavior;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>("alignment", Alignment));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
+        string? debugTransformLabel = DebugTransformType.Length != 0
+            ? DebugTransformType
+            : DebugKnownTransformLabel(ConstraintsTransform);
+        if (debugTransformLabel is not null)
+        {
+            properties.Add(new DiagnosticsProperty<string?>("constraints transform", debugTransformLabel));
+        }
     }
 }

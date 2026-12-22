@@ -646,7 +646,7 @@ internal sealed class RenderLinearProgressIndicator : RenderBox
 
         var trackPaint = new Paint { Color = TrackColor };
         var valuePaint = new Paint { Color = ValueColor };
-        double radius = ResolveRadius(Size.Width, Size.Height, BorderRadius.Radius);
+        double radius = ResolveRadius(Size.Width, Size.Height, BorderRadius.TopLeft.X);
 
         double effectiveTrackGap = Size.Width > 0
             ? Math.Clamp(TrackGap, 0.0, Size.Width)

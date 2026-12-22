@@ -1642,7 +1642,7 @@ public sealed class MaterialDropdownTests : IDisposable
         foreach (MaterialSurfaceProbe panel in opened)
         {
             Assert.Equal(theme.ColorScheme.SurfaceContainer, panel.Color);
-            Assert.Equal(4.0, panel.BorderRadius.Radius);
+            Assert.Equal(4.0, panel.BorderRadius.TopLeft.X);
 
             // elevation 3.0 casts the physical shape's shadow in the scheme's shadow role.
             Assert.Equal(3.0, panel.Elevation);
@@ -1703,7 +1703,7 @@ public sealed class MaterialDropdownTests : IDisposable
         MaterialSurfaceProbe outline = Assert.Single(
             MaterialSurfaceProbe.FindAll(harness.RenderView),
             surface => surface.Side != BorderSide.None);
-        Assert.Equal(4.0, outline.BorderRadius.Radius);
+        Assert.Equal(4.0, outline.BorderRadius.TopLeft.X);
         Assert.Equal(outlineColor, outline.Side.Color);
         Assert.Equal(3.0, outline.Side.Width);
     }

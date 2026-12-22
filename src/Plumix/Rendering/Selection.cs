@@ -49,7 +49,7 @@ public interface ISelectionHandler : IValueListenable<SelectionGeometry>
 }
 
 /// The length and the offsets of a selection relative to the content it belongs to.
-public sealed class SelectedContentRange : IEquatable<SelectedContentRange>
+public sealed class SelectedContentRange : IEquatable<SelectedContentRange>, IDiagnosticable
 {
     public SelectedContentRange(int startOffset, int endOffset)
     {
@@ -83,10 +83,17 @@ public sealed class SelectedContentRange : IEquatable<SelectedContentRange>
     public override int GetHashCode() => HashCode.Combine(StartOffset, EndOffset);
 
     public override string ToString() => $"SelectedContentRange({StartOffset}, {EndOffset})";
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new IntProperty("startOffset", StartOffset));
+        properties.Add(new IntProperty("endOffset", EndOffset));
+    }
 }
 
 /// The selected content in a [ISelectionHandler].
-public sealed class SelectedContent
+public sealed class SelectedContent : IDiagnosticable
 {
     public SelectedContent(string plainText)
     {
@@ -97,6 +104,12 @@ public sealed class SelectedContent
     public string PlainText { get; }
 
     public override string ToString() => $"SelectedContent({PlainText})";
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new StringProperty("plainText", PlainText));
+    }
 }
 
 /// A [ISelectionHandler] that receives selection events and paints the selection
@@ -477,7 +490,7 @@ public enum SelectionStatus
 }
 
 /// The geometry of the current selection.
-public sealed class SelectionGeometry : IEquatable<SelectionGeometry>
+public sealed class SelectionGeometry : IEquatable<SelectionGeometry>, IDiagnosticable
 {
     private static readonly IReadOnlyList<Rect> EmptyRects = [];
 
@@ -568,10 +581,20 @@ public sealed class SelectionGeometry : IEquatable<SelectionGeometry>
             Status,
             HasContent);
     }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<SelectionPoint?>("startSelectionPoint", StartSelectionPoint));
+        properties.Add(new DiagnosticsProperty<SelectionPoint?>("endSelectionPoint", EndSelectionPoint));
+        properties.Add(new IterableProperty<Rect>("selectionRects", SelectionRects));
+        properties.Add(new EnumProperty<SelectionStatus>("status", Status));
+        properties.Add(new DiagnosticsProperty<bool?>("hasContent", HasContent));
+    }
 }
 
 /// The geometry information of a selection point.
-public sealed class SelectionPoint : IEquatable<SelectionPoint>
+public sealed class SelectionPoint : IEquatable<SelectionPoint>, IDiagnosticable
 {
     public SelectionPoint(Offset localPosition, double lineHeight, TextSelectionHandleType handleType)
     {
@@ -606,4 +629,12 @@ public sealed class SelectionPoint : IEquatable<SelectionPoint>
     public override bool Equals(object? obj) => Equals(obj as SelectionPoint);
 
     public override int GetHashCode() => HashCode.Combine(LocalPosition, LineHeight, HandleType);
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DoubleProperty("lineHeight", LineHeight));
+        properties.Add(new EnumProperty<TextSelectionHandleType>("handleType", HandleType));
+    }
 }

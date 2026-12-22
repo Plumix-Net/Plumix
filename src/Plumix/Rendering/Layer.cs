@@ -152,10 +152,10 @@ public abstract class Layer : DiagnosticableTree
         bool top = position.Dy < rect.Center.Dy;
         Radius corner = (left, top) switch
         {
-            (true, true) => borderRadius.TopLeftRadius,
-            (false, true) => borderRadius.TopRightRadius,
-            (false, false) => borderRadius.BottomRightRadius,
-            _ => borderRadius.BottomLeftRadius,
+            (true, true) => borderRadius.TopLeft,
+            (false, true) => borderRadius.TopRight,
+            (false, false) => borderRadius.BottomRight,
+            _ => borderRadius.BottomLeft,
         };
         Radius radius = ClampRadius(corner, rect.Width / 2.0, rect.Height / 2.0);
         if (radius.X <= 0.0

@@ -343,6 +343,12 @@ public sealed class StretchingOverscrollIndicator : StatefulWidget
     public Widget? Child { get; }
 
     public override State CreateState() => new StretchingOverscrollIndicatorState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<AxisDirection>("axisDirection", AxisDirection));
+    }
 }
 
 internal sealed class StretchingOverscrollIndicatorState : State<StretchingOverscrollIndicator>

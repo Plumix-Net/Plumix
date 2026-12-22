@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.UI;
 using Plumix.Rendering;
 
@@ -558,6 +559,33 @@ public sealed class Image : StatefulWidget
             _isListeningToStream = false;
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ImageProvider?>("image", ImageProvider));
+        properties.Add(new DiagnosticsProperty<ImageFrameBuilder?>("frameBuilder", FrameBuilder));
+        properties.Add(new DiagnosticsProperty<ImageLoadingBuilder?>("loadingBuilder", LoadingBuilder));
+        properties.Add(new DoubleProperty("width", Width, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("height", Height, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IValueListenable<double>?>(
+            "opacity", Opacity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<BlendMode>(
+            "colorBlendMode", ColorBlendMode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<BoxFit>("fit", Fit, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>(
+            "alignment", Alignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<ImageRepeat>("repeat", Repeat, defaultValue: ImageRepeat.NoRepeat));
+        properties.Add(new DiagnosticsProperty<Rect?>(
+            "centerSlice", CenterSlice, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "matchTextDirection", value: MatchTextDirection, ifTrue: "match text direction"));
+        properties.Add(new StringProperty(
+            "semanticLabel", SemanticLabel, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>("this.excludeFromSemantics", ExcludeFromSemantics));
+        properties.Add(new EnumProperty<FilterQuality>("filterQuality", FilterQuality));
+    }
 }
 
 public sealed class RawImage : LeafRenderObjectWidget
@@ -658,5 +686,29 @@ public sealed class RawImage : LeafRenderObjectWidget
         image.InvertColors = InvertColors;
         image.IsAntiAlias = IsAntiAlias;
         image.FilterQuality = FilterQuality;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<RasterImage?>("image", Image));
+        properties.Add(new DoubleProperty("width", Width, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("height", Height, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("scale", Scale, defaultValue: 1.0));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<IValueListenable<double>?>(
+            "opacity", Opacity, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<BlendMode>(
+            "colorBlendMode", ColorBlendMode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<BoxFit>("fit", Fit, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>(
+            "alignment", Alignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<ImageRepeat>("repeat", Repeat, defaultValue: ImageRepeat.NoRepeat));
+        properties.Add(new DiagnosticsProperty<Rect?>(
+            "centerSlice", CenterSlice, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty(
+            "matchTextDirection", value: MatchTextDirection, ifTrue: "match text direction"));
+        properties.Add(new DiagnosticsProperty<bool?>("invertColors", InvertColors));
+        properties.Add(new EnumProperty<FilterQuality>("filterQuality", FilterQuality));
     }
 }

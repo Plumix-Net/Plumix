@@ -400,6 +400,14 @@ public sealed class RawMenuAnchor : StatefulWidget
     private static void DefaultOnOpenRequested(Offset? position, Action showOverlay) => showOverlay();
 
     private static void DefaultOnCloseRequested(Action hideOverlay) => hideOverlay();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(ObjectFlagProperty<FocusNode?>.Has("focusNode", ChildFocusNode));
+        properties.Add(new FlagProperty(
+            "useRootOverlay", value: UseRootOverlay, ifFalse: "use nearest overlay", ifTrue: "use root overlay"));
+    }
 }
 
 public sealed class RawMenuAnchorState : RawMenuAnchorBaseState<RawMenuAnchor>
@@ -565,6 +573,12 @@ public sealed class RawMenuAnchorGroup : StatefulWidget
     public MenuController Controller { get; }
 
     public override State CreateState() => new RawMenuAnchorGroupState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(ObjectFlagProperty<MenuController?>.Has("controller", Controller));
+    }
 }
 
 public sealed class RawMenuAnchorGroupState : RawMenuAnchorBaseState<RawMenuAnchorGroup>

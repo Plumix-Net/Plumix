@@ -345,7 +345,7 @@ public sealed class NavigationIndicator : StatelessWidget
             ? 0
             : 0.4 + (0.6 * Curves.EaseInOutCubicEmphasized.Transform(AnimationValue));
         var shape = Shape ?? new RoundedRectangleBorder(borderRadius:
-            Plumix.Rendering.BorderRadius.Circular(BorderRadius.Radius));
+            BorderRadius);
 
         // The indicator is drawn by the Ink widget below, which paints on the nearest ancestor
         // Material rather than locally. When the animation ticks without an accompanying pointer

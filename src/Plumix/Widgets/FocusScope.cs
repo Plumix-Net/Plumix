@@ -181,6 +181,27 @@ public class Focus : StatefulWidget
     public static bool IsAt(BuildContext context) => MaybeOf(context)?.HasFocus ?? false;
 
     public override State CreateState() => new FocusState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty("debugLabel", DebugLabel, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty("autofocus", value: Autofocus, ifTrue: "AUTOFOCUS", defaultValue: false));
+        properties.Add(new FlagProperty(
+            "canRequestFocus", value: CanRequestFocus, ifFalse: "NOT FOCUSABLE", defaultValue: false));
+        properties.Add(new FlagProperty(
+            "descendantsAreFocusable",
+            value: DescendantsAreFocusable,
+            ifFalse: "DESCENDANTS UNFOCUSABLE",
+            defaultValue: true));
+        properties.Add(new FlagProperty(
+            "descendantsAreTraversable",
+            value: DescendantsAreTraversable,
+            ifFalse: "DESCENDANTS UNTRAVERSABLE",
+            defaultValue: true));
+        properties.Add(new DiagnosticsProperty<FocusNode?>(
+            "focusNode", FocusNode, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 /// <summary>Dart parity source: <c>_FocusWithExternalFocusNode</c>.</summary>

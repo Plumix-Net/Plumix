@@ -32,4 +32,10 @@ public sealed class ImageFiltered : SingleChildRenderObjectWidget
         imageFilter.Enabled = Enabled;
         imageFilter.ImageFilter = ImageFilter;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ImageFilter?>("imageFilter", ImageFilter));
+    }
 }

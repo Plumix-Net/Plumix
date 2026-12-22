@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/gestures/multitap.dart
@@ -587,7 +588,7 @@ public class MultiTapGestureRecognizer : GestureRecognizer
 }
 
 /// <summary>Details for `GestureSerialTapDownCallback`, such as the tap count within the series.</summary>
-public sealed class SerialTapDownDetails : IPositionedGestureDetails
+public sealed class SerialTapDownDetails : IPositionedGestureDetails, IDiagnosticable
 {
     public SerialTapDownDetails(
         PointerDeviceKind kind,
@@ -620,10 +621,20 @@ public sealed class SerialTapDownDetails : IPositionedGestureDetails
 
     /// <summary>The number of consecutive taps this tap represents, starting at one.</summary>
     public int Count { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new IntProperty("buttons", (int?)Buttons));
+        properties.Add(new IntProperty("count", Count));
+    }
 }
 
 /// <summary>Details for `GestureSerialTapCancelCallback`, namely the count of the canceled tap.</summary>
-public sealed class SerialTapCancelDetails
+public sealed class SerialTapCancelDetails : IDiagnosticable
 {
     public SerialTapCancelDetails(int count = 1)
     {
@@ -637,10 +648,16 @@ public sealed class SerialTapCancelDetails
 
     /// <summary>The number of consecutive taps the canceled tap would have represented.</summary>
     public int Count { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new IntProperty("count", Count));
+    }
 }
 
 /// <summary>Details for `GestureSerialTapUpCallback`, such as the tap count within the series.</summary>
-public sealed class SerialTapUpDetails : IPositionedGestureDetails
+public sealed class SerialTapUpDetails : IPositionedGestureDetails, IDiagnosticable
 {
     public SerialTapUpDetails(
         Offset globalPosition = default,
@@ -668,6 +685,15 @@ public sealed class SerialTapUpDetails : IPositionedGestureDetails
 
     /// <summary>The number of consecutive taps this tap represents, starting at one.</summary>
     public int Count { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new IntProperty("count", Count));
+    }
 }
 
 /// <summary>

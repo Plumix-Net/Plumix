@@ -21,7 +21,7 @@ public sealed class MaterialCarouselTests
         Assert.Equal(ThemeData.Light.ColorScheme.Surface, surface.Color);
         Assert.Equal(0.0, surface.Elevation);
         RoundedRectangleBorder shape = Assert.IsType<RoundedRectangleBorder>(surface.Shape);
-        Assert.Equal(28.0, shape.BorderRadius.Physical.Radius);
+        Assert.Equal(28.0, shape.BorderRadius.Physical.TopLeft.X);
         Assert.Null(surface.BorderRadius);
         Assert.Equal(EdgeInsets.All(4), harness.FindWidgets<Padding>()[0].Insets);
     }
@@ -90,7 +90,7 @@ public sealed class MaterialCarouselTests
         Assert.Equal(themeColor, fromTheme.Color);
         Assert.Equal(3.0, fromTheme.Elevation);
         Assert.Equal(Clip.HardEdge, fromTheme.ClipBehavior);
-        Assert.Equal(12.0, Assert.IsType<RoundedRectangleBorder>(fromTheme.Shape).BorderRadius.Physical.Radius);
+        Assert.Equal(12.0, Assert.IsType<RoundedRectangleBorder>(fromTheme.Shape).BorderRadius.Physical.TopLeft.X);
         Assert.Equal(EdgeInsets.All(6), themeHarness.FindWidgets<Padding>()[0].Insets);
 
         using CarouselHarness localHarness = new(
@@ -103,7 +103,7 @@ public sealed class MaterialCarouselTests
         localHarness.Pump();
         MaterialSurface fromLocal = localHarness.FindWidgets<MaterialSurface>()[0];
         Assert.Equal(localColor, fromLocal.Color);
-        Assert.Equal(18.0, Assert.IsType<RoundedRectangleBorder>(fromLocal.Shape).BorderRadius.Physical.Radius);
+        Assert.Equal(18.0, Assert.IsType<RoundedRectangleBorder>(fromLocal.Shape).BorderRadius.Physical.TopLeft.X);
 
         using CarouselHarness widgetHarness = new(
             new CarouselView(
@@ -115,7 +115,7 @@ public sealed class MaterialCarouselTests
         widgetHarness.Pump();
         MaterialSurface fromWidget = widgetHarness.FindWidgets<MaterialSurface>()[0];
         Assert.Equal(widgetColor, fromWidget.Color);
-        Assert.Equal(6.0, Assert.IsType<RoundedRectangleBorder>(fromWidget.Shape).BorderRadius.Physical.Radius);
+        Assert.Equal(6.0, Assert.IsType<RoundedRectangleBorder>(fromWidget.Shape).BorderRadius.Physical.TopLeft.X);
     }
 
     [Fact]

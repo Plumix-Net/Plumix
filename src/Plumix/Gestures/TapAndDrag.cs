@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/gestures/tap_and_drag.dart
@@ -20,7 +21,7 @@ internal enum TapDragState
 }
 
 /// <summary>Details for [GestureTapDragDownCallback], such as the position of the pointer.</summary>
-public sealed class TapDragDownDetails
+public sealed class TapDragDownDetails : IDiagnosticable
 {
     public TapDragDownDetails(
         Offset globalPosition,
@@ -42,10 +43,19 @@ public sealed class TapDragDownDetails
 
     /// The number of consecutive taps before this drag began.
     public int ConsecutiveTapCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
+    }
 }
 
 /// <summary>Details for [GestureTapDragUpCallback].</summary>
-public sealed class TapDragUpDetails
+public sealed class TapDragUpDetails : IDiagnosticable
 {
     public TapDragUpDetails(
         Offset globalPosition,
@@ -66,10 +76,19 @@ public sealed class TapDragUpDetails
     public PointerDeviceKind Kind { get; }
 
     public int ConsecutiveTapCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
+    }
 }
 
 /// <summary>Details for [GestureTapDragStartCallback].</summary>
-public sealed class TapDragStartDetails
+public sealed class TapDragStartDetails : IDiagnosticable
 {
     public TapDragStartDetails(
         Offset globalPosition,
@@ -95,10 +114,21 @@ public sealed class TapDragStartDetails
     public PointerDeviceKind? Kind { get; }
 
     public int ConsecutiveTapCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
+    }
 }
 
 /// <summary>Details for [GestureTapDragUpdateCallback].</summary>
-public sealed class TapDragUpdateDetails
+public sealed class TapDragUpdateDetails : IDiagnosticable
 {
     public TapDragUpdateDetails(
         Offset globalPosition,
@@ -153,10 +183,25 @@ public sealed class TapDragUpdateDetails
     public Offset LocalOffsetFromOrigin { get; }
 
     public int ConsecutiveTapCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "sourceTimeStamp", SourceTimeStampUtc - default(DateTime)));
+        properties.Add(new DiagnosticsProperty<Offset?>("delta", Delta));
+        properties.Add(new DoubleProperty("primaryDelta", PrimaryDelta));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+        properties.Add(new DiagnosticsProperty<Offset?>("offsetFromOrigin", OffsetFromOrigin));
+        properties.Add(new DiagnosticsProperty<Offset?>("localOffsetFromOrigin", LocalOffsetFromOrigin));
+        properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
+    }
 }
 
 /// <summary>Details for [GestureTapDragEndCallback].</summary>
-public sealed class TapDragEndDetails
+public sealed class TapDragEndDetails : IDiagnosticable
 {
     public TapDragEndDetails(
         int consecutiveTapCount,
@@ -193,6 +238,16 @@ public sealed class TapDragEndDetails
     public double? PrimaryVelocity { get; }
 
     public int ConsecutiveTapCount { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<Velocity?>("velocity", Velocity));
+        properties.Add(new DoubleProperty("primaryVelocity", PrimaryVelocity));
+        properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
+    }
 }
 
 /// <summary>

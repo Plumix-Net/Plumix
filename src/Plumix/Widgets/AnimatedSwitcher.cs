@@ -276,6 +276,17 @@ public sealed class AnimatedSwitcher : StatefulWidget
                 .ToArray();
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new IntProperty("duration", (int)Duration.TotalMilliseconds, unit: "ms"));
+        properties.Add(new IntProperty(
+            "reverseDuration",
+            (int?)ReverseDuration?.TotalMilliseconds,
+            unit: "ms",
+            defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public enum CrossFadeState
@@ -517,5 +528,19 @@ public sealed class AnimatedCrossFade : StatefulWidget
                 CurrentWidget.OnEnd?.Invoke();
             }
         }
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<CrossFadeState>("crossFadeState", CrossFadeState));
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry?>(
+            "alignment", Alignment, defaultValue: AlignmentGeometry.TopCenter));
+        properties.Add(new IntProperty("duration", (int)Duration.TotalMilliseconds, unit: "ms"));
+        properties.Add(new IntProperty(
+            "reverseDuration",
+            (int?)ReverseDuration?.TotalMilliseconds,
+            unit: "ms",
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }

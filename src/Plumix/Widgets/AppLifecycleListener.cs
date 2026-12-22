@@ -925,7 +925,7 @@ public partial class WidgetsBinding
     }
 }
 
-public sealed class AppLifecycleListener : WidgetsBindingObserver, IDisposable
+public sealed class AppLifecycleListener : WidgetsBindingObserver, IDisposable, IDiagnosticable
 {
     private bool _isDisposed;
     private AppLifecycleState? _lifecycleState;
@@ -1045,5 +1045,21 @@ public sealed class AppLifecycleListener : WidgetsBindingObserver, IDisposable
     private void ThrowIfDisposed()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<WidgetsBinding?>("binding", Binding));
+        properties.Add(new FlagProperty("onStateChange", value: OnStateChange != null, ifTrue: "onStateChange"));
+        properties.Add(new FlagProperty("onInactive", value: OnInactive != null, ifTrue: "onInactive"));
+        properties.Add(new FlagProperty("onResume", value: OnResume != null, ifTrue: "onResume"));
+        properties.Add(new FlagProperty("onHide", value: OnHide != null, ifTrue: "onHide"));
+        properties.Add(new FlagProperty("onShow", value: OnShow != null, ifTrue: "onShow"));
+        properties.Add(new FlagProperty("onPause", value: OnPause != null, ifTrue: "onPause"));
+        properties.Add(new FlagProperty("onRestart", value: OnRestart != null, ifTrue: "onRestart"));
+        properties.Add(new FlagProperty(
+            "onExitRequested", value: OnExitRequested != null, ifTrue: "onExitRequested"));
+        properties.Add(new FlagProperty("onDetach", value: OnDetach != null, ifTrue: "onDetach"));
     }
 }

@@ -64,6 +64,21 @@ public sealed class OverflowBar : MultiChildRenderObjectWidget
         bar.OverflowDirection = OverflowDirection;
         bar.TextDirection = TextDirection ?? Directionality.Of(context);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DoubleProperty("spacing", Spacing, defaultValue: 0));
+        properties.Add(new EnumProperty<MainAxisAlignment>(
+            "alignment", Alignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("overflowSpacing", OverflowSpacing, defaultValue: 0));
+        properties.Add(new EnumProperty<OverflowBarAlignment>(
+            "overflowAlignment", OverflowAlignment, defaultValue: OverflowBarAlignment.Start));
+        properties.Add(new EnumProperty<VerticalDirection>(
+            "overflowDirection", OverflowDirection, defaultValue: VerticalDirection.Down));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class OverflowBarParentData : ContainerBoxParentData<RenderBox>;

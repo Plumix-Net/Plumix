@@ -161,6 +161,18 @@ public sealed class Visibility : StatelessWidget
             throw new ArgumentException("Cannot maintain focusability if the state is not also maintained.");
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("visible", value: Visible, ifFalse: "hidden", ifTrue: "visible"));
+        properties.Add(new FlagProperty("maintainState", value: MaintainState, ifFalse: "maintainState"));
+        properties.Add(new FlagProperty("maintainAnimation", value: MaintainAnimation, ifFalse: "maintainAnimation"));
+        properties.Add(new FlagProperty("maintainSize", value: MaintainSize, ifFalse: "maintainSize"));
+        properties.Add(new FlagProperty("maintainSemantics", value: MaintainSemantics, ifFalse: "maintainSemantics"));
+        properties.Add(new FlagProperty(
+            "maintainInteractivity", value: MaintainInteractivity, ifFalse: "maintainInteractivity"));
+    }
 }
 
 public sealed class SliverVisibility : StatelessWidget
@@ -284,6 +296,18 @@ public sealed class SliverVisibility : StatelessWidget
         {
             throw new ArgumentException("Cannot maintain interactivity if size is not maintained.");
         }
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("visible", value: Visible, ifFalse: "hidden", ifTrue: "visible"));
+        properties.Add(new FlagProperty("maintainState", value: MaintainState, ifFalse: "maintainState"));
+        properties.Add(new FlagProperty("maintainAnimation", value: MaintainAnimation, ifFalse: "maintainAnimation"));
+        properties.Add(new FlagProperty("maintainSize", value: MaintainSize, ifFalse: "maintainSize"));
+        properties.Add(new FlagProperty("maintainSemantics", value: MaintainSemantics, ifFalse: "maintainSemantics"));
+        properties.Add(new FlagProperty(
+            "maintainInteractivity", value: MaintainInteractivity, ifFalse: "maintainInteractivity"));
     }
 }
 

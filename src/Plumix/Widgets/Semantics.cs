@@ -519,6 +519,12 @@ public sealed class ExcludeSemantics : SingleChildRenderObjectWidget
     {
         ((RenderExcludeSemantics)renderObject).Excluding = Excluding;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<bool?>("excluding", Excluding));
+    }
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (BlockSemantics)
@@ -543,6 +549,12 @@ public sealed class BlockSemantics : SingleChildRenderObjectWidget
     {
         ((RenderBlockSemantics)renderObject).Blocking = Blocking;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<bool?>("blocking", Blocking));
+    }
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (IndexedSemantics)
@@ -566,5 +578,11 @@ public sealed class IndexedSemantics : SingleChildRenderObjectWidget
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
         ((RenderIndexedSemantics)renderObject).Index = Index;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<int?>("index", Index));
     }
 }

@@ -8,7 +8,7 @@ using Plumix.Widgets;
 
 namespace Plumix.Rendering;
 
-public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSortKey>
+public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSortKey>, IDiagnosticable
 {
     public abstract int CompareTo(SemanticsSortKey? other);
 
@@ -37,6 +37,12 @@ public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSor
             properties.Add($"name: {Name}");
         }
     }
+
+    public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new StringProperty("name", Name, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed record OrdinalSortKey(double Order, string? GroupName = null)
@@ -64,6 +70,12 @@ public sealed record OrdinalSortKey(double Order, string? GroupName = null)
     {
         base.DebugDescribeProperties(properties);
         properties.Add($"order: {DoubleProperty.FormatDouble(Order)}");
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DoubleProperty("order", Order, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

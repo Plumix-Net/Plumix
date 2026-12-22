@@ -206,6 +206,12 @@ public class WidgetSpan : PlaceholderSpan
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Child, Alignment, Baseline);
 
     public override string ToString() => "WidgetSpan";
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<Widget?>("widget", Child));
+    }
 }
 
 /// A [ParentDataWidget] that sets [TextParentData.Span].

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Path = Plumix.UI.Path;
@@ -65,6 +66,16 @@ public sealed class PhysicalModel : SingleChildRenderObjectWidget
         physicalModel.Color = Color;
         physicalModel.ShadowColor = ShadowColor;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<BoxShape>("shape", Shape));
+        properties.Add(new DiagnosticsProperty<BorderRadius?>("borderRadius", BorderRadius));
+        properties.Add(new DoubleProperty("elevation", Elevation));
+        properties.Add(new ColorProperty("color", Color));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor));
+    }
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/basic.dart (PhysicalShape)
@@ -119,5 +130,14 @@ public sealed class PhysicalShape : SingleChildRenderObjectWidget
         physicalShape.Elevation = Elevation;
         physicalShape.Color = Color;
         physicalShape.ShadowColor = ShadowColor;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<CustomClipper<Path>?>("clipper", Clipper));
+        properties.Add(new DoubleProperty("elevation", Elevation));
+        properties.Add(new ColorProperty("color", Color));
+        properties.Add(new ColorProperty("shadowColor", ShadowColor));
     }
 }

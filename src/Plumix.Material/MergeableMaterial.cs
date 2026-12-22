@@ -496,31 +496,27 @@ public sealed class MergeableMaterial : StatefulWidget
 
         private BorderRadius ResolveBorderRadius(int index, bool start, bool end)
         {
-            BorderRadius cardBorderRadius = MaterialEdges.KMaterialEdges[MaterialType.Card] ?? BorderRadius.Zero;
-            double cardRadius = cardBorderRadius.Radius;
-            double startRadius = 0.0;
-            double endRadius = 0.0;
+            DebugAssertions.Assert(
+                MaterialEdges.KMaterialEdges[MaterialType.Card] is { } card && card == BorderRadius.All(card.TopLeft));
+            Radius cardRadius = MaterialEdges.KMaterialEdges[MaterialType.Card]!.Value.TopLeft;
+
+            Radius startRadius = Radius.Zero;
+            Radius endRadius = Radius.Zero;
 
             if (index > 0 && _children[index - 1] is MaterialGap startGap)
             {
-                startRadius = cardRadius * _animationTuples[startGap.Key]!.Controller.Evaluate();
+                startRadius = Radius.Lerp(
+                    Radius.Zero, cardRadius, _animationTuples[startGap.Key]!.Controller.Evaluate());
             }
 
             if (index < _children.Count - 2 && _children[index + 1] is MaterialGap endGap)
             {
-                endRadius = cardRadius * _animationTuples[endGap.Key]!.Controller.Evaluate();
+                endRadius = Radius.Lerp(Radius.Zero, cardRadius, _animationTuples[endGap.Key]!.Controller.Evaluate());
             }
 
-            if (CurrentWidget.MainAxis == Axis.Vertical)
-            {
-                double top = start ? cardRadius : startRadius;
-                double bottom = end ? cardRadius : endRadius;
-                return BorderRadius.Only(top, top, bottom, bottom);
-            }
-
-            double left = start ? cardRadius : startRadius;
-            double right = end ? cardRadius : endRadius;
-            return BorderRadius.Only(left, right, right, left);
+            return CurrentWidget.MainAxis == Axis.Vertical
+                ? BorderRadius.Vertical(top: start ? cardRadius : startRadius, bottom: end ? cardRadius : endRadius)
+                : BorderRadius.Horizontal(left: start ? cardRadius : startRadius, right: end ? cardRadius : endRadius);
         }
 
         private double GetGapSize(int index)

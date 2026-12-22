@@ -10,7 +10,7 @@ public delegate void ImageListener(ImageInfo image, bool synchronousCall);
 public delegate void ImageChunkListener(ImageChunkEvent @event);
 public delegate void ImageErrorListener(Exception exception, StackTrace? stackTrace);
 
-public sealed record ImageChunkEvent
+public sealed record ImageChunkEvent : IDiagnosticable
 {
     public ImageChunkEvent(long cumulativeBytesLoaded, long? expectedTotalBytes)
     {
@@ -30,6 +30,13 @@ public sealed record ImageChunkEvent
 
     public long CumulativeBytesLoaded { get; }
     public long? ExpectedTotalBytes { get; }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<long?>("cumulativeBytesLoaded", CumulativeBytesLoaded));
+        properties.Add(new DiagnosticsProperty<long?>("expectedTotalBytes", ExpectedTotalBytes));
+    }
 }
 
 public sealed record ImageStreamListener(
@@ -82,7 +89,7 @@ public sealed class ImageInfo : IDisposable
     public override string ToString() => $"{DebugLabel ?? Image.ToString()} @ {Scale:0.0}x";
 }
 
-public sealed class ImageStream
+public sealed class ImageStream : IDiagnosticable
 {
     private ImageStreamCompleter? _completer;
     private List<ImageStreamListener>? _listeners;
@@ -142,6 +149,20 @@ public sealed class ImageStream
         }
 
         _listeners?.Remove(listener);
+    }
+
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new ObjectFlagProperty<ImageStreamCompleter>(
+            "completer", _completer, ifPresent: _completer is null ? null : Diagnostics.DescribeIdentity(_completer), ifNull: "unresolved"));
+        properties.Add(new ObjectFlagProperty<IReadOnlyList<ImageStreamListener>>(
+            "listeners",
+            _listeners,
+            ifPresent: $"{_listeners?.Count} listener{(_listeners?.Count == 1 ? string.Empty : "s")}",
+            ifNull: "no listeners",
+            level: _completer != null ? DiagnosticLevel.Hidden : DiagnosticLevel.Info));
+        _completer?.DebugFillProperties(properties);
     }
 }
 
@@ -411,6 +432,23 @@ public abstract class ImageStreamCompleter
                 GetType().Name,
                 "An ImageStreamCompleter is disposed after its last listener and keep-alive handle are removed.");
         }
+    }
+
+    public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<ImageInfo?>(
+            "current", _currentImage, ifNull: "unresolved", showName: false));
+        properties.Add(new ObjectFlagProperty<List<ImageStreamListener>>(
+            "listeners",
+            _listeners,
+            ifPresent: $"{_listeners.Count} listener{(_listeners.Count == 1 ? string.Empty : "s")}"));
+        properties.Add(new ObjectFlagProperty<List<ImageErrorListener>>(
+            "ephemeralErrorListeners",
+            _ephemeralErrorListeners,
+            ifPresent: $"{_ephemeralErrorListeners.Count} ephemeralErrorListener"
+                       + (_ephemeralErrorListeners.Count == 1 ? string.Empty : "s")));
+        properties.Add(new FlagProperty("disposed", value: _disposed, ifTrue: "<disposed>"));
     }
 }
 

@@ -8,7 +8,7 @@ namespace Plumix.Widgets;
 // C# already reserves Action/Action<T> for delegates. Flutter's Action<TIntent> is therefore named
 // FlutterAction<TIntent>; the remaining API and lookup/invocation behavior follow the Dart source.
 
-public abstract class Intent
+public abstract class Intent : Diagnosticable
 {
     public static DoNothingIntent DoNothing { get; } = new();
 }
@@ -574,6 +574,13 @@ public sealed class Actions : StatefulWidget
         {
             SetState(() => _version += 1);
         }
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ActionDispatcher?>("dispatcher", Dispatcher));
+        properties.Add(new DiagnosticsProperty<IReadOnlyDictionary<Type, FlutterAction>?>("actions", ActionsMap));
     }
 }
 

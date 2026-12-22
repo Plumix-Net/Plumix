@@ -26,4 +26,10 @@ public sealed class ColorFiltered : SingleChildRenderObjectWidget
     {
         ((RenderColorFilter)renderObject).ColorFilter = ColorFilter;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ColorFilter?>("colorFilter", ColorFilter));
+    }
 }

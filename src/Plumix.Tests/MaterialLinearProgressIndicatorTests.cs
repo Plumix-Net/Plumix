@@ -208,7 +208,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Null(ReadNullableProperty<double>(renderIndicator, "StopIndicatorRadius"));
 
         var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(0.0, radius.Radius, 3);
+        Assert.Equal(0.0, radius.TopLeft.X, 3);
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Equal(2.0, defaultStopRadius.Value, 3);
 
         var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(2.0, radius.Radius, 3);
+        Assert.Equal(2.0, radius.TopLeft.X, 3);
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Null(ReadNullableProperty<double>(renderIndicator, "StopIndicatorRadius"));
 
         var radius = ReadProperty<BorderRadius>(renderIndicator, "BorderRadius");
-        Assert.Equal(0.0, radius.Radius, 3);
+        Assert.Equal(0.0, radius.TopLeft.X, 3);
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Equal(Colors.Green, ReadProperty<Color>(themedRender!, "ValueColor"));
         Assert.Equal(Colors.MediumPurple, ReadProperty<Color>(themedRender, "TrackColor"));
         Assert.Equal(6.0, ReadProperty<double>(themedRender, "MinHeight"), 3);
-        Assert.Equal(3.0, ReadProperty<BorderRadius>(themedRender, "BorderRadius").Radius, 3);
+        Assert.Equal(3.0, ReadProperty<BorderRadius>(themedRender, "BorderRadius").TopLeft.X, 3);
         Assert.Equal(Colors.DeepSkyBlue, ReadNullableRef<Color>(themedRender, "StopIndicatorColor"));
         double? themedStopRadius = ReadNullableProperty<double>(themedRender, "StopIndicatorRadius");
         Assert.NotNull(themedStopRadius);
@@ -348,7 +348,7 @@ public sealed class MaterialLinearProgressIndicatorTests
         Assert.Equal(Colors.DarkRed, ReadProperty<Color>(widgetRender!, "ValueColor"));
         Assert.Equal(Colors.LightGoldenrodYellow, ReadProperty<Color>(widgetRender, "TrackColor"));
         Assert.Equal(8.0, ReadProperty<double>(widgetRender, "MinHeight"), 3);
-        Assert.Equal(4.0, ReadProperty<BorderRadius>(widgetRender, "BorderRadius").Radius, 3);
+        Assert.Equal(4.0, ReadProperty<BorderRadius>(widgetRender, "BorderRadius").TopLeft.X, 3);
         Assert.Equal(Colors.HotPink, ReadNullableRef<Color>(widgetRender, "StopIndicatorColor"));
         double? widgetStopRadius = ReadNullableProperty<double>(widgetRender, "StopIndicatorRadius");
         Assert.NotNull(widgetStopRadius);

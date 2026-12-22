@@ -48,6 +48,12 @@ public sealed class KeyboardListener : StatelessWidget
         OnKeyEvent?.Invoke(keyEvent);
         return KeyEventResult.Ignored;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusNode?>("focusNode", FocusNode));
+    }
 }
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/raw_keyboard_listener.dart
@@ -171,5 +177,11 @@ public sealed class RawKeyboardListener : StatefulWidget
             CurrentWidget.OnKey?.Invoke(keyEvent);
         }
 #pragma warning restore CS0618
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusNode?>("focusNode", FocusNode));
     }
 }

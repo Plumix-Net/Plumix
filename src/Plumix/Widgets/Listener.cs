@@ -91,4 +91,57 @@ public sealed class Listener : SingleChildRenderObjectWidget
         listener.OnPointerSignal = OnPointerSignal;
         listener.Behavior = Behavior;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        List<string> listeners = [];
+        if (OnPointerDown is not null)
+        {
+            listeners.Add("down");
+        }
+
+        if (OnPointerMove is not null)
+        {
+            listeners.Add("move");
+        }
+
+        if (OnPointerUp is not null)
+        {
+            listeners.Add("up");
+        }
+
+        if (OnPointerHover is not null)
+        {
+            listeners.Add("hover");
+        }
+
+        if (OnPointerCancel is not null)
+        {
+            listeners.Add("cancel");
+        }
+
+        if (OnPointerPanZoomStart is not null)
+        {
+            listeners.Add("panZoomStart");
+        }
+
+        if (OnPointerPanZoomUpdate is not null)
+        {
+            listeners.Add("panZoomUpdate");
+        }
+
+        if (OnPointerPanZoomEnd is not null)
+        {
+            listeners.Add("panZoomEnd");
+        }
+
+        if (OnPointerSignal is not null)
+        {
+            listeners.Add("signal");
+        }
+
+        properties.Add(new IterableProperty<String>("listeners", listeners, ifEmpty: "<none>"));
+        properties.Add(new EnumProperty<HitTestBehavior>("behavior", Behavior));
+    }
 }

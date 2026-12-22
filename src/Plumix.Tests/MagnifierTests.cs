@@ -32,7 +32,7 @@ public sealed class MagnifierTests : IDisposable
         Assert.Equal(1, widget.MagnificationScale);
         Assert.Equal(1, widget.Decoration.Opacity);
         Assert.Null(widget.Decoration.Shadows);
-        Assert.Equal(0, ShapeBorderGeometry.ResolveRadius(widget.Decoration.Shape).Radius);
+        Assert.Equal(0, ShapeBorderGeometry.ResolveRadius(widget.Decoration.Shape).TopLeft.X);
         Assert.Throws<ArgumentOutOfRangeException>(() => new RawMagnifier(new Size(-1, 10)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new RawMagnifier(new Size(10, 10), magnificationScale: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new MagnifierDecoration(opacity: 1.1));
@@ -248,7 +248,7 @@ public sealed class MagnifierTests : IDisposable
                 MaterialMagnifier.StandardVerticalFocalPointShift
                 + (MaterialMagnifier.DefaultMagnifierSize.Height / 2.0)),
             render.FocalPointOffset);
-        Assert.Equal(40, ShapeBorderGeometry.ResolveRadius(render.Decoration.Shape).Radius);
+        Assert.Equal(40, ShapeBorderGeometry.ResolveRadius(render.Decoration.Shape).TopLeft.X);
         Assert.Equal(Clip.HardEdge, render.ClipBehavior);
         Assert.Equal(1, render.Decoration.Shadows!.Count);
     }

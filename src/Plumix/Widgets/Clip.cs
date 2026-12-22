@@ -36,6 +36,13 @@ public sealed class ClipOval : SingleChildRenderObjectWidget
         clipOval.Clipper = Clipper;
         clipOval.ClipBehavior = ClipBehavior;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<CustomClipper<Rect>?>(
+            "clipper", Clipper, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class ClipPath : SingleChildRenderObjectWidget
@@ -83,6 +90,13 @@ public sealed class ClipPath : SingleChildRenderObjectWidget
         var clipPath = (RenderClipPath)renderObject;
         clipPath.Clipper = Clipper;
         clipPath.ClipBehavior = ClipBehavior;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<CustomClipper<Path>?>(
+            "clipper", Clipper, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

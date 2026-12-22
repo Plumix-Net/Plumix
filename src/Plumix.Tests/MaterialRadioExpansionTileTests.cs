@@ -600,7 +600,7 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
         ExpansionTileThemeData lerped = ExpansionTileThemeData.Lerp(first, copy, 0.5)!;
 
         Assert.Equal(Colors.ForestGreen, copy.BackgroundColor);
-        Assert.Equal(8.0, ShapeBorderGeometry.ResolveRadius(lerped.Shape).Radius);
+        Assert.Equal(8.0, ShapeBorderGeometry.ResolveRadius(lerped.Shape).TopLeft.X);
         Assert.Equal(first.TilePadding, lerped.TilePadding);
         Assert.Equal(Clip.None, lerped.ClipBehavior);
 

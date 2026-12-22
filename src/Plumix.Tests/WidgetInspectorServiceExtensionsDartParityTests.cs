@@ -1032,7 +1032,7 @@ public sealed class WidgetInspectorServiceExtensionsDartParityTests : IDisposabl
                             child: Transform.Rotate(
                                 angle: 1.0, // radians
                                 child: new ClipRRect(
-                                    borderRadius: new BorderRadius(
+                                    borderRadius: BorderRadius.Only(
                                         topLeft: Radius.Elliptical(10.0, 20.0),
                                         topRight: Radius.Elliptical(5.0, 30.0),
                                         bottomLeft: Radius.Elliptical(2.5, 12.0),

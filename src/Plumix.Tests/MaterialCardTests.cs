@@ -32,7 +32,7 @@ public sealed class MaterialCardTests
         var material = FindMaterialDecoration(harness.RenderView);
         Assert.NotNull(material);
         Assert.Equal(theme.ColorScheme.SurfaceContainerLow, material!.Color);
-        Assert.Equal(12, material.BorderRadius.Radius);
+        Assert.Equal(12, material.BorderRadius.TopLeft.X);
         Assert.True(material.HasShadow);
         Assert.Equal(172, material.Size.Width, 3);
         Assert.Equal(88, material.Size.Height, 3);
@@ -66,7 +66,7 @@ public sealed class MaterialCardTests
         Assert.False(outlinedBackground.HasShadow);
         Assert.Single(FindShapeBorderPaints(outlinedHarness.RenderView));
         Assert.Equal(theme.ColorScheme.OutlineVariant, outlinedBackground.Side.Color);
-        Assert.Equal(12, outlinedBackground.BorderRadius.Radius);
+        Assert.Equal(12, outlinedBackground.BorderRadius.TopLeft.X);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class MaterialCardTests
         var material = FindMaterialDecoration(harness.RenderView);
         Assert.NotNull(material);
         Assert.Equal(cardColor, material!.Color);
-        Assert.Equal(4, material.BorderRadius.Radius);
+        Assert.Equal(4, material.BorderRadius.TopLeft.X);
         Assert.Null(material.Border);
         Assert.True(material.HasShadow);
     }
@@ -157,7 +157,7 @@ public sealed class MaterialCardTests
         var material = FindMaterialDecoration(harness.RenderView);
         Assert.NotNull(material);
         Assert.Equal(themeColor, material!.Color);
-        Assert.Equal(18, material.BorderRadius.Radius);
+        Assert.Equal(18, material.BorderRadius.TopLeft.X);
         Assert.True(material.HasShadow);
 
         var margin = FindDescendant<RenderPadding>(harness.RenderView);
@@ -198,7 +198,7 @@ public sealed class MaterialCardTests
         var material = FindMaterialDecoration(harness.RenderView);
         Assert.NotNull(material);
         Assert.Equal(widgetColor, material!.Color);
-        Assert.Equal(6, material.BorderRadius.Radius);
+        Assert.Equal(6, material.BorderRadius.TopLeft.X);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class MaterialCardTests
         Assert.Equal(Clip.AntiAlias, midpoint.ClipBehavior);
         Assert.Equal(6, midpoint.Elevation);
         Assert.Equal(EdgeInsets.FromLTRB(6, 8, 10, 12), midpoint.Margin);
-        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).Radius);
+        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).TopLeft.X);
         Assert.Equal(2, ShapeBorderGeometry.SideOrNone(midpoint.Shape).Width);
         Assert.Equal(Color.Lerp(Colors.Red, Colors.Blue, 0.5)!, midpoint.Color);
 
@@ -250,7 +250,7 @@ public sealed class MaterialCardTests
                 Shape: new RoundedRectangleBorder(
                     new BorderSide(Colors.Blue, 2), Plumix.Rendering.BorderRadius.Circular(12))), 0.25));
         Assert.Equal(2, scaled.Elevation);
-        Assert.Equal(3, ShapeBorderGeometry.ResolveRadius(scaled.Shape).Radius);
+        Assert.Equal(3, ShapeBorderGeometry.ResolveRadius(scaled.Shape).TopLeft.X);
         Assert.Equal(0.5, ShapeBorderGeometry.SideOrNone(scaled.Shape).Width);
         Assert.Equal(new CardThemeData(), CardThemeData.Lerp(null, null, 0.5));
 
@@ -398,7 +398,7 @@ public sealed class MaterialCardTests
         var canvas = FindMaterialDecoration(canvasHarness.RenderView);
         Assert.NotNull(canvas);
         Assert.Equal(theme.CanvasColor, canvas!.Color);
-        Assert.Equal(0, canvas.BorderRadius.Radius);
+        Assert.Equal(0, canvas.BorderRadius.TopLeft.X);
 
         using var cardHarness = new WidgetRenderHarness(
             BuildThemedCard(new MaterialSurface(
@@ -410,7 +410,7 @@ public sealed class MaterialCardTests
 
         var card = FindMaterialDecoration(cardHarness.RenderView);
         Assert.NotNull(card);
-        Assert.Equal(2, card!.BorderRadius.Radius);
+        Assert.Equal(2, card!.BorderRadius.TopLeft.X);
         Assert.True(card.HasShadow);
         Assert.Equal(ApplySurfaceTint(theme.CardColor, Colors.Red, 3), card.Color);
     }
@@ -479,7 +479,7 @@ public sealed class MaterialCardTests
         Assert.Equal(2, surfaces.Length);
         Assert.All(
             surfaces,
-            surface => Assert.Equal(2, surface.AsBoxDecoration.BorderRadius!.Value.Resolve(null).Radius));
+            surface => Assert.Equal(2, surface.AsBoxDecoration.BorderRadius!.Value.Resolve(null).TopLeft.X));
         Assert.DoesNotContain(
             FindDescendants<RenderDecoratedBox>(harness.RenderView),
             box => box.AsBoxDecoration.BoxShadows is not null);

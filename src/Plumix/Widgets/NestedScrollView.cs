@@ -1491,6 +1491,12 @@ public class SliverOverlapAbsorber : SingleChildRenderObjectWidget
     {
         ((RenderSliverOverlapAbsorber)renderObject).Handle = Handle;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<SliverOverlapAbsorberHandle?>("handle", Handle));
+    }
 }
 
 /// <summary>
@@ -1518,6 +1524,12 @@ public class SliverOverlapInjector : SingleChildRenderObjectWidget
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
         ((RenderSliverOverlapInjector)renderObject).Handle = Handle;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<SliverOverlapAbsorberHandle?>("handle", Handle));
     }
 }
 
@@ -1571,5 +1583,11 @@ public class NestedScrollViewViewport : Viewport
         viewport.Offset = Offset;
         viewport.Handle = Handle;
         viewport.ClipBehavior = ClipBehavior;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<SliverOverlapAbsorberHandle?>("handle", Handle));
     }
 }

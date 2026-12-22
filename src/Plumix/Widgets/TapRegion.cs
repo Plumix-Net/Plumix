@@ -121,6 +121,18 @@ public class TapRegion : SingleChildRenderObjectWidget
     {
         return TapRegionRegistry.MaybeOf(context);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("enabled", value: Enabled, ifFalse: "DISABLED", defaultValue: true));
+        properties.Add(new DiagnosticsProperty<HitTestBehavior?>(
+            "behavior", Behavior, defaultValue: HitTestBehavior.DeferToChild));
+        properties.Add(new DiagnosticsProperty<Object?>(
+            "debugLabel", DebugLabel, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Object?>(
+            "groupId", GroupId, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class TextFieldTapRegion : TapRegion

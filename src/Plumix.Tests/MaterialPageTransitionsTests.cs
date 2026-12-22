@@ -259,7 +259,7 @@ public sealed class MaterialPageTransitionsTests : IDisposable
 
         Assert.True(detailsRoute.PopGestureInProgress);
         Assert.Equal(0.5, detailsRoute.Animation.Value, precision: 6);
-        Assert.Contains(FindWidgets<ClipRRect>(root), clip => clip.BorderRadius.Physical.Radius > 0.0);
+        Assert.Contains(FindWidgets<ClipRRect>(root), clip => clip.BorderRadius.Physical.TopLeft.X > 0.0);
 
         WidgetsBinding.Instance.HandleCancelBackGesture();
         Settle(root.TestOwner);

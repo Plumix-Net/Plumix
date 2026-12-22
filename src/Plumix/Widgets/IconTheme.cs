@@ -307,6 +307,12 @@ public sealed class IconTheme : InheritedTheme
     {
         return context.DependOnInheritedWidgetOfExactType<IconTheme>()?.Data ?? IconThemeData.Fallback;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        Data.DebugFillProperties(properties);
+    }
 }
 
 public sealed class AnimatedIconTheme : StatefulWidget

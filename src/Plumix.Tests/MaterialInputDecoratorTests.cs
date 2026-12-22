@@ -680,7 +680,7 @@ public sealed class MaterialInputDecoratorTests
             gapPadding: 6.0);
         var scaled = (OutlineInputBorder)outline.Scale(0.5);
         Assert.Equal(2.0, scaled.BorderSide.Width, precision: 6);
-        Assert.Equal(4.0, scaled.BorderRadius.TopLeft, precision: 6);
+        Assert.Equal(4.0, scaled.BorderRadius.TopLeft.X, precision: 6);
         Assert.Equal(3.0, scaled.GapPadding, precision: 6);
 
         // UnderlineInputBorder.scale drops the radius, reverting to the default top radii.
@@ -689,8 +689,8 @@ public sealed class MaterialInputDecoratorTests
             BorderRadius.Circular(9.0));
         var scaledUnderline = (UnderlineInputBorder)underline.Scale(0.5);
         Assert.Equal(2.0, scaledUnderline.BorderSide.Width, precision: 6);
-        Assert.Equal(4.0, scaledUnderline.BorderRadius.TopLeft, precision: 6);
-        Assert.Equal(0.0, scaledUnderline.BorderRadius.BottomLeft, precision: 6);
+        Assert.Equal(4.0, scaledUnderline.BorderRadius.TopLeft.X, precision: 6);
+        Assert.Equal(0.0, scaledUnderline.BorderRadius.BottomLeft.X, precision: 6);
 
         var target = new OutlineInputBorder(
             new BorderSide(Colors.Black, 8.0),
@@ -698,7 +698,7 @@ public sealed class MaterialInputDecoratorTests
             gapPadding: 10.0);
         var mid = (OutlineInputBorder)ShapeBorder.Lerp(outline, target, 0.5)!;
         Assert.Equal(6.0, mid.BorderSide.Width, precision: 6);
-        Assert.Equal(12.0, mid.BorderRadius.TopLeft, precision: 6);
+        Assert.Equal(12.0, mid.BorderRadius.TopLeft.X, precision: 6);
         // gapPadding is taken from the source border verbatim rather than interpolated.
         Assert.Equal(6.0, mid.GapPadding, precision: 6);
 

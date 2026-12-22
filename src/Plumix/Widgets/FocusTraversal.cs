@@ -1153,7 +1153,7 @@ public class ReadingOrderTraversalPolicy : DirectionalFocusTraversalPolicy
 }
 
 /// <summary>Dart parity source: <c>FocusOrder</c>.</summary>
-public abstract class FocusOrder : IComparable<FocusOrder>
+public abstract class FocusOrder : Diagnosticable, IComparable<FocusOrder>
 {
     public int CompareTo(FocusOrder? other)
     {
@@ -1181,6 +1181,12 @@ public sealed class NumericFocusOrder : FocusOrder
     public double Order { get; }
 
     protected override int DoCompare(FocusOrder other) => Order.CompareTo(((NumericFocusOrder)other).Order);
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DoubleProperty("order", Order));
+    }
 }
 
 /// <summary>Dart parity source: <c>LexicalFocusOrder</c>.</summary>
@@ -1195,6 +1201,12 @@ public sealed class LexicalFocusOrder : FocusOrder
 
     protected override int DoCompare(FocusOrder other) =>
         string.CompareOrdinal(Order, ((LexicalFocusOrder)other).Order);
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty("order", Order));
+    }
 }
 
 /// <summary>Dart parity source: <c>_OrderedFocusInfo</c>.</summary>
@@ -1261,6 +1273,12 @@ public sealed class FocusTraversalOrder : InheritedWidget
 
     public static FocusOrder? MaybeOf(BuildContext context) =>
         context.GetInheritedWidgetOfExactType<FocusTraversalOrder>()?.Order;
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusOrder?>("order", Order));
+    }
 }
 
 /// <summary>Dart parity source: <c>_FocusTraversalGroupNode</c>.</summary>
@@ -1416,6 +1434,12 @@ public sealed class FocusTraversalGroup : StatefulWidget
                 descendantsAreTraversable: CurrentWidget.DescendantsAreTraversable);
         }
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FocusTraversalPolicy?>("policy", Policy));
+    }
 }
 
 /// <summary>Dart parity source: <c>RequestFocusIntent</c>.</summary>
@@ -1493,6 +1517,12 @@ public class DirectionalFocusIntent : Intent
     public TraversalDirection Direction { get; }
 
     public bool IgnoreTextFields { get; }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<TraversalDirection>("direction", Direction));
+    }
 }
 
 /// <summary>Dart parity source: <c>DirectionalFocusAction</c>.</summary>

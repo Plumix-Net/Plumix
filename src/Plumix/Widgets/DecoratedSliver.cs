@@ -36,4 +36,12 @@ public sealed class DecoratedSliver : SingleChildRenderObjectWidget
         decoratedSliver.Position = Position;
         decoratedSliver.Configuration = ImageConfigurationUtils.CreateLocalImageConfiguration(context);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        string label = Position == DecorationPosition.Background ? "bg" : "fg";
+        properties.Add(new EnumProperty<DecorationPosition>("position", Position, level: DiagnosticLevel.Hidden));
+        properties.Add(new DiagnosticsProperty<Decoration?>(label, Decoration));
+    }
 }

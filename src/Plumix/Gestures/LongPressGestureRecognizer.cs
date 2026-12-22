@@ -9,25 +9,61 @@ namespace Plumix.Gestures;
 public readonly record struct LongPressDownDetails(
     Offset GlobalPosition = default,
     Offset LocalPosition = default,
-    PointerDeviceKind? Kind = null) : IPositionedGestureDetails;
+    PointerDeviceKind? Kind = null) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
+    }
+}
 
 /// <summary>Details for `GestureLongPressStartCallback`.</summary>
 public readonly record struct LongPressStartDetails(
     Offset GlobalPosition = default,
-    Offset LocalPosition = default) : IPositionedGestureDetails;
+    Offset LocalPosition = default) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+    }
+}
 
 /// <summary>Details for `GestureLongPressMoveUpdateCallback`.</summary>
 public readonly record struct LongPressMoveUpdateDetails(
     Offset GlobalPosition = default,
     Offset LocalPosition = default,
     Offset OffsetFromOrigin = default,
-    Offset LocalOffsetFromOrigin = default) : IPositionedGestureDetails;
+    Offset LocalOffsetFromOrigin = default) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("offsetFromOrigin", OffsetFromOrigin));
+        properties.Add(new DiagnosticsProperty<Offset?>("localOffsetFromOrigin", LocalOffsetFromOrigin));
+    }
+}
 
 /// <summary>Details for `GestureLongPressEndCallback`.</summary>
 public readonly record struct LongPressEndDetails(
     Offset GlobalPosition = default,
     Offset LocalPosition = default,
-    Velocity Velocity = default) : IPositionedGestureDetails;
+    Velocity Velocity = default) : IPositionedGestureDetails, IDiagnosticable
+{
+    public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        properties.Add(new DiagnosticsProperty<Offset?>("globalPosition", GlobalPosition));
+        properties.Add(new DiagnosticsProperty<Offset?>("localPosition", LocalPosition));
+        properties.Add(new DiagnosticsProperty<Velocity?>("velocity", Velocity));
+    }
+}
 
 /// <summary>
 /// Recognizes when the user has pressed down at the same location for a long period of time.

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 
 namespace Plumix.Widgets;
@@ -78,5 +79,13 @@ public sealed class ImageIcon : StatelessWidget
                 color: UseOriginalColors ? null : iconColor,
                 fit: BoxFit.ScaleDown,
                 excludeFromSemantics: true));
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ImageProvider?>("image", Image, ifNull: "<empty>", showName: false));
+        properties.Add(new DoubleProperty("size", Size, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }

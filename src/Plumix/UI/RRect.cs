@@ -84,10 +84,10 @@ public readonly record struct RRect
 
     public BorderRadius Radii => new(TopLeft, TopRight, BottomRight, BottomLeft);
     public static RRect FromRectAndCorners(Rect rect, BorderRadius borderRadius) => new(
-        rect, borderRadius.TopLeftRadius.Clamp(minimum: Radius.Zero),
-        borderRadius.TopRightRadius.Clamp(minimum: Radius.Zero),
-        borderRadius.BottomRightRadius.Clamp(minimum: Radius.Zero),
-        borderRadius.BottomLeftRadius.Clamp(minimum: Radius.Zero));
+        rect, borderRadius.TopLeft.Clamp(minimum: Radius.Zero),
+        borderRadius.TopRight.Clamp(minimum: Radius.Zero),
+        borderRadius.BottomRight.Clamp(minimum: Radius.Zero),
+        borderRadius.BottomLeft.Clamp(minimum: Radius.Zero));
 
     /// <summary>Whether the point specified by the given offset lies inside the rounded rectangle.</summary>
     /// <remarks>

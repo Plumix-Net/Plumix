@@ -54,7 +54,7 @@ public sealed class MaterialNavigationSurfacesTests
             box => box.AsBoxDecoration.Color == Colors.DarkGreen);
         Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
             box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).TopLeft.X == 9999);
         Assert.Equal(colors.OnSurface,
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.Equal(Colors.CadetBlue,
@@ -175,7 +175,7 @@ public sealed class MaterialNavigationSurfacesTests
         Assert.Equal(70, midpoint.Height);
         Assert.Equal(2, midpoint.Elevation);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(0xFF, 127, 127, 127), midpoint.BackgroundColor);
-        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).Radius);
+        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).TopLeft.X);
         Assert.Equal(2, ShapeBorderGeometry.SideOrNone(midpoint.IndicatorShape).Width);
         Assert.Equal(15, midpoint.LabelTextStyle!.Resolve(states)!.FontSize);
         Assert.Equal(20, midpoint.IconTheme!.Resolve(states)!.Size);
@@ -366,7 +366,7 @@ public sealed class MaterialNavigationSurfacesTests
             box => box.AsBoxDecoration.Color == Colors.DarkGreen);
         Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
             box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).TopLeft.X == 9999);
         // Dart paints a destination's `backgroundColor` with `Ink`, so it lands on the drawer's
         // material as an ink decoration rather than as a `DecoratedBox`.
         Assert.Contains(InkFeatureProbe.Decorations(harness.RenderView),
@@ -423,7 +423,7 @@ public sealed class MaterialNavigationSurfacesTests
         ColorMatchers.AssertSameColorAs(Color.FromARGB(0xFF, 127, 127, 127), midpoint.ShadowColor);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(0xFF, 127, 127, 127), midpoint.SurfaceTintColor);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(0xFF, 127, 127, 127), midpoint.IndicatorColor);
-        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).Radius);
+        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).TopLeft.X);
         Assert.Equal(2, ShapeBorderGeometry.SideOrNone(midpoint.IndicatorShape).Width);
         Assert.Equal(begin.IndicatorSize, midpoint.IndicatorSize);
         Assert.Equal(15, midpoint.LabelTextStyle!.Resolve(states)!.FontSize);
@@ -629,7 +629,7 @@ public sealed class MaterialNavigationSurfacesTests
             box => box.AsBoxDecoration.Color == Colors.DarkGreen);
         Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
             box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).TopLeft.X == 9999);
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView),
             box => box.AdditionalConstraints.MinWidth == 80);
         Assert.NotNull(FindParagraph(harness.RenderView, "rail-selected-one"));
@@ -812,7 +812,7 @@ public sealed class MaterialNavigationSurfacesTests
         Assert.Equal(NavigationRailLabelType.All, midpoint.LabelType);
         Assert.True(midpoint.UseIndicator);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(0xFF, 127, 127, 127), midpoint.IndicatorColor);
-        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).Radius);
+        Assert.Equal(8, ShapeBorderGeometry.ResolveRadius(midpoint.IndicatorShape).TopLeft.X);
         Assert.Equal(70, midpoint.MinWidth);
         Assert.Equal(240, midpoint.MinExtendedWidth);
     }

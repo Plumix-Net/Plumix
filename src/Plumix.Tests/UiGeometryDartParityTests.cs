@@ -341,11 +341,11 @@ public sealed class UiGeometryDartParityTests
     public void BorderRadiusRetainsNegativeTweenValuesButClampsWhenCreatingShapes()
     {
         BorderRadius radius = BorderRadius.Circular(-3);
-        Assert.Equal(Radius.Circular(-3), radius.TopLeftRadius);
+        Assert.Equal(Radius.Circular(-3), radius.TopLeft);
         Assert.Equal(Radius.Zero, radius.ToRRect(Rect.FromLTWH(0, 0, 10, 10)).TopLeft);
         Assert.Equal(Radius.Zero, radius.ToRSuperellipse(Rect.FromLTWH(0, 0, 10, 10)).TopLeft);
         var extrapolated = BorderRadius.Lerp(BorderRadius.Zero, BorderRadius.Circular(4), -1)!.Value;
-        Assert.Equal(Radius.Circular(-4), extrapolated.TopLeftRadius);
+        Assert.Equal(Radius.Circular(-4), extrapolated.TopLeft);
         Assert.Equal(Radius.Zero, extrapolated.ToRRect(Rect.FromLTWH(0, 0, 10, 10)).TopLeft);
     }
 

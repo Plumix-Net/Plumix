@@ -135,10 +135,10 @@ public sealed record RoundedSuperellipseBorder : OutlinedBorder
         BorderRadius radius = BorderRadius.Resolve(textDirection ?? TextDirection.Ltr);
         return RSuperellipse.FromRectAndCorners(
             rect,
-            radius.TopLeftRadius,
-            radius.TopRightRadius,
-            radius.BottomRightRadius,
-            radius.BottomLeftRadius);
+            radius.TopLeft,
+            radius.TopRight,
+            radius.BottomRight,
+            radius.BottomLeft);
     }
 }
 

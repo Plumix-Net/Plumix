@@ -195,6 +195,29 @@ public sealed class RawTooltip : StatefulWidget
 
         return value;
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new StringProperty(
+            "semantics",
+            SemanticsTooltip,
+            showName: string.IsNullOrEmpty(SemanticsTooltip),
+            defaultValue: string.IsNullOrEmpty(SemanticsTooltip)
+                ? DiagnosticsDefaults.NullValue
+                : DiagnosticsDefaults.NoDefaultValue));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "hover delay", HoverDelay, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "touch delay", TouchDelay, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TimeSpan?>(
+            "dismiss delay", DismissDelay, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<TooltipTriggerMode?>(
+            "triggerMode", TriggerMode, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty("enableFeedback", value: EnableFeedback, ifTrue: "true", showName: true));
+        properties.Add(new DiagnosticsProperty<TooltipPositionDelegate?>(
+            "positionDelegate", PositionDelegate, defaultValue: DiagnosticsDefaults.NullValue));
+    }
 }
 
 public sealed class RawTooltipState : State<RawTooltip>

@@ -209,7 +209,7 @@ public sealed class Magnifier : StatelessWidget
             size: Size,
             decoration: new MagnifierDecoration(
                 shape: new RoundedRectangleBorder(borderRadius:
-                    Plumix.Rendering.BorderRadius.Circular(BorderRadius.Radius)),
+                    BorderRadius),
                 shadows: Shadows),
             clipBehavior: ClipBehavior,
             magnificationScale: Magnification,

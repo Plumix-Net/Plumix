@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using System.Runtime.CompilerServices;
 using Plumix.Gestures;
 using Plumix.UI;
@@ -397,5 +398,15 @@ public sealed class RenderTapRegion : RenderProxyBoxWithHitTestBehavior
 
         _registry!.UnregisterTapRegion(this);
         _isRegistered = false;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<String?>(
+            "debugLabel", DebugLabel, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Object?>(
+            "groupId", GroupId, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new FlagProperty("enabled", value: Enabled, ifFalse: "DISABLED", defaultValue: true));
     }
 }

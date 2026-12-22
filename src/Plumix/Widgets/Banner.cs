@@ -246,4 +246,11 @@ public sealed class CheckedModeBanner : StatelessWidget
         return Child;
 #endif
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        string message = Constants.KDebugMode ? "\"DEBUG\"" : "disabled";
+        properties.Add(DiagnosticsNode.Message(message));
+    }
 }

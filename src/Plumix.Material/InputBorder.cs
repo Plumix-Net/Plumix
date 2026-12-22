@@ -174,15 +174,15 @@ public record UnderlineInputBorder : InputBorder
             return;
         }
 
-        if (BorderRadius.BottomLeftRadius != Radius.Zero || BorderRadius.BottomRightRadius != Radius.Zero)
+        if (BorderRadius.BottomLeft != Radius.Zero || BorderRadius.BottomRight != Radius.Zero)
         {
             // This prevents the border from leaking the color due to anti-aliasing rounding errors.
             var maximum = Radius.Circular(rect.Height / 2.0);
             BorderRadius updatedBorderRadius = BorderRadius.Only(
                 topLeft: Radius.Zero,
                 topRight: Radius.Zero,
-                bottomRight: BorderRadius.BottomRightRadius.Clamp(maximum),
-                bottomLeft: BorderRadius.BottomLeftRadius.Clamp(maximum));
+                bottomRight: BorderRadius.BottomRight.Clamp(maximum),
+                bottomLeft: BorderRadius.BottomLeft.Clamp(maximum));
             BoxBorder.PaintNonUniformBorder(
                 context,
                 rect,
@@ -235,10 +235,10 @@ public record OutlineInputBorder : InputBorder
     public BorderRadius BorderRadius { get; init; }
 
     internal static bool CornersAreCircular(BorderRadius borderRadius) =>
-        borderRadius.TopLeftRadius.X == borderRadius.TopLeftRadius.Y
-        && borderRadius.BottomLeftRadius.X == borderRadius.BottomLeftRadius.Y
-        && borderRadius.TopRightRadius.X == borderRadius.TopRightRadius.Y
-        && borderRadius.BottomRightRadius.X == borderRadius.BottomRightRadius.Y;
+        borderRadius.TopLeft.X == borderRadius.TopLeft.Y
+        && borderRadius.BottomLeft.X == borderRadius.BottomLeft.Y
+        && borderRadius.TopRight.X == borderRadius.TopRight.Y
+        && borderRadius.BottomRight.X == borderRadius.BottomRight.Y;
 
     public override bool IsOutline => true;
 

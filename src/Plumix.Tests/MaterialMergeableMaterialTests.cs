@@ -49,7 +49,7 @@ public sealed class MaterialMergeableMaterialTests
         Assert.Equal(2.5, body.Elevation);
         Assert.All(
             SliceDecorations(harness),
-            decoration => Assert.Equal(2, decoration.BorderRadius!.Value.Resolve(null).Radius));
+            decoration => Assert.Equal(2, decoration.BorderRadius!.Value.Resolve(null).TopLeft.X));
         Assert.DoesNotContain(
             FindDescendants<RenderDecoratedBox>(harness.RenderView),
             box => box.AsBoxDecoration.BoxShadows is not null);
@@ -302,19 +302,19 @@ public sealed class MaterialMergeableMaterialTests
     {
         BoxDecoration[] decorations = SliceDecorations(harness);
         Assert.Equal(expectedCount, decorations.Length);
-        Assert.All(decorations, decoration => Assert.Equal(2, decoration.BorderRadius!.Value.Resolve(null).Radius));
+        Assert.All(decorations, decoration => Assert.Equal(2, decoration.BorderRadius!.Value.Resolve(null).TopLeft.X));
     }
 
     private static void AssertShiftingInnerCorners(WidgetRenderHarness harness, int expectedCount = 2)
     {
         BoxDecoration[] decorations = SliceDecorations(harness);
         Assert.Equal(expectedCount, decorations.Length);
-        Assert.InRange(decorations[0].BorderRadius!.Value.Resolve(null).BottomLeft, 0.001, 1.999);
-        Assert.InRange(decorations[^1].BorderRadius!.Value.Resolve(null).TopLeft, 0.001, 1.999);
+        Assert.InRange(decorations[0].BorderRadius!.Value.Resolve(null).BottomLeft.X, 0.001, 1.999);
+        Assert.InRange(decorations[^1].BorderRadius!.Value.Resolve(null).TopLeft.X, 0.001, 1.999);
         if (expectedCount == 3)
         {
-            Assert.InRange(decorations[1].BorderRadius!.Value.Resolve(null).TopLeft, 0.001, 1.999);
-            Assert.InRange(decorations[1].BorderRadius!.Value.Resolve(null).BottomLeft, 0.001, 1.999);
+            Assert.InRange(decorations[1].BorderRadius!.Value.Resolve(null).TopLeft.X, 0.001, 1.999);
+            Assert.InRange(decorations[1].BorderRadius!.Value.Resolve(null).BottomLeft.X, 0.001, 1.999);
         }
     }
 

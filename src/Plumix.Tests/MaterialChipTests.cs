@@ -181,7 +181,7 @@ public sealed class MaterialChipTests : IDisposable
         Assert.Equal(EdgeInsets.All(3), midpoint.Padding);
         ColorMatchers.AssertSameColorAs(middleGray, midpoint.Side!.Value.Color);
         Assert.Equal(3, midpoint.Side.Value.Width);
-        Assert.Equal(6, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).Radius);
+        Assert.Equal(6, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).TopLeft.X);
         Assert.Equal(15, midpoint.LabelStyle!.FontSize);
         Assert.Equal(Brightness.Light, midpoint.Brightness);
         Assert.Equal(3, midpoint.Elevation);
@@ -964,7 +964,7 @@ public sealed class MaterialChipTests : IDisposable
     }
 
     private static double ChipRadius(ShapeDecoration decoration) =>
-        ShapeBorderGeometry.ResolveRadius(decoration.Shape).TopLeft;
+        ShapeBorderGeometry.ResolveRadius(decoration.Shape).TopLeft.X;
 
     private static BorderSide ChipSide(ShapeDecoration decoration) =>
         ShapeBorderGeometry.SideOrNone(decoration.Shape);

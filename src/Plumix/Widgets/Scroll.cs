@@ -546,6 +546,13 @@ public sealed class PrimaryScrollController : InheritedWidget
     {
         return !ReferenceEquals(((PrimaryScrollController)oldWidget).Controller, Controller);
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ScrollController?>(
+            "controller", Controller, ifNull: "no controller", showName: false));
+    }
 }
 
 public class ScrollController : ChangeNotifier
