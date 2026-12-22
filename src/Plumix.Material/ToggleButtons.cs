@@ -403,7 +403,7 @@ public sealed class ToggleButtons : StatelessWidget
 
     private static Color WithOpacity(Color color, double opacity)
     {
-        return NavigationSurfaceUtilities.WithOpacity(color, opacity);
+        return color.WithOpacity(opacity);
     }
 }
 

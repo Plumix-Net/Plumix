@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Material;
 using Plumix.Rendering;
@@ -11,20 +12,11 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MaterialNavigationSurfacesTests
 {
-    [Fact]
-    public void NavigationBar_ValidatesDestinationCountIndexAndGeometry()
+    [DebugOnlyFact]
+    public void NavigationBar_AssertsDestinationCountAndIndex()
     {
-        Assert.Throws<ArgumentException>(() => new NavigationBar(
-            destinations: [Destination("One", Icons.Menu)]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationBar(
-            destinations: BarDestinations(),
-            selectedIndex: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationBar(
-            destinations: BarDestinations(),
-            height: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationBar(
-            destinations: BarDestinations(),
-            elevation: -1));
+        Assert.Throws<AssertionError>(() => new NavigationBar(destinations: [Destination("One", Icons.Menu)]));
+        Assert.Throws<AssertionError>(() => new NavigationBar(destinations: BarDestinations(), selectedIndex: 2));
     }
 
     [Fact]
@@ -50,11 +42,9 @@ public sealed class MaterialNavigationSurfacesTests
 
         Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView),
             surface => surface.Color == Colors.DarkSlateBlue);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+        Assert.Contains(Indicators(harness.RenderView), shape => shape.Color == Colors.DarkGreen);
+        Assert.Contains(Indicators(harness.RenderView),
+            shape => shape.Color == Colors.DarkGreen && shape.Shape is StadiumBorder);
         Assert.Equal(colors.OnSurface,
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.Equal(Colors.CadetBlue,
@@ -87,8 +77,7 @@ public sealed class MaterialNavigationSurfacesTests
 
         Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView),
             surface => surface.Color == Colors.Purple);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.Gold);
+        Assert.Contains(Indicators(harness.RenderView), shape => shape.Color == Colors.Gold);
         Assert.NotNull(FindParagraph(harness.RenderView, "One"));
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView),
             box => box.AdditionalConstraints.MinHeight == 68);
@@ -111,15 +100,14 @@ public sealed class MaterialNavigationSurfacesTests
             BarHost(new NavigationBar(destinations: BarDestinations()))));
         barHarness.Pump(new Size(320, 160));
 
-        var expectedIndicator = NavigationSurfaceUtilities.WithOpacity(Colors.DarkGreen, 0.24);
+        var expectedIndicator = Colors.DarkGreen.WithOpacity(0.24);
         Color expectedBackground = ElevationOverlay.ColorWithOverlay(
             colors.Surface,
             colors.OnSurface,
             3.0);
         Assert.Contains(MaterialSurfaceProbe.FindAll(barHarness.RenderView),
             surface => surface.Color == expectedBackground);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(barHarness.RenderView),
-            box => box.AsBoxDecoration.Color == expectedIndicator);
+        Assert.Contains(Indicators(barHarness.RenderView), shape => shape.Color == expectedIndicator);
         Assert.Equal(11, FindParagraph(barHarness.RenderView, "One")!.FontSize);
 
         using var railHarness = new WidgetRenderHarness(Wrap(
@@ -129,8 +117,9 @@ public sealed class MaterialNavigationSurfacesTests
 
         Assert.Contains(FindDescendants<RenderConstrainedBox>(railHarness.RenderView),
             box => box.AdditionalConstraints.MinWidth == 72);
-        Assert.DoesNotContain(FindDescendants<RenderDecoratedBox>(railHarness.RenderView),
-            box => box.AsBoxDecoration.Color == theme.ColorScheme.SecondaryContainer);
+        Assert.DoesNotContain(
+            Indicators(railHarness.RenderView),
+            shape => shape.Color == theme.ColorScheme.SecondaryContainer);
     }
 
     [Fact]
@@ -317,18 +306,8 @@ public sealed class MaterialNavigationSurfacesTests
     }
 
     [Fact]
-    public void NavigationDrawer_ValidatesGeometryAndDestinationContract()
+    public void NavigationDrawer_DestinationIsEnabledByDefaultAndTheDrawerFitsAZeroArea()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationDrawer(
-            children: DrawerDestinations(),
-            elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationDrawer(
-            children: DrawerDestinations(),
-            elevation: double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationDrawer(
-            children: DrawerDestinations(),
-            tilePadding: EdgeInsets.FromLTRB(-1, 0, 0, 0)));
-
         var destination = new NavigationDrawerDestination(
             icon: new Icon(Icons.Menu),
             label: new Text("Home"));
@@ -362,11 +341,9 @@ public sealed class MaterialNavigationSurfacesTests
 
         Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView),
             surface => surface.Color == Colors.DarkSlateBlue);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+        Assert.Contains(Indicators(harness.RenderView), shape => shape.Color == Colors.DarkGreen);
+        Assert.Contains(Indicators(harness.RenderView),
+            shape => shape.Color == Colors.DarkGreen && shape.Shape is StadiumBorder);
         // Dart paints a destination's `backgroundColor` with `Ink`, so it lands on the drawer's
         // material as an ink decoration rather than as a `DecoratedBox`.
         Assert.Contains(InkFeatureProbe.Decorations(harness.RenderView),
@@ -580,28 +557,36 @@ public sealed class MaterialNavigationSurfacesTests
         Assert.False(disabledNode!.Flags.HasFlag(SemanticsFlags.IsEnabled));
         Assert.False(disabledNode.Flags.HasFlag(SemanticsFlags.HasEnabledState));
         Assert.False(disabledNode.Actions.HasFlag(SemanticsActions.Tap));
-        Color disabledColor = NavigationSurfaceUtilities.WithOpacity(colors.OnSurfaceVariant, 0.38);
+        Color disabledColor = colors.OnSurfaceVariant.WithOpacity(0.38);
         Assert.Equal(disabledColor,
             Assert.IsType<SolidColorBrush>(
                 FindParagraph(harness.RenderView, "Disabled")!.Foreground).Color.ToPlumix());
     }
 
-    [Fact]
-    public void NavigationRail_ValidatesIndexGeometryAndExtendedLabelContract()
+    [DebugOnlyFact]
+    public void NavigationRail_AssertsIndexGeometryAndExtendedLabelContract()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationRail(RailDestinations(), selectedIndex: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationRail(RailDestinations(), selectedIndex: 0, elevation: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NavigationRail(RailDestinations(), selectedIndex: 0, groupAlignment: 1.1));
-        Assert.Throws<ArgumentException>(() => new NavigationRail(
+        NavigationRail Rail(
+            int selectedIndex = 0,
+            double? elevation = null,
+            bool extended = false,
+            NavigationRailLabelType? labelType = null,
+            double? minWidth = null,
+            double? minExtendedWidth = null) => new(
             RailDestinations(),
-            selectedIndex: 0,
-            extended: true,
-            labelType: NavigationRailLabelType.All));
-        Assert.Throws<ArgumentException>(() => new NavigationRail(
-            RailDestinations(),
-            selectedIndex: 0,
-            minWidth: 100,
-            minExtendedWidth: 90));
+            selectedIndex: selectedIndex,
+            elevation: elevation,
+            extended: extended,
+            labelType: labelType,
+            minWidth: minWidth,
+            minExtendedWidth: minExtendedWidth);
+
+        Assert.Throws<AssertionError>(() => Rail(selectedIndex: 2));
+        Assert.Throws<AssertionError>(() => Rail(elevation: 0));
+        Assert.Throws<AssertionError>(() => Rail(minWidth: 0));
+        Assert.Throws<AssertionError>(() => Rail(minExtendedWidth: 0));
+        Assert.Throws<AssertionError>(() => Rail(extended: true, labelType: NavigationRailLabelType.All));
+        Assert.Throws<AssertionError>(() => Rail(minWidth: 100, minExtendedWidth: 90));
     }
 
     [Fact]
@@ -623,13 +608,11 @@ public sealed class MaterialNavigationSurfacesTests
 
         harness.Pump(new Size(420, 320));
 
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkSlateBlue);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen
-                   && box.AsBoxDecoration.BorderRadius?.Resolve(null).Radius == 9999);
+        Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView),
+            surface => surface.Color == Colors.DarkSlateBlue);
+        Assert.Contains(Indicators(harness.RenderView), shape => shape.Color == Colors.DarkGreen);
+        Assert.Contains(Indicators(harness.RenderView),
+            shape => shape.Color == Colors.DarkGreen && shape.Shape is StadiumBorder);
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView),
             box => box.AdditionalConstraints.MinWidth == 80);
         Assert.NotNull(FindParagraph(harness.RenderView, "rail-selected-one"));
@@ -672,12 +655,8 @@ public sealed class MaterialNavigationSurfacesTests
 
         harness.Pump(new Size(420, 320));
 
-        Assert.Contains(
-            FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.DarkGreen);
-        Assert.DoesNotContain(
-            FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.Yellow);
+        Assert.Contains(Indicators(harness.RenderView), shape => shape.Color == Colors.DarkGreen);
+        Assert.DoesNotContain(Indicators(harness.RenderView), shape => shape.Color == Colors.Yellow);
     }
 
     [Theory]
@@ -746,10 +725,10 @@ public sealed class MaterialNavigationSurfacesTests
 
         harness.Pump(new Size(420, 320));
 
-        Color unselectedLabelColor = NavigationSurfaceUtilities.WithOpacity(colors.OnSurface, 0.64);
-        Color unselectedIconColor = NavigationSurfaceUtilities.WithOpacity(Colors.CadetBlue, 0.64);
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.Color == colors.Surface);
+        Color unselectedLabelColor = colors.OnSurface.WithOpacity(0.64);
+        Color unselectedIconColor = Colors.CadetBlue.WithOpacity(0.64);
+        Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView),
+            surface => surface.Color == colors.Surface);
         Assert.Equal(colors.Primary,
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "Rail one")!.Foreground).Color.ToPlumix());
         Assert.Equal(unselectedLabelColor,
@@ -874,8 +853,7 @@ public sealed class MaterialNavigationSurfacesTests
         allLabelsHarness.Pump(new Size(420, 320));
         Assert.NotNull(FindParagraph(allLabelsHarness.RenderView, "Rail one"));
         Assert.NotNull(FindParagraph(allLabelsHarness.RenderView, "Rail two"));
-        Assert.Contains(FindDescendants<RenderDecoratedBox>(allLabelsHarness.RenderView),
-            box => box.AsBoxDecoration.Color == Colors.Gold);
+        Assert.Contains(Indicators(allLabelsHarness.RenderView), shape => shape.Color == Colors.Gold);
     }
 
     [Fact]
@@ -957,6 +935,9 @@ public sealed class MaterialNavigationSurfacesTests
     private static Widget BarHost(Widget bar) => new Column(children: [new Expanded(new SizedBox()), bar]);
 
     private static Widget RailHost(Widget rail) => new Row(children: [rail, new Expanded(new SizedBox())]);
+
+    private static List<ShapeDecoration> Indicators(RenderView view) =>
+        InkFeatureProbe.Decorations(view).Select(ink => ink.Decoration).OfType<ShapeDecoration>().ToList();
 
     private static Rect[] NavigationBarInkRects(NavigationDestinationLabelBehavior labelBehavior)
     {

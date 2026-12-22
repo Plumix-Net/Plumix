@@ -47,10 +47,10 @@ public sealed class MaterialSegmentedButtonsTests
 
         Assert.Equal(Colors.DarkGreen,
             Assert.IsType<SolidColorBrush>(FindParagraph(enabled.RenderView, "One")!.Foreground).Color.ToPlumix());
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.87),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.87),
             Assert.IsType<SolidColorBrush>(FindParagraph(enabled.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.Contains(MaterialSurfaceProbe.FindAll(enabled.RenderView),
-            box => box.Color == NavigationSurfaceUtilities.WithOpacity(Colors.DarkGreen, 0.12));
+            box => box.Color == Colors.DarkGreen.WithOpacity(0.12));
         Assert.Contains(FindDescendants<RenderConstrainedBox>(enabled.RenderView),
             box => box.AdditionalConstraints.MinWidth == 48
                    && box.AdditionalConstraints.MinHeight == 48);
@@ -61,7 +61,7 @@ public sealed class MaterialSegmentedButtonsTests
                 children: [new Text("Disabled")],
                 isSelected: [true])));
         disabled.Pump(new Size(320, 120));
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.38),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.38),
             Assert.IsType<SolidColorBrush>(
                 FindParagraph(disabled.RenderView, "Disabled")!.Foreground).Color.ToPlumix());
     }
@@ -281,7 +281,7 @@ public sealed class MaterialSegmentedButtonsTests
             box => box.Color == Colors.DarkGreen);
         Assert.Equal(Colors.Gold,
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "One")!.Foreground).Color.ToPlumix());
-        Assert.Equal(NavigationSurfaceUtilities.WithOpacity(Colors.DarkSlateBlue, 0.38),
+        Assert.Equal(Colors.DarkSlateBlue.WithOpacity(0.38),
             Assert.IsType<SolidColorBrush>(FindParagraph(harness.RenderView, "Two")!.Foreground).Color.ToPlumix());
         Assert.NotNull(FindParagraphByCodePoint(harness.RenderView, Icons.Check.CodePoint));
         Assert.Empty(harness.FindWidgets<Tooltip>());
@@ -559,10 +559,10 @@ public sealed class MaterialSegmentedButtonsTests
             new HashSet<WidgetState> { WidgetState.Selected }));
         Assert.Equal(Colors.Black, style.BackgroundColor.Resolve(new HashSet<WidgetState> { WidgetState.Disabled }));
         Assert.Equal(
-            NavigationSurfaceUtilities.WithOpacity(Colors.Red, 0.08),
+            Colors.Red.WithOpacity(0.08),
             style.OverlayColor!.Resolve(new HashSet<WidgetState> { WidgetState.Hovered }));
         Assert.Equal(
-            NavigationSurfaceUtilities.WithOpacity(Colors.Red, 0.10),
+            Colors.Red.WithOpacity(0.10),
             style.OverlayColor.Resolve(new HashSet<WidgetState> { WidgetState.Selected, WidgetState.Pressed }));
         Assert.Equal(Colors.Blue, style.IconColor!.Resolve(new HashSet<WidgetState>()));
         Assert.Equal(Colors.Orange, style.IconColor.Resolve(new HashSet<WidgetState> { WidgetState.Disabled }));
