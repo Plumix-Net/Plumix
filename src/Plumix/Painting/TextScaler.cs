@@ -1,5 +1,7 @@
 // Dart parity source: flutter/packages/flutter/lib/src/painting/text_scaler.dart
 
+using System.Globalization;
+
 namespace Plumix.Painting;
 
 /// A class that describes how textual contents should be scaled for better
@@ -36,6 +38,11 @@ public abstract record TextScaler
     /// text proportionally.
     public abstract double TextScaleFactor { get; }
 
+    // Dart's `double.toString`: always with a fraction digit.
+    private protected static string DescribeDouble(double value) => double.IsPositiveInfinity(value)
+        ? "Infinity"
+        : value.ToString("0.0###############", CultureInfo.InvariantCulture);
+
     /// Returns a [TextScaler] that restricts the scaled font size to within the
     /// range `[minScaleFactor * fontSize, maxScaleFactor * fontSize]`.
     public TextScaler Clamp(double minScaleFactor = 0, double maxScaleFactor = double.PositiveInfinity)
@@ -65,6 +72,10 @@ public sealed record ClampedTextScaler(TextScaler Inner, double MinScale, double
         fontSize * MaxScale);
 
     public override double TextScaleFactor => Math.Clamp(Inner.TextScaleFactor, MinScale, MaxScale);
+
+    /// <inheritdoc/>
+    public override string ToString() =>
+        $"{Inner} clamped [{DescribeDouble(MinScale)}, {DescribeDouble(MaxScale)}]";
 }
 
 /// A [TextScaler] that scales the incoming font size by a constant factor.
@@ -81,6 +92,11 @@ public sealed record LinearTextScaler(double TextScaleFactorValue) : TextScaler
     }
 
     public override double TextScaleFactor => TextScaleFactorValue;
+
+    /// <inheritdoc/>
+    public override string ToString() => TextScaleFactorValue == 1.0
+        ? "no scaling"
+        : $"linear ({DescribeDouble(TextScaleFactorValue)}x)";
 }
 
 /// Constants shared by the text stack.

@@ -681,6 +681,11 @@ public sealed class OverlayEntry : IListenable, IDisposable
         RequireOverlay();
         OverlayState overlay = _overlay!;
         _overlay = null;
+        if (!overlay.Mounted)
+        {
+            return;
+        }
+
         overlay.Remove(this);
     }
 
@@ -733,14 +738,6 @@ public sealed class OverlayEntry : IListenable, IDisposable
         }
 
         _overlay = overlay;
-    }
-
-    internal void Detach(OverlayState overlay)
-    {
-        if (ReferenceEquals(_overlay, overlay))
-        {
-            _overlay = null;
-        }
     }
 
     internal void SetWidgetState(OverlayEntryWidgetState? state)
@@ -881,17 +878,6 @@ public sealed class OverlayState : State<Overlay>
             entry.Attach(this);
             _entries.Add(entry);
         }
-    }
-
-    public override void Dispose()
-    {
-        foreach (OverlayEntry entry in _entries)
-        {
-            entry.Detach(this);
-        }
-
-        _entries.Clear();
-        base.Dispose();
     }
 
     public void Insert(OverlayEntry entry, OverlayEntry? below = null, OverlayEntry? above = null)

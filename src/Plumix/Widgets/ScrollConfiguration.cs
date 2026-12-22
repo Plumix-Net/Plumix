@@ -109,6 +109,9 @@ public sealed record ScrollableDetails(
 
 public class ScrollBehavior
 {
+    /// <inheritdoc/>
+    public override string ToString() => Diagnostics.ObjectRuntimeType(this, "ScrollBehavior");
+
     // scroll_configuration.dart: _kDefaultGlowColor.
     private static readonly Color DefaultGlowColor = new Color(0xFFFFFFFF);
 

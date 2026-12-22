@@ -142,6 +142,17 @@ public sealed class GestureBinding : IHitTestTarget
     }
 
     /// <summary>
+    /// Dart's <c>handlePointerEvent</c>: dispatches an event as it is, with the delta it carries, to the
+    /// view its <see cref="PointerEvent.ViewId"/> names.
+    /// </summary>
+    public void HandlePointerEvent(PointerEvent @event)
+    {
+        using EventLoop.FrameworkThreadScope scope = EventLoop.EnterFrameworkThread();
+        ArgumentNullException.ThrowIfNull(@event);
+        HandleQueuedPointerEvent(new QueuedPointerEvent(null, @event));
+    }
+
+    /// <summary>
     /// Dart's <c>handlePointerEvent</c>: hands the event to the resampler when resampling is enabled
     /// and dispatches it right away otherwise.
     /// </summary>

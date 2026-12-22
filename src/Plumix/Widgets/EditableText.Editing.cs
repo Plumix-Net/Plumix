@@ -192,7 +192,7 @@ public sealed partial class EditableText
                         && !string.Equals(EditingValue.Text, value.Text, StringComparison.Ordinal))
                     {
                         string text = value.Text;
-                        EventLoop.RunAsync(() => RequestSpellCheckAsync(text));
+                        EventLoop.RunAsync(() => PerformSpellCheck(text));
                     }
                 }
                 catch (Exception exception)
@@ -372,7 +372,6 @@ public sealed partial class EditableText
                 _controller.AddListener(DidChangeTextEditingValue);
             }
 
-            PushValueToRenderEditable();
             UpdateRemoteEditingValueIfNeeded();
             StartOrStopCursorTimerIfNeeded();
             UpdateOrDisposeSelectionOverlayIfNeeded();
@@ -380,26 +379,6 @@ public sealed partial class EditableText
             // setState().
             SetState(static () => { });
             VerticalSelectionUpdateAction.StopCurrentVerticalRunIfSelectionChanges();
-        }
-
-        /// The selection overlay reads the editable's geometry before the rebuild reaches the render
-        /// object, so the new value is pushed ahead of `UpdateRenderObject`, which then sees no
-        /// change. Dart never has new text in the render object between frames, so the painter is
-        /// laid out right away: a hover hit test or an IME geometry query can arrive before the next
-        /// layout and read it.
-        private void PushValueToRenderEditable()
-        {
-            if (RenderEditable is not { HasSize: true } renderEditable)
-            {
-                return;
-            }
-
-            renderEditable.Text = BuildEditableTextSpan();
-            renderEditable.Selection = EditingValue.Selection;
-            if (renderEditable.Attached)
-            {
-                renderEditable.ComputeTextMetricsIfNeeded();
-            }
         }
 
         private void UpdateOrDisposeSelectionOverlayIfNeeded()

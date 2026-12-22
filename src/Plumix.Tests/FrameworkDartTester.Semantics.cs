@@ -155,6 +155,48 @@ internal sealed class SemanticsController(FrameworkDartTester tester)
     /// to the first ancestor that has an unmerged node.
     /// </summary>
     public SemanticsNode Find(Finder finder) => tester.GetSemantics(finder);
+
+    /// <summary>
+    /// Dart's <c>tester.semantics.simulatedAccessibilityTraversal(startNode: …)</c>: the nodes assistive
+    /// technologies stop at, in traversal order, from the single node labelled
+    /// <paramref name="startLabel"/> (the first one when null) to the end of the tree.
+    /// </summary>
+    public IReadOnlyList<SemanticsNode> SimulatedAccessibilityTraversal(string? startLabel = null)
+    {
+        const SemanticsActions scrollingActions =
+            SemanticsActions.ScrollUp | SemanticsActions.ScrollDown | SemanticsActions.ScrollLeft
+            | SemanticsActions.ScrollRight | SemanticsActions.ScrollToOffset;
+        const SemanticsFlags importantFlags =
+            SemanticsFlags.HasCheckedState | SemanticsFlags.HasToggledState | SemanticsFlags.HasEnabledState
+            | SemanticsFlags.IsButton | SemanticsFlags.IsTextField | SemanticsFlags.IsFocusable
+            | SemanticsFlags.IsSlider | SemanticsFlags.IsInMutuallyExclusiveGroup;
+        var traversal = new List<SemanticsNode>();
+        void Visit(SemanticsNode node)
+        {
+            SemanticsData data = node.GetSemanticsData();
+            if (!node.IsMergedIntoParent
+                && (data.Flags & SemanticsFlags.ScopesRoute) == 0
+                && ((data.Actions & ~scrollingActions) != 0
+                    || (data.Flags & importantFlags) != 0
+                    || data.Label.Length > 0
+                    || data.Value.Length > 0
+                    || data.Hint.Length > 0
+                    || data.Tooltip.Length > 0))
+            {
+                traversal.Add(node);
+            }
+
+            foreach (SemanticsNode child in node.DebugListChildrenInOrder(DebugSemanticsDumpOrder.TraversalOrder))
+            {
+                Visit(child);
+            }
+        }
+
+        Visit(tester.SemanticsRootNode!);
+        return startLabel is null
+            ? traversal
+            : traversal.Skip(traversal.IndexOf(traversal.Single(node => node.Label == startLabel))).ToList();
+    }
 }
 
 /// <summary>
@@ -216,7 +258,8 @@ internal sealed class SemanticsTester : IDisposable
         string? decreasedValue = null,
         string? minValue = null,
         string? maxValue = null,
-        SemanticsInputType? inputType = null)
+        SemanticsInputType? inputType = null,
+        AttributedString? attributedValue = null)
     {
         var result = new List<SemanticsNode>();
         void Visit(SemanticsNode node)
@@ -238,7 +281,8 @@ internal sealed class SemanticsTester : IDisposable
                 && (decreasedValue is null || data.DecreasedValue == decreasedValue)
                 && (minValue is null || data.MinValue == minValue)
                 && (maxValue is null || data.MaxValue == maxValue)
-                && (inputType is null || data.InputType == inputType))
+                && (inputType is null || data.InputType == inputType)
+                && (attributedValue is null || Equals(data.AttributedValue, attributedValue)))
             {
                 result.Add(node);
             }
@@ -268,9 +312,14 @@ internal sealed class SemanticsTester : IDisposable
         IReadOnlySet<SemanticsTag>? tags = null,
         double? scrollPosition = null,
         double? scrollExtentMax = null,
-        double? scrollExtentMin = null) =>
+        double? scrollExtentMin = null,
+        int? currentValueLength = null,
+        int? maxValueLength = null,
+        SemanticsInputType? inputType = null,
+        AttributedString? attributedValue = null) =>
         NodesWith(label, value, hint, textDirection, actions, flags, tags,
-            scrollPosition, scrollExtentMax, scrollExtentMin).Count > 0;
+            scrollPosition, scrollExtentMax, scrollExtentMin, currentValueLength, maxValueLength,
+            inputType: inputType, attributedValue: attributedValue).Count > 0;
 
     public void ExpectIncludesNodeWith(
         string? label = null,

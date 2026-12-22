@@ -443,12 +443,9 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             group.Add(childConfig);
         }
 
-        foreach (SemanticsTag tag in InputDecorator.AffixSemanticsTags)
+        foreach (List<SemanticsConfiguration> group in mergeGroups.Values)
         {
-            if (mergeGroups.TryGetValue(tag, out List<SemanticsConfiguration>? group))
-            {
-                builder.MarkAsSiblingMergeGroup(group);
-            }
+            builder.MarkAsSiblingMergeGroup(group);
         }
 
         return builder.Build();

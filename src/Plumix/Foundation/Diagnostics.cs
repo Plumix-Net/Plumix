@@ -171,6 +171,8 @@ public static class Diagnostics
             // Dart's enum `toString` is `EnumType.member`.
             Enum enumValue when Enum.IsDefined(enumValue.GetType(), enumValue) =>
                 $"{enumValue.GetType().Name}.{EnumName(enumValue)}",
+            // Dart's `List.toString`.
+            System.Collections.IList list => $"[{string.Join(", ", list.Cast<object?>().Select(DescribeValue))}]",
             IFormattable formattable when value is not Enum =>
                 formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? string.Empty,

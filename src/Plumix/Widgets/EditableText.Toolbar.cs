@@ -722,7 +722,7 @@ public sealed partial class EditableText
                 || WebContextMenuEnabled
                 || Widget.ReadOnly
                 || _selectionOverlay is null
-                || _spellCheckResults is null
+                || !SpellCheckResultsReceived
                 || FindSuggestionSpanAtCursorIndex(TextEditingValue.Selection.ExtentOffset) is null)
             {
                 // Only attempt to show the spell check suggestions toolbar if there is a toolbar
@@ -730,7 +730,7 @@ public sealed partial class EditableText
                 return false;
             }
 
-            if (Widget.SpellCheckConfiguration?.SpellCheckSuggestionsToolbarBuilder is not { } builder)
+            if (_spellCheckConfiguration.SpellCheckSuggestionsToolbarBuilder is not { } builder)
             {
                 throw new AssertionError(
                     "spellCheckSuggestionsToolbarBuilder must be defined in SpellCheckConfiguration "

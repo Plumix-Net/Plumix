@@ -153,106 +153,57 @@ public sealed class InheritedMaterialTheme : InheritedTheme
     }
 }
 
-public sealed class AnimatedTheme : StatefulWidget
+/// <summary>Animated version of <see cref="Theme"/> which automatically transitions the colors, etc, over a
+/// given duration whenever the given theme changes.</summary>
+public sealed class AnimatedTheme : ImplicitlyAnimatedWidget
 {
+    /// <summary>Dart's <c>kThemeAnimationDuration</c>.</summary>
     public static TimeSpan DefaultDuration { get; } = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>Creates an animated theme. By default, the theme transition uses a linear curve.</summary>
     public AnimatedTheme(
         ThemeData data,
         Widget child,
         TimeSpan? duration = null,
         Curve? curve = null,
         Action? onEnd = null,
-        Key? key = null) : base(key)
+        Key? key = null) : base(duration ?? DefaultDuration, curve, onEnd, key)
     {
-        TimeSpan effectiveDuration = duration ?? DefaultDuration;
-        if (effectiveDuration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration));
-        }
-
         Data = data ?? throw new ArgumentNullException(nameof(data));
         Child = child ?? throw new ArgumentNullException(nameof(child));
-        Duration = effectiveDuration;
-        Curve = curve ?? Curves.Linear;
-        OnEnd = onEnd;
     }
 
+    /// <summary>Specifies the color and typography values for descendant widgets.</summary>
     public ThemeData Data { get; }
 
+    /// <summary>The widget below this widget in the tree.</summary>
     public Widget Child { get; }
 
-    public TimeSpan Duration { get; }
-
-    public Curve Curve { get; }
-
-    public Action? OnEnd { get; }
-
+    /// <inheritdoc/>
     public override State CreateState() => new AnimatedThemeState();
 
-    private sealed class AnimatedThemeState : State<AnimatedTheme>
+    private sealed class AnimatedThemeState : AnimatedWidgetBaseState<AnimatedTheme>
     {
-        private AnimationController? _controller;
-        private ThemeData _begin = null!;
-        private ThemeData _end = null!;
+        private ThemeDataTween? _data;
 
-        private AnimatedTheme CurrentWidget => (AnimatedTheme)StateWidget;
-
-        public override void InitState()
+        protected override void ForEachTween(TweenVisitor visitor)
         {
-            _begin = _end = CurrentWidget.Data;
-            _controller = new AnimationController(duration: CurrentWidget.Duration, vsync: this)
-            {
-                Curve = CurrentWidget.Curve,
-            };
-            _controller.Changed += HandleChanged;
-            _controller.Completed += HandleCompleted;
+            _data = (ThemeDataTween?)visitor.Visit(
+                _data,
+                Widget.Data,
+                value => new ThemeDataTween(begin: value));
         }
 
-        public override void DidUpdateWidget(AnimatedTheme oldWidget)
-        {
-            _controller!.Duration = CurrentWidget.Duration;
-            _controller.Curve = CurrentWidget.Curve;
-            ThemeData current = ThemeData.Lerp(_begin, _end, _controller.Evaluate());
-            if (!Equals(CurrentWidget.Data, _end))
-            {
-                _begin = current;
-                _end = CurrentWidget.Data;
-                _controller.Forward(from: 0.0);
-            }
-        }
+        public override Widget Build(BuildContext context) => new Theme(_data!.Evaluate(Animation), Widget.Child);
 
-        public override Widget Build(BuildContext context)
+        public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
         {
-            ThemeData data = ThemeData.Lerp(_begin, _end, _controller!.Evaluate());
-            return new Theme(data, CurrentWidget.Child);
-        }
-
-        public override void Dispose()
-        {
-            _controller!.Changed -= HandleChanged;
-            _controller.Completed -= HandleCompleted;
-            _controller.Dispose();
-            _controller = null;
-
-            base.Dispose();
-        }
-
-        private void HandleChanged()
-        {
-            if (Mounted)
-            {
-                SetState(() => { });
-            }
-        }
-
-        private void HandleCompleted()
-        {
-            if (Mounted)
-            {
-                SetState(() => { });
-                CurrentWidget.OnEnd?.Invoke();
-            }
+            base.DebugFillProperties(properties);
+            properties.Add(new DiagnosticsProperty<ThemeDataTween>(
+                "data",
+                _data,
+                showName: false,
+                defaultValue: DiagnosticsDefaults.NullValue));
         }
     }
 }

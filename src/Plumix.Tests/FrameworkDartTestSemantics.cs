@@ -38,8 +38,39 @@ internal sealed class TestSemantics(
     public static TestSemantics Root(IReadOnlyList<TestSemantics> children) =>
         new(id: 0, rect: Rect.FromLTWH(0, 0, 2400, 1800), children: children);
 
-    public static TestSemantics RootChild(IReadOnlyList<TestSemantics> children) =>
-        new(transform: Matrix4.Diagonal3Values(3, 3, 1), children: children);
+    public static TestSemantics RootChild(
+        IReadOnlyList<TestSemantics>? children = null,
+        int? id = null,
+        SemanticsFlags flags = SemanticsFlags.None,
+        SemanticsActions actions = SemanticsActions.None,
+        string label = "",
+        string value = "",
+        string hint = "",
+        TextDirection? textDirection = null,
+        Rect? rect = null,
+        Matrix4? transform = null,
+        TextSelection? textSelection = null,
+        SemanticsInputType inputType = SemanticsInputType.None,
+        int? maxValueLength = null,
+        int? currentValueLength = null)
+    {
+        Matrix4 scale = Matrix4.Diagonal3Values(3, 3, 1);
+        return new TestSemantics(
+            id: id,
+            flags: flags,
+            actions: actions,
+            label: label,
+            value: value,
+            hint: hint,
+            textDirection: textDirection,
+            rect: rect,
+            transform: transform is null ? scale : scale.Multiplied(transform),
+            textSelection: textSelection,
+            inputType: inputType,
+            maxValueLength: maxValueLength,
+            currentValueLength: currentValueLength,
+            children: children);
+    }
 
     internal string? Match(
         SemanticsNode node,

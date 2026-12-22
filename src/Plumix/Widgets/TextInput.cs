@@ -1201,7 +1201,7 @@ public sealed partial class EditableText : StatefulWidget
         Expands = expands;
         SelectionColor = selectionColor;
         MouseCursor = mouseCursor;
-        StrutStyle = strutStyle;
+        _strutStyle = strutStyle;
         ReadOnly = readOnly;
         ObscureText = obscureText;
         ObscuringCharacter = obscuringCharacter;
@@ -1415,7 +1415,15 @@ public sealed partial class EditableText : StatefulWidget
 
     /// <summary>The text style to use for the editable text.</summary>
     public TextStyle Style { get; }
-    public StrutStyle? StrutStyle { get; }
+
+    private readonly StrutStyle? _strutStyle;
+
+    /// <summary>The strut style used for the vertical layout: built from <see cref="Style"/> with a forced
+    /// strut height by default; otherwise omitted properties inherit from <see cref="Style"/>.</summary>
+    public StrutStyle StrutStyle =>
+        _strutStyle?.InheritFromTextStyle(Style)
+        ?? Plumix.Widgets.StrutStyle.FromTextStyle(Style, forceStrutHeight: true);
+
     public bool ReadOnly { get; }
     public bool ObscureText { get; }
     public string ObscuringCharacter { get; }
@@ -1803,21 +1811,32 @@ public sealed partial class EditableText : StatefulWidget
         private readonly LayerLink _endHandleLayerLink = new();
         private readonly LayerLink _toolbarLayerLink = new();
         private TextSelectionOverlay? _selectionOverlay;
-        private SpellCheckResults? _spellCheckResults;
-        private int _spellCheckRequest;
+        private SpellCheckConfiguration _spellCheckConfiguration = SpellCheckConfiguration.Disabled;
 
         private sealed class EditableRenderKey(Guid id) : GlobalKey
         {
             public Guid Id { get; } = id;
         }
-        private bool _hadFocus;
         private bool _didAutoFocus;
 
         public bool ContextMenuIsVisible => _selectionOverlay?.ToolbarIsVisible ?? false;
 
         public TextEditingValue CurrentTextEditingValue => _controller!.Value;
 
-        public SpellCheckResults? SpellCheckResults => _spellCheckResults;
+        /// <summary>Configuration that determines how spell check will be performed: if possible,
+        /// this infers a default for the <see cref="ISpellCheckService"/>.</summary>
+        public SpellCheckConfiguration SpellCheckConfiguration => _spellCheckConfiguration;
+
+        /// <summary>Whether or not spell check is enabled. Spell check is enabled when a
+        /// <see cref="Widgets.SpellCheckConfiguration"/> has been specified for the widget.</summary>
+        public bool SpellCheckEnabled => _spellCheckConfiguration.SpellCheckEnabled;
+
+        /// <summary>The most up-to-date spell check results for text input: Dart's settable
+        /// <c>spellCheckResults</c>.</summary>
+        public SpellCheckResults? SpellCheckResults { get; set; }
+
+        private bool SpellCheckResultsReceived =>
+            SpellCheckEnabled && SpellCheckResults is { SuggestionSpans.Count: > 0 };
 
         public TextSelectionOverlay? SelectionOverlay => _selectionOverlay;
 
@@ -2146,9 +2165,14 @@ public sealed partial class EditableText : StatefulWidget
                 "EditableText.updateStyle");
         }
 
-        private void CloseInputConnection()
+        private void CloseInputConnectionIfNeeded()
         {
-            _textInputConnection?.Close();
+            if (!HasInputConnection)
+            {
+                return;
+            }
+
+            _textInputConnection!.Close();
             _textInputConnection = null;
             _lastKnownRemoteTextEditingValue = null;
             _scribbleCacheKey = null;
@@ -2197,8 +2221,10 @@ public sealed partial class EditableText : StatefulWidget
         {
             _liveTextInputStatus?.AddListener(OnChangedLiveTextInputStatus);
             ClipboardStatus.AddListener(OnChangedClipboardStatus);
+            _spellCheckConfiguration = InferSpellCheckConfiguration(Widget.SpellCheckConfiguration);
             AttachController(Widget.Controller);
             AttachFocusNode(Widget.FocusNode);
+            UpdateKeepAlive();
             _appLifecycleListener = new AppLifecycleListener(onResume: OnResume);
             EventLoop.RunAsync(InitProcessTextActions);
         }
@@ -2210,39 +2236,35 @@ public sealed partial class EditableText : StatefulWidget
             {
                 DetachController();
                 AttachController(Widget.Controller);
+                UpdateRemoteEditingValueIfNeeded();
             }
 
-            if (!ReferenceEquals(oldEditableText.FocusNode, Widget.FocusNode))
-            {
-                DetachFocusNode();
-                AttachFocusNode(Widget.FocusNode);
-            }
+            DidUpdateWidgetForSelectionOverlay(oldEditableText);
             if (!ReferenceEquals(oldEditableText.AutofillClient, Widget.AutofillClient))
             {
                 _currentAutofillScope?.Unregister(oldEditableText.AutofillClient?.AutofillId ?? AutofillId);
                 _currentAutofillScope?.Register(EffectiveAutofillClient);
             }
 
-            DidUpdateWidgetForSelectionOverlay(oldEditableText);
-            if (!Equals(Widget.Style, oldEditableText.Style))
+            if (!ReferenceEquals(oldEditableText.FocusNode, Widget.FocusNode))
             {
-                // The _textInputConnection will pick up the new style when it attaches in
-                // _openInputConnection.
-                _style = ResolveStyle();
-                if (HasInputConnection)
-                {
-                    // Schedule the style update after layout to ensure preferredLineHeight is computed
-                    // with the new style.
-                    ScheduleStyleUpdate();
-                }
+                DetachFocusNode();
+                AttachFocusNode(Widget.FocusNode);
+                UpdateKeepAlive();
             }
 
-            if (oldEditableText.ShowCursor != Widget.ShowCursor)
+            if (!ShouldCreateInputConnection)
             {
-                StartOrStopCursorTimerIfNeeded();
+                CloseInputConnectionIfNeeded();
             }
-
-            UpdateClipboardStatusAfterWidgetUpdate();
+            else if (oldEditableText.ReadOnly && _focusNode!.HasFocus)
+            {
+                // OpenInputConnection must be called after layout information is available.
+                // See https://github.com/flutter/flutter/issues/126312
+                SchedulerBinding.Instance.AddPostFrameCallback(
+                    _ => OpenInputConnection(),
+                    "EditableText.openInputConnection");
+            }
 
             if (PlatformDefaults.IsWeb && HasInputConnection && oldEditableText.ReadOnly != Widget.ReadOnly)
             {
@@ -2272,18 +2294,40 @@ public sealed partial class EditableText : StatefulWidget
                 || !Equals(oldEditableText.KeyboardType, Widget.KeyboardType)
                 || !AutofillHintsEqual(oldEditableText.AutofillHints, Widget.AutofillHints))
             {
+                _spellCheckConfiguration = InferSpellCheckConfiguration(Widget.SpellCheckConfiguration);
                 if (SpellCheckEnabled)
                 {
-                    if (!string.IsNullOrEmpty(TextEditingValue.Text))
+                    string text = TextEditingValue.Text;
+                    if (text.Length > 0)
                     {
-                        EventLoop.RunAsync(() => RequestSpellCheckAsync());
+                        EventLoop.RunAsync(() => PerformSpellCheck(text));
                     }
                 }
                 else
                 {
-                    _spellCheckResults = null;
+                    SpellCheckResults = null;
                 }
             }
+
+            if (!Equals(Widget.Style, oldEditableText.Style))
+            {
+                // The _textInputConnection will pick up the new style when it attaches in
+                // _openInputConnection.
+                _style = ResolveStyle();
+                if (HasInputConnection)
+                {
+                    // Schedule the style update after layout to ensure preferredLineHeight is computed
+                    // with the new style.
+                    ScheduleStyleUpdate();
+                }
+            }
+
+            if (oldEditableText.ShowCursor != Widget.ShowCursor)
+            {
+                StartOrStopCursorTimerIfNeeded();
+            }
+
+            UpdateClipboardStatusAfterWidgetUpdate();
         }
 
         private static bool AutofillHintsEqual(IReadOnlyList<string>? a, IReadOnlyList<string>? b)
@@ -2302,7 +2346,7 @@ public sealed partial class EditableText : StatefulWidget
             _internalScrollController?.Dispose();
             _floatingCursorResetController?.Dispose();
             _floatingCursorResetController = null;
-            CloseInputConnection();
+            CloseInputConnectionIfNeeded();
             _currentAutofillScope?.Unregister(AutofillId);
             _currentAutofillScope = null;
             _selectionOverlay?.Dispose();
@@ -2323,6 +2367,7 @@ public sealed partial class EditableText : StatefulWidget
             DisposeScrollNotificationObserver();
 
             base.Dispose();
+            DebugAssertions.Assert(_batchEditDepth <= 0, $"unfinished batch edits: {_batchEditDepth}");
         }
 
         /// Dart's `_style`: <see cref="EditableText.Style"/> merged with a bold font weight when
@@ -2337,16 +2382,7 @@ public sealed partial class EditableText : StatefulWidget
                 : Widget.Style;
         }
 
-        /// Dart's `EditableText.strutStyle` getter: built from the widget's style (before the bold
-        /// merge) with a forced strut height unless the widget carries its own strut.
-        private StrutStyle EditableStrutStyle()
-        {
-            return Widget.StrutStyle?.InheritFromTextStyle(Widget.Style)
-                   ?? StrutStyle.FromTextStyle(Widget.Style, forceStrutHeight: true);
-        }
-
-        // The text spacing overrides the last build read, so a value pushed ahead of the rebuild
-        // (`PushValueToRenderEditable`) lays the text out as the build will.
+        // The text spacing overrides the last build read.
         private double? _lineHeightScaleFactor;
         private double? _letterSpacing;
         private double? _wordSpacing;
@@ -2381,16 +2417,15 @@ public sealed partial class EditableText : StatefulWidget
             }
 
             bool withComposing = !Widget.ReadOnly && _focusNode!.HasFocus;
-            if (_spellCheckResults is { } spellCheckResults
-                && Widget.SpellCheckConfiguration?.MisspelledTextStyle is { } misspelledTextStyle)
+            if (SpellCheckResultsReceived)
             {
                 bool composingRegionOutOfRange = !value.IsComposingRangeValid || !withComposing;
                 return SpellCheckTextSpans.BuildTextSpanWithSpellCheckSuggestions(
                     value,
                     composingRegionOutOfRange,
                     style,
-                    misspelledTextStyle,
-                    spellCheckResults);
+                    _spellCheckConfiguration.MisspelledTextStyle!,
+                    SpellCheckResults!);
             }
 
             return _controller.BuildTextSpan(Context, style, withComposing);
@@ -2409,6 +2444,11 @@ public sealed partial class EditableText : StatefulWidget
             _lineHeightScaleFactor = MediaQuery.MaybeLineHeightScaleFactorOverrideOf(context);
             _letterSpacing = MediaQuery.MaybeLetterSpacingOverrideOf(context);
             _wordSpacing = MediaQuery.MaybeWordSpacingOverrideOf(context);
+            if (WantKeepAlive)
+            {
+                _keepAlive.Ensure(context);
+            }
+
             UpdateCursorVisibility();
             SemanticsInputType inputType;
             if (Widget.KeyboardType.Equals(TextInputType.Phone))
@@ -2442,9 +2482,9 @@ public sealed partial class EditableText : StatefulWidget
                 maxLines: Widget.MaxLines,
                 minLines: Widget.MinLines,
                 expands: Widget.Expands,
-                strutStyle: EditableStrutStyle().Merge(new StrutStyle(Height: _lineHeightScaleFactor)),
+                strutStyle: Widget.StrutStyle.Merge(new StrutStyle(Height: _lineHeightScaleFactor)),
                 selectionColor: _selectionOverlay?.SpellCheckToolbarIsVisible ?? false
-                    ? Widget.SpellCheckConfiguration?.MisspelledSelectionColor ?? Widget.SelectionColor
+                    ? _spellCheckConfiguration.MisspelledSelectionColor ?? Widget.SelectionColor
                     : Widget.SelectionColor,
                 textScaler: Widget.EffectiveTextScaler(context),
                 textAlign: Widget.TextAlign,
@@ -2597,7 +2637,6 @@ public sealed partial class EditableText : StatefulWidget
         private void AttachFocusNode(FocusNode focusNode)
         {
             _focusNode = focusNode;
-            _hadFocus = _focusNode.HasFocus;
             _focusNode.AddListener(HandleFocusNodeChanged);
         }
 
@@ -2612,33 +2651,72 @@ public sealed partial class EditableText : StatefulWidget
             _focusNode = null;
         }
 
-        private void HandleFocusNodeChanged()
+        /// Dart's `_openOrCloseInputConnectionIfNeeded`.
+        private void OpenOrCloseInputConnectionIfNeeded()
         {
-            bool hasFocus = _focusNode?.HasFocus == true;
-            StartOrStopCursorTimerIfNeeded();
-            if (hasFocus)
+            if (_focusNode!.HasFocus && _focusNode.ConsumeKeyboardToken())
             {
                 OpenInputConnection();
+            }
+            else if (!_focusNode.HasFocus)
+            {
+                CloseInputConnectionIfNeeded();
+                _ = _controller!.ClearComposing();
+            }
+        }
+
+        /// Dart's `_handleFocusChanged`.
+        private void HandleFocusNodeChanged()
+        {
+            OpenOrCloseInputConnectionIfNeeded();
+            StartOrStopCursorTimerIfNeeded();
+            UpdateOrDisposeSelectionOverlayIfNeeded();
+            if (_focusNode!.HasFocus)
+            {
+                // Listen for changing viewInsets, which indicates keyboard showing up.
                 StartObservingMetrics();
                 if (!Widget.ReadOnly)
                 {
                     ScheduleShowCaretOnScreen(withAnimation: true);
                 }
 
-                if (!_hadFocus && AdjustedSelectionWhenFocused() is { } updatedSelection)
+                if (AdjustedSelectionWhenFocused() is { } updatedSelection)
                 {
                     HandleSelectionChanged(updatedSelection, null);
                 }
             }
             else
             {
-                _selectionOverlay?.Hide();
-                CloseInputConnection();
                 StopObservingMetrics();
-                _currentPromptRectRange = null;
+                SetState(() => _currentPromptRectRange = null);
             }
-            _hadFocus = hasFocus;
-            SetState(static () => { });
+
+            UpdateKeepAlive();
+        }
+
+        // ---------------------------------------------- AutomaticKeepAliveClientMixin
+
+        private readonly AutomaticKeepAliveClient _keepAlive = new();
+
+        /// Dart's `wantKeepAlive`: a focused field stays alive when scrolled away.
+        private bool WantKeepAlive => _focusNode?.HasFocus == true;
+
+        private void UpdateKeepAlive()
+        {
+            if (WantKeepAlive)
+            {
+                _keepAlive.Ensure(Context);
+            }
+            else
+            {
+                _keepAlive.Release();
+            }
+        }
+
+        public override void Deactivate()
+        {
+            _keepAlive.Release();
+            base.Deactivate();
         }
 
         // Whether the next focus change comes from this field itself (a tap, `requestKeyboard`),
@@ -2689,8 +2767,36 @@ public sealed partial class EditableText : StatefulWidget
 
         public SuggestionSpan? FindSuggestionSpanAtCursorIndex(int cursorIndex)
         {
-            return _spellCheckResults?.SuggestionSpans.FirstOrDefault(span =>
-                span.Range.Start <= cursorIndex && span.Range.End >= cursorIndex);
+            if (!SpellCheckResultsReceived || SpellCheckResults!.SuggestionSpans[^1].Range.End < cursorIndex)
+            {
+                // No spell check results have been received or the cursor index is out
+                // of range that suggestionSpans covers.
+                return null;
+            }
+
+            IReadOnlyList<SuggestionSpan> suggestionSpans = SpellCheckResults.SuggestionSpans;
+            int leftIndex = 0;
+            int rightIndex = suggestionSpans.Count - 1;
+            while (leftIndex <= rightIndex)
+            {
+                int midIndex = (leftIndex + rightIndex) / 2;
+                TextRange range = suggestionSpans[midIndex].Range;
+                if (cursorIndex <= range.End && cursorIndex >= range.Start)
+                {
+                    return suggestionSpans[midIndex];
+                }
+
+                if (cursorIndex <= range.Start)
+                {
+                    rightIndex = midIndex - 1;
+                }
+                else
+                {
+                    leftIndex = midIndex + 1;
+                }
+            }
+
+            return null;
         }
 
         public void ReplaceText(TextRange range, string replacement)
@@ -2717,32 +2823,76 @@ public sealed partial class EditableText : StatefulWidget
             || Widget.AutofillHints?.Any(
                 hint => hint is UI.AutofillHints.Password or UI.AutofillHints.NewPassword) == true;
 
-        /// Whether spell check is enabled for this field. Dart resolves this once through
-        /// `EditableText._inferSpellCheckConfiguration`.
-        public bool SpellCheckEnabled =>
-            Widget.SpellCheckConfiguration is { SpellCheckEnabled: true } && !IsPasswordInput;
-
-        private async Task RequestSpellCheckAsync(string? text = null)
+        /// Infers the [SpellCheckConfiguration] used to perform spell check: Dart's
+        /// `EditableTextState._inferSpellCheckConfiguration`. If spell check is enabled, this will
+        /// try to infer a value for the spell check service if left unspecified.
+        private SpellCheckConfiguration InferSpellCheckConfiguration(SpellCheckConfiguration? configuration)
         {
-            SpellCheckConfiguration? configuration = Widget.SpellCheckConfiguration;
-            text ??= _controller!.Text;
-            if (!SpellCheckEnabled || string.IsNullOrEmpty(text)) return;
-            ISpellCheckService? service = configuration!.SpellCheckService;
-            if (service is null && DefaultSpellCheckService.PlatformHandler is not null)
+            ISpellCheckService? spellCheckService = configuration?.SpellCheckService;
+            bool spellCheckServiceIsConfigured =
+                spellCheckService is not null || PlatformDispatcher.Instance.NativeSpellCheckServiceDefined;
+            if (IsPasswordInput || configuration is not { SpellCheckEnabled: true })
             {
-                service = new DefaultSpellCheckService();
+                return SpellCheckConfiguration.Disabled;
             }
-            if (service is null) return;
-            int request = ++_spellCheckRequest;
-            Locale locale = Widget.Locale
-                            ?? Localizations.MaybeLocaleOf(Context)
-                            ?? Locale.FromCultureInfo(CultureInfo.CurrentUICulture);
-            IReadOnlyList<SuggestionSpan>? suggestions = await service
-                .FetchSpellCheckSuggestions(locale, text)
-                ;
-            if (!Mounted || request != _spellCheckRequest || suggestions is null) return;
-            _spellCheckResults = new SpellCheckResults(text, suggestions);
-            SetState(static () => { });
+
+            if (!spellCheckServiceIsConfigured)
+            {
+                // Only enable spell check if a non-disabled configuration is provided
+                // for non-password input and, if that configuration does not specify a
+                // spell check service, a native spell checker must be supported.
+                if (Constants.KDebugMode)
+                {
+                    FlutterError.ReportError(new FlutterErrorDetails(
+                        exception: new FlutterError(
+                            "Spell check was enabled with spellCheckConfiguration, but the "
+                            + "current platform does not have a supported spell check "
+                            + "service, and none was provided. Consider disabling spell "
+                            + "check for this platform or passing a SpellCheckConfiguration "
+                            + "with a specified spell check service."),
+                        library: "widget library",
+                        stack: Environment.StackTrace));
+                }
+
+                return SpellCheckConfiguration.Disabled;
+            }
+
+            return configuration.CopyWith(spellCheckService: spellCheckService ?? new DefaultSpellCheckService());
+        }
+
+        private async Task PerformSpellCheck(string text)
+        {
+            try
+            {
+                Locale? localeForSpellChecking = Widget.Locale ?? Localizations.MaybeLocaleOf(Context);
+                if (localeForSpellChecking is null)
+                {
+                    throw new AssertionError(
+                        "Locale must be specified in widget or Localization widget must be in scope");
+                }
+
+                IReadOnlyList<SuggestionSpan>? suggestions = await _spellCheckConfiguration.SpellCheckService!
+                    .FetchSpellCheckSuggestions(localeForSpellChecking, text);
+
+                if (suggestions is null || !Mounted || !SpellCheckEnabled)
+                {
+                    // The request to fetch spell check suggestions was canceled due to ongoing request,
+                    // the widget was unmounted, or spell check was disabled before the
+                    // request completed.
+                    return;
+                }
+
+                SpellCheckResults = new SpellCheckResults(text, suggestions);
+                SetState(static () => { });
+            }
+            catch (Exception exception)
+            {
+                FlutterError.ReportError(new FlutterErrorDetails(
+                    exception: exception,
+                    stack: exception.StackTrace,
+                    library: "widgets",
+                    context: new ErrorDescription("while performing spell check")));
+            }
         }
     }
 }

@@ -122,6 +122,16 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - `PaintingDebug.DebugNetworkImageHttpClientProvider` (`painting/debug.dart`).
 - macOS host shows `PlatformMenuBar` in the system menu bar (`FlutterMenuPlugin.mm`).
 - Android host: preferred orientations, system UI modes and overlays, UI change callback (`PlatformPlugin.java`).
+- Breaking: `EditableText.StrutStyle` is non-null and returns the effective strut (`editable_text.dart`).
+- Breaking: `AnimatedTheme` is an `ImplicitlyAnimatedWidget`; its first frame keeps the old theme (`theme.dart`).
+- Fixed: text fields update the IME when the controller or `readOnly` changes (`editable_text.dart`).
+- Fixed: a focused text field stays alive when it scrolls out of a lazy list (`editable_text.dart`).
+- Fixed: spell-check configuration follows Flutter; added `NativeSpellCheckServiceDefined`.
+- Fixed: selection boxes match SkParagraph for every `BoxHeightStyle` on Android and iOS.
+- Fixed: input decoration affixes and icons merge into the field's semantics; affix text uses its style.
+- Fixed: removing an `OverlayEntry` after its `Overlay` was unmounted no longer fails (`overlay.dart`).
+- Fixed: the `SetSelection` semantics action accepts untyped base/extent maps (`semantics.dart`).
+- `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

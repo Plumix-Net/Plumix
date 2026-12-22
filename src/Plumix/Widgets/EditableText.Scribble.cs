@@ -48,7 +48,7 @@ public sealed partial class EditableText
                 textScaler: effectiveTextScaler,
                 textHeightBehavior: Widget.TextHeightBehavior ?? DefaultTextHeightBehavior.MaybeOf(Context),
                 locale: Widget.Locale?.ToLanguageTag(),
-                structStyle: EditableStrutStyle().Merge(new StrutStyle(Height: lineHeightScaleFactor)),
+                structStyle: Widget.StrutStyle.Merge(new StrutStyle(Height: lineHeightScaleFactor)),
                 placeholder: _placeholderLocation,
                 size: renderEditable.Size);
 
