@@ -191,152 +191,161 @@ public sealed class Tooltip : StatefulWidget
     }
 }
 
+/// <summary>
+/// Contains the state for a <see cref="Tooltip"/>. This class can be used to programmatically show the
+/// tooltip, see the <see cref="EnsureTooltipVisible"/> method.
+/// </summary>
 public sealed class TooltipState : State<Tooltip>
 {
+    private const double DefaultVerticalOffset = 24.0;
+    private const bool DefaultPreferBelow = true;
+    private static readonly EdgeInsetsGeometry DefaultMargin = EdgeInsetsGeometry.Zero;
     private static readonly TimeSpan DefaultShowDuration = TimeSpan.FromMilliseconds(1500);
     private static readonly TimeSpan DefaultExitDuration = TimeSpan.FromMilliseconds(100);
-    private GlobalKey<RawTooltipState> _tooltipKey = null!;
-    private TooltipThemeData _tooltipTheme = new();
-    private ThemeData _theme = ThemeData.Light;
+    private static readonly TimeSpan DefaultWaitDuration = TimeSpan.Zero;
+    private const bool DefaultExcludeFromSemantics = false;
+    private const TooltipTriggerMode DefaultTriggerMode = TooltipTriggerMode.LongPress;
+    private const bool DefaultEnableFeedback = true;
+    private const TextAlign DefaultTextAlign = TextAlign.Start;
+
+    private readonly GlobalKey<RawTooltipState> _tooltipKey = new LabeledGlobalKey<RawTooltipState>(null);
+
+    // From InheritedWidgets
     private bool _visible;
+    private TooltipThemeData _tooltipTheme = null!;
 
-    private Tooltip CurrentWidget => (Tooltip)StateWidget;
+    /// <summary>The plain text message for this tooltip.</summary>
+    /// <remarks>
+    /// This value will either come from <see cref="Tooltip.Message"/> or
+    /// <see cref="Tooltip.RichMessage"/>.
+    /// </remarks>
+    private string TooltipMessage => Widget.Message ?? Widget.RichMessage!.ToPlainText();
 
-    public override void InitState()
+    /// <summary>
+    /// Shows the tooltip if it is not already visible. Returns <c>false</c> when the tooltip shouldn't be
+    /// shown or when the tooltip was already visible.
+    /// </summary>
+    public bool EnsureTooltipVisible() => _tooltipKey.CurrentState?.EnsureTooltipVisible() ?? false;
+
+    public override void DidChangeDependencies()
     {
-        base.InitState();
-        _tooltipKey = new GlobalObjectKey<RawTooltipState>(this);
+        base.DidChangeDependencies();
+        _visible = TooltipVisibility.Of(Context);
+        _tooltipTheme = TooltipTheme.Of(Context);
     }
 
-    public override Widget Build(BuildContext context)
+    private static bool IsDesktop(TargetPlatform platform) => platform
+        is TargetPlatform.MacOS or TargetPlatform.Linux or TargetPlatform.Windows;
+
+    // https://material.io/components/tooltips#specs
+    private double GetDefaultTooltipHeight() => IsDesktop(Theme.Of(Context).Platform) ? 24.0 : 32.0;
+
+    private EdgeInsets GetDefaultPadding() => IsDesktop(Theme.Of(Context).Platform)
+        ? EdgeInsets.Symmetric(horizontal: 8.0, vertical: 4.0)
+        : EdgeInsets.Symmetric(horizontal: 16.0, vertical: 4.0);
+
+    private static double GetDefaultFontSize(TargetPlatform platform) => IsDesktop(platform) ? 12.0 : 14.0;
+
+    private Offset GetDefaultPositionDelegate(TooltipPositionContext context)
     {
-        _theme = Theme.Of(context);
-        _tooltipTheme = TooltipTheme.Of(context);
-        _visible = TooltipVisibility.Of(context);
-        InlineSpan richMessage = CurrentWidget.RichMessage
-                                 ?? new TextSpan(text: CurrentWidget.Message ?? string.Empty);
-        string message = richMessage.ToPlainText();
-        if (message.Length == 0)
+        double effectiveVerticalOffset =
+            Widget.VerticalOffset ?? _tooltipTheme.VerticalOffset ?? DefaultVerticalOffset;
+        bool effectivePreferBelow = Widget.PreferBelow ?? _tooltipTheme.PreferBelow ?? DefaultPreferBelow;
+        TooltipPositionContext resolvedContext = context with
         {
-            return CurrentWidget.Child ?? new SizedBox();
-        }
-
-        Widget effectiveChild = new MouseRegion(
-            cursor: CurrentWidget.MouseCursor ?? MouseCursor.Defer,
-            child: CurrentWidget.Child ?? new SizedBox());
-
-        bool excludeFromSemantics = CurrentWidget.ExcludeFromSemantics
-                                    ?? _tooltipTheme.ExcludeFromSemantics
-                                    ?? false;
-        if (!_visible)
-        {
-            return effectiveChild;
-        }
-
-        return new RawTooltip(
-            key: _tooltipKey,
-            semanticsTooltip: excludeFromSemantics ? null : message,
-            tooltipBuilder: (_, animation) => new FadeTransition(
-                opacity: animation,
-                child: BuildBubble(richMessage)),
-            hoverDelay: CurrentWidget.WaitDuration
-                        ?? _tooltipTheme.WaitDuration
-                        ?? TimeSpan.Zero,
-            touchDelay: CurrentWidget.ShowDuration
-                        ?? _tooltipTheme.ShowDuration
-                        ?? DefaultShowDuration,
-            dismissDelay: CurrentWidget.ExitDuration
-                          ?? _tooltipTheme.ExitDuration
-                          ?? DefaultExitDuration,
-            enableTapToDismiss: CurrentWidget.EnableTapToDismiss,
-            triggerMode: CurrentWidget.TriggerMode
-                         ?? _tooltipTheme.TriggerMode
-                         ?? TooltipTriggerMode.LongPress,
-            enableFeedback: CurrentWidget.EnableFeedback
-                            ?? _tooltipTheme.EnableFeedback
-                            ?? true,
-            onTriggered: CurrentWidget.OnTriggered,
-            positionDelegate: ResolvePosition,
-            ignorePointer: CurrentWidget.IgnorePointer
-                           ?? _tooltipTheme.IgnorePointer
-                           ?? CurrentWidget.Message is not null,
-            child: effectiveChild);
-    }
-
-    public bool EnsureTooltipVisible()
-    {
-        return _visible && (_tooltipKey.CurrentState?.EnsureTooltipVisible() ?? false);
-    }
-
-    private Widget BuildBubble(InlineSpan richMessage)
-    {
-        bool desktop = _theme.Platform is TargetPlatform.MacOS
-            or TargetPlatform.Linux
-            or TargetPlatform.Windows;
-        double defaultHeight = desktop ? 24.0 : 32.0;
-        EdgeInsetsGeometry defaultPadding = desktop
-            ? EdgeInsetsGeometry.Symmetric(horizontal: 8, vertical: 4)
-            : EdgeInsetsGeometry.Symmetric(horizontal: 16, vertical: 4);
-        Color foreground = _theme.Brightness == Brightness.Dark ? Colors.Black : Colors.White;
-        Color background = _theme.Brightness == Brightness.Dark
-            ? Color.FromARGB(0xE6, 0xFF, 0xFF, 0xFF)
-            : Color.FromARGB(0xE6, 0x61, 0x61, 0x61);
-        TextStyle defaultTextStyle = _theme.TextTheme.BodyMedium.CopyWith(
-            color: foreground,
-            fontSize: desktop ? 12 : 14);
-        BoxConstraints constraints = CurrentWidget.Constraints
-                                     ?? _tooltipTheme.Constraints
-                                     ?? new BoxConstraints(
-                                         MinHeight: CurrentWidget.Height
-                                                    ?? _tooltipTheme.Height
-                                                    ?? defaultHeight);
-        TextStyle style = CurrentWidget.TextStyle
-                          ?? _tooltipTheme.TextStyle
-                          ?? defaultTextStyle;
-        TextAlign textAlign = CurrentWidget.TextAlign
-                              ?? _tooltipTheme.TextAlign
-                              ?? Plumix.UI.TextAlign.Start;
-        Decoration decoration = CurrentWidget.Decoration
-                                ?? _tooltipTheme.Decoration
-                                ?? new BoxDecoration(
-                                    Color: background,
-                                    BorderRadius: BorderRadius.Circular(4));
-
-        Widget bubble = new Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text.Rich(
-                richMessage,
-                style: style,
-                textAlign: textAlign));
-        bubble = new Container(
-            decoration: decoration,
-            padding: CurrentWidget.Padding ?? _tooltipTheme.Padding ?? defaultPadding,
-            margin: CurrentWidget.Margin ?? _tooltipTheme.Margin ?? EdgeInsetsGeometry.Zero,
-            child: bubble);
-        bubble = new DefaultTextStyle(style, bubble, textAlign: textAlign);
-        return new ConstrainedBox(constraints, bubble);
-    }
-
-    private Offset ResolvePosition(TooltipPositionContext context)
-    {
-        double verticalOffset = CurrentWidget.VerticalOffset
-                                ?? _tooltipTheme.VerticalOffset
-                                ?? 24.0;
-        bool preferBelow = CurrentWidget.PreferBelow
-                           ?? _tooltipTheme.PreferBelow
-                           ?? true;
-        var resolvedContext = context with
-        {
-            VerticalOffset = verticalOffset,
-            PreferBelow = preferBelow,
+            VerticalOffset = effectiveVerticalOffset,
+            PreferBelow = effectivePreferBelow,
         };
-        return CurrentWidget.PositionDelegate?.Invoke(resolvedContext)
+        return Widget.PositionDelegate?.Invoke(resolvedContext)
                ?? RawTooltipPositionLayoutDelegate.PositionDependentBox(
                    size: context.OverlaySize,
                    childSize: context.TooltipSize,
                    target: context.Target,
-                   preferBelow: preferBelow,
-                   verticalOffset: verticalOffset);
+                   verticalOffset: effectiveVerticalOffset,
+                   preferBelow: effectivePreferBelow);
     }
+
+    public override Widget Build(BuildContext context)
+    {
+        // If no message is provided, there is no need to create a tooltip overlay
+        // to show an empty container. In this case, just return the wrapped child
+        // as is, or SizedBox.Shrink if a child is not provided.
+        if (TooltipMessage.Length == 0)
+        {
+            return Widget.Child ?? SizedBox.Shrink();
+        }
+
+        ThemeData theme = Theme.Of(context);
+        bool dark = theme.Brightness == Brightness.Dark;
+        TextStyle defaultTextStyle = theme.TextTheme.BodyMedium!.CopyWith(
+            color: dark ? Colors.Black : Colors.White,
+            fontSize: GetDefaultFontSize(theme.Platform));
+        var defaultDecoration = new BoxDecoration(
+            Color: (dark ? Colors.White : Colors.Grey[700]!).WithOpacity(0.9),
+            BorderRadius: BorderRadius.All(Radius.Circular(4)));
+        var defaultConstraints = new BoxConstraints(
+            MinHeight: Widget.Height ?? _tooltipTheme.Height ?? GetDefaultTooltipHeight());
+
+        Widget tooltipBox = new TooltipBox(
+            constraints: Widget.Constraints ?? _tooltipTheme.Constraints ?? defaultConstraints,
+            textStyle: Widget.TextStyle ?? _tooltipTheme.TextStyle ?? defaultTextStyle,
+            textAlign: Widget.TextAlign ?? _tooltipTheme.TextAlign ?? DefaultTextAlign,
+            decoration: Widget.Decoration ?? _tooltipTheme.Decoration ?? defaultDecoration,
+            padding: Widget.Padding ?? _tooltipTheme.Padding ?? GetDefaultPadding(),
+            margin: Widget.Margin ?? _tooltipTheme.Margin ?? DefaultMargin,
+            richMessage: Widget.RichMessage ?? new TextSpan(text: Widget.Message));
+
+        Widget effectiveChild = new MouseRegion(
+            cursor: Widget.MouseCursor ?? MouseCursor.Defer,
+            child: Widget.Child ?? SizedBox.Shrink());
+
+        bool excludeFromSemantics = Widget.ExcludeFromSemantics
+                                    ?? _tooltipTheme.ExcludeFromSemantics
+                                    ?? DefaultExcludeFromSemantics;
+
+        if (_visible)
+        {
+            effectiveChild = new RawTooltip(
+                key: _tooltipKey,
+                semanticsTooltip: excludeFromSemantics ? null : TooltipMessage,
+                tooltipBuilder: (_, animation) => new FadeTransition(opacity: animation, child: tooltipBox),
+                touchDelay: Widget.ShowDuration ?? _tooltipTheme.ShowDuration ?? DefaultShowDuration,
+                triggerMode: Widget.TriggerMode ?? _tooltipTheme.TriggerMode ?? DefaultTriggerMode,
+                enableFeedback: Widget.EnableFeedback ?? _tooltipTheme.EnableFeedback ?? DefaultEnableFeedback,
+                hoverDelay: Widget.WaitDuration ?? _tooltipTheme.WaitDuration ?? DefaultWaitDuration,
+                enableTapToDismiss: Widget.EnableTapToDismiss,
+                onTriggered: Widget.OnTriggered,
+                dismissDelay: Widget.ExitDuration ?? _tooltipTheme.ExitDuration ?? DefaultExitDuration,
+                positionDelegate: GetDefaultPositionDelegate,
+                ignorePointer: Widget.IgnorePointer ?? _tooltipTheme.IgnorePointer ?? Widget.Message is not null,
+                child: effectiveChild);
+        }
+
+        return effectiveChild;
+    }
+}
+
+/// <summary>Dart's <c>_TooltipBox</c>.</summary>
+internal sealed class TooltipBox(
+    BoxConstraints constraints,
+    TextStyle textStyle,
+    TextAlign textAlign,
+    Decoration? decoration,
+    EdgeInsetsGeometry? padding,
+    EdgeInsetsGeometry? margin,
+    InlineSpan richMessage) : StatelessWidget
+{
+    public override Widget Build(BuildContext context) => new ConstrainedBox(
+        constraints: constraints,
+        child: new DefaultTextStyle(
+            style: textStyle,
+            textAlign: textAlign,
+            child: new Container(
+                decoration: decoration,
+                padding: padding,
+                margin: margin,
+                child: new Center(
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: Text.Rich(richMessage, style: textStyle, textAlign: textAlign)))));
 }

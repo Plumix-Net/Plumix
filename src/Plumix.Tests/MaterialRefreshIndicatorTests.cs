@@ -191,7 +191,7 @@ public sealed class MaterialRefreshIndicatorTests : IDisposable
                 RefreshIndicatorStatus.Drag,
                 RefreshIndicatorStatus.Armed,
                 RefreshIndicatorStatus.Snap,
-                RefreshIndicatorStatus.Refresh,
+                // Flutter does not report `refresh` to onStatusChange.
                 RefreshIndicatorStatus.Done,
             ],
             statuses);

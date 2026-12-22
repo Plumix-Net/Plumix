@@ -124,17 +124,15 @@ public sealed class CupertinoCheckboxTests
     }
 
     [Fact]
-    public void Keyboard_SpaceAndEnterActivateTheCheckbox()
+    public void Keyboard_ActivateIntentActivatesTheCheckbox()
     {
         bool? reported = null;
         using var harness = new CupertinoThemeTestHarness(Wrap(
             new CupertinoCheckbox(value: true, onChanged: value => reported = value)));
 
         FocusableActionDetector detector = Assert.Single(harness.FindWidgets<FocusableActionDetector>());
-        Assert.NotNull(detector.Shortcuts);
-        Assert.Contains(new SingleActivator(LogicalKeyboardKey.Space), detector.Shortcuts!.Keys);
-        // On web, checkboxes don't respond to the Enter key; the test host is not a browser.
-        Assert.Contains(new SingleActivator(LogicalKeyboardKey.Enter), detector.Shortcuts!.Keys);
+        // The keys come from WidgetsApp's default shortcuts, as in Flutter.
+        Assert.Null(detector.Shortcuts);
 
         var activate = Assert.IsAssignableFrom<FlutterAction<ActivateIntent>>(
             detector.Actions![typeof(ActivateIntent)]);
@@ -203,8 +201,8 @@ public sealed class CupertinoCheckboxTests
 
         // Selected: the plain side falls back to the default (transparent, zero width) side.
         CupertinoCheckboxPainter painter = Painter(selected);
-        Assert.Equal(0.0, painter.Side.Width);
-        Assert.Equal(CupertinoColors.Transparent, painter.Side.Color);
+        Assert.Equal(0.0, painter.Side!.Value.Width);
+        Assert.Equal(CupertinoColors.Transparent, painter.Side!.Value.Color);
     }
 
     [Fact]
@@ -371,8 +369,8 @@ public sealed class CupertinoCheckboxTests
         Assert.False(painter.IsActive);
         Assert.Equal(Color.FromARGB(128, 255, 255, 255), painter.ActiveColor);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(64, 0, 0, 0), painter.CheckColor);
-        ColorMatchers.AssertSameColorAs(Color.FromARGB(13, 0, 0, 0), painter.Side.Color);
-        Assert.Equal(1.0, painter.Side.Width);
+        ColorMatchers.AssertSameColorAs(Color.FromARGB(13, 0, 0, 0), painter.Side!.Value.Color);
+        Assert.Equal(1.0, painter.Side!.Value.Width);
     }
 
     [Fact]
@@ -381,14 +379,14 @@ public sealed class CupertinoCheckboxTests
         using var unselected = new CupertinoThemeTestHarness(Wrap(
             new CupertinoCheckbox(value: false, onChanged: _ => { })));
         CupertinoCheckboxPainter unselectedPainter = Painter(unselected);
-        ColorMatchers.AssertSameColorAs(Color.FromARGB(255, 209, 209, 214), unselectedPainter.Side.Color);
-        Assert.Equal(1.0, unselectedPainter.Side.Width);
+        ColorMatchers.AssertSameColorAs(Color.FromARGB(255, 209, 209, 214), unselectedPainter.Side!.Value.Color);
+        Assert.Equal(1.0, unselectedPainter.Side!.Value.Width);
 
         using var selected = new CupertinoThemeTestHarness(Wrap(
             new CupertinoCheckbox(value: true, onChanged: _ => { })));
         CupertinoCheckboxPainter selectedPainter = Painter(selected);
-        Assert.Equal(CupertinoColors.Transparent, selectedPainter.Side.Color);
-        Assert.Equal(0.0, selectedPainter.Side.Width);
+        Assert.Equal(CupertinoColors.Transparent, selectedPainter.Side!.Value.Color);
+        Assert.Equal(0.0, selectedPainter.Side!.Value.Width);
     }
 
     [Fact]
@@ -409,13 +407,12 @@ public sealed class CupertinoCheckboxTests
             CupertinoCheckboxPainter painter = Painter(harness);
             Assert.True(painter.IsFocused);
             Color expected = HSLColor
-                .FromColor(CupertinoCheckboxPainter.WithOpacity(
-                    new Color(0xFF007AFF),
-                    CupertinoConstants.CupertinoFocusColorOpacity))
+                .FromColor(new Color(0xFF007AFF)
+                    .WithOpacity(CupertinoConstants.CupertinoFocusColorOpacity))
                 .WithLightness(CupertinoConstants.CupertinoFocusColorBrightness)
                 .WithSaturation(CupertinoConstants.CupertinoFocusColorSaturation)
                 .ToColor();
-            Assert.Equal(expected, painter.EffectiveFocusColor);
+            Assert.Equal(expected, painter.FocusColor);
 
             var custom = new FocusNode();
             Color testFocusColor = new Color(0xFFAABBCC);
@@ -428,7 +425,7 @@ public sealed class CupertinoCheckboxTests
             SchedulerBinding.PumpFrameForTests();
             custom.RequestFocus();
             customHarness.Pump(ViewSize);
-            Assert.Equal(testFocusColor, Painter(customHarness).EffectiveFocusColor);
+            Assert.Equal(testFocusColor, Painter(customHarness).FocusColor);
         }
         finally
         {

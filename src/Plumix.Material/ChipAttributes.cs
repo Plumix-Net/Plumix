@@ -12,8 +12,8 @@ public interface IChipAttributes
     Widget Label { get; }
     Widget? Avatar { get; }
     TextStyle? LabelStyle { get; }
-    WidgetStateProperty<BorderSide?>? Side { get; }
-    WidgetStateProperty<ShapeBorder?>? Shape { get; }
+    WidgetStateBorderSide? Side { get; }
+    OutlinedBorder? Shape { get; }
     Clip ClipBehavior { get; }
     FocusNode? FocusNode { get; }
     bool Autofocus { get; }

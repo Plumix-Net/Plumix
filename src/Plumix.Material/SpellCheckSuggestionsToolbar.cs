@@ -5,16 +5,18 @@ using Plumix.Widgets;
 
 namespace Plumix.Material;
 
-// Dart parity sources:
-// material_ui/lib/src/spell_check_suggestions_toolbar.dart
-// material_ui/lib/src/spell_check_suggestions_toolbar_layout_delegate.dart
+// Dart parity source: material_ui/lib/src/spell_check_suggestions_toolbar.dart
 
-/// <summary>The default Android Material toolbar for spell-check suggestions.</summary>
+/// <summary>
+/// The default spell check suggestions toolbar for Android: it tries to position itself below <see cref="Anchor"/>, but
+/// if it doesn't fit, then it readjusts to fit above the bottom view insets.
+/// </summary>
 public sealed class SpellCheckSuggestionsToolbar : StatelessWidget
 {
+    // The default height of the toolbar, which assumes there are the maximum number of spell check suggestions
+    // available, 3. Size eyeballed on Pixel 4 emulator running Android API 31.
     internal const double DefaultToolbarHeight = 193.0;
     internal const int MaxSuggestions = 3;
-    internal const double ToolbarWidth = 165.0;
 
     public SpellCheckSuggestionsToolbar(
         Offset anchor,
@@ -31,141 +33,197 @@ public sealed class SpellCheckSuggestionsToolbar : StatelessWidget
         ButtonItems = buttonItems;
     }
 
+    /// <summary>The focal point below which the toolbar attempts to position itself.</summary>
     public Offset Anchor { get; }
 
+    /// <summary>
+    /// The button items that will be turned into the correct button widgets and displayed in the toolbar.
+    /// </summary>
     public IReadOnlyList<ContextMenuButtonItem> ButtonItems { get; }
 
-    public static SpellCheckSuggestionsToolbar EditableText(EditableText.EditableTextState editableTextState)
+    /// <summary>
+    /// Constructs a toolbar with the default children for an editable text; if there are no suggestions, the toolbar
+    /// has no children.
+    /// </summary>
+    public static SpellCheckSuggestionsToolbar EditableText(
+        EditableText.EditableTextState editableTextState,
+        Key? key = null)
     {
         return new SpellCheckSuggestionsToolbar(
-            GetToolbarAnchor(editableTextState.ContextMenuAnchors),
-            BuildButtonItems(editableTextState) ?? []);
+            anchor: GetToolbarAnchor(editableTextState.ContextMenuAnchors),
+            buttonItems: BuildButtonItems(editableTextState) ?? [],
+            key: key);
     }
 
+    /// <summary>
+    /// Builds the button items for the toolbar based on the available spell check suggestions.
+    /// </summary>
     public static IReadOnlyList<ContextMenuButtonItem>? BuildButtonItems(
         EditableText.EditableTextState editableTextState)
     {
-        SuggestionSpan? span = editableTextState.FindSuggestionSpanAtCursorIndex(
+        // Determine if composing region is misspelled.
+        SuggestionSpan? spanAtCursorIndex = editableTextState.FindSuggestionSpanAtCursorIndex(
             editableTextState.CurrentTextEditingValue.Selection.BaseOffset);
-        if (span is null) return null;
-        var items = new List<ContextMenuButtonItem>();
-        foreach (string suggestion in span.Suggestions.Take(MaxSuggestions))
+        if (spanAtCursorIndex is null)
         {
-            string replacement = suggestion;
-            items.Add(new ContextMenuButtonItem(
-                () => editableTextState.ReplaceText(span.Range, replacement),
-                label: replacement));
+            return null;
         }
-        items.Add(new ContextMenuButtonItem(
-            () => editableTextState.ReplaceText(span.Range, string.Empty),
-            ContextMenuButtonType.Delete));
-        return items;
+
+        var buttonItems = new List<ContextMenuButtonItem>();
+
+        // Build suggestion buttons.
+        foreach (string suggestion in spanAtCursorIndex.Suggestions.Take(MaxSuggestions))
+        {
+            buttonItems.Add(new ContextMenuButtonItem(
+                onPressed: () =>
+                {
+                    if (!editableTextState.Mounted)
+                    {
+                        return;
+                    }
+
+                    ReplaceText(editableTextState, suggestion, spanAtCursorIndex.Range);
+                },
+                label: suggestion));
+        }
+
+        // Build delete button.
+        buttonItems.Add(new ContextMenuButtonItem(
+            onPressed: () =>
+            {
+                if (!editableTextState.Mounted)
+                {
+                    return;
+                }
+
+                ReplaceText(editableTextState, string.Empty, editableTextState.CurrentTextEditingValue.Composing);
+            },
+            type: ContextMenuButtonType.Delete));
+
+        return buttonItems;
     }
 
+    private static void ReplaceText(
+        EditableText.EditableTextState editableTextState,
+        string text,
+        TextRange replacementRange)
+    {
+        // Replacement cannot be performed if the text is read only or obscured.
+        DebugAssertions.Assert(!editableTextState.Widget.ReadOnly && !editableTextState.Widget.ObscureText);
+
+        TextEditingValue newValue = editableTextState.TextEditingValue.Replaced(replacementRange, text);
+        editableTextState.UserUpdateTextEditingValue(newValue, SelectionChangedCause.Toolbar);
+
+        // Schedule a call to BringIntoView() after renderEditable updates.
+        SchedulerBinding.Instance.AddPostFrameCallback(
+            _ =>
+            {
+                if (editableTextState.Mounted)
+                {
+                    editableTextState.BringIntoView(editableTextState.TextEditingValue.Selection.Extent);
+                }
+            },
+            debugLabel: "SpellCheckerSuggestionsToolbar.bringIntoView");
+        editableTextState.HideToolbar();
+    }
+
+    /// <summary>Determines the Offset that the toolbar will be anchored to.</summary>
     public static Offset GetToolbarAnchor(TextSelectionToolbarAnchors anchors)
     {
+        // Since this will be positioned below the anchor point, use the secondary anchor by default.
         return anchors.SecondaryAnchor ?? anchors.PrimaryAnchor;
+    }
+
+    /// Builds the toolbar buttons based on the button items.
+    private List<Widget> BuildToolbarButtons(BuildContext context)
+    {
+        return ButtonItems.Select(buttonItem =>
+        {
+            var button = new TextSelectionToolbarTextButton(
+                padding: EdgeInsets.FromLTRB(20.0, 0.0, 0.0, 0.0),
+                onPressed: buttonItem.OnPressed,
+                alignment: Alignment.CenterLeft,
+                child: new Text(
+                    AdaptiveTextSelectionToolbar.GetButtonLabel(context, buttonItem),
+                    style: buttonItem.Type == ContextMenuButtonType.Delete
+                        ? new TextStyle(Color: Colors.Blue)
+                        : null));
+
+            if (buttonItem.Type != ContextMenuButtonType.Delete)
+            {
+                return (Widget)button;
+            }
+
+            return new DecoratedBox(
+                decoration: new BoxDecoration(
+                    Border: new Border(top: new BorderSide(color: Colors.Grey))),
+                child: button);
+        }).ToList();
     }
 
     public override Widget Build(BuildContext context)
     {
         if (ButtonItems.Count == 0)
         {
-            return new SizedBox(width: 0.0, height: 0.0);
+            return SizedBox.Shrink();
         }
 
-        double toolbarHeight = DefaultToolbarHeight - (48.0 * (4 - ButtonItems.Count));
-        MediaQueryData mediaQuery = MediaQuery.Of(context);
-        double paddingAbove = mediaQuery.Padding.Top + TextSelectionToolbar.ToolbarScreenPadding;
-        double screenPadding = TextSelectionToolbar.ToolbarScreenPadding;
+        // Adjust toolbar height if needed.
+        double spellCheckSuggestionsToolbarHeight = DefaultToolbarHeight - (48.0 * (4 - ButtonItems.Count));
+        // Incorporate the padding distance between the content and toolbar.
+        MediaQueryData mediaQueryData = MediaQuery.Of(context);
+        double softKeyboardViewInsetsBottom = mediaQueryData.ViewInsets.Bottom;
+        const double screenPadding = TextSelectionToolbar.ToolbarScreenPadding;
+        double paddingAbove = mediaQueryData.Padding.Top + screenPadding;
+        // Makes up for the Padding.
         var localAdjustment = new Offset(screenPadding, paddingAbove);
-        var children = new List<Widget>(ButtonItems.Count);
-        foreach (ContextMenuButtonItem item in ButtonItems)
-        {
-            children.Add(BuildToolbarButton(context, item));
-        }
-
-        Widget toolbar = new Material(
-            elevation: 2.0,
-            type: MaterialType.Card,
-            child: new SizedBox(
-                width: ToolbarWidth,
-                height: toolbarHeight,
-                child: new Column(
-                    mainAxisSize: MainAxisSize.Min,
-                    crossAxisAlignment: CrossAxisAlignment.Stretch,
-                    children: children)));
 
         return new Padding(
             EdgeInsets.FromLTRB(
                 screenPadding,
                 paddingAbove,
                 screenPadding,
-                screenPadding + mediaQuery.ViewInsets.Bottom),
+                screenPadding + softKeyboardViewInsetsBottom),
             new CustomSingleChildLayout(
-                new SpellCheckSuggestionsToolbarLayoutDelegate(Anchor - localAdjustment),
+                new SpellCheckSuggestionsToolbarLayoutDelegate(anchor: Anchor - localAdjustment),
                 new AnimatedSize(
+                    // This duration was eyeballed on a Pixel 2 emulator running Android API 28 for the Material
+                    // TextSelectionToolbar.
                     duration: TimeSpan.FromMilliseconds(140),
-                    child: toolbar)));
-    }
-
-    private static Widget BuildToolbarButton(BuildContext context, ContextMenuButtonItem item)
-    {
-        Widget button = new TextSelectionToolbarTextButton(
-            padding: EdgeInsets.FromLTRB(20.0, 0.0, 0.0, 0.0),
-            onPressed: item.OnPressed,
-            alignment: Alignment.CenterLeft,
-            child: new Text(
-                AdaptiveTextSelectionToolbar.GetButtonLabel(context, item),
-                style: new TextStyle(
-                    Color: item.Type == ContextMenuButtonType.Delete
-                        ? new Color(0xFF2196F3)
-                        : null)));
-
-        if (item.Type != ContextMenuButtonType.Delete)
-        {
-            return button;
-        }
-
-        return new Stack(
-            fit: StackFit.Passthrough,
-            clipBehavior: Clip.None,
-            children:
-            [
-                button,
-                new Positioned(
-                    left: 0.0,
-                    top: 0.0,
-                    right: 0.0,
-                    height: 1.0,
-                    child: new ColoredBox(new Color(0xFF9E9E9E))),
-            ]);
+                    child: new SpellCheckSuggestionsToolbarContainer(
+                        height: spellCheckSuggestionsToolbarHeight,
+                        children: BuildToolbarButtons(context)))));
     }
 }
 
-public sealed class SpellCheckSuggestionsToolbarLayoutDelegate : SingleChildLayoutDelegate
+/// The Material-styled toolbar outline for the spell check suggestions toolbar.
+internal sealed class SpellCheckSuggestionsToolbarContainer : StatelessWidget
 {
-    public SpellCheckSuggestionsToolbarLayoutDelegate(Offset anchor)
+    public SpellCheckSuggestionsToolbarContainer(double height, IReadOnlyList<Widget> children)
     {
-        Anchor = anchor;
+        Height = height;
+        Children = children;
     }
 
-    public Offset Anchor { get; }
+    public double Height { get; }
 
-    public override BoxConstraints GetConstraintsForChild(BoxConstraints constraints) => constraints.Loosen();
+    public IReadOnlyList<Widget> Children { get; }
 
-    public override Offset GetPositionForChild(Size size, Size childSize)
+    public override Widget Build(BuildContext context)
     {
-        return new Offset(
-            TextSelectionToolbarLayoutDelegate.CenterOn(Anchor.Dx, childSize.Width, size.Width),
-            Anchor.Dy + childSize.Height > size.Height
-                ? size.Height - childSize.Height
-                : Anchor.Dy);
-    }
-
-    public override bool ShouldRelayout(SingleChildLayoutDelegate oldDelegate)
-    {
-        return oldDelegate is not SpellCheckSuggestionsToolbarLayoutDelegate oldToolbarDelegate
-               || oldToolbarDelegate.Anchor != Anchor;
+        return new Material(
+            // This elevation was eyeballed on a Pixel 4 emulator running Android API 31 for the
+            // SpellCheckSuggestionsToolbar.
+            elevation: 2.0,
+            type: MaterialType.Card,
+            child: new SizedBox(
+                // This width was eyeballed on a Pixel 4 emulator running Android API 31 for the
+                // SpellCheckSuggestionsToolbar.
+                width: 165.0,
+                height: Height,
+                child: new Column(
+                    mainAxisSize: MainAxisSize.Min,
+                    crossAxisAlignment: CrossAxisAlignment.Stretch,
+                    children: Children)));
     }
 }

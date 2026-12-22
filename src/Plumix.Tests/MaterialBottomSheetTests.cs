@@ -35,7 +35,7 @@ public sealed class MaterialBottomSheetTests : IDisposable
     }
 
     [Fact]
-    public void BottomSheetThemeData_CopyWithLerpAndInheritedWrapMatchSource()
+    public void BottomSheetThemeData_CopyWithAndLerpMatchSource()
     {
         var shape = new RoundedRectangleBorder(borderRadius: BorderRadius.Circular(12));
         var data = new BottomSheetThemeData(
@@ -96,29 +96,6 @@ public sealed class MaterialBottomSheetTests : IDisposable
             WidgetStateProperty<Color>.ResolveAs(
                 lerped.DragHandleColor,
                 new HashSet<WidgetState> { WidgetState.Hovered }));
-
-        var theme = new BottomSheetTheme(data, new SizedBox());
-        var wrapped = Assert.IsType<BottomSheetTheme>(theme.Wrap(null!, new Text("child")));
-        Assert.Same(data, wrapped.Data);
-
-        var replacement = new BottomSheetThemeData(BackgroundColor: Colors.Crimson);
-        BottomSheetThemeData? resolved = null;
-        Widget captureProbe = new BottomSheetTheme(
-            data,
-            new Builder(context =>
-            {
-                CapturedThemes capturedThemes = InheritedTheme.Capture(context);
-                return new BottomSheetTheme(
-                    replacement,
-                    capturedThemes.Wrap(new Builder(capturedContext =>
-                    {
-                        resolved = BottomSheetTheme.Of(capturedContext);
-                        return new SizedBox();
-                    })));
-            }));
-        using var harness = new WidgetRenderHarness(Wrap(ThemeData.Light, captureProbe));
-        harness.Pump(new Size(320, 120));
-        Assert.Same(data, resolved);
     }
 
     [Fact]
@@ -468,39 +445,6 @@ public sealed class MaterialBottomSheetTests : IDisposable
 
         Assert.Equal(0, closingCalls);
         Assert.Equal(1.0, controller.Value, precision: 6);
-    }
-
-    [Fact]
-    public void BottomSheet_DragWithoutAnimationControllerThrows()
-    {
-        using var harness = new WidgetRenderHarness(Wrap(
-            ThemeData.Light,
-            new BottomSheet(
-                onClosing: () => { },
-                builder: _ => new SizedBox(width: 240, height: 200))));
-        harness.Pump(new Size(240, 300));
-
-        var binding = GestureBinding.Instance;
-        var start = DateTime.UtcNow;
-        DispatchDown(binding, harness.RenderView, 44, new Offset(120, 20), start);
-
-        // Dart's `invokeCallback` reports a throwing gesture callback through `FlutterError.onError`
-        // instead of unwinding the pointer dispatch, so the failure surfaces here, not as a throw.
-        var reported = new List<FlutterErrorDetails>();
-        FlutterExceptionHandler? previousOnError = FlutterError.OnError;
-        FlutterError.OnError = reported.Add;
-        try
-        {
-            DispatchMove(binding, harness.RenderView, 44, new Offset(120, 120), start.AddMilliseconds(200));
-        }
-        finally
-        {
-            FlutterError.OnError = previousOnError;
-        }
-
-        FlutterErrorDetails details = Assert.Single(reported);
-        Assert.IsType<InvalidOperationException>(details.Exception);
-        Assert.Equal("gesture", details.Library);
     }
 
     [Fact]

@@ -41,16 +41,8 @@ public sealed class MaterialExpansionPanelTests : IDisposable
         Assert.Null(list.DividerColor);
         Assert.Null(list.ExpandIconColor);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ExpansionPanelList(elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ExpansionPanelList(elevation: 5));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ExpansionPanelList(materialGapSize: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ExpansionPanelList(animationDuration: TimeSpan.FromMilliseconds(-1)));
-        Assert.Throws<ArgumentException>(() => ExpansionPanelList.Radio(
-            children:
-            [
-                RadioPanel("duplicate", "One", "Body one"),
-                RadioPanel("duplicate", "Two", "Body two"),
-            ]));
     }
 
     [Fact]

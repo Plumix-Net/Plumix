@@ -63,7 +63,7 @@ public sealed partial record CheckboxThemeData
             SplashRadius: MaterialThemeLerp.Double(a?.SplashRadius, b?.SplashRadius, t),
             MaterialTapTargetSize: t < 0.5 ? a?.MaterialTapTargetSize : b?.MaterialTapTargetSize,
             VisualDensity: t < 0.5 ? a?.VisualDensity : b?.VisualDensity,
-            Shape: MaterialThemeLerp.Shape(a?.Shape, b?.Shape, t),
+            Shape: OutlinedBorder.Lerp(a?.Shape, b?.Shape, t),
             Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
             MarkInsets: MaterialThemeLerp.EdgeInsets(a?.MarkInsets, b?.MarkInsets, t));
     }
@@ -289,8 +289,8 @@ public sealed partial record ChipThemeData
             CheckmarkColor: MaterialThemeLerp.Color(a?.CheckmarkColor, b?.CheckmarkColor, t),
             LabelPadding: MaterialThemeLerp.EdgeInsets(a?.LabelPadding, b?.LabelPadding, t),
             Padding: MaterialThemeLerp.EdgeInsets(a?.Padding, b?.Padding, t),
-            Side: MaterialThemeLerp.BorderSide(a?.Side, b?.Side, t),
-            Shape: MaterialThemeLerp.Shape(a?.Shape, b?.Shape, t),
+            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
+            Shape: OutlinedBorder.Lerp(a?.Shape, b?.Shape, t),
             LabelStyle: MaterialThemeLerp.TextStyle(a?.LabelStyle, b?.LabelStyle, t),
             SecondaryLabelStyle: MaterialThemeLerp.TextStyle(
                 a?.SecondaryLabelStyle,

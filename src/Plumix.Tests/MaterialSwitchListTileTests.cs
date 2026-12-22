@@ -380,14 +380,15 @@ public sealed class MaterialSwitchListTileTests
         Assert.True(harness.FindWidget<Switch>()!.ApplyCupertinoTheme);
         Assert.True(SwitchPainterOf(harness).IsCupertino);
 
-        harness.Update(
+        using var android = new ListTileControlHarness(
             SwitchListTile.Adaptive(
                 value: true,
                 onChanged: _ => { },
                 title: new Text("Adaptive")),
             ThemeData.Light with { Platform = TargetPlatform.Android });
 
-        Assert.False(SwitchPainterOf(harness).IsCupertino);
+        android.Pump();
+        Assert.False(SwitchPainterOf(android).IsCupertino);
     }
 
     [Fact]

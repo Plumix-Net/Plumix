@@ -20,8 +20,8 @@ public sealed class Chip : StatelessWidget,
         Action? onDeleted = null,
         Color? deleteIconColor = null,
         string? deleteButtonTooltipMessage = null,
-        WidgetStateProperty<BorderSide?>? side = null,
-        WidgetStateProperty<ShapeBorder?>? shape = null,
+        WidgetStateBorderSide? side = null,
+        OutlinedBorder? shape = null,
         Clip clipBehavior = Clip.None,
         FocusNode? focusNode = null,
         bool autofocus = false,
@@ -81,8 +81,8 @@ public sealed class Chip : StatelessWidget,
     public Action? OnDeleted { get; }
     public Color? DeleteIconColor { get; }
     public string? DeleteButtonTooltipMessage { get; }
-    public WidgetStateProperty<BorderSide?>? Side { get; }
-    public WidgetStateProperty<ShapeBorder?>? Shape { get; }
+    public WidgetStateBorderSide? Side { get; }
+    public OutlinedBorder? Shape { get; }
     public Clip ClipBehavior { get; }
     public FocusNode? FocusNode { get; }
     public bool Autofocus { get; }
@@ -102,6 +102,7 @@ public sealed class Chip : StatelessWidget,
 
     public override Widget Build(BuildContext context)
     {
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterial(context));
         return new RawChip(
             avatar: Avatar,
             label: Label,

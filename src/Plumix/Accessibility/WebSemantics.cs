@@ -14,7 +14,7 @@ using Plumix.Widgets;
 namespace Plumix.Accessibility;
 
 /// <summary>The web engine's <c>EngineSemanticsRole</c>: what a node renders as in the DOM.</summary>
-internal enum WebSemanticsRole
+public enum WebSemanticsRole
 {
     /// <summary>A plain node.</summary>
     Generic,
@@ -133,7 +133,7 @@ internal enum WebSemanticsRole
 
 /// <summary>How a node's label reaches the DOM.</summary>
 /// <remarks>The web engine's <c>LabelRepresentation</c>.</remarks>
-internal enum WebLabelRepresentation
+public enum WebLabelRepresentation
 {
     /// <summary>An <c>aria-label</c> attribute.</summary>
     AriaLabel,
@@ -155,7 +155,7 @@ internal enum WebLabelRepresentation
 /// <param name="Focusable">Whether the element takes keyboard focus.</param>
 /// <param name="Focused">Whether the element should hold focus after the update.</param>
 /// <param name="ImageLabel">The label of the image child a visual-only image with children renders.</param>
-internal sealed record WebSemanticsElement(
+public sealed record WebSemanticsElement(
     WebSemanticsRole Role,
     string Tag,
     IReadOnlyDictionary<string, string> Attributes,
@@ -167,7 +167,7 @@ internal sealed record WebSemanticsElement(
     string? ImageLabel);
 
 /// <summary>Maps semantics nodes to DOM elements the way the web engine does.</summary>
-internal static class WebSemantics
+public static class WebSemantics
 {
     /// <summary>The placeholder's label: <c>ui_web.accessibilityPlaceholderMessage</c>.</summary>
     public const string PlaceholderMessage = "Enable accessibility";

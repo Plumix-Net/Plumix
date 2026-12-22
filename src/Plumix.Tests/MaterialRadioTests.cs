@@ -167,13 +167,13 @@ public sealed class MaterialRadioTests
             string? nextValue = null;
             var focusNode = new FocusNode();
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(new Theme(
                     data: ThemeData.Light,
                     child: new Radio<string>(
                         value: "first",
                         groupValue: "second",
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -205,14 +205,14 @@ public sealed class MaterialRadioTests
             string? nextValue = "first";
             var focusNode = new FocusNode();
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(new Theme(
                     data: ThemeData.Light,
                     child: new Radio<string>(
                         value: "first",
                         groupValue: "first",
                         toggleable: true,
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -577,6 +577,11 @@ public sealed class MaterialRadioTests
             FindDescendants<RenderCustomPaint>(harness.RenderView));
         Assert.Equal(zeroSize, customPaint.Size);
     }
+
+    /// WidgetsApp's shortcuts turn the keys into the ActivateIntent that the controls answer.
+    private static Widget KeyboardShortcuts(Widget child) => new Shortcuts(
+        shortcuts: WidgetsApp.DefaultShortcuts,
+        child: child);
 
     private static T RequireRenderObject<T>(Element? element) where T : RenderObject
     {

@@ -218,7 +218,7 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
 {
     public CupertinoRadioPaint(
         bool focused,
-        RawRadioState<T> toggleableState,
+        ToggleableState toggleableState,
         Color? activeColor,
         Color? inactiveColor,
         Color? fillColor,
@@ -236,7 +236,7 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
         IsActive = isActive;
     }
 
-    public RawRadioState<T> ToggleableState { get; }
+    public ToggleableState ToggleableState { get; }
 
     public Color? ActiveColor { get; }
 
@@ -256,14 +256,13 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
 
     private sealed class CupertinoRadioPaintState : State<CupertinoRadioPaint<T>>
     {
-        private CupertinoRadioPainter? _painter;
+        private readonly CupertinoRadioPainter _painter = new();
 
         private CupertinoRadioPaint<T> CurrentWidget => (CupertinoRadioPaint<T>)StateWidget;
 
         public override void Dispose()
         {
-            _painter?.Dispose();
-            _painter = null;
+            _painter.Dispose();
             base.Dispose();
         }
 
@@ -312,12 +311,7 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
-            RawRadioState<T> toggleableState = CurrentWidget.ToggleableState;
-            _painter ??= new CupertinoRadioPainter(
-                toggleableState.PositionAnimation,
-                toggleableState.ReactionAnimation,
-                toggleableState.ReactionHoverFadeAnimation,
-                toggleableState.ReactionFocusFadeAnimation);
+            ToggleableState toggleableState = CurrentWidget.ToggleableState;
 
             // Colors need to be resolved in selected and non selected states separately.
             var activeStates = new HashSet<WidgetState>(toggleableState.States) { WidgetState.Selected };
@@ -344,13 +338,15 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
 
             Color effectiveBorderColor = DefaultBorderColor.Resolve(currentStates);
 
+            _painter.Position = toggleableState.Position;
+            _painter.Reaction = toggleableState.Reaction;
             _painter.FocusColor = effectiveFocusOverlayColor;
-            _painter.DownPosition = toggleableState.PressPosition;
+            _painter.DownPosition = toggleableState.DownPosition;
             _painter.IsFocused = CurrentWidget.Focused;
             _painter.ActiveColor = effectiveActiveColor;
             _painter.InactiveColor = effectiveInactiveColor;
             _painter.FillColor = effectiveFillColor;
-            _painter.Value = toggleableState.Selected;
+            _painter.Value = toggleableState.Value;
             _painter.CheckmarkStyle = CurrentWidget.UseCheckmarkStyle;
             _painter.IsActive = CurrentWidget.IsActive;
             _painter.BorderColor = effectiveBorderColor;
@@ -398,88 +394,34 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
     private Brightness? _brightness;
     private Color? _borderColor;
 
-    public CupertinoRadioPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
-    {
-    }
-
     public bool? Value
     {
         get => _value;
-        set
-        {
-            if (_value == value)
-            {
-                return;
-            }
-
-            _value = value;
-            NotifyPainterChanged();
-        }
+        set => SetField(ref _value, value);
     }
 
     public Color FillColor
     {
         get => _fillColor!;
-        set
-        {
-            if (value.Equals(_fillColor))
-            {
-                return;
-            }
-
-            _fillColor = value;
-            NotifyPainterChanged();
-        }
+        set => SetField(ref _fillColor, value);
     }
 
     public bool CheckmarkStyle
     {
         get => _checkmarkStyle;
-        set
-        {
-            if (value == _checkmarkStyle)
-            {
-                return;
-            }
-
-            _checkmarkStyle = value;
-            NotifyPainterChanged();
-        }
+        set => SetField(ref _checkmarkStyle, value);
     }
 
     public Brightness? Brightness
     {
         get => _brightness;
-        set
-        {
-            if (_brightness == value)
-            {
-                return;
-            }
-
-            _brightness = value;
-            NotifyPainterChanged();
-        }
+        set => SetField(ref _brightness, value);
     }
 
     public Color BorderColor
     {
         get => _borderColor!;
-        set
-        {
-            if (value.Equals(_borderColor))
-            {
-                return;
-            }
-
-            _borderColor = value;
-            NotifyPainterChanged();
-        }
+        set => SetField(ref _borderColor, value);
     }
 
     private void DrawPressedOverlay(Canvas canvas, Offset center, double radius)
@@ -618,11 +560,6 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             };
             canvas.DrawCircle(center, KOuterRadius + (KFocusOutlineStrokeWidth / 2.0), focusPaint);
         }
-    }
-
-    public override bool ShouldRepaint(CustomPainter oldDelegate)
-    {
-        return !ReferenceEquals(this, oldDelegate);
     }
 
     // Dart's `Color.withOpacity`: replaces the alpha channel outright.
