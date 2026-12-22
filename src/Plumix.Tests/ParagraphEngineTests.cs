@@ -711,6 +711,96 @@ public sealed class ParagraphEngineTests
         }
     }
 
+    // SkParagraph's box heights for "Today\nxx" at 16px with a 1.5 line height, read from flutter_tester.
+    [Theory]
+    [InlineData("proportional", BoxHeightStyle.Tight, 6, 22, 30, 46)]
+    [InlineData("proportional", BoxHeightStyle.Max, 0, 24, 24, 48)]
+    [InlineData("proportional", BoxHeightStyle.IncludeLineSpacingMiddle, 6, 27, 27, 48)]
+    [InlineData("proportional", BoxHeightStyle.IncludeLineSpacingTop, 6, 24, 24, 48)]
+    [InlineData("proportional", BoxHeightStyle.IncludeLineSpacingBottom, 6, 30, 30, 48)]
+    [InlineData("proportional", BoxHeightStyle.Strut, 0, 24, 24, 48)]
+    [InlineData("trimmed", BoxHeightStyle.Tight, 0, 16, 24, 40)]
+    [InlineData("trimmed", BoxHeightStyle.Max, 0, 18, 18, 40)]
+    [InlineData("trimmed", BoxHeightStyle.IncludeLineSpacingMiddle, 0, 18, 21, 40)]
+    [InlineData("trimmed", BoxHeightStyle.IncludeLineSpacingTop, 0, 18, 18, 40)]
+    [InlineData("trimmed", BoxHeightStyle.IncludeLineSpacingBottom, 0, 18, 24, 40)]
+    [InlineData("evenStrut", BoxHeightStyle.Tight, 4, 20, 28, 44)]
+    [InlineData("evenStrut", BoxHeightStyle.IncludeLineSpacingMiddle, 4, 26, 26, 48)]
+    [InlineData("evenStrut", BoxHeightStyle.IncludeLineSpacingTop, 4, 24, 24, 48)]
+    [InlineData("evenStrut", BoxHeightStyle.IncludeLineSpacingBottom, 4, 28, 28, 48)]
+    [InlineData("evenStrut", BoxHeightStyle.Strut, 0, 24, 24, 48)]
+    public void BoxHeightStyles_MatchSkParagraph(
+        string variant,
+        BoxHeightStyle heightStyle,
+        double firstTop,
+        double firstBottom,
+        double secondTop,
+        double secondBottom)
+    {
+        TextHeightBehavior behavior = variant switch
+        {
+            "trimmed" => new TextHeightBehavior(false, false),
+            "evenStrut" => new TextHeightBehavior(LeadingDistribution: TextLeadingDistribution.Even),
+            _ => new TextHeightBehavior(true),
+        };
+        ParagraphStrutStyle? strut = variant == "evenStrut"
+            ? new ParagraphStrutStyle(
+                FontSize: 16,
+                Height: 1.5,
+                LeadingDistribution: TextLeadingDistribution.Even,
+                ForceStrutHeight: true)
+            : null;
+        var builder = new ParagraphBuilder(
+            new ParagraphStyle(FontSize: 16, Height: 1.5, TextHeightBehavior: behavior, StrutStyle: strut));
+        builder.PushStyle(new ParagraphTextStyle(FontSize: 16, Height: 1.5));
+        builder.AddText("Today\nxx");
+        using Paragraph paragraph = builder.Build();
+        paragraph.Layout(new ParagraphConstraints(400));
+
+        TextBox first = Assert.Single(paragraph.GetBoxesForRange(0, 5, heightStyle));
+        TextBox second = Assert.Single(paragraph.GetBoxesForRange(6, 8, heightStyle));
+        Assert.Equal(
+            (firstTop, firstBottom, secondTop, secondBottom),
+            (first.Top, first.Bottom, second.Top, second.Bottom));
+    }
+
+    // Runs of 128px (height 1), 32px (2), 64px (1.5) | 16px (3), 32px (1), read from flutter_tester.
+    [Theory]
+    [InlineData(false, BoxHeightStyle.Strut, "0:128 48:112 24:120 128:176 140:172")]
+    [InlineData(true, BoxHeightStyle.Strut, "0:128 72:112 48:120 128:168 140:172")]
+    [InlineData(false, BoxHeightStyle.Tight, "0:128 72:104 48:112 152:168 140:172")]
+    [InlineData(false, BoxHeightStyle.Max, "0:128 0:128 0:128 128:176 128:176")]
+    [InlineData(true, BoxHeightStyle.Max, "0:128 0:128 0:128 128:172 128:172")]
+    [InlineData(false, BoxHeightStyle.IncludeLineSpacingMiddle, "0:128 0:128 0:128 134:176 134:176")]
+    [InlineData(false, BoxHeightStyle.IncludeLineSpacingBottom, "0:128 0:128 0:128 140:176 140:176")]
+    [InlineData(true, BoxHeightStyle.IncludeLineSpacingBottom, "0:128 0:128 0:128 140:172 140:172")]
+    public void BoxHeightStyles_OfMixedRunsMatchSkParagraph(bool trim, BoxHeightStyle heightStyle, string expected)
+    {
+        var builder = new ParagraphBuilder(
+            new ParagraphStyle(FontSize: 16, TextHeightBehavior: new TextHeightBehavior(!trim, !trim)));
+        foreach ((string text, double fontSize, double height) in new[]
+        {
+            ("ab", 128.0, 1.0),
+            ("cd", 32.0, 2.0),
+            ("e\n", 64.0, 1.5),
+            ("fg", 16.0, 3.0),
+            ("hi", 32.0, 1.0),
+        })
+        {
+            builder.PushStyle(new ParagraphTextStyle(FontSize: fontSize, Height: height));
+            builder.AddText(text);
+            builder.Pop();
+        }
+
+        using Paragraph paragraph = builder.Build();
+        paragraph.Layout(new ParagraphConstraints(2000));
+
+        IEnumerable<string> boxes = new[] { (0, 2), (2, 4), (4, 5), (6, 8), (8, 10) }
+            .Select(range => Assert.Single(paragraph.GetBoxesForRange(range.Item1, range.Item2, heightStyle)))
+            .Select(box => FormattableString.Invariant($"{box.Top}:{box.Bottom}"));
+        Assert.Equal(expected, string.Join(' ', boxes));
+    }
+
     private static Paragraph Build(string text, ParagraphStyle style)
     {
         var builder = new ParagraphBuilder(style);

@@ -812,11 +812,13 @@ internal sealed class HeadlessParagraph : Paragraph
 
             double ascent;
             double descent;
+            double rawAscent;
             if (!metrics.HasText && line.FirstCluster == _clusters.Count && lineIndex > 0)
             {
                 // TextWrapper keeps `fEndLine` for the line after a trailing hard break: it repeats the
                 // last line's final metrics and reports that line's metrics before the strut.
                 reported = previous;
+                rawAscent = previous.UnscaledAscent;
                 ascent = previousAscent;
                 descent = trimDescent ? previous.UnscaledDescent : previousDescent;
             }
@@ -855,6 +857,7 @@ internal sealed class HeadlessParagraph : Paragraph
                 }
 
                 previous = metrics;
+                rawAscent = metrics.UnscaledAscent;
                 ascent = trimAscent ? metrics.UnscaledAscent : metrics.Ascent;
                 descent = trimDescent ? metrics.UnscaledDescent : metrics.Descent;
             }
@@ -871,6 +874,7 @@ internal sealed class HeadlessParagraph : Paragraph
             line.Ascent = ascent;
             line.Descent = descent;
             line.Baseline = top + ascent;
+            line.VerticalShift = ascent - rawAscent;
             line.ReportedAscent = reported.Ascent;
             line.ReportedDescent = reported.Descent;
             double finalDescent = _forceStrutHeight ? _strutDescent - _strutLeadingHalf : descent;
@@ -1211,10 +1215,33 @@ internal sealed class HeadlessParagraph : Paragraph
         }
     }
 
+    /// `Run::correctAscent`/`correctDescent`: the style's own height, without the parts the paragraph's
+    /// `TextHeightBehavior` trims from its first and last lines.
+    private (double Ascent, double Descent) RunMetrics(ResolvedTextStyle style, int lineIndex)
+    {
+        TextHeightBehavior behavior = _content.Style.TextHeightBehavior ?? new TextHeightBehavior();
+        double fontSize = style.FontSize;
+        (double ascent, double descent) = VerticalMetrics(style, fontSize, style.Height, style.LeadingDistribution);
+        return (
+            lineIndex == 0 && !behavior.ApplyHeightToFirstAscent ? fontSize * AscentRatioOf(style) : ascent,
+            lineIndex == _lines.Count - 1 && !behavior.ApplyHeightToLastDescent
+                ? fontSize * DescentRatioOf(style)
+                : descent);
+    }
+
+    /// `InternalLineMetrics::delta()`: the rounded line height minus the unrounded one.
+    private static double RoundingDelta(Line line)
+    {
+        double lineHeight = line.Ascent + line.Descent;
+        return Math.Round(lineHeight, MidpointRounding.AwayFromZero) - lineHeight;
+    }
+
+    /// SkParagraph's `TextLine::getRectsForRange` vertical clip for each `RectHeightStyle`.
     private (double Top, double Bottom) BoxVertical(Line line, Placed item, BoxHeightStyle boxHeightStyle)
     {
-        double lineTop = line.Top;
-        double lineBottom = line.Top + line.Ascent + line.Descent;
+        double delta = RoundingDelta(line);
+        double lineTop = line.Top + delta;
+        double lineBottom = lineTop + line.Ascent + line.Descent;
         if (item.Cluster?.Placeholder is { } placeholder)
         {
             if (boxHeightStyle is BoxHeightStyle.Tight or BoxHeightStyle.Strut)
@@ -1222,20 +1249,37 @@ internal sealed class HeadlessParagraph : Paragraph
                 double placeholderTop = line.ReportedBaseline - item.Cluster.PlaceholderAscent;
                 return (placeholderTop, placeholderTop + placeholder.Height);
             }
+        }
+        else if (boxHeightStyle == BoxHeightStyle.Tight)
+        {
+            double fontSize = item.Style.FontSize;
+            return (
+                line.Baseline - (fontSize * AscentRatioOf(item.Style)),
+                line.Baseline + (fontSize * DescentRatioOf(item.Style)));
+        }
+        else if (boxHeightStyle == BoxHeightStyle.Strut)
+        {
+            if (_strutEnabled)
+            {
+                return (line.Baseline - _strutAscent, line.Baseline + _strutDescent);
+            }
 
-            return (lineTop, lineBottom);
+            // Without a strut the run keeps the clip it is painted with.
+            (double ascent, double descent) = RunMetrics(item.Style, _lines.IndexOf(line));
+            double runTop = line.Baseline - ascent + delta;
+            return (runTop, runTop + ascent + descent);
         }
 
-        double fontSize = item.Style.FontSize;
-        (double Top, double Bottom) tight = (
-            line.Baseline - (fontSize * AscentRatioOf(item.Style)),
-            line.Baseline + (fontSize * DescentRatioOf(item.Style)));
+        double shift = line.VerticalShift;
+        double firstLineShift = ReferenceEquals(line, _lines[0]) ? shift : 0.0;
+        double lastLineShift = ReferenceEquals(line, _lines[^1]) ? shift : 0.0;
         return boxHeightStyle switch
         {
-            BoxHeightStyle.Tight => tight,
-            BoxHeightStyle.Strut => _strutEnabled
-                ? (line.Baseline - _strutAscent, line.Baseline + _strutDescent)
-                : tight,
+            BoxHeightStyle.IncludeLineSpacingTop => (lineTop + firstLineShift, lineBottom),
+            BoxHeightStyle.IncludeLineSpacingMiddle => (
+                lineTop + ((shift + firstLineShift) / 2.0),
+                lineBottom + ((shift - lastLineShift) / 2.0)),
+            BoxHeightStyle.IncludeLineSpacingBottom => (lineTop + shift, lineBottom + shift - lastLineShift),
             _ => (lineTop, lineBottom),
         };
     }
@@ -1639,12 +1683,6 @@ internal sealed class HeadlessParagraph : Paragraph
     /// </summary>
     private List<StyleRun> StyleRunsOf(Line line, int lineIndex, Offset offset)
     {
-        TextHeightBehavior behavior = _content.Style.TextHeightBehavior ?? new TextHeightBehavior();
-        bool trimAscent = lineIndex == 0 && !behavior.ApplyHeightToFirstAscent;
-        bool trimDescent = lineIndex == _lines.Count - 1 && !behavior.ApplyHeightToLastDescent;
-        double lineHeight = line.Ascent + line.Descent;
-        // InternalLineMetrics::delta(): the rounded line height minus the unrounded one.
-        double delta = Math.Round(lineHeight, MidpointRounding.AwayFromZero) - lineHeight;
         var runs = new List<StyleRun>();
         StyleRun? current = null;
         foreach (Placed item in line.Visual)
@@ -1672,13 +1710,9 @@ internal sealed class HeadlessParagraph : Paragraph
             }
 
             ResolvedTextStyle style = item.Style;
-            double fontSize = style.FontSize;
-            (double ascent, double descent) =
-                VerticalMetrics(style, fontSize, style.Height, style.LeadingDistribution);
-            ascent = trimAscent ? fontSize * AscentRatioOf(style) : ascent;
-            descent = trimDescent ? fontSize * DescentRatioOf(style) : descent;
+            (double ascent, double descent) = RunMetrics(style, lineIndex);
             // LineMetrics::runTop and Run::calculateHeight (CSS metric style).
-            double top = offset.Dy + line.Top + line.Ascent - ascent + delta;
+            double top = offset.Dy + line.Top + line.Ascent - ascent + RoundingDelta(line);
             double left = offset.Dx + item.X;
             current = new StyleRun(style, item.Level, item.IsEllipsis, ascent)
             {
@@ -1897,6 +1931,9 @@ internal sealed class HeadlessParagraph : Paragraph
         public double Descent { get; set; }
 
         public double Baseline { get; set; }
+
+        /// <summary>SkParagraph's `verticalShift`: how far the line's ascent exceeds its font's own.</summary>
+        public double VerticalShift { get; set; }
 
         public double ReportedAscent { get; set; }
 
