@@ -41,10 +41,10 @@ public sealed class CupertinoContextMenuTests : IDisposable
         Assert.Same(child, menu.Child);
         Assert.Same(action, Assert.Single(menu.Actions));
         Assert.False(menu.EnableHapticFeedback);
-        Assert.Equal(12.0, CupertinoContextMenu.OpenBorderRadius);
+        Assert.Equal(12.0, CupertinoContextMenu.KOpenBorderRadius);
         Assert.Equal(800.0 / 1135.0, CupertinoContextMenu.AnimationOpensAt);
-        Assert.Equal(new Color(0xFFF1F1F1), CupertinoContextMenu.BackgroundColor.Color);
-        Assert.Equal(new Color(0xFF212122), CupertinoContextMenu.BackgroundColor.DarkColor);
+        Assert.Equal(new Color(0xFFF1F1F1), CupertinoContextMenu.KBackgroundColor.Color);
+        Assert.Equal(new Color(0xFF212122), CupertinoContextMenu.KBackgroundColor.DarkColor);
 
         var built = CupertinoContextMenu.WithBuilder(
             [action],
@@ -180,7 +180,7 @@ public sealed class CupertinoContextMenuTests : IDisposable
         IReadOnlyList<BorderRadius> radii = harness.FindWidgets<ClipRSuperellipse>()
             .Select(clip => clip.BorderRadius.Resolve(TextDirection.Ltr))
             .ToArray();
-        Assert.Contains(BorderRadius.Circular(CupertinoContextMenu.OpenBorderRadius), radii);
+        Assert.Contains(BorderRadius.Circular(CupertinoContextMenu.KOpenBorderRadius), radii);
         Assert.Contains(BorderRadius.Circular(13.0), radii);
         Assert.Contains(
             harness.FindWidgets<SizedBox>(),

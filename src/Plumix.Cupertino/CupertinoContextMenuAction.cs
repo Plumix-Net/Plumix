@@ -78,7 +78,7 @@ public sealed class CupertinoContextMenuAction : StatefulWidget
                     button: true,
                     child: new ColoredBox(
                         color: CupertinoDynamicColor.Resolve(
-                            _isPressed ? BackgroundColorPressed : CupertinoContextMenu.BackgroundColor,
+                            _isPressed ? BackgroundColorPressed : CupertinoContextMenu.KBackgroundColor,
                             context),
                         child: new Padding(
                             insets: EdgeInsets.FromLTRB(15.5, 8.0, 17.5, 8.0),
@@ -113,7 +113,7 @@ public sealed class CupertinoContextMenuAction : StatefulWidget
 
             if (Current.IsDestructiveAction)
             {
-                return ActionSheetActionStyle.CopyWith(color: CupertinoColors.DestructiveRed.Color);
+                return ActionSheetActionStyle.CopyWith(color: CupertinoColors.DestructiveRed);
             }
 
             return ActionSheetActionStyle.CopyWith(
