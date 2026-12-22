@@ -316,7 +316,7 @@ public class SearchAnchor : StatefulWidget
         return new SearchAnchorState();
     }
 
-    public sealed class SearchAnchorState : State<SearchAnchor>
+    internal sealed class SearchAnchorState : State<SearchAnchor>
     {
         private readonly GlobalKey _anchorKey = new GlobalObjectKey<State>(new object());
         private bool _anchorIsVisible = true;

@@ -1468,7 +1468,7 @@ public sealed class StandardBottomSheet : StatefulWidget
 }
 
 /// <summary>Ports Flutter's private <c>_StandardBottomSheetState</c>.</summary>
-public sealed class StandardBottomSheetState : State<StandardBottomSheet>
+internal sealed class StandardBottomSheetState : State<StandardBottomSheet>
 {
     // Dart parity source: the file-level `_standardBottomSheetCurve = standardEasing` in scaffold.dart.
     private static readonly Curve StandardBottomSheetCurve = Curves.FastOutSlowIn;

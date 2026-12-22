@@ -133,7 +133,7 @@ public sealed class Theme : StatelessWidget
 }
 
 /// <summary>Provides a <see cref="Theme"/> to the widgets below it. Dart's <c>_InheritedTheme</c>.</summary>
-public sealed class InheritedMaterialTheme : InheritedTheme
+internal sealed class InheritedMaterialTheme : InheritedTheme
 {
     public InheritedMaterialTheme(Theme theme, Widget child, Key? key = null) : base(child, key)
     {
@@ -158,7 +158,7 @@ public sealed class InheritedMaterialTheme : InheritedTheme
 public sealed class AnimatedTheme : ImplicitlyAnimatedWidget
 {
     /// <summary>Dart's <c>kThemeAnimationDuration</c>.</summary>
-    public static TimeSpan DefaultDuration { get; } = TimeSpan.FromMilliseconds(200);
+    internal static TimeSpan DefaultDuration { get; } = TimeSpan.FromMilliseconds(200);
 
     /// <summary>Creates an animated theme. By default, the theme transition uses a linear curve.</summary>
     public AnimatedTheme(

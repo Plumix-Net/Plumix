@@ -229,7 +229,7 @@ internal sealed record DropdownMenuFormFieldConfiguration<T>(
     FormFieldErrorBuilder? ErrorBuilder,
     EdgeInsets? ScrollPadding);
 
-public sealed class DropdownMenuFormFieldState<T> : FormFieldState<T>
+internal sealed class DropdownMenuFormFieldState<T> : FormFieldState<T>
 {
     private RestorableTextEditingController? _restorableController;
     private TextEditingController? _localTextFieldController;

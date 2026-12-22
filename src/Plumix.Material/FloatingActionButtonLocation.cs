@@ -38,7 +38,7 @@ public sealed record ScaffoldPrelayoutGeometry(
 
 public abstract class FloatingActionButtonLocation
 {
-    public const double Margin = 16.0;
+    internal const double Margin = 16.0;
     public const double MiniButtonOffsetAdjustment = 4.0;
 
     /// <summary>Start-aligned button at the top, straddling the app bar.</summary>

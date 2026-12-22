@@ -280,7 +280,11 @@ public sealed class SearchBarDartParityTests : IDisposable
         var hoveredSide = new BorderSide(color: MaterialColors.Black, width: 3.0);
         var focusedSide = new BorderSide(color: MaterialColors.Black, width: 4.0);
         PumpBar(new SearchBar(
-            side: ByState<BorderSide?>(pressedSide, hoveredSide, focusedSide, new BorderSide(color: MaterialColors.Black, width: 5.0)),
+            side: ByState<BorderSide?>(
+                pressedSide,
+                hoveredSide,
+                focusedSide,
+                new BorderSide(color: MaterialColors.Black, width: 5.0)),
             shape: ByState<OutlinedBorder?>(
                 new RoundedRectangleBorder(),
                 new ContinuousRectangleBorder(),

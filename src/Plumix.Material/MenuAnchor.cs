@@ -189,7 +189,7 @@ public class MenuAnchor : StatefulWidget
     }
 }
 
-public class MenuAnchorState : State<MenuAnchor>
+internal class MenuAnchorState : State<MenuAnchor>
 {
     private readonly List<Widget> _menuChildren = [];
     private readonly List<CurvedAnimation> _cachedAnimations = [];
@@ -1531,7 +1531,7 @@ public sealed class MenuItemButton : StatefulWidget
     }
 }
 
-public sealed class MenuItemButtonState : State<MenuItemButton>
+internal sealed class MenuItemButtonState : State<MenuItemButton>
 {
     private readonly FocusNode _internalFocusNode = new();
     private MenuAnchorState? _anchor;
@@ -2029,7 +2029,7 @@ public sealed class SubmenuButton : StatefulWidget
     public TimeSpan HoverOpenDelay { get; }
     public bool Animated { get; }
     public Action<AnimationStatus>? OnAnimationStatusChanged { get; }
-    public bool Enabled => MenuChildren.Count > 0;
+    internal bool Enabled => MenuChildren.Count > 0;
 
     /// <summary>
     /// A static convenience method that constructs a submenu button <see cref="ButtonStyle"/> given simple values, as
@@ -2111,7 +2111,7 @@ public sealed class SubmenuButton : StatefulWidget
     }
 }
 
-public sealed class SubmenuButtonState : State<SubmenuButton>
+internal sealed class SubmenuButtonState : State<SubmenuButton>
 {
     private readonly FocusNode _internalFocusNode = new();
     private MenuController? _internalController;

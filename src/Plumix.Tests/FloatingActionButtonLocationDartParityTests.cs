@@ -227,7 +227,8 @@ public sealed class FloatingActionButtonLocationDartParityTests : IDisposable
                 Assert.True(Math.Abs(now.Height - before.Height) <= maxDelta, $"height {before} -> {now}");
             }
 
-            if (previousRotations is { Count: > 0 } && rotations.Count > 0 && previousSize is not null && size is not null)
+            if (previousRotations is { Count: > 0 } && rotations.Count > 0
+                && previousSize is not null && size is not null)
             {
                 Assert.Contains(
                     rotations,

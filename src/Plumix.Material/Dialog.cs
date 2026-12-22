@@ -97,7 +97,7 @@ public class Dialog : StatelessWidget
     public Widget? Child { get; }
     public SemanticsRole SemanticsRole { get; }
     public BoxConstraints? Constraints { get; }
-    public bool IsFullscreen { get; }
+    internal bool IsFullscreen { get; }
 
     /// <summary>Dart's `Dialog.fullscreen` named constructor.</summary>
     public static Dialog Fullscreen(

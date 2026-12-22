@@ -154,10 +154,7 @@ ln -s /path/to/your/NImpeller nimpeller-src # optional: Plumix-Net/NImpeller, to
 
 **Pinned Flutter revision: 3.47.0 (`4cf24164269`, `flutter-3.47-candidate.0`). Pinned packages:
 `material_ui` 1.11.1, `cupertino_ui` 1.1.7, `intl` 0.20.3** (what `dart_sample` resolves; they match the package
-versions in `src/Versions.props`, `docs/VERSIONING.md`). Parity is defined against these pins. The ports were
-validated against `material_ui`/`cupertino_ui` 1.0.0 (code-identical to the SDK's frozen `src/material`/`src/cupertino`
-copies); the 1.0.0 → 1.11.1 / 1.1.7 delta is the open re-port table in `docs/ai/BACKLOG.md`, and until it is closed
-both packages ship as `-preview.N`. Material
+versions in `src/Versions.props`, `docs/VERSIONING.md`). Parity is defined against these pins. Material
 defaults change between releases, so a port validated against a different checkout is not validated.
 When a pin moves, update this line, re-point the symlink(s), and re-run
 `python3 scripts/generate_port_map.py` (it flags markers whose Dart file no longer exists) and

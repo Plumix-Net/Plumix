@@ -7,7 +7,7 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/card.dart
 
-public enum CardVariant
+internal enum CardVariant
 {
     Elevated,
     Filled,
@@ -80,7 +80,7 @@ public sealed class Card : StatelessWidget
         SemanticContainer = semanticContainer;
     }
 
-    public CardVariant Variant { get; }
+    internal CardVariant Variant { get; }
 
     public Color? Color { get; }
 

@@ -322,7 +322,7 @@ public sealed class DropdownButtonFormField<T> : FormField<T>
     }
 }
 
-public sealed class DropdownButtonFormFieldState<T> : FormFieldState<T>
+internal sealed class DropdownButtonFormFieldState<T> : FormFieldState<T>
 {
     private DropdownButtonFormField<T> Current => (DropdownButtonFormField<T>)StateWidget;
 

@@ -266,7 +266,7 @@ public sealed class SnackBar : StatefulWidget
     }
 
     /// The default `duration` — how long the bar stays up once it is fully shown.
-    public static TimeSpan DefaultDuration => SnackBarConstants.DisplayDuration;
+    internal static TimeSpan DefaultDuration => SnackBarConstants.DisplayDuration;
 
     public Widget Content { get; }
 

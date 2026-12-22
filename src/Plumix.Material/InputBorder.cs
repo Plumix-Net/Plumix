@@ -522,7 +522,7 @@ public record ShapedInputBorder : InputBorder
 //
 // InputDecoration resolves these borders from its current interactive states before any default
 // side is applied, exactly as Flutter treats a WidgetStateProperty<InputBorder>.
-public interface IStateInputBorder
+internal interface IStateInputBorder
 {
     InputBorder Resolve(IReadOnlySet<WidgetState> states);
 }

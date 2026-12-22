@@ -16,7 +16,7 @@ public enum ThemeMode
 }
 
 /// <summary>The getters of Dart's <c>ThemeMode</c>.</summary>
-public static class ThemeModeExtensions
+internal static class ThemeModeExtensions
 {
     extension(ThemeMode mode)
     {

@@ -866,7 +866,7 @@ public class DefaultMaterialLocalizations : MaterialLocalizations
 }
 
 /// <summary>Flutter's <c>_MaterialLocalizationsDelegate</c>.</summary>
-public sealed class DefaultMaterialLocalizationsDelegate : LocalizationsDelegate<MaterialLocalizations>
+internal sealed class DefaultMaterialLocalizationsDelegate : LocalizationsDelegate<MaterialLocalizations>
 {
     /// <inheritdoc />
     public override bool IsSupported(Locale locale) => locale.LanguageCode == "en";

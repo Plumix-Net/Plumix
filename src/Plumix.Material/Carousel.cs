@@ -306,7 +306,7 @@ public sealed class CarouselView : StatefulWidget
     public override State CreateState() => new CarouselViewState();
 }
 
-public sealed class CarouselViewState : State<CarouselView>
+internal sealed class CarouselViewState : State<CarouselView>
 {
     private double? _itemExtent;
     private CarouselController? _internalController;
@@ -1307,7 +1307,7 @@ public sealed class CarouselScrollPhysics : ScrollPhysics
 }
 
 /// <summary>Dart's <c>_CarouselMetrics</c>.</summary>
-public class CarouselMetrics : FixedScrollMetrics
+internal class CarouselMetrics : FixedScrollMetrics
 {
     public CarouselMetrics(
         double? minScrollExtent,
@@ -1389,7 +1389,7 @@ public class CarouselMetrics : FixedScrollMetrics
 /// <paramref name="oldPosition"/>, the way Dart's initializer list runs before <c>super</c>: an
 /// absorbed startup item must win over the widget's <paramref name="initialItem"/>.
 /// </remarks>
-public sealed class CarouselScrollPosition(
+internal sealed class CarouselScrollPosition(
     ScrollPhysics physics,
     IScrollContext context,
     int initialItem = 0,
@@ -1738,7 +1738,7 @@ public sealed class CarouselController : ScrollController
     }
 
     /// <summary>Jumps the controlled carousel so that <paramref name="index"/> leads it.</summary>
-    public void JumpToItem(int index)
+    internal void JumpToItem(int index)
     {
         if (!HasClients || _carouselState is null)
         {

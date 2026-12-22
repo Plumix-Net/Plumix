@@ -94,9 +94,9 @@ public sealed record ButtonThemeData : IDiagnosticable
 
     public BoxConstraints Constraints => new(MinWidth: MinWidth, MinHeight: Height);
 
-    public EdgeInsetsGeometry EffectivePadding => Padding;
+    internal EdgeInsetsGeometry EffectivePadding => Padding;
 
-    public ShapeBorder EffectiveShape => Shape ?? new RoundedRectangleBorder(
+    internal ShapeBorder EffectiveShape => Shape ?? new RoundedRectangleBorder(
         borderRadius: BorderRadius.Circular(TextTheme == ButtonTextTheme.Primary ? 4 : 2));
 
     /// <summary>The button's overall brightness: its <see cref="MaterialButton.ColorBrightness"/>

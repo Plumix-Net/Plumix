@@ -8,13 +8,13 @@ Use this block as the fastest machine-readable status summary.
 
 ```yaml
 framework_plan_version: 2
-last_updated: 2026-11-23
+last_updated: 2026-12-23
 north_star: "Flutter-like widget/rendering framework in C# with Avalonia as host infrastructure."
-current_phase: "RC preparation: Avalonia-free core (avalonia-free-core.md) stages 0-4 done (merged 2026-11-22); native host on Impeller accepted (native-host.md), stage 1 in progress."
+current_phase: "Stable release 3.47.0 / material 1.11.1 / cupertino 1.1.7: public API frozen; next is the following upstream pin and host work (docs/ai/BACKLOG.md)."
 latest_release: "3.47.0-preview.2 / material 1.11.1-preview.2 / cupertino 1.1.7-preview.2 (2026-11-23); versions follow upstream (docs/VERSIONING.md)"
-flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 (validated at 1.0.0; delta in docs/ai/BACKLOG.md) — see AGENTS.md"
+flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 (re-port of the 1.0.0 deltas closed 2026-12-23) — see AGENTS.md"
 target_pins: "Flutter 3.47.0; material_ui 1.11.1; cupertino_ui 1.1.7 (src/Versions.props); -preview until parity"
-open_work_outside_controls: "docs/ai/BACKLOG.md (control-level gaps, host-level gaps; the 3.44->3.47 re-port table is down to subsystem-blocked rows; the material_ui 1.0.0->1.11.1 / cupertino_ui 1.0.0->1.1.7 re-port table is open)"
+open_work_outside_controls: "docs/ai/BACKLOG.md (control-level gaps, host-level gaps; the 3.44->3.47 re-port table is down to subsystem-blocked rows)"
 status:
   widget_element_state_lifecycle: done
   render_pipeline_layout_paint_compositing_semantics: done
@@ -37,7 +37,7 @@ milestones:
   - { id: M4, title: "Material library rewrite", status: done }
   - { id: M5, title: "Cross-host sample parity and stability", status: done }
   - { id: M6, title: "Cupertino library port", status: done }
-  - { id: RC, title: "API freeze, then parity releases 3.47.0 / material 1.11.1 / cupertino 1.1.7 (Release Candidate section)", status: planned }
+  - { id: RC, title: "API freeze, then parity releases 3.47.0 / material 1.11.1 / cupertino 1.1.7 (Release Candidate section)", status: done }
 ```
 
 ## Confirmed Done (Repository Baseline)
@@ -85,14 +85,11 @@ Exit criteria:
 factory composes its Cupertino widget as Flutter does, and `SampleCupertinoTabTests` drives the gallery's
 Cupertino tab and `CupertinoApp` shell.
 
-### Release Candidate (`v1.0.0-rc.1`)
+### Release Candidate → parity releases
 
-Status: `planned`. The RC freezes the public API of the published packages: after it only fixes land
-until `1.0.0`, and any `Breaking:` entry means a new RC.
-
-Versioning changed 2026-11-23 (`docs/VERSIONING.md`): there is no `1.0.0` line any more. The freeze below still
-applies, but the releases it leads to are the parity releases — `Plumix 3.47.0`, `Plumix.Material 1.11.1`,
-`Plumix.Cupertino 1.1.7` — each shipping as `-preview.N` until it matches its upstream in full.
+Status: `done` (2026-12-23). The freeze led straight to the parity releases — `Plumix 3.47.0`, `Plumix.Material 1.11.1`,
+`Plumix.Cupertino 1.1.7` (`docs/VERSIONING.md`). From here a fourth-segment release only fixes; a `Breaking:` entry
+waits for the next upstream pin.
 
 Blockers (all must close):
 
@@ -132,11 +129,10 @@ Release gates (on the commit that gets the tag):
 
 Known limitations (listed in the RC release notes, not blockers):
 
-- `docs/ai/BACKLOG.md` > Host-level gaps: platform views, `flutter/menu`,
-  the rest of `SystemChrome.*`, accessibility features and semantics focus on desktop,
-  text spacing overrides, windowing-owner gaps, the iOS system context menu.
+- `docs/ai/BACKLOG.md` > Host-level gaps: platform views, native spell check, accessibility features and semantics focus on desktop,
+  text spacing overrides, windowing-owner gaps.
 - The upstream re-port row (platform-view hit-test), blocked on platform views.
-- Additive control-level gaps (service extensions, missing `EditableText` parameters).
+- Additive control-level gaps (service extensions).
 - Every row of `docs/ai/DIVERGENCES.md`.
 
 ## Backlog Candidates (After M5–M6)

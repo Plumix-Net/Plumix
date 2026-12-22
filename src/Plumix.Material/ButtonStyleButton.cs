@@ -288,7 +288,7 @@ public abstract class ButtonStyleButton : StatefulWidget
 }
 
 /// <summary>Dart parity: `_ButtonStyleState`.</summary>
-public sealed class ButtonStyleState : State<ButtonStyleButton>
+internal sealed class ButtonStyleState : State<ButtonStyleButton>
 {
     /// Dart's `kThemeChangeDuration`.
     internal static readonly TimeSpan ThemeChangeDuration = TimeSpan.FromMilliseconds(200);

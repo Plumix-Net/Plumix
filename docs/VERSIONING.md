@@ -1,6 +1,6 @@
 # Versioning
 
-Updated: 2026-11-23. Applies to every NuGet package built from `Plumix` and `Plumix.Packages`.
+Updated: 2026-12-23. Applies to every NuGet package built from `Plumix` and `Plumix.Packages`.
 
 ## Rule
 
@@ -32,9 +32,9 @@ Xamarin.AndroidX bindings use the upstream version plus a fourth segment.
 Hosts, the F# DSL and the template have no upstream of their own and follow the Flutter line.
 Dart's build suffix (`provider 6.1.5+1`) is dropped: NuGet ignores `+metadata`.
 
-The Material and Cupertino ports were validated against `material_ui` 1.0.0 and `cupertino_ui` 1.0.0; the
-reference pins moved to 1.11.1 / 1.1.7 on 2026-11-23 (`AGENTS.md`, Local Reference Paths). The `-preview` label
-stays until the 1.0.0 → 1.11.1 / 1.1.7 re-port table in `docs/ai/BACKLOG.md` is closed.
+The Material and Cupertino ports match `material_ui` 1.11.1 and `cupertino_ui` 1.1.7 since 2026-12-23: the re-port of
+the 1.0.0 → 1.11.1 / 1.1.7 changes is complete, so all three lines ship without the `-preview` label. Known
+differences are listed in `docs/ai/DIVERGENCES.md`, open host work in `docs/ai/BACKLOG.md`.
 
 ## Dependencies between packages
 
