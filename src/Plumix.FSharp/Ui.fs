@@ -258,8 +258,8 @@ type Ui private () =
             ?key: Key
         ) : Widget =
         FloatingActionButton(
-            obj' child,
             action onPressed,
+            child = obj' child,
             tooltip = obj' tooltip,
             foregroundColor = obj' foregroundColor,
             backgroundColor = obj' backgroundColor,

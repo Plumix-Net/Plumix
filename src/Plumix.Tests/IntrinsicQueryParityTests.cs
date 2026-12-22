@@ -174,7 +174,7 @@ public sealed class IntrinsicQueryParityTests
         Assert.Equal(300.0, header.Geometry!.ScrollExtent);
 
         var overflowChild = new QueryRenderBox(new Size(200, 40), baseline: null);
-        var overflow = new RenderFloatingActionButtonChildOverflowBox { Child = overflowChild };
+        var overflow = new RenderChildOverflowBox { Child = overflowChild };
         BoxConstraints overflowConstraints = new(MaxWidth: 150, MaxHeight: 60);
         Assert.Same(overflowChild, overflow.Child);
         Assert.Equal(
