@@ -1056,8 +1056,8 @@ public sealed class CupertinoNavigationBarDartParityTests : IDisposable
         _tester.Tap(Find.WidgetWithText<CupertinoSearchTextField>("Search"));
         _tester.Pump();
         _tester.Pump(Ms(50));
-        // During the inactive-to-active search animation, the large title fades out and the 'Cancel' button remains at a
-        // constant semi-transparent value.
+        // During the inactive-to-active search animation, the large title fades out and the 'Cancel' button
+        // remains at a constant semi-transparent value.
         Assert.InRange(largeTitleOpacity.Opacity.Value, 0.001, 0.999);
         Assert.Equal(0.4, decoyCancelOpacity.Opacity);
         _tester.Pump(Ms(300));
