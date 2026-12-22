@@ -262,71 +262,53 @@ public class SearchAnchor : StatefulWidget
         Key? key = null,
         FocusNode? barFocusNode = null)
     {
-        return new SearchAnchor(
-            builder: (context, controller) => new SearchBar(
-                constraints: constraints,
-                controller: controller,
-                focusNode: barFocusNode,
-                onTap: () =>
-                {
-                    controller.OpenView();
-                    onTap?.Invoke();
-                },
-                onChanged: _ => controller.OpenView(),
-                onSubmitted: onSubmitted,
-                hintText: barHintText,
-                hintStyle: barHintStyle,
-                textStyle: barTextStyle,
-                elevation: barElevation,
-                backgroundColor: barBackgroundColor,
-                overlayColor: barOverlayColor,
-                side: barSide,
-                shape: barShape,
-                padding: barPadding
-                         ?? SearchBarTheme.Of(context).Padding
-                         ?? WidgetStateProperty<EdgeInsetsGeometry?>.All(
-                             EdgeInsetsGeometry.Symmetric(horizontal: 16.0)),
-                leading: barLeading ?? new Icon(Icons.Search),
-                trailing: barTrailing,
-                textCapitalization: textCapitalization,
-                textInputAction: textInputAction,
-                keyboardType: keyboardType,
-                scrollPadding: scrollPadding,
-                contextMenuBuilder: contextMenuBuilder,
-                enabled: enabled,
-                smartDashesType: smartDashesType,
-                smartQuotesType: smartQuotesType),
+        return new SearchAnchorWithSearchBar(
             suggestionsBuilder: suggestionsBuilder,
-            isFullScreen: isFullScreen,
-            searchController: searchController,
+            barLeading: barLeading,
+            barTrailing: barTrailing,
+            barHintText: barHintText,
+            onTap: onTap,
+            onSubmitted: onSubmitted,
+            onChanged: onChanged,
+            onClose: onClose,
+            onOpen: onOpen,
+            barElevation: barElevation,
+            barBackgroundColor: barBackgroundColor,
+            barOverlayColor: barOverlayColor,
+            barSide: barSide,
+            barShape: barShape,
+            barPadding: barPadding,
+            viewBarPadding: viewBarPadding,
+            barTextStyle: barTextStyle,
+            barHintStyle: barHintStyle,
             viewBuilder: viewBuilder,
             viewLeading: viewLeading,
             viewTrailing: viewTrailing,
-            viewHintText: viewHintText ?? barHintText,
+            viewHintText: viewHintText,
             viewBackgroundColor: viewBackgroundColor,
             viewElevation: viewElevation,
             viewSide: viewSide,
             viewShape: viewShape,
-            viewBarPadding: viewBarPadding,
-            headerHeight: viewHeaderHeight,
-            headerTextStyle: viewHeaderTextStyle,
-            headerHintStyle: viewHeaderHintStyle,
+            viewHeaderHeight: viewHeaderHeight,
+            viewHeaderTextStyle: viewHeaderTextStyle,
+            viewHeaderHintStyle: viewHeaderHintStyle,
             dividerColor: dividerColor,
+            constraints: constraints,
             viewConstraints: viewConstraints,
             viewPadding: viewPadding,
             shrinkWrap: shrinkWrap,
+            isFullScreen: isFullScreen,
+            searchController: searchController,
             textCapitalization: textCapitalization,
-            viewOnChanged: onChanged,
-            viewOnSubmitted: onSubmitted,
-            viewOnClose: onClose,
-            viewOnOpen: onOpen,
             textInputAction: textInputAction,
             keyboardType: keyboardType,
+            scrollPadding: scrollPadding,
+            contextMenuBuilder: contextMenuBuilder,
             enabled: enabled,
             smartDashesType: smartDashesType,
             smartQuotesType: smartQuotesType,
-            enableTapHandling: false,
-            key: key);
+            key: key,
+            barFocusNode: barFocusNode);
     }
 
     public override State CreateState()
@@ -342,23 +324,23 @@ public class SearchAnchor : StatefulWidget
         private SearchViewRoute? _route;
         private Size? _screenSize;
 
-        private SearchAnchor CurrentWidget => (SearchAnchor)StateWidget;
-
-        internal bool ViewIsOpen => !_anchorIsVisible;
+                internal bool ViewIsOpen => !_anchorIsVisible;
 
         private SearchController ControllerInstance =>
-            CurrentWidget.SearchController ?? (_internalSearchController ??= new SearchController());
+            Widget.SearchController ?? (_internalSearchController ??= new SearchController());
 
         public override void InitState()
         {
+            base.InitState();
             ControllerInstance.Attach(this);
         }
 
         public override void DidChangeDependencies()
         {
+            base.DidChangeDependencies();
             Size updatedScreenSize = MediaQuery.Of(Context).Size;
             if (_screenSize is not null && _screenSize != updatedScreenSize
-                && ViewIsOpen && !GetShowFullScreenView())
+                && ControllerInstance.IsOpen && !GetShowFullScreenView())
             {
                 CloseView(null);
             }
@@ -368,22 +350,26 @@ public class SearchAnchor : StatefulWidget
 
         public override void DidUpdateWidget(SearchAnchor oldWidget)
         {
-            var old = (SearchAnchor)oldWidget;
-            if (!ReferenceEquals(old.SearchController, CurrentWidget.SearchController))
+            base.DidUpdateWidget(oldWidget);
+            if (!ReferenceEquals(oldWidget.SearchController, Widget.SearchController))
             {
-                old.SearchController?.Detach(this);
+                oldWidget.SearchController?.Detach(this);
                 ControllerInstance.Attach(this);
             }
         }
 
         public override void Dispose()
         {
-            CurrentWidget.SearchController?.Detach(this);
+            Widget.SearchController?.Detach(this);
             _internalSearchController?.Detach(this);
-            bool usingExternalController = CurrentWidget.SearchController is not null;
+            bool usingExternalController = Widget.SearchController is not null;
             if (_route is not null && _route.Navigator is not null)
             {
                 _route.Dismiss(disposeController: !usingExternalController);
+                if (usingExternalController)
+                {
+                    _internalSearchController?.Dispose();
+                }
             }
             else
             {
@@ -395,8 +381,8 @@ public class SearchAnchor : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
-            Widget child = CurrentWidget.Builder(context, ControllerInstance);
-            if (CurrentWidget.EnableTapHandling)
+            Widget child = Widget.Builder(context, ControllerInstance);
+            if (Widget.EnableTapHandling)
             {
                 child = new GestureDetector(onTap: OpenView, child: child);
             }
@@ -405,48 +391,43 @@ public class SearchAnchor : StatefulWidget
                 opacity: GetOpacity(),
                 duration: SearchViewChoreography.AnchorFadeDuration,
                 key: _anchorKey,
-                child: new IgnorePointer(ignoring: !CurrentWidget.Enabled, child: child));
+                child: new IgnorePointer(ignoring: !Widget.Enabled, child: child));
         }
 
         internal void OpenView()
         {
-            if (ViewIsOpen)
-            {
-                return;
-            }
-
             NavigatorState navigator = Navigator.Of(Context);
             _route = new SearchViewRoute(
                 anchorKey: _anchorKey,
                 toggleVisibility: ToggleVisibility,
                 searchController: ControllerInstance,
-                suggestionsBuilder: CurrentWidget.SuggestionsBuilder,
-                viewBuilder: CurrentWidget.ViewBuilder,
-                viewLeading: CurrentWidget.ViewLeading,
-                viewTrailing: CurrentWidget.ViewTrailing,
-                viewHintText: CurrentWidget.ViewHintText,
-                viewBackgroundColor: CurrentWidget.ViewBackgroundColor,
-                viewElevation: CurrentWidget.ViewElevation,
-                viewSurfaceTintColor: CurrentWidget.ViewSurfaceTintColor,
-                viewSide: CurrentWidget.ViewSide,
-                viewShape: CurrentWidget.ViewShape,
-                viewBarPadding: CurrentWidget.ViewBarPadding,
-                viewHeaderHeight: CurrentWidget.HeaderHeight,
-                viewHeaderTextStyle: CurrentWidget.HeaderTextStyle,
-                viewHeaderHintStyle: CurrentWidget.HeaderHintStyle,
-                dividerColor: CurrentWidget.DividerColor,
-                viewConstraints: CurrentWidget.ViewConstraints,
-                viewPadding: CurrentWidget.ViewPadding,
-                shrinkWrap: CurrentWidget.ShrinkWrap,
-                textCapitalization: CurrentWidget.TextCapitalization,
-                viewOnChanged: CurrentWidget.ViewOnChanged,
-                viewOnSubmitted: CurrentWidget.ViewOnSubmitted,
-                viewOnOpen: CurrentWidget.ViewOnOpen,
-                viewOnClose: CurrentWidget.ViewOnClose,
-                textInputAction: CurrentWidget.TextInputAction,
-                keyboardType: CurrentWidget.KeyboardType,
-                smartDashesType: CurrentWidget.SmartDashesType,
-                smartQuotesType: CurrentWidget.SmartQuotesType,
+                suggestionsBuilder: Widget.SuggestionsBuilder,
+                viewBuilder: Widget.ViewBuilder,
+                viewLeading: Widget.ViewLeading,
+                viewTrailing: Widget.ViewTrailing,
+                viewHintText: Widget.ViewHintText,
+                viewBackgroundColor: Widget.ViewBackgroundColor,
+                viewElevation: Widget.ViewElevation,
+                viewSurfaceTintColor: Widget.ViewSurfaceTintColor,
+                viewSide: Widget.ViewSide,
+                viewShape: Widget.ViewShape,
+                viewBarPadding: Widget.ViewBarPadding,
+                viewHeaderHeight: Widget.HeaderHeight,
+                viewHeaderTextStyle: Widget.HeaderTextStyle,
+                viewHeaderHintStyle: Widget.HeaderHintStyle,
+                dividerColor: Widget.DividerColor,
+                viewConstraints: Widget.ViewConstraints,
+                viewPadding: Widget.ViewPadding,
+                shrinkWrap: Widget.ShrinkWrap,
+                textCapitalization: Widget.TextCapitalization,
+                viewOnChanged: Widget.ViewOnChanged,
+                viewOnSubmitted: Widget.ViewOnSubmitted,
+                viewOnOpen: Widget.ViewOnOpen,
+                viewOnClose: Widget.ViewOnClose,
+                textInputAction: Widget.TextInputAction,
+                keyboardType: Widget.KeyboardType,
+                smartDashesType: Widget.SmartDashesType,
+                smartQuotesType: Widget.SmartQuotesType,
                 capturedThemes: InheritedTheme.Capture(from: Context, to: navigator.Context),
                 textDirection: Directionality.Of(Context),
                 showFullScreenView: GetShowFullScreenView());
@@ -457,7 +438,7 @@ public class SearchAnchor : StatefulWidget
         {
             if (selectedText is not null)
             {
-                ControllerInstance.Text = selectedText;
+                ControllerInstance.Value = new TextEditingValue(selectedText);
             }
 
             Navigator.Of(Context).Pop();
@@ -465,9 +446,9 @@ public class SearchAnchor : StatefulWidget
 
         internal bool GetShowFullScreenView()
         {
-            if (CurrentWidget.IsFullScreen.HasValue)
+            if (Widget.IsFullScreen.HasValue)
             {
-                return CurrentWidget.IsFullScreen.Value;
+                return Widget.IsFullScreen.Value;
             }
 
             return Theme.Of(Context).Platform
@@ -476,7 +457,7 @@ public class SearchAnchor : StatefulWidget
 
         private double GetOpacity()
         {
-            if (!CurrentWidget.Enabled)
+            if (!Widget.Enabled)
             {
                 return SearchViewChoreography.DisableSearchBarOpacity;
             }
@@ -613,6 +594,7 @@ public class SearchAnchor : StatefulWidget
 
         public override TickerFuture DidPush()
         {
+            DebugAssertions.Assert(_anchorKey.CurrentContext is not null);
             BuildContext anchorContext = _anchorKey.CurrentContext!;
             UpdateViewConfig(anchorContext);
             UpdateTweens(anchorContext);
@@ -623,12 +605,8 @@ public class SearchAnchor : StatefulWidget
 
         public override bool DidPop(object? result)
         {
-            BuildContext? anchorContext = _anchorKey.CurrentContext;
-            if (anchorContext is not null)
-            {
-                UpdateTweens(anchorContext);
-            }
-
+            DebugAssertions.Assert(_anchorKey.CurrentContext is not null);
+            UpdateTweens(_anchorKey.CurrentContext!);
             _toggleVisibility?.Invoke();
             _viewOnClose?.Invoke();
             SchedulerBinding.Instance.AddPostFrameCallback(_ =>
@@ -636,7 +614,7 @@ public class SearchAnchor : StatefulWidget
                 BuildContext? context = _anchorKey.CurrentContext;
                 if (context is not null)
                 {
-                    FocusScope.MaybeOf(context)?.Unfocus();
+                    FocusScope.Of(context).Unfocus();
                 }
             });
             return base.DidPop(result);
@@ -685,7 +663,7 @@ public class SearchAnchor : StatefulWidget
                             new FlippedCurve(SearchViewChoreography.ViewFadeOnInterval));
                         return new FadeTransition(
                             opacity: _viewFadeOnIntervalCurve,
-                            child: _capturedThemes.Wrap(new SearchViewContent(
+                            child: _capturedThemes.Wrap(new ViewContent(
                                 animation: _curvedAnimation,
                                 topPadding: topPadding,
                                 viewMaxWidth: _rectTween.End!.Value.Width,
@@ -793,9 +771,126 @@ public class SearchAnchor : StatefulWidget
     }
 }
 
-internal sealed class SearchViewContent : StatefulWidget
+/// <summary>Ports Flutter's private <c>_SearchAnchorWithSearchBar</c>, which <c>SearchAnchor.bar</c> creates.</summary>
+internal sealed class SearchAnchorWithSearchBar : SearchAnchor
 {
-    public SearchViewContent(
+    public SearchAnchorWithSearchBar(
+        SuggestionsBuilder suggestionsBuilder,
+        Widget? barLeading,
+        IReadOnlyList<Widget>? barTrailing,
+        string? barHintText,
+        Action? onTap,
+        Action<string>? onSubmitted,
+        Action<string>? onChanged,
+        Action? onClose,
+        Action? onOpen,
+        WidgetStateProperty<double?>? barElevation,
+        IWidgetStateProperty<Color?>? barBackgroundColor,
+        IWidgetStateProperty<Color?>? barOverlayColor,
+        WidgetStateProperty<BorderSide?>? barSide,
+        WidgetStateProperty<OutlinedBorder?>? barShape,
+        WidgetStateProperty<EdgeInsetsGeometry?>? barPadding,
+        EdgeInsetsGeometry? viewBarPadding,
+        IWidgetStateProperty<TextStyle?>? barTextStyle,
+        IWidgetStateProperty<TextStyle?>? barHintStyle,
+        ViewBuilder? viewBuilder,
+        Widget? viewLeading,
+        IReadOnlyList<Widget>? viewTrailing,
+        string? viewHintText,
+        Color? viewBackgroundColor,
+        double? viewElevation,
+        BorderSide? viewSide,
+        OutlinedBorder? viewShape,
+        double? viewHeaderHeight,
+        TextStyle? viewHeaderTextStyle,
+        TextStyle? viewHeaderHintStyle,
+        Color? dividerColor,
+        BoxConstraints? constraints,
+        BoxConstraints? viewConstraints,
+        EdgeInsetsGeometry? viewPadding,
+        bool? shrinkWrap,
+        bool? isFullScreen,
+        SearchController? searchController,
+        TextCapitalization? textCapitalization,
+        TextInputActionType? textInputAction,
+        TextInputType? keyboardType,
+        EdgeInsets? scrollPadding,
+        EditableTextContextMenuBuilder? contextMenuBuilder,
+        bool enabled,
+        SmartDashesType? smartDashesType,
+        SmartQuotesType? smartQuotesType,
+        Key? key,
+        FocusNode? barFocusNode) : base(
+            builder: (context, controller) => new SearchBar(
+                constraints: constraints,
+                controller: controller,
+                focusNode: barFocusNode,
+                onTap: () =>
+                {
+                    controller.OpenView();
+                    onTap?.Invoke();
+                },
+                onChanged: _ => controller.OpenView(),
+                onSubmitted: onSubmitted,
+                hintText: barHintText,
+                hintStyle: barHintStyle,
+                textStyle: barTextStyle,
+                elevation: barElevation,
+                backgroundColor: barBackgroundColor,
+                overlayColor: barOverlayColor,
+                side: barSide,
+                shape: barShape,
+                padding: barPadding
+                         ?? SearchBarTheme.Of(context).Padding
+                         ?? WidgetStateProperty<EdgeInsetsGeometry?>.All(
+                             EdgeInsetsGeometry.Symmetric(horizontal: 16.0)),
+                leading: barLeading ?? new Icon(Icons.Search),
+                trailing: barTrailing,
+                textCapitalization: textCapitalization,
+                textInputAction: textInputAction,
+                keyboardType: keyboardType,
+                scrollPadding: scrollPadding,
+                contextMenuBuilder: contextMenuBuilder,
+                smartDashesType: smartDashesType,
+                smartQuotesType: smartQuotesType),
+            suggestionsBuilder: suggestionsBuilder,
+            isFullScreen: isFullScreen,
+            searchController: searchController,
+            viewBuilder: viewBuilder,
+            viewLeading: viewLeading,
+            viewTrailing: viewTrailing,
+            viewHintText: viewHintText ?? barHintText,
+            viewBackgroundColor: viewBackgroundColor,
+            viewElevation: viewElevation,
+            viewSide: viewSide,
+            viewShape: viewShape,
+            viewBarPadding: viewBarPadding,
+            headerHeight: viewHeaderHeight,
+            headerTextStyle: viewHeaderTextStyle,
+            headerHintStyle: viewHeaderHintStyle,
+            dividerColor: dividerColor,
+            viewConstraints: viewConstraints,
+            viewPadding: viewPadding,
+            shrinkWrap: shrinkWrap,
+            textCapitalization: textCapitalization,
+            viewOnChanged: onChanged,
+            viewOnSubmitted: onSubmitted,
+            viewOnClose: onClose,
+            viewOnOpen: onOpen,
+            textInputAction: textInputAction,
+            keyboardType: keyboardType,
+            enabled: enabled,
+            smartDashesType: smartDashesType,
+            smartQuotesType: smartQuotesType,
+            enableTapHandling: false,
+            key: key)
+    {
+    }
+}
+
+internal sealed class ViewContent : StatefulWidget
+{
+    public ViewContent(
         Animation<double> animation,
         double topPadding,
         double viewMaxWidth,
@@ -895,13 +990,14 @@ internal sealed class SearchViewContent : StatefulWidget
 
     public override State CreateState()
     {
-        return new SearchViewContentState();
+        return new ViewContentState();
     }
 
-    private sealed class SearchViewContentState : State<SearchViewContent>
+    private sealed class ViewContentState : State<ViewContent>
     {
         private Size? _screenSize;
         private Rect _viewRect;
+        private SearchController _controller = null!;
         private string? _searchValue;
         private IReadOnlyList<Widget> _result = [];
         private CurvedAnimation? _viewIconsFade;
@@ -912,55 +1008,50 @@ internal sealed class SearchViewContent : StatefulWidget
         // Identifies the latest call so that older async results cannot replace newer ones.
         private int _suggestionsCallId;
 
-        private SearchViewContent Current => (SearchViewContent)StateWidget;
-
-        public override void InitState()
+                public override void InitState()
         {
-            _viewRect = Current.ViewRect;
-            Current.SearchController.AddListener(UpdateSuggestions);
+            base.InitState();
+            _viewRect = Widget.ViewRect;
+            _controller = Widget.SearchController;
+            _controller.AddListener(UpdateSuggestions);
             _viewIconsFade = new CurvedAnimation(
-                Current.Animation,
+                Widget.Animation,
                 SearchViewChoreography.ViewIconsFadeOnInterval,
                 new FlippedCurve(SearchViewChoreography.ViewIconsFadeOnInterval));
             // Upstream quirk: the divider reverses along the whole-view fade interval, not its own.
             _viewDividerFade = new CurvedAnimation(
-                Current.Animation,
+                Widget.Animation,
                 SearchViewChoreography.ViewDividerFadeOnInterval,
                 new FlippedCurve(SearchViewChoreography.ViewFadeOnInterval));
             _viewListFade = new CurvedAnimation(
-                Current.Animation,
+                Widget.Animation,
                 SearchViewChoreography.ViewListFadeOnInterval,
                 new FlippedCurve(SearchViewChoreography.ViewListFadeOnInterval));
         }
 
-        public override void DidUpdateWidget(SearchViewContent oldWidget)
+        public override void DidUpdateWidget(ViewContent oldWidget)
         {
-            var old = (SearchViewContent)oldWidget;
-            if (!ReferenceEquals(old.SearchController, Current.SearchController))
+            base.DidUpdateWidget(oldWidget);
+            if (oldWidget.ViewRect != Widget.ViewRect)
             {
-                old.SearchController.RemoveListener(UpdateSuggestions);
-                Current.SearchController.AddListener(UpdateSuggestions);
-            }
-
-            if (old.ViewRect != Current.ViewRect)
-            {
-                SetState(() => _viewRect = Current.ViewRect);
+                SetState(() => _viewRect = Widget.ViewRect);
             }
         }
 
         public override void DidChangeDependencies()
         {
+            base.DidChangeDependencies();
             Size updatedScreenSize = MediaQuery.Of(Context).Size;
             if (_screenSize != updatedScreenSize)
             {
                 _screenSize = updatedScreenSize;
-                if (Current.ShowFullScreenView)
+                if (Widget.ShowFullScreenView)
                 {
                     _viewRect = (default(Offset)) & updatedScreenSize;
                 }
             }
 
-            if (_searchValue != Current.SearchController.Text)
+            if (_searchValue != _controller.Text)
             {
                 ScheduleSuggestionsRefresh();
             }
@@ -968,7 +1059,7 @@ internal sealed class SearchViewContent : StatefulWidget
 
         public override void Dispose()
         {
-            Current.SearchController.RemoveListener(UpdateSuggestions);
+            _controller.RemoveListener(UpdateSuggestions);
             _viewIconsFade?.Dispose();
             _viewDividerFade?.Dispose();
             _viewListFade?.Dispose();
@@ -981,166 +1072,174 @@ internal sealed class SearchViewContent : StatefulWidget
         {
             var theme = Theme.Of(context);
             SearchViewThemeData viewTheme = SearchViewTheme.Of(context);
-            SearchViewThemeData viewDefaults = SearchViewDefaultsM3.Resolve(theme, Current.ShowFullScreenView);
+            SearchViewThemeData viewDefaults = SearchViewDefaultsM3.Resolve(theme, Widget.ShowFullScreenView);
 
             Color effectiveBackgroundColor =
-                Current.ViewBackgroundColor ?? viewTheme.BackgroundColor ?? viewDefaults.BackgroundColor!;
+                Widget.ViewBackgroundColor ?? viewTheme.BackgroundColor ?? viewDefaults.BackgroundColor!;
             Color effectiveSurfaceTint =
-                Current.ViewSurfaceTintColor ?? viewTheme.SurfaceTintColor ?? viewDefaults.SurfaceTintColor!;
-            double effectiveElevation = Current.ViewElevation ?? viewTheme.Elevation ?? viewDefaults.Elevation!.Value;
-            BorderSide? effectiveSide = Current.ViewSide ?? viewTheme.Side ?? viewDefaults.Side;
-            OutlinedBorder effectiveShape = Current.ViewShape ?? viewTheme.Shape ?? viewDefaults.Shape!;
+                Widget.ViewSurfaceTintColor ?? viewTheme.SurfaceTintColor ?? viewDefaults.SurfaceTintColor!;
+            double effectiveElevation = Widget.ViewElevation ?? viewTheme.Elevation ?? viewDefaults.Elevation!.Value;
+            BorderSide? effectiveSide = Widget.ViewSide ?? viewTheme.Side ?? viewDefaults.Side;
+            OutlinedBorder effectiveShape = Widget.ViewShape ?? viewTheme.Shape ?? viewDefaults.Shape!;
             if (effectiveSide.HasValue)
             {
                 effectiveShape = effectiveShape.CopyWith(effectiveSide);
             }
 
-            Color effectiveDividerColor = Current.DividerColor
+            Color effectiveDividerColor = Widget.DividerColor
                                           ?? viewTheme.DividerColor
                                           ?? DividerTheme.Of(context).Color
                                           ?? viewDefaults.DividerColor!;
-            double? effectiveHeaderHeight = Current.ViewHeaderHeight ?? viewTheme.HeaderHeight;
+            double? effectiveHeaderHeight = Widget.ViewHeaderHeight ?? viewTheme.HeaderHeight;
             BoxConstraints? headerConstraints = effectiveHeaderHeight.HasValue
                 ? BoxConstraints.TightFor(height: effectiveHeaderHeight)
                 : null;
             TextStyle? effectiveTextStyle =
-                Current.ViewHeaderTextStyle ?? viewTheme.HeaderTextStyle ?? viewDefaults.HeaderTextStyle;
-            TextStyle? effectiveHintStyle = Current.ViewHeaderHintStyle
+                Widget.ViewHeaderTextStyle ?? viewTheme.HeaderTextStyle ?? viewDefaults.HeaderTextStyle;
+            TextStyle? effectiveHintStyle = Widget.ViewHeaderHintStyle
                                             ?? viewTheme.HeaderHintStyle
-                                            ?? Current.ViewHeaderTextStyle
+                                            ?? Widget.ViewHeaderTextStyle
                                             ?? viewTheme.HeaderTextStyle
                                             ?? viewDefaults.HeaderHintStyle;
-            EdgeInsetsGeometry? effectivePadding = Current.ViewPadding ?? viewTheme.Padding ?? viewDefaults.Padding;
+            EdgeInsetsGeometry? effectivePadding = Widget.ViewPadding ?? viewTheme.Padding ?? viewDefaults.Padding;
             EdgeInsetsGeometry? effectiveBarPadding =
-                Current.ViewBarPadding ?? viewTheme.BarPadding ?? viewDefaults.BarPadding;
-            bool effectiveShrinkWrap = Current.ShrinkWrap ?? viewTheme.ShrinkWrap ?? viewDefaults.ShrinkWrap!.Value;
+                Widget.ViewBarPadding ?? viewTheme.BarPadding ?? viewDefaults.BarPadding;
+            bool effectiveShrinkWrap = Widget.ShrinkWrap ?? viewTheme.ShrinkWrap ?? viewDefaults.ShrinkWrap!.Value;
             BoxConstraints effectiveConstraints =
-                Current.ViewConstraints ?? viewTheme.Constraints ?? viewDefaults.Constraints!.Value;
+                Widget.ViewConstraints ?? viewTheme.Constraints ?? viewDefaults.Constraints!.Value;
+            double minWidth = Math.Min(effectiveConstraints.MinWidth, _viewRect.Width);
             double minHeight = Math.Min(effectiveConstraints.MinHeight, _viewRect.Height);
 
             Widget defaultLeading = new BackButton(
                 style: new ButtonStyle(TapTargetSize: MaterialTapTargetSize.ShrinkWrap),
                 onPressed: () => Navigator.Of(context).Pop());
-            IReadOnlyList<Widget> defaultTrailing = string.IsNullOrEmpty(Current.SearchController.Text)
+            IReadOnlyList<Widget> defaultTrailing = string.IsNullOrEmpty(_controller.Text)
                 ? []
                 :
                 [
                     new IconButton(
                         icon: new Icon(Icons.Close),
                         tooltip: MaterialLocalizations.Of(context).ClearButtonTooltip,
-                        onPressed: Current.SearchController.Clear),
+                        onPressed: _controller.Clear),
                 ];
             Widget viewDivider = new DividerTheme(
                 DividerTheme.Of(context).CopyWith(color: effectiveDividerColor),
                 new Divider(height: 1));
 
-            Widget headerBar = new SearchBar(
-                controller: Current.SearchController,
+            return new LayoutBuilder((layoutContext, constraints) => new Align(
+                alignment: Alignment.TopLeft,
+                child: Widgets.Transform.Translate(
+                    offset: _viewRect.TopLeft,
+                    child: new ConstrainedBox(
+                        new BoxConstraints(
+                            MinWidth: minWidth,
+                            MaxWidth: Widget.ShowFullScreenView
+                                ? Math.Max(constraints.MaxWidth, minWidth)
+                                : _viewRect.Width,
+                            MinHeight: minHeight,
+                            MaxHeight: Widget.ShowFullScreenView
+                                ? Math.Max(constraints.MaxHeight, minHeight)
+                                : _viewRect.Height),
+                        new Padding(
+                            Widget.ShowFullScreenView
+                                ? EdgeInsetsGeometry.Zero
+                                : effectivePadding ?? EdgeInsetsGeometry.Zero,
+                            new Material(
+                                clipBehavior: Clip.AntiAlias,
+                                shape: effectiveShape,
+                                color: effectiveBackgroundColor,
+                                surfaceTintColor: effectiveSurfaceTint,
+                                elevation: effectiveElevation,
+                                child: new OverflowBox(
+                                    alignment: Alignment.TopLeft,
+                                    maxWidth: Widget.ShowFullScreenView
+                                        ? constraints.MaxWidth
+                                        : Math.Min(Widget.ViewMaxWidth, constraints.MaxWidth),
+                                    minWidth: 0,
+                                    fit: OverflowBoxFit.DeferToChild,
+                                    child: new FadeTransition(
+                                        opacity: _viewIconsFade!,
+                                        child: new Column(
+                                            mainAxisSize: MainAxisSize.Min,
+                                            crossAxisAlignment: CrossAxisAlignment.Stretch,
+                                            children:
+                                            [
+                                                new Padding(
+                                                    EdgeInsetsGeometry.Only(top: Widget.TopPadding),
+                                                    new SafeArea(top: false, bottom: false, child: BuildHeader())),
+                                                .. BuildList(layoutContext),
+                                            ])))))))));
+
+            Widget BuildHeader() => new SearchBar(
                 autoFocus: true,
-                constraints: headerConstraints ?? (Current.ShowFullScreenView
+                constraints: headerConstraints ?? (Widget.ShowFullScreenView
                     ? new BoxConstraints(MinHeight: SearchViewDefaultsM3.FullScreenBarHeight)
                     : null),
                 padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(effectiveBarPadding),
-                leading: Current.ViewLeading ?? defaultLeading,
-                trailing: Current.ViewTrailing ?? defaultTrailing,
-                hintText: Current.ViewHintText,
+                leading: Widget.ViewLeading ?? defaultLeading,
+                trailing: Widget.ViewTrailing ?? defaultTrailing,
+                hintText: Widget.ViewHintText,
                 backgroundColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
                 overlayColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
                 elevation: WidgetStateProperty<double?>.All(0.0),
                 textStyle: WidgetStateProperty<TextStyle?>.All(effectiveTextStyle),
                 hintStyle: WidgetStateProperty<TextStyle?>.All(effectiveHintStyle),
+                controller: _controller,
                 onChanged: value =>
                 {
-                    Current.ViewOnChanged?.Invoke(value);
+                    Widget.ViewOnChanged?.Invoke(value);
                     UpdateSuggestions();
                 },
-                onSubmitted: Current.ViewOnSubmitted,
-                textCapitalization: Current.TextCapitalization,
-                textInputAction: Current.TextInputAction,
-                keyboardType: Current.KeyboardType,
-                smartDashesType: Current.SmartDashesType,
-                smartQuotesType: Current.SmartQuotesType);
+                onSubmitted: Widget.ViewOnSubmitted,
+                textCapitalization: Widget.TextCapitalization,
+                textInputAction: Widget.TextInputAction,
+                keyboardType: Widget.KeyboardType,
+                smartDashesType: Widget.SmartDashesType,
+                smartQuotesType: Widget.SmartQuotesType);
 
-            var columnChildren = new List<Widget>
+            IReadOnlyList<Widget> BuildList(BuildContext layoutContext)
             {
-                new Padding(
-                    EdgeInsetsGeometry.Only(top: Current.TopPadding),
-                    new SafeArea(top: false, bottom: false, child: headerBar)),
-            };
-            if (!effectiveShrinkWrap || minHeight > 0 || Current.ShowFullScreenView || _result.Count > 0)
-            {
-                Widget viewList = Current.ViewBuilder is null
-                    ? MediaQuery.RemovePadding(
-                        context: context,
-                        removeTop: true,
-                        child: new ListView(
-                            children: _result,
-                            padding: EdgeInsets.FromLTRB(0, 0, 0, MediaQuery.ViewInsetsOf(context).Bottom),
-                            shrinkWrap: effectiveShrinkWrap))
-                    : Current.ViewBuilder(_result);
-                columnChildren.Add(new FadeTransition(opacity: _viewDividerFade!, child: viewDivider));
-                columnChildren.Add(new Flexible(
-                    fit: effectiveShrinkWrap && !Current.ShowFullScreenView ? FlexFit.Loose : FlexFit.Tight,
-                    child: new FadeTransition(opacity: _viewListFade!, child: viewList)));
+                if (effectiveShrinkWrap && minHeight <= 0 && !Widget.ShowFullScreenView && _result.Count == 0)
+                {
+                    return [];
+                }
+
+                return
+                [
+                    new FadeTransition(opacity: _viewDividerFade!, child: viewDivider),
+                    new Flexible(
+                        fit: effectiveShrinkWrap && !Widget.ShowFullScreenView ? FlexFit.Loose : FlexFit.Tight,
+                        child: new FadeTransition(
+                            opacity: _viewListFade!,
+                            child: Widget.ViewBuilder is { } viewBuilder
+                                ? viewBuilder(_result)
+                                : MediaQuery.RemovePadding(
+                                    context: layoutContext,
+                                    removeTop: true,
+                                    child: new ListView(
+                                        padding: EdgeInsets.Only(
+                                            bottom: MediaQuery.ViewInsetsOf(layoutContext).Bottom),
+                                        shrinkWrap: effectiveShrinkWrap,
+                                        children: _result)))),
+                ];
             }
-
-            Widget BuildViewSurface(BoxConstraints constraints) => new Material(
-                clipBehavior: Clip.AntiAlias,
-                shape: effectiveShape,
-                color: effectiveBackgroundColor,
-                surfaceTintColor: effectiveSurfaceTint,
-                elevation: effectiveElevation,
-                child: new OverflowBox(
-                    alignment: Alignment.TopLeft,
-                    maxWidth: Current.ShowFullScreenView
-                        ? constraints.MaxWidth
-                        : Math.Min(Current.ViewMaxWidth, constraints.MaxWidth),
-                    minWidth: 0,
-                    fit: OverflowBoxFit.DeferToChild,
-                    child: new FadeTransition(
-                        opacity: _viewIconsFade!,
-                        child: new Column(
-                            mainAxisSize: MainAxisSize.Min,
-                            crossAxisAlignment: CrossAxisAlignment.Stretch,
-                            children: columnChildren))));
-
-            double minWidth = Math.Min(effectiveConstraints.MinWidth, _viewRect.Width);
-            return new LayoutBuilder((_, constraints) => new Align(
-                alignment: Alignment.TopLeft,
-                child: new Widgets.Transform(
-                    Matrix4.TranslationValues(_viewRect.Left, _viewRect.Top, 0.0),
-                    child: new ConstrainedBox(
-                        new BoxConstraints(
-                            MinWidth: minWidth,
-                            MaxWidth: Current.ShowFullScreenView
-                                ? Math.Max(constraints.MaxWidth, minWidth)
-                                : _viewRect.Width,
-                            MinHeight: minHeight,
-                            MaxHeight: Current.ShowFullScreenView
-                                ? Math.Max(constraints.MaxHeight, minHeight)
-                                : _viewRect.Height),
-                        new Padding(
-                            Current.ShowFullScreenView
-                                ? EdgeInsetsGeometry.Zero
-                                : effectivePadding ?? EdgeInsetsGeometry.Zero,
-                            BuildViewSurface(constraints))))));
         }
 
         private async void UpdateSuggestions()
         {
-            if (_searchValue == Current.SearchController.Text)
+            if (_searchValue == _controller.Text)
             {
                 return;
             }
 
-            _searchValue = Current.SearchController.Text;
+            _searchValue = _controller.Text;
             await BuildSuggestions();
         }
 
         private async Task BuildSuggestions()
         {
             int callId = ++_suggestionsCallId;
-            IReadOnlyList<Widget> suggestions = await Current.SuggestionsBuilder(Context, Current.SearchController);
+            IReadOnlyList<Widget> suggestions = await Widget.SuggestionsBuilder(Context, _controller);
             if (!Mounted || callId != _suggestionsCallId)
             {
                 return;
@@ -1157,7 +1256,7 @@ internal sealed class SearchViewContent : StatefulWidget
 
         private async void RunScheduledRefresh()
         {
-            _searchValue = Current.SearchController.Text;
+            _searchValue = _controller.Text;
             await BuildSuggestions();
             _timer?.Cancel();
             _timer = null;
@@ -1272,35 +1371,19 @@ public sealed class SearchBar : StatefulWidget
     {
         private readonly WidgetStatesController _internalStatesController = new();
         private FocusNode? _internalFocusNode;
-        private FocusNode? _attachedFocusNode;
 
-        private SearchBar CurrentWidget => (SearchBar)StateWidget;
-
-        private FocusNode FocusNodeInstance => CurrentWidget.FocusNode ?? (_internalFocusNode ??= new FocusNode());
+                private FocusNode FocusNodeInstance => Widget.FocusNode ?? (_internalFocusNode ??= new FocusNode());
 
         public override void InitState()
         {
+            base.InitState();
             _internalStatesController.AddListener(HandleStatesChanged);
-            AttachFocusListener();
-        }
-
-        public override void DidUpdateWidget(SearchBar oldWidget)
-        {
-            var old = (SearchBar)oldWidget;
-            if (!ReferenceEquals(old.FocusNode, CurrentWidget.FocusNode))
-            {
-                AttachFocusListener();
-            }
         }
 
         public override void Dispose()
         {
-            _attachedFocusNode?.RemoveListener(HandleFocusChanged);
-            _attachedFocusNode = null;
-            _internalFocusNode?.Dispose();
-            _internalStatesController.RemoveListener(HandleStatesChanged);
             _internalStatesController.Dispose();
-
+            _internalFocusNode?.Dispose();
             base.Dispose();
         }
 
@@ -1312,40 +1395,40 @@ public sealed class SearchBar : StatefulWidget
             IReadOnlySet<WidgetState> states = _internalStatesController.Value;
 
             TextStyle? effectiveTextStyle = Resolve(
-                CurrentWidget.TextStyle, searchBarTheme.TextStyle, defaults.TextStyle, states);
-            TextStyle? effectiveHintStyle = ResolveProperty(CurrentWidget.HintStyle, states)
+                Widget.TextStyle, searchBarTheme.TextStyle, defaults.TextStyle, states);
+            TextStyle? effectiveHintStyle = ResolveProperty(Widget.HintStyle, states)
                                             ?? ResolveProperty(searchBarTheme.HintStyle, states)
-                                            ?? ResolveProperty(CurrentWidget.TextStyle, states)
+                                            ?? ResolveProperty(Widget.TextStyle, states)
                                             ?? ResolveProperty(searchBarTheme.TextStyle, states)
                                             ?? ResolveProperty(defaults.HintStyle, states);
             double effectiveElevation = Resolve(
-                CurrentWidget.Elevation, searchBarTheme.Elevation, defaults.Elevation, states)!.Value;
+                Widget.Elevation, searchBarTheme.Elevation, defaults.Elevation, states)!.Value;
             Color effectiveBackgroundColor = Resolve(
-                CurrentWidget.BackgroundColor, searchBarTheme.BackgroundColor, defaults.BackgroundColor, states)!;
+                Widget.BackgroundColor, searchBarTheme.BackgroundColor, defaults.BackgroundColor, states)!;
             Color effectiveShadowColor = Resolve(
-                CurrentWidget.ShadowColor, searchBarTheme.ShadowColor, defaults.ShadowColor, states)!;
+                Widget.ShadowColor, searchBarTheme.ShadowColor, defaults.ShadowColor, states)!;
             Color effectiveSurfaceTintColor = Resolve(
-                CurrentWidget.SurfaceTintColor,
+                Widget.SurfaceTintColor,
                 searchBarTheme.SurfaceTintColor,
                 defaults.SurfaceTintColor,
                 states)!;
             IWidgetStateProperty<Color?>? effectiveOverlayColor =
-                CurrentWidget.OverlayColor ?? searchBarTheme.OverlayColor ?? defaults.OverlayColor;
-            BorderSide? effectiveSide = Resolve(CurrentWidget.Side, searchBarTheme.Side, defaults.Side, states);
+                Widget.OverlayColor ?? searchBarTheme.OverlayColor ?? defaults.OverlayColor;
+            BorderSide? effectiveSide = Resolve(Widget.Side, searchBarTheme.Side, defaults.Side, states);
             OutlinedBorder? effectiveShape = Resolve(
-                CurrentWidget.Shape, searchBarTheme.Shape, defaults.Shape, states);
+                Widget.Shape, searchBarTheme.Shape, defaults.Shape, states);
             if (effectiveSide.HasValue)
             {
                 effectiveShape = effectiveShape?.CopyWith(effectiveSide);
             }
 
             EdgeInsetsGeometry? effectivePadding = Resolve(
-                CurrentWidget.Padding, searchBarTheme.Padding, defaults.Padding, states);
-            TextCapitalization effectiveTextCapitalization = CurrentWidget.TextCapitalization
+                Widget.Padding, searchBarTheme.Padding, defaults.Padding, states);
+            TextCapitalization effectiveTextCapitalization = Widget.TextCapitalization
                                                              ?? searchBarTheme.TextCapitalization
                                                              ?? defaults.TextCapitalization!.Value;
             BoxConstraints effectiveConstraints =
-                CurrentWidget.Constraints ?? searchBarTheme.Constraints ?? defaults.Constraints!.Value;
+                Widget.Constraints ?? searchBarTheme.Constraints ?? defaults.Constraints!.Value;
 
             bool isDark = theme.Brightness == Brightness.Dark;
             Color defaultIconColor = isDark
@@ -1355,26 +1438,26 @@ public sealed class SearchBar : StatefulWidget
             IconThemeData? customIconTheme = ambientIconTheme.Color != defaultIconColor ? ambientIconTheme : null;
 
             var children = new List<Widget>();
-            if (CurrentWidget.Leading is not null)
+            if (Widget.Leading is not null)
             {
                 children.Add(IconTheme.Merge(
                     data: customIconTheme ?? new IconThemeData(Color: theme.ColorScheme.OnSurface),
-                    child: CurrentWidget.Leading));
+                    child: Widget.Leading));
             }
 
             Widget textField = new TextField(
-                controller: CurrentWidget.Controller,
+                controller: Widget.Controller,
                 focusNode: FocusNodeInstance,
-                readOnly: CurrentWidget.ReadOnly,
-                autofocus: CurrentWidget.AutoFocus,
-                onTap: CurrentWidget.OnTap,
+                readOnly: Widget.ReadOnly,
+                autofocus: Widget.AutoFocus,
+                onTap: Widget.OnTap,
                 onTapAlwaysCalled: true,
-                onTapOutside: CurrentWidget.OnTapOutside,
-                onChanged: CurrentWidget.OnChanged,
-                onSubmitted: CurrentWidget.OnSubmitted,
+                onTapOutside: Widget.OnTapOutside,
+                onChanged: Widget.OnChanged,
+                onSubmitted: Widget.OnSubmitted,
                 style: effectiveTextStyle,
-                enabled: CurrentWidget.Enabled,
-                decoration: new InputDecoration(hintText: CurrentWidget.HintText).ApplyDefaults(
+                enabled: Widget.Enabled,
+                decoration: new InputDecoration(hintText: Widget.HintText).ApplyDefaults(
                     new InputDecorationThemeData(
                         hintStyle: effectiveHintStyle,
                         enabledBorder: InputBorder.None,
@@ -1383,20 +1466,20 @@ public sealed class SearchBar : StatefulWidget
                         contentPadding: EdgeInsetsGeometry.Zero,
                         isDense: true)),
                 textCapitalization: effectiveTextCapitalization,
-                textInputAction: CurrentWidget.TextInputAction,
-                keyboardType: CurrentWidget.KeyboardType,
-                scrollPadding: CurrentWidget.ScrollPadding,
-                contextMenuBuilder: CurrentWidget.ContextMenuBuilder,
-                smartDashesType: CurrentWidget.SmartDashesType,
-                smartQuotesType: CurrentWidget.SmartQuotesType);
+                textInputAction: Widget.TextInputAction,
+                keyboardType: Widget.KeyboardType,
+                scrollPadding: Widget.ScrollPadding,
+                contextMenuBuilder: Widget.ContextMenuBuilder,
+                smartDashesType: Widget.SmartDashesType,
+                smartQuotesType: Widget.SmartQuotesType);
             children.Add(new Expanded(
                 new Padding(
                     effectivePadding!.Value,
                     new Semantics(inputType: SemanticsInputType.Search, child: textField))));
 
-            if (CurrentWidget.Trailing is not null)
+            if (Widget.Trailing is not null)
             {
-                foreach (Widget trailing in CurrentWidget.Trailing)
+                foreach (Widget trailing in Widget.Trailing)
                 {
                     children.Add(IconTheme.Merge(
                         data: customIconTheme ?? new IconThemeData(Color: theme.ColorScheme.OnSurfaceVariant),
@@ -1404,7 +1487,7 @@ public sealed class SearchBar : StatefulWidget
                 }
             }
 
-            Widget content = new Row(children: children);
+            Widget content = new Row(textDirection: Directionality.Of(context), children: children);
             content = new Padding(effectivePadding.Value, content);
             content = new InkWell(
                 // Avoid creating a redundant focus stop and focusable/tappable semantics node on the InkWell,
@@ -1413,7 +1496,7 @@ public sealed class SearchBar : StatefulWidget
                 excludeFromSemantics: true,
                 onTap: () =>
                 {
-                    CurrentWidget.OnTap?.Invoke();
+                    Widget.OnTap?.Invoke();
                     if (!FocusNodeInstance.HasFocus)
                     {
                         FocusNodeInstance.RequestFocus();
@@ -1423,7 +1506,7 @@ public sealed class SearchBar : StatefulWidget
                 customBorder: effectiveShape,
                 statesController: _internalStatesController,
                 child: content);
-            content = new IgnorePointer(ignoring: !CurrentWidget.Enabled, child: content);
+            content = new IgnorePointer(ignoring: !Widget.Enabled, child: content);
             content = new Material(
                 elevation: effectiveElevation,
                 shadowColor: effectiveShadowColor,
@@ -1432,7 +1515,7 @@ public sealed class SearchBar : StatefulWidget
                 shape: effectiveShape,
                 child: content);
             content = new Opacity(
-                CurrentWidget.Enabled ? 1.0 : SearchViewChoreography.DisableSearchBarOpacity,
+                Widget.Enabled ? 1.0 : SearchViewChoreography.DisableSearchBarOpacity,
                 content);
             return new ConstrainedBox(effectiveConstraints, content);
         }
@@ -1453,25 +1536,9 @@ public sealed class SearchBar : StatefulWidget
             return property is null ? default : property.Resolve(states);
         }
 
-        private void AttachFocusListener()
-        {
-            _attachedFocusNode?.RemoveListener(HandleFocusChanged);
-            _attachedFocusNode = FocusNodeInstance;
-            _attachedFocusNode.AddListener(HandleFocusChanged);
-            _internalStatesController.Update(WidgetState.Focused, _attachedFocusNode.HasFocus);
-        }
-
-        private void HandleFocusChanged()
-        {
-            _internalStatesController.Update(WidgetState.Focused, _attachedFocusNode?.HasFocus == true);
-        }
-
         private void HandleStatesChanged()
         {
-            if (Mounted)
-            {
-                SetState(() => { });
-            }
+            SetState(() => { });
         }
     }
 }
