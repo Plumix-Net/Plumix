@@ -237,341 +237,224 @@ public sealed class Checkbox : StatefulWidget
 
     private sealed class CheckboxState : ToggleableState<Checkbox>
     {
-        private const double DefaultSplashRadius = 20.0;
-        private const byte RadialReactionAlpha = 0x1F;
+        // Dart's kRadialReactionRadius, kRadialReactionAlpha, kRadialReactionDuration and kMinInteractiveDimension
+        // (constants.dart).
+        private const double RadialReactionRadius = 20.0;
+        private const int RadialReactionAlpha = 0x1F;
+        private const double MinInteractiveDimension = 48.0;
+        private static readonly TimeSpan RadialReactionDuration = TimeSpan.FromMilliseconds(100);
 
-        private CheckboxPainter? _painter;
+        private readonly CheckboxPainter _painter = new();
         private bool? _previousValue;
-
-        private Checkbox CurrentWidget => (Checkbox)StateWidget;
-
-        protected override bool IsInteractive => CurrentWidget.OnChanged is not null;
-
-        protected override bool IsValueSelected => IsSelected(CurrentWidget.Value);
 
         public override void InitState()
         {
             base.InitState();
-            _previousValue = CurrentWidget.Value;
-            _painter = new CheckboxPainter(
-                Position,
-                Reaction,
-                ReactionHoverFade,
-                ReactionFocusFade);
+            _previousValue = Widget.Value;
         }
 
         public override void DidUpdateWidget(Checkbox oldWidget)
         {
-            var oldCheckbox = (Checkbox)oldWidget;
             base.DidUpdateWidget(oldWidget);
-            if (oldCheckbox.Value == CurrentWidget.Value)
+            if (oldWidget.Value != Widget.Value)
             {
-                return;
+                _previousValue = oldWidget.Value;
+                AnimateToValue();
             }
-
-            _previousValue = oldCheckbox.Value;
-            AnimateToValue(CurrentWidget.Value, CurrentWidget.Tristate);
         }
 
         public override void Dispose()
         {
-            _painter?.Dispose();
-            _painter = null;
+            _painter.Dispose();
             base.Dispose();
         }
 
+        public override Action<bool?>? OnChanged => Widget.OnChanged;
+
+        public override bool Tristate => Widget.Tristate;
+
+        public override bool? Value => Widget.Value;
+
+        public override TimeSpan? ReactionAnimationDuration => RadialReactionDuration;
+
+        private Color? WidgetFillColor(IReadOnlySet<WidgetState> states) =>
+            !states.Contains(WidgetState.Disabled) && states.Contains(WidgetState.Selected)
+                ? Widget.ActiveColor
+                : null;
+
         public override Widget Build(BuildContext context)
         {
-            ThemeData theme = Theme.Of(context);
-            if (IsAdaptiveCupertino(theme))
+            if (Widget._checkboxType == CheckboxType.Adaptive
+                && Theme.Of(context).Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
             {
-                return BuildAdaptive();
+                return new CupertinoCheckbox(
+                    value: Value,
+                    tristate: Tristate,
+                    onChanged: OnChanged,
+                    mouseCursor: Widget.MouseCursor,
+                    activeColor: Widget.ActiveColor,
+                    checkColor: Widget.CheckColor,
+                    focusColor: Widget.FocusColor,
+                    focusNode: Widget.FocusNode,
+                    autofocus: Widget.Autofocus,
+                    side: Widget.Side,
+                    shape: Widget.Shape,
+                    semanticLabel: Widget.SemanticLabel);
             }
 
+            MaterialDebug.DebugCheckHasMaterial(context);
             CheckboxThemeData checkboxTheme = CheckboxTheme.Of(context);
-            IReadOnlySet<WidgetState> states = WithError(CurrentWidgetStates);
-            IReadOnlySet<WidgetState> activeStates = WithSelected(states, selected: true);
-            IReadOnlySet<WidgetState> inactiveStates = WithSelected(states, selected: false);
+            ThemeData theme = Theme.Of(context);
+            CheckboxThemeData defaults = Defaults(theme);
+            MaterialTapTargetSize effectiveMaterialTapTargetSize = Widget.MaterialTapTargetSize
+                                                                   ?? checkboxTheme.MaterialTapTargetSize
+                                                                   ?? defaults.MaterialTapTargetSize!.Value;
+            VisualDensity effectiveVisualDensity = Widget.VisualDensity
+                                                   ?? checkboxTheme.VisualDensity
+                                                   ?? defaults.VisualDensity!.Value;
+            double dimension = effectiveMaterialTapTargetSize == Plumix.Material.MaterialTapTargetSize.Padded
+                ? MinInteractiveDimension
+                : MinInteractiveDimension - 8.0;
+            Size size = new Size(dimension, dimension) + effectiveVisualDensity.BaseSizeAdjustment;
 
-            Color? nonDefaultActiveColor = ResolveNonDefaultFillColor(
-                checkboxTheme,
-                activeStates);
-            Color? nonDefaultInactiveColor = ResolveNonDefaultFillColor(
-                checkboxTheme,
-                inactiveStates);
-            Color activeColor = nonDefaultActiveColor ?? ResolveDefaultFillColor(theme, activeStates);
-            Color inactiveColor = nonDefaultInactiveColor ?? ResolveDefaultFillColor(theme, inactiveStates);
-            Color checkColor = ResolveCheckColor(theme, checkboxTheme, states);
-            BorderSide? activeSide = ResolveSide(theme, checkboxTheme, activeStates);
-            BorderSide? inactiveSide = ResolveSide(theme, checkboxTheme, inactiveStates);
-            Color activeReactionColor = ResolvePressedOverlayColor(
-                theme,
-                checkboxTheme,
-                activeStates,
-                nonDefaultActiveColor);
-            Color inactiveReactionColor = ResolvePressedOverlayColor(
-                theme,
-                checkboxTheme,
-                inactiveStates,
-                nonDefaultInactiveColor);
-            Color hoverColor = ResolveLegacyOverlayColor(
-                theme,
-                checkboxTheme,
-                WithInteractionState(states, WidgetState.Hovered),
-                CurrentWidget.HoverColor);
-            Color focusColor = ResolveLegacyOverlayColor(
-                theme,
-                checkboxTheme,
-                WithInteractionState(states, WidgetState.Focused),
-                CurrentWidget.FocusColor);
-            Color reactionColor = IsValueSelected
-                ? activeReactionColor
-                : inactiveReactionColor;
-            if (DownPosition.HasValue)
+            WidgetStateProperty<MouseCursor> effectiveMouseCursor = WidgetStateProperty<MouseCursor>.ResolveWith(
+                states => WidgetStateProperty<MouseCursor?>.ResolveAs(Widget.MouseCursor, states)
+                          ?? checkboxTheme.MouseCursor?.Resolve(states)
+                          ?? WidgetStateMouseCursor.AdaptiveClickable.Resolve(states));
+
+            // Colors need to be resolved in selected and non selected states separately.
+            HashSet<WidgetState> activeStates = States;
+            activeStates.Add(WidgetState.Selected);
+            HashSet<WidgetState> inactiveStates = States;
+            inactiveStates.Remove(WidgetState.Selected);
+            if (Widget.IsError)
             {
-                hoverColor = reactionColor;
-                focusColor = reactionColor;
+                activeStates.Add(WidgetState.Error);
+                inactiveStates.Add(WidgetState.Error);
             }
 
-            ShapeBorder shape = CurrentWidget.Shape
-                                ?? checkboxTheme.Shape
-                                ?? new RoundedRectangleBorder(borderRadius:
-                                    Plumix.Rendering.BorderRadius.Circular(theme.UseMaterial3 ? 2.0 : 1.0));
-            double splashRadius = CurrentWidget.SplashRadius
-                                  ?? checkboxTheme.SplashRadius
-                                  ?? DefaultSplashRadius;
-            if (!double.IsFinite(splashRadius) || splashRadius <= 0.0)
+            Color? activeColor = Widget.FillColor?.Resolve(activeStates)
+                                 ?? WidgetFillColor(activeStates)
+                                 ?? checkboxTheme.FillColor?.Resolve(activeStates);
+            Color effectiveActiveColor = activeColor ?? defaults.FillColor!.Resolve(activeStates)!;
+            Color? inactiveColor = Widget.FillColor?.Resolve(inactiveStates)
+                                   ?? WidgetFillColor(inactiveStates)
+                                   ?? checkboxTheme.FillColor?.Resolve(inactiveStates);
+            Color effectiveInactiveColor = inactiveColor ?? defaults.FillColor!.Resolve(inactiveStates)!;
+
+            // A WidgetStateBorderSide made from a plain BorderSide applies to the unselected state only (Dart's
+            // _resolveSide).
+            BorderSide activeSide = Widget.Side?.Resolve(activeStates)
+                                    ?? checkboxTheme.Side?.Resolve(activeStates)
+                                    ?? defaults.Side!.Resolve(activeStates)!.Value;
+            BorderSide inactiveSide = Widget.Side?.Resolve(inactiveStates)
+                                      ?? checkboxTheme.Side?.Resolve(inactiveStates)
+                                      ?? defaults.Side!.Resolve(inactiveStates)!.Value;
+
+            HashSet<WidgetState> focusedStates = States;
+            focusedStates.Add(WidgetState.Focused);
+            if (Widget.IsError)
             {
-                splashRadius = DefaultSplashRadius;
+                focusedStates.Add(WidgetState.Error);
             }
 
-            _painter!.Configure(
-                value: CurrentWidget.Value,
-                previousValue: _previousValue,
-                activeColor: activeColor,
-                inactiveColor: inactiveColor,
-                checkColor: checkColor,
-                activeSide: activeSide,
-                inactiveSide: inactiveSide,
-                shape: shape,
-                markInsets: CurrentWidget.MarkInsets ?? checkboxTheme.MarkInsets ?? EdgeInsets.Zero,
-                splashRadius: splashRadius,
-                reactionColor: activeReactionColor,
-                inactiveReactionColor: inactiveReactionColor,
-                hoverColor: hoverColor,
-                focusColor: focusColor,
-                downPosition: DownPosition,
-                isFocused: IsFocused,
-                isHovered: IsHovered);
+            Color effectiveFocusOverlayColor = Widget.OverlayColor?.Resolve(focusedStates)
+                                               ?? Widget.FocusColor
+                                               ?? checkboxTheme.OverlayColor?.Resolve(focusedStates)
+                                               ?? defaults.OverlayColor!.Resolve(focusedStates)!;
 
-            MaterialTapTargetSize tapTargetSize = CurrentWidget.MaterialTapTargetSize
-                                                  ?? checkboxTheme.MaterialTapTargetSize
-                                                  ?? theme.MaterialTapTargetSize;
-            VisualDensity visualDensity = CurrentWidget.VisualDensity
-                                          ?? checkboxTheme.VisualDensity
-                                          ?? (theme.UseMaterial3
-                                              ? Plumix.Material.VisualDensity.Standard
-                                              : theme.VisualDensity);
-            double baseSize = tapTargetSize == Plumix.Material.MaterialTapTargetSize.Padded
-                ? 48.0
-                : 40.0;
-            Offset densityAdjustment = visualDensity.BaseSizeAdjustment;
-            var size = new Size(
-                Math.Max(0.0, baseSize + densityAdjustment.Dx),
-                Math.Max(0.0, baseSize + densityAdjustment.Dy));
-            MouseCursor mouseCursor = ResolveMouseCursor(checkboxTheme, states);
+            HashSet<WidgetState> hoveredStates = States;
+            hoveredStates.Add(WidgetState.Hovered);
+            if (Widget.IsError)
+            {
+                hoveredStates.Add(WidgetState.Error);
+            }
 
-            Widget toggleable = BuildToggleable(
-                painter: _painter,
-                size: size,
-                mouseCursor: mouseCursor,
-                onTap: HandleTap,
-                focusNode: CurrentWidget.FocusNode,
-                autofocus: CurrentWidget.Autofocus);
+            Color effectiveHoverOverlayColor = Widget.OverlayColor?.Resolve(hoveredStates)
+                                               ?? Widget.HoverColor
+                                               ?? checkboxTheme.OverlayColor?.Resolve(hoveredStates)
+                                               ?? defaults.OverlayColor!.Resolve(hoveredStates)!;
+
+            HashSet<WidgetState> activePressedStates = activeStates;
+            activePressedStates.Add(WidgetState.Pressed);
+            Color effectiveActivePressedOverlayColor = Widget.OverlayColor?.Resolve(activePressedStates)
+                                                       ?? checkboxTheme.OverlayColor?.Resolve(activePressedStates)
+                                                       ?? activeColor?.WithAlpha(RadialReactionAlpha)
+                                                       ?? defaults.OverlayColor!.Resolve(activePressedStates)!;
+
+            HashSet<WidgetState> inactivePressedStates = inactiveStates;
+            inactivePressedStates.Add(WidgetState.Pressed);
+            Color effectiveInactivePressedOverlayColor = Widget.OverlayColor?.Resolve(inactivePressedStates)
+                                                         ?? checkboxTheme.OverlayColor?.Resolve(inactivePressedStates)
+                                                         ?? inactiveColor?.WithAlpha(RadialReactionAlpha)
+                                                         ?? defaults.OverlayColor!.Resolve(inactivePressedStates)!;
+
+            HashSet<WidgetState> states = States;
+            if (DownPosition is not null)
+            {
+                effectiveHoverOverlayColor = states.Contains(WidgetState.Selected)
+                    ? effectiveActivePressedOverlayColor
+                    : effectiveInactivePressedOverlayColor;
+                effectiveFocusOverlayColor = effectiveHoverOverlayColor;
+            }
+
+            HashSet<WidgetState> checkStates = States;
+            if (Widget.IsError)
+            {
+                checkStates.Add(WidgetState.Error);
+            }
+
+            Color effectiveCheckColor = Widget.CheckColor
+                                        ?? checkboxTheme.CheckColor?.Resolve(checkStates)
+                                        ?? defaults.CheckColor!.Resolve(checkStates)!;
+
+            _painter.Position = Position;
+            _painter.Reaction = Reaction;
+            _painter.ReactionFocusFade = ReactionFocusFade;
+            _painter.ReactionHoverFade = ReactionHoverFade;
+            _painter.InactiveReactionColor = effectiveInactivePressedOverlayColor;
+            _painter.ReactionColor = effectiveActivePressedOverlayColor;
+            _painter.HoverColor = effectiveHoverOverlayColor;
+            _painter.FocusColor = effectiveFocusOverlayColor;
+            _painter.SplashRadius = Widget.SplashRadius
+                                    ?? checkboxTheme.SplashRadius
+                                    ?? defaults.SplashRadius!.Value;
+            _painter.DownPosition = DownPosition;
+            _painter.IsFocused = states.Contains(WidgetState.Focused);
+            _painter.IsHovered = states.Contains(WidgetState.Hovered);
+            _painter.ActiveColor = effectiveActiveColor;
+            _painter.InactiveColor = effectiveInactiveColor;
+            _painter.CheckColor = effectiveCheckColor;
+            _painter.Value = Value;
+            _painter.PreviousValue = _previousValue;
+            _painter.Shape = Widget.Shape ?? checkboxTheme.Shape ?? defaults.Shape!;
+            _painter.ActiveSide = activeSide;
+            _painter.MarkInsets = Widget.MarkInsets ?? checkboxTheme.MarkInsets ?? EdgeInsets.Zero;
+            _painter.InactiveSide = inactiveSide;
+
             return new Semantics(
-                label: CurrentWidget.SemanticLabel,
-                enabled: IsInteractive ? true : null,
-                @checked: CurrentWidget.Value ?? false,
-                mixed: CurrentWidget.Tristate ? CurrentWidget.Value is null : null,
-                onTap: IsInteractive ? HandleTap : null,
-                child: toggleable);
+                label: Widget.SemanticLabel,
+                @checked: Widget.Value ?? false,
+                mixed: Widget.Tristate ? Widget.Value is null : null,
+                child: BuildToggleable(
+                    mouseCursor: effectiveMouseCursor,
+                    focusNode: Widget.FocusNode,
+                    autofocus: Widget.Autofocus,
+                    size: size,
+                    painter: _painter));
         }
 
-        private Widget BuildAdaptive()
-        {
-            return new CupertinoCheckbox(
-                value: CurrentWidget.Value,
-                tristate: CurrentWidget.Tristate,
-                onChanged: CurrentWidget.OnChanged,
-                mouseCursor: CurrentWidget.MouseCursor,
-                activeColor: CurrentWidget.ActiveColor,
-                checkColor: CurrentWidget.CheckColor,
-                focusColor: CurrentWidget.FocusColor,
-                focusNode: CurrentWidget.FocusNode,
-                autofocus: CurrentWidget.Autofocus,
-                side: CurrentWidget.Side,
-                shape: CurrentWidget.Shape,
-                semanticLabel: CurrentWidget.SemanticLabel);
-        }
-
-        private void HandleTap()
-        {
-            CurrentWidget.OnChanged?.Invoke(NextValue());
-            SemanticsService.SendEvent(
-                new TapSemanticEvent(Context.FindRenderObject()?.SemanticsNodeId));
-        }
-
-        private bool? NextValue()
-        {
-            if (!CurrentWidget.Tristate)
-            {
-                return !(CurrentWidget.Value ?? false);
-            }
-
-            return CurrentWidget.Value switch
-            {
-                false => true,
-                true => null,
-                _ => false,
-            };
-        }
-
-        private Color? ResolveNonDefaultFillColor(
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            Color? widgetFill = CurrentWidget.FillColor?.Resolve(states);
-            if (widgetFill != null)
-            {
-                return widgetFill;
-            }
-
-            if (!states.Contains(WidgetState.Disabled)
-                && states.Contains(WidgetState.Selected)
-                && CurrentWidget.ActiveColor != null)
-            {
-                return CurrentWidget.ActiveColor;
-            }
-
-            return checkboxTheme.FillColor?.Resolve(states);
-        }
-
-        private Color ResolveCheckColor(
-            ThemeData theme,
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            return CurrentWidget.CheckColor
-                   ?? checkboxTheme.CheckColor?.Resolve(states)
-                   ?? ResolveDefaultCheckColor(theme, states);
-        }
-
-        private BorderSide? ResolveSide(
-            ThemeData theme,
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            BorderSide? widgetSide = CurrentWidget.Side?.Resolve(states);
-            if (widgetSide.HasValue)
-            {
-                return widgetSide;
-            }
-
-            BorderSide? themeSide = checkboxTheme.Side?.Resolve(states);
-            return themeSide ?? ResolveDefaultSide(theme, states);
-        }
-
-        private Color ResolvePressedOverlayColor(
-            ThemeData theme,
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states,
-            Color? nonDefaultFillColor)
-        {
-            IReadOnlySet<WidgetState> pressedStates = WithInteractionState(states, WidgetState.Pressed);
-            return CurrentWidget.OverlayColor?.Resolve(pressedStates)
-                   ?? checkboxTheme.OverlayColor?.Resolve(pressedStates)
-                   ?? (nonDefaultFillColor != null
-                       ? WithAlpha(nonDefaultFillColor!, RadialReactionAlpha)
-                       : ResolveDefaultOverlayColor(theme, pressedStates));
-        }
-
-        private Color ResolveLegacyOverlayColor(
-            ThemeData theme,
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states,
-            Color? legacyColor)
-        {
-            return CurrentWidget.OverlayColor?.Resolve(states)
-                   ?? legacyColor
-                   ?? checkboxTheme.OverlayColor?.Resolve(states)
-                   ?? ResolveDefaultOverlayColor(theme, states);
-        }
-
-        private MouseCursor ResolveMouseCursor(
-            CheckboxThemeData checkboxTheme,
-            IReadOnlySet<WidgetState> states)
-        {
-            return ResolveWidgetMouseCursor(CurrentWidget.MouseCursor, states)
-                   ?? checkboxTheme.MouseCursor?.Resolve(states)
-                   ?? (OperatingSystem.IsBrowser()
-                       && !states.Contains(WidgetState.Disabled)
-                           ? SystemMouseCursors.Click
-                           : SystemMouseCursors.Basic);
-        }
-
-        private static MouseCursor? ResolveWidgetMouseCursor(
-            MouseCursor? cursor,
-            IReadOnlySet<WidgetState> states)
-        {
-            return cursor is WidgetStateMouseCursor stateCursor
-                ? stateCursor.Resolve(states)
-                : cursor;
-        }
-
-        private bool IsAdaptiveCupertino(ThemeData theme)
-        {
-            return CurrentWidget._checkboxType == CheckboxType.Adaptive
-                   && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS;
-        }
-
-        private IReadOnlySet<WidgetState> WithError(IReadOnlySet<WidgetState> states)
-        {
-            var result = new HashSet<WidgetState>(states);
-            if (CurrentWidget.IsError)
-            {
-                result.Add(WidgetState.Error);
-            }
-            else
-            {
-                result.Remove(WidgetState.Error);
-            }
-
-            return result;
-        }
-
-        private static IReadOnlySet<WidgetState> WithSelected(IReadOnlySet<WidgetState> states, bool selected)
-        {
-            var result = new HashSet<WidgetState>(states);
-            if (selected)
-            {
-                result.Add(WidgetState.Selected);
-            }
-            else
-            {
-                result.Remove(WidgetState.Selected);
-            }
-
-            return result;
-        }
-
-        private static IReadOnlySet<WidgetState> WithInteractionState(
-            IReadOnlySet<WidgetState> states,
-            WidgetState interaction)
-        {
-            return new HashSet<WidgetState>(states) { interaction };
-        }
-
-        private static bool IsSelected(bool? value) => value ?? true;
+        // Dart's _CheckboxDefaultsM2 and _CheckboxDefaultsM3.
+        private static CheckboxThemeData Defaults(ThemeData theme) => new(
+            FillColor: WidgetStateProperty<Color?>.ResolveWith(states => ResolveDefaultFillColor(theme, states)),
+            CheckColor: WidgetStateProperty<Color?>.ResolveWith(states => ResolveDefaultCheckColor(theme, states)),
+            OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states => ResolveDefaultOverlayColor(theme, states)),
+            SplashRadius: RadialReactionRadius,
+            MaterialTapTargetSize: theme.MaterialTapTargetSize,
+            VisualDensity: theme.UseMaterial3 ? Plumix.Material.VisualDensity.Standard : theme.VisualDensity,
+            Shape: new RoundedRectangleBorder(
+                borderRadius: Plumix.Rendering.BorderRadius.Circular(theme.UseMaterial3 ? 2.0 : 1.0)),
+            Side: WidgetStateBorderSide.ResolveWith(states => ResolveDefaultSide(theme, states)));
 
         private static Color ResolveDefaultFillColor(ThemeData theme, IReadOnlySet<WidgetState> states)
         {
@@ -589,7 +472,7 @@ public sealed class Checkbox : StatefulWidget
             if (disabled)
             {
                 return selected
-                    ? WithOpacity(theme.ColorScheme.OnSurface, 0.38)
+                    ? theme.ColorScheme.OnSurface.WithOpacity(0.38)
                     : Colors.Transparent;
             }
             if (selected && states.Contains(WidgetState.Error))
@@ -635,7 +518,7 @@ public sealed class Checkbox : StatefulWidget
             {
                 return selected
                     ? new BorderSide(Colors.Transparent, 2.0)
-                    : new BorderSide(WithOpacity(theme.ColorScheme.OnSurface, 0.38), 2.0);
+                    : new BorderSide(theme.ColorScheme.OnSurface.WithOpacity(0.38), 2.0);
             }
             if (selected)
             {
@@ -660,9 +543,7 @@ public sealed class Checkbox : StatefulWidget
             {
                 if (states.Contains(WidgetState.Pressed))
                 {
-                    return WithAlpha(
-                        ResolveDefaultFillColor(theme, states),
-                        RadialReactionAlpha);
+                    return ResolveDefaultFillColor(theme, states).WithAlpha(RadialReactionAlpha);
                 }
                 if (states.Contains(WidgetState.Hovered))
                 {
@@ -684,248 +565,134 @@ public sealed class Checkbox : StatefulWidget
             {
                 if (pressed || focused)
                 {
-                    return WithOpacity(theme.ColorScheme.Error, 0.10);
+                    return theme.ColorScheme.Error.WithOpacity(0.10);
                 }
                 if (hovered)
                 {
-                    return WithOpacity(theme.ColorScheme.Error, 0.08);
+                    return theme.ColorScheme.Error.WithOpacity(0.08);
                 }
             }
             if (selected)
             {
                 if (pressed)
                 {
-                    return WithOpacity(theme.ColorScheme.OnSurface, 0.10);
+                    return theme.ColorScheme.OnSurface.WithOpacity(0.10);
                 }
                 if (hovered)
                 {
-                    return WithOpacity(theme.ColorScheme.Primary, 0.08);
+                    return theme.ColorScheme.Primary.WithOpacity(0.08);
                 }
                 if (focused)
                 {
-                    return WithOpacity(theme.ColorScheme.Primary, 0.10);
+                    return theme.ColorScheme.Primary.WithOpacity(0.10);
                 }
                 return Colors.Transparent;
             }
             if (pressed)
             {
-                return WithOpacity(theme.ColorScheme.Primary, 0.10);
+                return theme.ColorScheme.Primary.WithOpacity(0.10);
             }
             if (hovered)
             {
-                return WithOpacity(theme.ColorScheme.OnSurface, 0.08);
+                return theme.ColorScheme.OnSurface.WithOpacity(0.08);
             }
             if (focused)
             {
-                return WithOpacity(theme.ColorScheme.OnSurface, 0.10);
+                return theme.ColorScheme.OnSurface.WithOpacity(0.10);
             }
             return Colors.Transparent;
         }
 
-        private static Color WithAlpha(Color color, int alpha) => color.WithAlpha(alpha);
 
-private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
     }
 }
 
 internal sealed class CheckboxPainter : ToggleablePainter
 {
-    private const double EdgeSize = 18.0;
+    private const double EdgeSize = Checkbox.Width;
     private const double StrokeWidth = 2.0;
 
+    private Color? _checkColor;
     private bool? _value;
     private bool? _previousValue;
-    private Color _checkColor = null!;
+    private OutlinedBorder? _shape;
+    private EdgeInsets _markInsets = EdgeInsets.Zero;
     private BorderSide? _activeSide;
     private BorderSide? _inactiveSide;
-    private EdgeInsets _markInsets = EdgeInsets.Zero;
-    private ShapeBorder _shape = new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(2.0));
 
-    public CheckboxPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
+    public Color CheckColor
     {
+        get => _checkColor!;
+        set => SetField(ref _checkColor, value);
     }
 
-    internal bool? Value => _value;
-
-    internal bool? PreviousValue => _previousValue;
-
-    internal Color CheckColor => _checkColor;
-
-    internal BorderSide? ActiveSide => _activeSide;
-
-    internal BorderSide? InactiveSide => _inactiveSide;
-
-    internal ShapeBorder Shape => _shape;
-
-    internal Color ActiveReactionColor => ReactionColor;
-
-    internal void Configure(
-        bool? value,
-        bool? previousValue,
-        Color activeColor,
-        Color inactiveColor,
-        Color checkColor,
-        BorderSide? activeSide,
-        BorderSide? inactiveSide,
-        ShapeBorder shape,
-        EdgeInsets markInsets,
-        double splashRadius,
-        Color reactionColor,
-        Color inactiveReactionColor,
-        Color hoverColor,
-        Color focusColor,
-        Offset? downPosition,
-        bool isFocused,
-        bool isHovered)
+    public bool? Value
     {
-        DebugAssertions.Assert(markInsets.IsNonNegative, "markInsets must be non-negative.");
-        _value = value;
-        _previousValue = previousValue;
-        ActiveColor = activeColor;
-        InactiveColor = inactiveColor;
-        _checkColor = checkColor;
-        _activeSide = activeSide;
-        _inactiveSide = inactiveSide;
-        _shape = shape;
-        _markInsets = markInsets;
-        SplashRadius = splashRadius;
-        ReactionColor = reactionColor;
-        InactiveReactionColor = inactiveReactionColor;
-        HoverColor = hoverColor;
-        FocusColor = focusColor;
-        DownPosition = downPosition;
-        IsFocused = isFocused;
-        IsHovered = isHovered;
-        NotifyPainterChanged();
+        get => _value;
+        set => SetField(ref _value, value);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public bool? PreviousValue
     {
-        var center = new Offset(size.Width / 2.0, size.Height / 2.0);
-        PaintRadialReaction(context, center);
+        get => _previousValue;
+        set => SetField(ref _previousValue, value);
+    }
 
-        var origin = new Offset(
-            center.Dx - (EdgeSize / 2.0),
-            center.Dy - (EdgeSize / 2.0));
-        double normalized = Position.Status is AnimationStatus.Forward or AnimationStatus.Completed
-            ? Position.Value
-            : 1.0 - Position.Value;
+    public OutlinedBorder Shape
+    {
+        get => _shape!;
+        set => SetField(ref _shape, value);
+    }
 
-        if (_previousValue == false || _value == false)
+    public EdgeInsets MarkInsets
+    {
+        get => _markInsets;
+        set
         {
-            double t = _value == false ? 1.0 - normalized : normalized;
-            if (t <= 0.5)
-            {
-                BorderSide? side = MaterialThemeLerp.BorderSide(
-                    _inactiveSide,
-                    _activeSide,
-                    t * 2.0);
-                DrawBox(context, origin, t, side);
-                return;
-            }
-
-            DrawBox(context, origin, t, _activeSide);
-            double shrink = (t - 0.5) * 2.0;
-            if (_value is null || _previousValue is null)
-            {
-                DrawDash(context, origin, shrink);
-            }
-            else
-            {
-                DrawCheck(context, origin, shrink);
-            }
-            return;
-        }
-
-        DrawBox(context, origin, 1.0, _activeSide);
-        if (normalized <= 0.5)
-        {
-            double shrink = 1.0 - (normalized * 2.0);
-            if (_previousValue is null)
-            {
-                DrawDash(context, origin, shrink);
-            }
-            else
-            {
-                DrawCheck(context, origin, shrink);
-            }
-        }
-        else
-        {
-            double shrink = (normalized - 0.5) * 2.0;
-            if (_value is null)
-            {
-                DrawDash(context, origin, shrink);
-            }
-            else
-            {
-                DrawCheck(context, origin, shrink);
-            }
+            DebugAssertions.Assert(value.IsNonNegative, "markInsets must be non-negative.");
+            SetField(ref _markInsets, value);
         }
     }
 
-    public override bool ShouldRepaint(CustomPainter oldDelegate)
+    public BorderSide ActiveSide
     {
-        return !ReferenceEquals(this, oldDelegate);
+        get => _activeSide!.Value;
+        set => SetField(ref _activeSide, value);
     }
 
-    private void DrawBox(
-        PaintingContext context,
-        Offset origin,
-        double t,
-        BorderSide? side)
+    public BorderSide InactiveSide
     {
-        // Dart's `_drawBox`: the interior through the shape, then the side through `shape.copyWith`.
-        Rect outer = OuterRectAt(origin, t);
-        var paint = new Paint { Color = ColorAt(t) };
-        if (_shape.PreferPaintInterior)
-        {
-            _shape.PaintInterior(context, outer, paint);
-        }
-        else
-        {
-            context.Canvas.DrawPath(_shape.GetOuterPath(outer), paint);
-        }
-
-        if (side is { } borderSide && _shape is OutlinedBorder outlined)
-        {
-            outlined.CopyWith(side: borderSide).Paint(context, outer);
-        }
+        get => _inactiveSide!.Value;
+        set => SetField(ref _inactiveSide, value);
     }
 
-    private Rect OuterRectAt(Offset origin, double t)
+    // The square outer bounds of the checkbox at t, with the specified origin.
+    // At t == 0.0, the outer rect's size is EdgeSize (Checkbox.Width)
+    // At t == 0.5, .. is EdgeSize - StrokeWidth
+    // At t == 1.0, .. is EdgeSize
+    private static Rect OuterRectAt(Offset origin, double t)
     {
         double inset = 1.0 - (Math.Abs(t - 0.5) * 2.0);
-        double size = EdgeSize - (inset * 2.0);
-        return Rect.FromLTWH(
-            origin.Dx + inset,
-            origin.Dy + inset,
-            size,
-            size);
+        double size = EdgeSize - (inset * StrokeWidth);
+        return Rect.FromLTWH(origin.Dx + inset, origin.Dy + inset, size, size);
     }
 
+    // The checkbox's fill color.
     private Color ColorAt(double t)
     {
-        return t >= 0.25
-            ? ActiveColor
-            : LerpColor(InactiveColor, ActiveColor, t * 4.0);
+        // As t goes from 0.0 to 0.25, animate from the inactiveColor to activeColor.
+        return t >= 0.25 ? ActiveColor : Color.Lerp(InactiveColor, ActiveColor, t * 4.0);
     }
 
-    // Dart's `_createStrokePaint`.
-    private Paint CreateStrokePaint(Rect square) => new()
+    // White stroke used to paint the check and dash.
+    private Paint CreateStrokePaint() => new()
     {
-        Color = _checkColor,
+        Color = CheckColor,
         Style = PaintingStyle.Stroke,
-        // Shrink the stroke by the same factor so a smaller mark doesn't look chunky.
-        StrokeWidth = StrokeWidth * (square.Width / EdgeSize),
+        StrokeWidth = StrokeWidth,
     };
 
-    // Dart's `_markSquare`: the square that the check mark or the indeterminate dash is drawn in.
+    // The square that the check mark or the indeterminate dash is drawn in.
     //
     // The square is inset by the mark insets and then scaled down uniformly to fit whatever space is left,
     // so that the mark keeps its aspect ratio no matter how asymmetric the insets are. It is centered in
@@ -947,59 +714,147 @@ internal sealed class CheckboxPainter : ToggleablePainter
             side);
     }
 
-    // Dart's `_drawCheck`: both strokes are one path, so they meet in a miter join.
-    private void DrawCheck(PaintingContext context, Offset origin, double t)
+    private void DrawBox(PaintingContext context, Rect outer, Paint paint, BorderSide? side)
     {
-        if (MarkSquare() is not { } square)
+        if (Shape.PreferPaintInterior)
         {
-            return;
-        }
-
-        var start = new Offset(square.Left + (square.Width * 0.15), square.Top + (square.Height * 0.45));
-        var middle = new Offset(square.Left + (square.Width * 0.40), square.Top + (square.Height * 0.70));
-        var end = new Offset(square.Left + (square.Width * 0.85), square.Top + (square.Height * 0.25));
-        var path = new Plumix.UI.Path();
-        if (t < 0.5)
-        {
-            Offset drawMiddle = LerpPoint(start, middle, t * 2.0);
-            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
-            path.LineTo(origin.Dx + drawMiddle.Dx, origin.Dy + drawMiddle.Dy);
+            Shape.PaintInterior(context, outer, paint);
         }
         else
         {
-            Offset drawEnd = LerpPoint(middle, end, (t - 0.5) * 2.0);
-            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
-            path.LineTo(origin.Dx + middle.Dx, origin.Dy + middle.Dy);
-            path.LineTo(origin.Dx + drawEnd.Dx, origin.Dy + drawEnd.Dy);
+            context.Canvas.DrawPath(Shape.GetOuterPath(outer), paint);
         }
 
-        context.Canvas.DrawPath(path, CreateStrokePaint(square));
+        if (side is not null)
+        {
+            Shape.CopyWith(side: side).Paint(context, outer);
+        }
     }
 
-    // Dart's `_drawDash`.
-    private void DrawDash(PaintingContext context, Offset origin, double t)
+    private void DrawCheck(Canvas canvas, Offset origin, double t, Paint paint)
     {
+        DebugAssertions.Assert(t is >= 0.0 and <= 1.0);
+        // As t goes from 0.0 to 1.0, animate the two check mark strokes from the
+        // short side to the long side.
         if (MarkSquare() is not { } square)
         {
             return;
         }
 
-        var start = new Offset(square.Left + (square.Width * 0.20), square.Top + (square.Height * 0.50));
-        var middle = new Offset(square.Left + (square.Width * 0.50), square.Top + (square.Height * 0.50));
-        var end = new Offset(square.Left + (square.Width * 0.80), square.Top + (square.Height * 0.50));
-        Offset drawStart = LerpPoint(start, middle, 1.0 - t);
-        Offset drawEnd = LerpPoint(middle, end, t);
-        context.Canvas.DrawLine(
-            origin + (Offset)drawStart,
-            origin + (Offset)drawEnd,
-            CreateStrokePaint(square));
+        // Shrink the stroke by the same factor so a smaller mark doesn't look chunky.
+        paint.StrokeWidth = StrokeWidth * (square.Width / EdgeSize);
+
+        var path = new Plumix.UI.Path();
+        var start = new Offset(square.Left + (square.Width * 0.15), square.Top + (square.Height * 0.45));
+        var mid = new Offset(square.Left + (square.Width * 0.4), square.Top + (square.Height * 0.7));
+        var end = new Offset(square.Left + (square.Width * 0.85), square.Top + (square.Height * 0.25));
+        if (t < 0.5)
+        {
+            double strokeT = t * 2.0;
+            Offset drawMid = Offset.Lerp(start, mid, strokeT);
+            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
+            path.LineTo(origin.Dx + drawMid.Dx, origin.Dy + drawMid.Dy);
+        }
+        else
+        {
+            double strokeT = (t - 0.5) * 2.0;
+            Offset drawEnd = Offset.Lerp(mid, end, strokeT);
+            path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
+            path.LineTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
+            path.LineTo(origin.Dx + drawEnd.Dx, origin.Dy + drawEnd.Dy);
+        }
+
+        canvas.DrawPath(path, paint);
     }
 
-    private static Offset LerpPoint(Offset from, Offset to, double t)
+    private void DrawDash(Canvas canvas, Offset origin, double t, Paint paint)
     {
-        double clampedT = Math.Clamp(t, 0.0, 1.0);
-        return new Offset(
-            from.Dx + ((to.Dx - from.Dx) * clampedT),
-            from.Dy + ((to.Dy - from.Dy) * clampedT));
+        DebugAssertions.Assert(t is >= 0.0 and <= 1.0);
+        // As t goes from 0.0 to 1.0, animate the horizontal line from the
+        // mid point outwards.
+        if (MarkSquare() is not { } square)
+        {
+            return;
+        }
+
+        paint.StrokeWidth = StrokeWidth * (square.Width / EdgeSize);
+
+        var start = new Offset(square.Left + (square.Width * 0.2), square.Top + (square.Height * 0.5));
+        var mid = new Offset(square.Left + (square.Width * 0.5), square.Top + (square.Height * 0.5));
+        var end = new Offset(square.Left + (square.Width * 0.8), square.Top + (square.Height * 0.5));
+        Offset drawStart = Offset.Lerp(start, mid, 1.0 - t);
+        Offset drawEnd = Offset.Lerp(mid, end, t);
+        canvas.DrawLine(origin + drawStart, origin + drawEnd, paint);
+    }
+
+    public override void Paint(PaintingContext context, Size size)
+    {
+        Canvas canvas = context.Canvas;
+        PaintRadialReaction(canvas, origin: size.Center(Offset.Zero));
+
+        Paint strokePaint = CreateStrokePaint();
+        var origin = new Offset((size.Width / 2.0) - (EdgeSize / 2.0), (size.Height / 2.0) - (EdgeSize / 2.0));
+        double tNormalized = Position.Status is AnimationStatus.Forward or AnimationStatus.Completed
+            ? Position.Value
+            : 1.0 - Position.Value;
+
+        // Four cases: false to null, false to true, null to false, true to false
+        if (PreviousValue == false || Value == false)
+        {
+            double t = Value == false ? 1.0 - tNormalized : tNormalized;
+            Rect outer = OuterRectAt(origin, t);
+            var paint = new Paint { Color = ColorAt(t) };
+
+            if (t <= 0.5)
+            {
+                BorderSide border = BorderSide.Lerp(InactiveSide, ActiveSide, t);
+                DrawBox(context, outer, paint, border);
+            }
+            else
+            {
+                DrawBox(context, outer, paint, ActiveSide);
+                double tShrink = (t - 0.5) * 2.0;
+                if (PreviousValue is null || Value is null)
+                {
+                    DrawDash(canvas, origin, tShrink, strokePaint);
+                }
+                else
+                {
+                    DrawCheck(canvas, origin, tShrink, strokePaint);
+                }
+            }
+        }
+        else
+        {
+            // Two cases: null to true, true to null
+            Rect outer = OuterRectAt(origin, 1.0);
+            var paint = new Paint { Color = ColorAt(1.0) };
+
+            DrawBox(context, outer, paint, ActiveSide);
+            if (tNormalized <= 0.5)
+            {
+                double tShrink = 1.0 - (tNormalized * 2.0);
+                if (PreviousValue ?? false)
+                {
+                    DrawCheck(canvas, origin, tShrink, strokePaint);
+                }
+                else
+                {
+                    DrawDash(canvas, origin, tShrink, strokePaint);
+                }
+            }
+            else
+            {
+                double tExpand = (tNormalized - 0.5) * 2.0;
+                if (Value ?? false)
+                {
+                    DrawCheck(canvas, origin, tExpand, strokePaint);
+                }
+                else
+                {
+                    DrawDash(canvas, origin, tExpand, strokePaint);
+                }
+            }
+        }
     }
 }

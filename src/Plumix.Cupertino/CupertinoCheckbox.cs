@@ -122,52 +122,45 @@ public sealed class CupertinoCheckbox : StatefulWidget
 
     private sealed class CupertinoCheckboxState : ToggleableState<CupertinoCheckbox>
     {
-        private CupertinoCheckboxPainter? _painter;
+        private readonly CupertinoCheckboxPainter _painter = new();
         private bool? _previousValue;
-
-        private CupertinoCheckbox CurrentWidget => (CupertinoCheckbox)StateWidget;
-
-        protected override bool IsInteractive => CurrentWidget.OnChanged is not null;
-
-        protected override bool IsValueSelected => CurrentWidget.Value ?? true;
 
         public override void InitState()
         {
             base.InitState();
-            _previousValue = CurrentWidget.Value;
-            _painter = new CupertinoCheckboxPainter(
-                Position,
-                Reaction,
-                ReactionHoverFade,
-                ReactionFocusFade);
+            _previousValue = Widget.Value;
         }
 
         public override void DidUpdateWidget(CupertinoCheckbox oldWidget)
         {
-            var oldCheckbox = (CupertinoCheckbox)oldWidget;
             base.DidUpdateWidget(oldWidget);
-            if (oldCheckbox.Value != CurrentWidget.Value)
+            if (oldWidget.Value != Widget.Value)
             {
-                _previousValue = oldCheckbox.Value;
+                _previousValue = oldWidget.Value;
             }
         }
 
         public override void Dispose()
         {
-            _painter?.Dispose();
-            _painter = null;
+            _painter.Dispose();
             base.Dispose();
         }
+
+        public override Action<bool?>? OnChanged => Widget.OnChanged;
+
+        public override bool Tristate => Widget.Tristate;
+
+        public override bool? Value => Widget.Value;
 
         private WidgetStateProperty<Color> DefaultFillColor => WidgetStateProperty<Color>.ResolveWith(states =>
         {
             if (states.Contains(WidgetState.Disabled))
             {
-                return CupertinoCheckboxPainter.WithOpacity(CupertinoColors.White, 0.5);
+                return CupertinoColors.White.WithOpacity(0.5);
             }
             if (states.Contains(WidgetState.Selected))
             {
-                return CurrentWidget.ActiveColor
+                return Widget.ActiveColor
                        ?? CupertinoDynamicColor.Resolve(CupertinoCheckboxPainter.KDefaultFillColor, Context);
             }
             return CupertinoColors.White;
@@ -177,12 +170,12 @@ public sealed class CupertinoCheckbox : StatefulWidget
         {
             if (states.Contains(WidgetState.Disabled) && states.Contains(WidgetState.Selected))
             {
-                return CurrentWidget.CheckColor
+                return Widget.CheckColor
                        ?? CupertinoDynamicColor.Resolve(CupertinoCheckboxPainter.KDisabledCheckColor, Context);
             }
             if (states.Contains(WidgetState.Selected))
             {
-                return CurrentWidget.CheckColor
+                return Widget.CheckColor
                        ?? CupertinoDynamicColor.Resolve(CupertinoCheckboxPainter.KDefaultCheckColor, Context);
             }
             return CupertinoColors.White;
@@ -214,38 +207,36 @@ public sealed class CupertinoCheckbox : StatefulWidget
         public override Widget Build(BuildContext context)
         {
             // Colors need to be resolved in selected and non selected states separately.
-            var activeStates = new HashSet<WidgetState>(CurrentWidgetStates) { WidgetState.Selected };
-            var inactiveStates = new HashSet<WidgetState>(CurrentWidgetStates);
+            var activeStates = new HashSet<WidgetState>(States) { WidgetState.Selected };
+            var inactiveStates = new HashSet<WidgetState>(States);
             inactiveStates.Remove(WidgetState.Selected);
-            IReadOnlySet<WidgetState> currentStates = CurrentWidgetStates;
+            IReadOnlySet<WidgetState> currentStates = States;
 
-            Color effectiveActiveColor = CurrentWidget.FillColor?.Resolve(activeStates)
+            Color effectiveActiveColor = Widget.FillColor?.Resolve(activeStates)
                                          ?? DefaultFillColor.Resolve(activeStates);
 
-            Color effectiveInactiveColor = CurrentWidget.FillColor?.Resolve(inactiveStates)
+            Color effectiveInactiveColor = Widget.FillColor?.Resolve(inactiveStates)
                                            ?? DefaultFillColor.Resolve(inactiveStates);
 
-            BorderSide effectiveBorderSide = ResolveSide(CurrentWidget.Side, currentStates)
+            BorderSide effectiveBorderSide = ResolveSide(Widget.Side, currentStates)
                                              ?? DefaultSide.Resolve(currentStates);
 
-            Color effectiveFocusOverlayColor = CurrentWidget.FocusColor
-                ?? HSLColor.FromColor(CupertinoCheckboxPainter.WithOpacity(
-                        effectiveActiveColor,
-                        CupertinoConstants.CupertinoFocusColorOpacity))
+            Color effectiveFocusOverlayColor = Widget.FocusColor
+                ?? HSLColor.FromColor(effectiveActiveColor.WithOpacity(CupertinoConstants.CupertinoFocusColorOpacity))
                     .WithLightness(CupertinoConstants.CupertinoFocusColorBrightness)
                     .WithSaturation(CupertinoConstants.CupertinoFocusColorSaturation)
                     .ToColor();
 
             WidgetStateProperty<MouseCursor> effectiveMouseCursor =
                 WidgetStateProperty<MouseCursor>.ResolveWith(states =>
-                    (CurrentWidget.MouseCursor is WidgetStateMouseCursor stateCursor
+                    (Widget.MouseCursor is WidgetStateMouseCursor stateCursor
                         ? stateCursor.Resolve(states)
-                        : CurrentWidget.MouseCursor)
+                        : Widget.MouseCursor)
                     ?? (PlatformDefaults.IsWeb && !states.Contains(WidgetState.Disabled)
                         ? SystemMouseCursors.Click
                         : SystemMouseCursors.Basic));
 
-            Size effectiveSize = CurrentWidget.TapTargetSize
+            Size effectiveSize = Widget.TapTargetSize
                 ?? PlatformDefaults.TargetPlatform switch
                 {
                     TargetPlatform.IOS or TargetPlatform.Android or TargetPlatform.Fuchsia =>
@@ -255,61 +246,33 @@ public sealed class CupertinoCheckbox : StatefulWidget
                     _ => new Size(CupertinoCheckbox.Width, CupertinoCheckbox.Width),
                 };
 
-            _painter!.Configure(
-                focusColor: effectiveFocusOverlayColor,
-                downPosition: DownPosition,
-                isFocused: currentStates.Contains(WidgetState.Focused),
-                isHovered: currentStates.Contains(WidgetState.Hovered),
-                activeColor: effectiveActiveColor,
-                inactiveColor: effectiveInactiveColor,
-                checkColor: DefaultCheckColor.Resolve(currentStates),
-                value: CurrentWidget.Value,
-                previousValue: _previousValue,
-                isActive: CurrentWidget.OnChanged is not null,
-                shape: CurrentWidget.Shape
-                       ?? new RoundedRectangleBorder(
-                           borderRadius: Plumix.Rendering.BorderRadius.Circular(4.0)),
-                side: effectiveBorderSide,
-                brightness: CupertinoTheme.Of(context).Brightness);
-
-            Widget toggleable = BuildToggleable(
-                painter: _painter,
-                size: effectiveSize,
-                mouseCursor: effectiveMouseCursor,
-                onTap: HandleTap,
-                focusNode: CurrentWidget.FocusNode,
-                onFocusChange: null,
-                autofocus: CurrentWidget.Autofocus);
+            _painter.Position = Position;
+            _painter.Reaction = Reaction;
+            _painter.FocusColor = effectiveFocusOverlayColor;
+            _painter.DownPosition = DownPosition;
+            _painter.IsFocused = currentStates.Contains(WidgetState.Focused);
+            _painter.IsHovered = currentStates.Contains(WidgetState.Hovered);
+            _painter.ActiveColor = effectiveActiveColor;
+            _painter.InactiveColor = effectiveInactiveColor;
+            _painter.CheckColor = DefaultCheckColor.Resolve(currentStates);
+            _painter.Value = Value;
+            _painter.PreviousValue = _previousValue;
+            _painter.IsActive = Widget.OnChanged is not null;
+            _painter.Shape = Widget.Shape
+                             ?? new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(4.0));
+            _painter.Side = effectiveBorderSide;
+            _painter.Brightness = CupertinoTheme.Of(context).Brightness;
 
             return new Semantics(
-                label: CurrentWidget.SemanticLabel,
-                enabled: IsInteractive ? true : null,
-                @checked: CurrentWidget.Value ?? false,
-                mixed: CurrentWidget.Tristate ? CurrentWidget.Value is null : null,
-                onTap: IsInteractive ? HandleTap : null,
-                child: toggleable);
-        }
-
-        private void HandleTap()
-        {
-            CurrentWidget.OnChanged?.Invoke(NextValue());
-            SemanticsService.SendEvent(
-                new TapSemanticEvent(Context.FindRenderObject()?.SemanticsNodeId));
-        }
-
-        private bool? NextValue()
-        {
-            if (!CurrentWidget.Tristate)
-            {
-                return !(CurrentWidget.Value ?? false);
-            }
-
-            return CurrentWidget.Value switch
-            {
-                false => true,
-                true => null,
-                _ => false,
-            };
+                label: Widget.SemanticLabel,
+                @checked: Widget.Value ?? false,
+                mixed: Widget.Tristate ? Widget.Value is null : null,
+                child: BuildToggleable(
+                    mouseCursor: effectiveMouseCursor,
+                    focusNode: Widget.FocusNode,
+                    autofocus: Widget.Autofocus,
+                    size: effectiveSize,
+                    painter: _painter));
         }
     }
 }
@@ -337,250 +300,177 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
     internal static readonly IReadOnlyList<double> KDarkGradientOpacities = [0.14, 0.29];
     internal static readonly IReadOnlyList<double> KDisabledDarkGradientOpacities = [0.08, 0.14];
 
-    private Color _checkColor = null!;
+    private Color? _checkColor;
     private bool? _value;
     private bool? _previousValue;
-    private OutlinedBorder _shape = new RoundedRectangleBorder(
-        borderRadius: Plumix.Rendering.BorderRadius.Circular(4.0));
-    private BorderSide _side;
+    private OutlinedBorder? _shape;
+    private BorderSide? _side;
     private Brightness? _brightness;
 
-    public CupertinoCheckboxPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
+    public Color CheckColor
     {
+        get => _checkColor!;
+        set => SetField(ref _checkColor, value);
     }
 
-    internal Color CheckColor => _checkColor;
-
-    internal bool? Value => _value;
-
-    internal bool? PreviousValue => _previousValue;
-
-    internal OutlinedBorder Shape => _shape;
-
-    internal BorderSide Side => _side;
-
-    internal Brightness? Brightness => _brightness;
-
-    internal Color EffectiveFocusColor => FocusColor;
-
-    internal void Configure(
-        Color focusColor,
-        Offset? downPosition,
-        bool isFocused,
-        bool isHovered,
-        Color activeColor,
-        Color inactiveColor,
-        Color checkColor,
-        bool? value,
-        bool? previousValue,
-        bool isActive,
-        OutlinedBorder shape,
-        BorderSide side,
-        Brightness? brightness)
+    public bool? Value
     {
-        FocusColor = focusColor;
-        DownPosition = downPosition;
-        IsFocused = isFocused;
-        IsHovered = isHovered;
-        ActiveColor = activeColor;
-        InactiveColor = inactiveColor;
-        _checkColor = checkColor;
-        _value = value;
-        _previousValue = previousValue;
-        IsActive = isActive;
-        _shape = shape;
-        _side = side;
-        _brightness = brightness;
-        NotifyPainterChanged();
+        get => _value;
+        set => SetField(ref _value, value);
     }
 
-    private static Rect OuterRectAt(Offset origin)
+    public bool? PreviousValue
     {
-        return Rect.FromLTWH(origin.Dx, origin.Dy, CupertinoCheckbox.Width, CupertinoCheckbox.Width);
+        get => _previousValue;
+        set => SetField(ref _previousValue, value);
     }
+
+    public OutlinedBorder Shape
+    {
+        get => _shape!;
+        set => SetField(ref _shape, value);
+    }
+
+    public BorderSide? Side
+    {
+        get => _side;
+        set => SetField(ref _side, value);
+    }
+
+    public Brightness? Brightness
+    {
+        get => _brightness;
+        set => SetField(ref _brightness, value);
+    }
+
+    private static Rect OuterRectAt(Offset origin) =>
+        Rect.FromLTWH(origin.Dx, origin.Dy, CupertinoCheckbox.Width, CupertinoCheckbox.Width);
 
     // The checkbox's border color if value == false, or its fill color when value == true or null.
-    private Color ColorAt(bool value)
-    {
-        return value && IsActive ? ActiveColor : InactiveColor;
-    }
+    private Color ColorAt(bool value) => value && IsActive ? ActiveColor : InactiveColor;
 
     // White stroke used to paint the check and dash.
-    private Paint CreateStrokePaint()
+    private Paint CreateStrokePaint() => new()
     {
-        return new Paint
+        Color = CheckColor,
+        Style = PaintingStyle.Stroke,
+        StrokeWidth = 2.0,
+        StrokeCap = StrokeCap.Round,
+    };
+
+    private void PaintInterior(PaintingContext context, Rect outer, Paint paint)
+    {
+        if (Shape.PreferPaintInterior)
         {
-            Color = _checkColor,
-            Style = PaintingStyle.Stroke,
-            StrokeWidth = 2.0,
-            StrokeCap = StrokeCap.Round,
-        };
+            Shape.PaintInterior(context, outer, paint);
+        }
+        else
+        {
+            context.Canvas.DrawPath(Shape.GetOuterPath(outer), paint);
+        }
     }
 
     // Draw a gradient from the top to the bottom of the checkbox.
     private void DrawFillGradient(PaintingContext context, Rect outer, Color topColor, Color bottomColor)
     {
         var fillGradient = new LinearGradient(
-            colors: [topColor, bottomColor],
             begin: Alignment.TopCenter,
-            end: Alignment.BottomCenter);
-        DrawShape(context, outer, new Paint { Shader = fillGradient.CreateShader(outer) });
+            end: Alignment.BottomCenter,
+            // Eyeballed from a checkbox on a physical Macbook Pro running macOS version 14.5.
+            colors: [topColor, bottomColor]);
+        PaintInterior(context, outer, new Paint { Shader = fillGradient.CreateShader(outer) });
     }
 
-    private void DrawBox(
-        PaintingContext context,
-        Rect outer,
-        Color paintColor,
-        double? strokeWidth,
-        BorderSide side,
-        bool value)
+    private void DrawBox(PaintingContext context, Rect outer, Paint paint, BorderSide? side, bool value)
     {
         // Draw a gradient in dark mode except when the checkbox is enabled and checked.
-        if (_brightness == Plumix.UI.Brightness.Dark && !(IsActive && value))
+        if (Brightness == Plumix.UI.Brightness.Dark && !(IsActive && value))
         {
             DrawFillGradient(
                 context,
                 outer,
-                WithOpacity(
-                    paintColor,
-                    IsActive ? KDarkGradientOpacities[0] : KDisabledDarkGradientOpacities[0]),
-                WithOpacity(
-                    paintColor,
-                    IsActive ? KDarkGradientOpacities[1] : KDisabledDarkGradientOpacities[1]));
-        }
-        else if (strokeWidth is null)
-        {
-            DrawShape(context, outer, new Paint { Color = paintColor });
+                paint.Color.WithOpacity(IsActive ? KDarkGradientOpacities[0] : KDisabledDarkGradientOpacities[0]),
+                paint.Color.WithOpacity(IsActive ? KDarkGradientOpacities[1] : KDisabledDarkGradientOpacities[1]));
         }
         else
         {
-            DrawShape(
-                context,
-                outer,
-                new Paint { Color = paintColor, Style = PaintingStyle.Stroke, StrokeWidth = strokeWidth.Value });
+            PaintInterior(context, outer, paint);
         }
 
-        DrawSide(context, outer, side);
-    }
-
-    private void DrawShape(PaintingContext context, Rect rect, Paint paint)
-    {
-        if (_shape is CircleBorder)
+        if (side is not null)
         {
-            context.Canvas.DrawOval(rect, paint);
-            return;
+            Shape.CopyWith(side: side).Paint(context, outer);
         }
-
-        context.Canvas.DrawRRect(
-            Plumix.UI.RRect.FromRectAndCorners(rect, ShapeBorderGeometry.ResolveRadius(_shape)),
-            paint);
     }
 
-    // Flutter's `shape.copyWith(side: side).paint(canvas, outer)`: the side strokes inward from the
-    // shape's outline.
-    private void DrawSide(PaintingContext context, Rect outer, BorderSide side)
+    private static void DrawCheck(Canvas canvas, Offset origin, Paint paint)
     {
-        if (side.Width <= 0.0 || side.Color.Alpha == 0 || side.Style == BorderStyle.None)
-        {
-            return;
-        }
-
-        if (_shape is CircleBorder)
-        {
-            context.Canvas.DrawOval(
-                outer.Deflate(side.Width / 2.0),
-                new Paint { Color = side.Color, Style = PaintingStyle.Stroke, StrokeWidth = side.Width });
-            return;
-        }
-
-        Plumix.UI.RRect outerRRect = Plumix.UI.RRect.FromRectAndCorners(
-            outer,
-            ShapeBorderGeometry.ResolveRadius(_shape));
-        context.Canvas.DrawDRRect(
-            outerRRect,
-            outerRRect.Deflate(side.Width),
-            new Paint { Color = side.Color });
+        var path = new Plumix.UI.Path();
+        // The ratios for the offsets below were found from looking at the checkbox
+        // examples on in the HIG docs. The distance from the needed point to the
+        // edge was measured, then divided by the total width.
+        var start = new Offset(CupertinoCheckbox.Width * 0.22, CupertinoCheckbox.Width * 0.54);
+        var mid = new Offset(CupertinoCheckbox.Width * 0.40, CupertinoCheckbox.Width * 0.75);
+        var end = new Offset(CupertinoCheckbox.Width * 0.78, CupertinoCheckbox.Width * 0.25);
+        path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
+        path.LineTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
+        path.MoveTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
+        path.LineTo(origin.Dx + end.Dx, origin.Dy + end.Dy);
+        canvas.DrawPath(path, paint);
     }
 
-    private void DrawCheck(PaintingContext context, Offset origin, Paint paint)
+    private static void DrawDash(Canvas canvas, Offset origin, Paint paint)
     {
-        // The ratios for the offsets below were found from looking at the checkbox examples in the
-        // HIG docs. The distance from the needed point to the edge was measured, then divided by
-        // the total width.
-        var start = new Offset(
-            origin.Dx + (CupertinoCheckbox.Width * 0.22),
-            origin.Dy + (CupertinoCheckbox.Width * 0.54));
-        var mid = new Offset(
-            origin.Dx + (CupertinoCheckbox.Width * 0.40),
-            origin.Dy + (CupertinoCheckbox.Width * 0.75));
-        var end = new Offset(
-            origin.Dx + (CupertinoCheckbox.Width * 0.78),
-            origin.Dy + (CupertinoCheckbox.Width * 0.25));
-        context.Canvas.DrawLine(start, mid, paint);
-        context.Canvas.DrawLine(mid, end, paint);
-    }
-
-    private void DrawDash(PaintingContext context, Offset origin, Paint paint)
-    {
-        // From measuring the checkbox example in the HIG docs, the dash was found to be half the
-        // total width, centered in the middle.
-        var start = new Offset(
-            origin.Dx + (CupertinoCheckbox.Width * 0.25),
-            origin.Dy + (CupertinoCheckbox.Width * 0.5));
-        var end = new Offset(origin.Dx + (CupertinoCheckbox.Width * 0.75), origin.Dy + (CupertinoCheckbox.Width * 0.5));
-        context.Canvas.DrawLine(start, end, paint);
+        // From measuring the checkbox example in the HIG docs, the dash was found
+        // to be half the total width, centered in the middle.
+        var start = new Offset(CupertinoCheckbox.Width * 0.25, CupertinoCheckbox.Width * 0.5);
+        var end = new Offset(CupertinoCheckbox.Width * 0.75, CupertinoCheckbox.Width * 0.5);
+        canvas.DrawLine(origin + start, origin + end, paint);
     }
 
     public override void Paint(PaintingContext context, Size size)
     {
+        Canvas canvas = context.Canvas;
         Paint strokePaint = CreateStrokePaint();
         var origin = new Offset(
             (size.Width / 2.0) - (CupertinoCheckbox.Width / 2.0),
             (size.Height / 2.0) - (CupertinoCheckbox.Width / 2.0));
         Rect outer = OuterRectAt(origin);
-        Color paintColor = ColorAt(_value ?? true);
+        var paint = new Paint { Color = ColorAt(Value ?? true) };
 
-        switch (_value)
+        DrawBox(context, outer, paint, Side, Value ?? true);
+        switch (Value)
         {
-            case false:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
-                break;
             case true:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
-                DrawCheck(context, origin, strokePaint);
+                DrawCheck(canvas, origin, strokePaint);
                 break;
             case null:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
-                DrawDash(context, origin, strokePaint);
+                DrawDash(canvas, origin, strokePaint);
                 break;
         }
 
         // The checkbox's opacity changes when pressed.
         if (DownPosition is not null)
         {
-            Color pressedColor = _brightness == Plumix.UI.Brightness.Light
-                ? WithOpacity(CupertinoColors.Black, KPressedOverlayOpacity)
-                : WithOpacity(CupertinoColors.White, KPressedOverlayOpacity);
-            DrawShape(context, outer, new Paint { Color = pressedColor });
+            var pressedPaint = new Paint
+            {
+                Color = Brightness == Plumix.UI.Brightness.Light
+                    ? CupertinoColors.Black.WithOpacity(KPressedOverlayOpacity)
+                    : CupertinoColors.White.WithOpacity(KPressedOverlayOpacity),
+            };
+            PaintInterior(context, outer, pressedPaint);
         }
 
         if (IsFocused)
         {
             Rect focusOuter = outer.Inflate(1);
-            DrawBox(context, focusOuter, FocusColor, strokeWidth: 3.5, _side, _value ?? true);
+            var borderPaint = new Paint
+            {
+                Color = FocusColor,
+                Style = PaintingStyle.Stroke,
+                StrokeWidth = 3.5,
+            };
+            DrawBox(context, focusOuter, borderPaint, Side, Value ?? true);
         }
     }
-
-    public override bool ShouldRepaint(CustomPainter oldDelegate)
-    {
-        return !ReferenceEquals(this, oldDelegate);
-    }
-
-    // Dart's `Color.withOpacity`: replaces the alpha channel outright.
-    internal static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
 }

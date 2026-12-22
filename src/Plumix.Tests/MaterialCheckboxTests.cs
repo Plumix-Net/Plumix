@@ -44,7 +44,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(
                     value: true,
@@ -56,9 +56,8 @@ public sealed class MaterialCheckboxTests
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
         Assert.Equal(Colors.Coral, painter.ActiveColor);
-        Assert.True(painter.ActiveSide.HasValue);
-        Assert.Equal(0, painter.ActiveSide!.Value.Width);
-        Assert.Equal(MaterialColors.Transparent, painter.ActiveSide.Value.Color);
+        Assert.Equal(0, painter.ActiveSide.Width);
+        Assert.Equal(MaterialColors.Transparent, painter.ActiveSide.Color);
     }
 
     [Fact]
@@ -74,7 +73,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(
                     value: false,
@@ -86,9 +85,8 @@ public sealed class MaterialCheckboxTests
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
         Assert.Equal(MaterialColors.Transparent, painter.InactiveColor);
-        Assert.True(painter.InactiveSide.HasValue);
-        Assert.Equal(2, painter.InactiveSide!.Value.Width);
-        Assert.Equal(Colors.CadetBlue, painter.InactiveSide.Value.Color);
+        Assert.Equal(2, painter.InactiveSide.Width);
+        Assert.Equal(Colors.CadetBlue, painter.InactiveSide.Color);
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(
                     value: true,
@@ -123,7 +121,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: true,
@@ -143,7 +141,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: false,
@@ -162,7 +160,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: null,
@@ -182,7 +180,7 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_DefaultTapTarget_Padded_ExpandsHitArea()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new SizedBox(
                     width: 120,
@@ -200,7 +198,7 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_ThemeTapTarget_ShrinkWrap_DoesNotExpandHitArea()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with { MaterialTapTargetSize = MaterialTapTargetSize.ShrinkWrap },
                 child: new SizedBox(
                     width: 120,
@@ -221,7 +219,7 @@ public sealed class MaterialCheckboxTests
         try
         {
             using var harness = new WidgetRenderHarness(
-                new Theme(
+                MaterialTheme(
                     data: ThemeData.Light,
                     child: new Checkbox(
                         value: true,
@@ -256,13 +254,13 @@ public sealed class MaterialCheckboxTests
         {
             var focusNode = new FocusNode();
             using var harness = new WidgetRenderHarness(
-                new Theme(
+                KeyboardShortcuts(MaterialTheme(
                     data: ThemeData.Light,
                     child: new Checkbox(
                         value: false,
                         onChanged: _ => { },
                         focusNode: focusNode,
-                        semanticLabel: "Event checkbox")));
+                        semanticLabel: "Event checkbox"))));
             _ = harness.PumpAndGetSemantics(new Size(120, 120));
 
             focusNode.RequestFocus();
@@ -291,12 +289,12 @@ public sealed class MaterialCheckboxTests
             bool? nextValue = null;
             var focusNode = new FocusNode();
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(MaterialTheme(
                     data: ThemeData.Light,
                     child: new Checkbox(
                         value: false,
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -327,13 +325,13 @@ public sealed class MaterialCheckboxTests
             bool? nextValue = true;
             var focusNode = new FocusNode();
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(MaterialTheme(
                     data: ThemeData.Light,
                     child: new Checkbox(
                         value: true,
                         tristate: true,
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -364,13 +362,13 @@ public sealed class MaterialCheckboxTests
             bool? nextValue = null;
             var focusNode = new FocusNode();
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(MaterialTheme(
                     data: ThemeData.Light,
                     child: new Checkbox(
                         value: null,
                         tristate: true,
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -396,7 +394,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     CheckboxTheme = new CheckboxThemeData(
@@ -419,7 +417,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     CheckboxTheme = new CheckboxThemeData(
@@ -452,7 +450,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(
                     value: true,
@@ -481,7 +479,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(
                     value: false,
@@ -493,9 +491,8 @@ public sealed class MaterialCheckboxTests
         owner.PumpFrame();
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
-        Assert.True(painter.InactiveSide.HasValue);
-        Assert.Equal(Colors.OrangeRed, painter.InactiveSide!.Value.Color);
-        Assert.Equal(2, painter.InactiveSide.Value.Width);
+        Assert.Equal(Colors.OrangeRed, painter.InactiveSide.Color);
+        Assert.Equal(2, painter.InactiveSide.Width);
     }
 
     [Fact]
@@ -521,7 +518,7 @@ public sealed class MaterialCheckboxTests
         };
 
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: Checkbox.Adaptive(
                     value: true,
@@ -533,8 +530,8 @@ public sealed class MaterialCheckboxTests
 
         CupertinoCheckboxPainter painter = FindCupertinoCheckboxPainter(root.ChildElement);
         ColorMatchers.AssertSameColorAs(Color.FromARGB(255, 0, 122, 255), painter.ActiveColor);
-        Assert.Equal(0.0, painter.Side.Width);
-        Assert.Equal(MaterialColors.Transparent, painter.Side.Color);
+        Assert.Equal(0.0, painter.Side!.Value.Width);
+        Assert.Equal(MaterialColors.Transparent, painter.Side!.Value.Color);
     }
 
     [Fact]
@@ -542,7 +539,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     Platform = TargetPlatform.IOS
@@ -564,7 +561,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     Platform = TargetPlatform.IOS
@@ -591,7 +588,7 @@ public sealed class MaterialCheckboxTests
         try
         {
             using var harness = new WidgetRenderHarness(
-                new Theme(
+                MaterialTheme(
                     data: ThemeData.Light with
                     {
                         Platform = TargetPlatform.IOS
@@ -621,7 +618,7 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_AdaptiveMacOS_DefaultTapTarget_DoesNotExpandHitArea()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     Platform = TargetPlatform.MacOS
@@ -646,7 +643,7 @@ public sealed class MaterialCheckboxTests
         try
         {
             using var harness = new WidgetRenderHarness(
-                new Theme(
+                MaterialTheme(
                     data: ThemeData.Light with
                     {
                         Platform = TargetPlatform.MacOS
@@ -657,7 +654,7 @@ public sealed class MaterialCheckboxTests
 
             harness.Pump(new Size(220, 120));
 
-            RenderCustomPaint? customPaint = FindDescendant<RenderCustomPaint>(harness.RenderView);
+            RenderCustomPaint? customPaint = FindTogglePaint(harness.RenderView);
             Assert.NotNull(customPaint);
             Assert.Equal(new Size(14, 14), customPaint!.Size);
         }
@@ -675,7 +672,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: (ThemeData.Light with { Platform = TargetPlatform.IOS })
                     .CopyWith(brightness: Brightness.Dark),
                 child: new CupertinoTheme(
@@ -700,7 +697,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: (ThemeData.Light with { Platform = TargetPlatform.IOS })
                     .CopyWith(brightness: Brightness.Dark),
                 child: new CupertinoTheme(
@@ -725,7 +722,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with
                 {
                     CheckboxTheme = new CheckboxThemeData(SplashRadius: 7)
@@ -789,7 +786,7 @@ public sealed class MaterialCheckboxTests
             unselectedWidgetColor: Colors.CadetBlue);
         var owner = TestBuildOwner.Create();
         var checkedRoot = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(value: true, onChanged: _ => { })));
 
@@ -801,10 +798,10 @@ public sealed class MaterialCheckboxTests
         Assert.Equal(Colors.Coral, checkedPainter.ActiveColor);
         Assert.Equal(Colors.White, checkedPainter.CheckColor);
         Assert.Equal(1.0, ShapeBorderGeometry.ResolveRadius(checkedPainter.Shape).TopLeft.X);
-        Assert.Equal(2.0, checkedPainter.ActiveSide!.Value.Width);
+        Assert.Equal(2.0, checkedPainter.ActiveSide.Width);
 
         var uncheckedRoot = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: theme,
                 child: new Checkbox(value: false, onChanged: _ => { })));
         uncheckedRoot.Attach(owner);
@@ -812,23 +809,23 @@ public sealed class MaterialCheckboxTests
         owner.PumpFrame();
 
         CheckboxPainter uncheckedPainter = FindCheckboxPainter(uncheckedRoot.ChildElement);
-        Assert.Equal(Colors.CadetBlue, uncheckedPainter.InactiveSide!.Value.Color);
+        Assert.Equal(Colors.CadetBlue, uncheckedPainter.InactiveSide.Color);
     }
 
     [Fact]
     public void Checkbox_M3ThemeVisualDensity_IsIgnored_ButWidgetDensityApplies()
     {
         using var themedHarness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light with { VisualDensity = VisualDensity.Compact },
                 child: new Checkbox(value: false, onChanged: _ => { })));
         themedHarness.Pump(new Size(120, 120));
 
-        RenderCustomPaint themedPaint = FindDescendant<RenderCustomPaint>(themedHarness.RenderView)!;
+        RenderCustomPaint themedPaint = FindTogglePaint(themedHarness.RenderView)!;
         Assert.Equal(new Size(48, 48), themedPaint.Size);
 
         using var widgetHarness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: false,
@@ -836,7 +833,7 @@ public sealed class MaterialCheckboxTests
                     visualDensity: new VisualDensity(3, -3))));
         widgetHarness.Pump(new Size(120, 120));
 
-        RenderCustomPaint widgetPaint = FindDescendant<RenderCustomPaint>(widgetHarness.RenderView)!;
+        RenderCustomPaint widgetPaint = FindTogglePaint(widgetHarness.RenderView)!;
         Assert.Equal(new Size(60, 36), widgetPaint.Size);
     }
 
@@ -844,14 +841,14 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_M2ThemeVisualDensity_AdjustsTapTarget()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: new ThemeData(
                     useMaterial3: false,
                     visualDensity: VisualDensity.Compact),
                 child: new Checkbox(value: false, onChanged: _ => { })));
         harness.Pump(new Size(120, 120));
 
-        RenderCustomPaint customPaint = FindDescendant<RenderCustomPaint>(harness.RenderView)!;
+        RenderCustomPaint customPaint = FindTogglePaint(harness.RenderView)!;
         Assert.Equal(new Size(40, 40), customPaint.Size);
     }
 
@@ -859,7 +856,7 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_TristateNull_ExposesMixedSemantics()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: null,
@@ -883,7 +880,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: true,
@@ -895,9 +892,9 @@ public sealed class MaterialCheckboxTests
         owner.PumpFrame();
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
-        Assert.Equal(0.0, painter.ActiveSide!.Value.Width);
-        Assert.Equal(4.0, painter.InactiveSide!.Value.Width);
-        Assert.Equal(Colors.Red, painter.InactiveSide.Value.Color);
+        Assert.Equal(0.0, painter.ActiveSide.Width);
+        Assert.Equal(4.0, painter.InactiveSide.Width);
+        Assert.Equal(Colors.Red, painter.InactiveSide.Color);
     }
 
     [Fact]
@@ -912,7 +909,7 @@ public sealed class MaterialCheckboxTests
         });
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: true,
@@ -925,8 +922,8 @@ public sealed class MaterialCheckboxTests
         owner.PumpFrame();
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
-        Assert.Equal(4.0, painter.ActiveSide!.Value.Width);
-        Assert.Equal(Colors.Red, painter.ActiveSide.Value.Color);
+        Assert.Equal(4.0, painter.ActiveSide.Width);
+        Assert.Equal(Colors.Red, painter.ActiveSide.Color);
         Assert.True(sawSelectedError);
     }
 
@@ -935,7 +932,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: false,
@@ -948,7 +945,7 @@ public sealed class MaterialCheckboxTests
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
         Assert.Equal(Colors.ForestGreen, painter.InactiveColor);
-        Assert.Equal(ThemeData.Light.ColorScheme.OnSurfaceVariant, painter.InactiveSide!.Value.Color);
+        Assert.Equal(ThemeData.Light.ColorScheme.OnSurfaceVariant, painter.InactiveSide.Color);
     }
 
     [Fact]
@@ -956,7 +953,7 @@ public sealed class MaterialCheckboxTests
     {
         var owner = TestBuildOwner.Create();
         var root = new TestRootElement(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(value: true, onChanged: _ => { })));
 
@@ -965,7 +962,7 @@ public sealed class MaterialCheckboxTests
         owner.PumpFrame();
 
         CheckboxPainter painter = FindCheckboxPainter(root.ChildElement);
-        Assert.Equal(ApplyOpacity(ThemeData.Light.ColorScheme.OnSurface, 0.10), painter.ActiveReactionColor);
+        Assert.Equal(ApplyOpacity(ThemeData.Light.ColorScheme.OnSurface, 0.10), painter.ReactionColor);
         Assert.Equal(ApplyOpacity(ThemeData.Light.ColorScheme.Primary, 0.10), painter.InactiveReactionColor);
         Assert.Equal(ApplyOpacity(ThemeData.Light.ColorScheme.Primary, 0.08), painter.HoverColor);
         Assert.Equal(ApplyOpacity(ThemeData.Light.ColorScheme.Primary, 0.10), painter.FocusColor);
@@ -1014,7 +1011,7 @@ public sealed class MaterialCheckboxTests
     public void Checkbox_RendersUnderZeroConstraints()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new SizedBox(
                     width: 0,
@@ -1023,9 +1020,19 @@ public sealed class MaterialCheckboxTests
 
         harness.Pump(new Size(0, 0));
 
-        RenderCustomPaint customPaint = FindDescendant<RenderCustomPaint>(harness.RenderView)!;
+        RenderCustomPaint customPaint = FindTogglePaint(harness.RenderView)!;
         Assert.Equal(new Size(0, 0), customPaint.Size);
     }
+
+    /// The controls ask for a Material ancestor, as in Flutter.
+    private static Theme MaterialTheme(ThemeData data, Widget child) => new(
+        data: data,
+        child: new Material.Material(type: MaterialType.Transparency, child: child));
+
+    /// WidgetsApp's shortcuts turn the keys into the ActivateIntent that the controls answer.
+    private static Widget KeyboardShortcuts(Widget child) => new Shortcuts(
+        shortcuts: WidgetsApp.DefaultShortcuts,
+        child: child);
 
     private static T RequireRenderObject<T>(Element? element) where T : RenderObject
     {
@@ -1041,17 +1048,30 @@ public sealed class MaterialCheckboxTests
 
     private static CheckboxPainter FindCheckboxPainter(RenderObject root)
     {
-        RenderCustomPaint? customPaint = FindDescendant<RenderCustomPaint>(root);
+        RenderCustomPaint? customPaint = FindTogglePaint(root);
         Assert.NotNull(customPaint);
         return Assert.IsType<CheckboxPainter>(customPaint!.Painter);
     }
 
     private static CupertinoCheckboxPainter FindCupertinoCheckboxPainter(Element? element)
     {
-        RenderCustomPaint? customPaint = FindDescendant<RenderCustomPaint>(
+        RenderCustomPaint? customPaint = FindTogglePaint(
             RequireRenderObject<RenderObject>(element));
         Assert.NotNull(customPaint);
         return Assert.IsType<CupertinoCheckboxPainter>(customPaint!.Painter);
+    }
+
+    /// The checkbox's own paint: Material has a CustomPaint too.
+    private static RenderCustomPaint? FindTogglePaint(RenderObject? root)
+    {
+        if (root is RenderCustomPaint { Painter: ToggleablePainter } paint)
+        {
+            return paint;
+        }
+
+        RenderCustomPaint? found = null;
+        root?.VisitChildren(child => found ??= FindTogglePaint(child));
+        return found;
     }
 
     private static T? FindDescendant<T>(RenderObject? root) where T : RenderObject
@@ -1259,7 +1279,7 @@ public sealed class MaterialCheckboxTests
 
         public override Widget Build(BuildContext context)
         {
-            return new Theme(
+            return MaterialTheme(
                 data: ThemeData.Light,
                 child: new Checkbox(
                     value: _value,

@@ -529,89 +529,172 @@ internal sealed class MaterialSwitch : StatefulWidget
 /// Dart's `_MaterialSwitchState`.
 internal sealed class MaterialSwitchState : ToggleableState<MaterialSwitch>
 {
-    private SwitchPainter? _painter;
+    private readonly SwitchPainter _painter = new();
     private bool _needsPositionAnimation;
+    private bool _isCupertino;
 
-    private MaterialSwitch CurrentWidget => (MaterialSwitch)StateWidget;
-
-    protected override bool IsInteractive => CurrentWidget.OnChanged is not null;
-
-    protected override bool IsValueSelected => CurrentWidget.Value;
-
-    internal SwitchPainter Painter => _painter!;
-
-    public override void InitState()
-    {
-        base.InitState();
-        _painter = new SwitchPainter(
-            Position,
-            Reaction,
-            ReactionHoverFade,
-            ReactionFocusFade,
-            PositionController);
-    }
+    internal SwitchPainter Painter => _painter;
 
     public override void DidUpdateWidget(MaterialSwitch oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var previous = (MaterialSwitch)oldWidget;
-        if (previous.Value == CurrentWidget.Value)
+        if (oldWidget.Value != Widget.Value)
         {
-            return;
-        }
-
-        // During a drag we may not be at the end of the animation; the curve is only reset once the
-        // controller has settled, so an interrupted drag keeps its linear curve.
-        if (Position.Value is 0.0 or 1.0)
-        {
-            if (CurrentWidget.SwitchType == SwitchType.Adaptive
-                && Theme.Of(Context).Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
+            // During a drag we may have modified the curve, reset it if its possible
+            // to do without visual discontinuation.
+            if (Position.Value is 0.0 or 1.0)
             {
-                PositionAnimation.Curve = Curves.Linear;
-                PositionAnimation.ReverseCurve = Curves.Linear;
+                if (Widget.SwitchType == SwitchType.Adaptive
+                    && Theme.Of(Context).Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
+                {
+                    Position.Curve = Curves.Linear;
+                    Position.ReverseCurve = Curves.Linear;
+                }
+                else
+                {
+                    UpdateCurve();
+                }
             }
-            else
-            {
-                UpdateCurve();
-            }
-        }
 
-        AnimateToValue(CurrentWidget.Value, tristate: false);
+            AnimateToValue();
+        }
     }
 
     public override void Dispose()
     {
-        _painter?.Dispose();
-        _painter = null;
+        _painter.Dispose();
         base.Dispose();
+    }
+
+    public override Action<bool?>? OnChanged => Widget.OnChanged is not null ? HandleChanged : null;
+
+    public override bool Tristate => false;
+
+    public override bool? Value => Widget.Value;
+
+    // Dart's kRadialReactionDuration.
+    public override TimeSpan? ReactionAnimationDuration => TimeSpan.FromMilliseconds(100);
+
+    private void UpdateCurve()
+    {
+        if (Theme.Of(Context).UseMaterial3)
+        {
+            Position.Curve = Curves.EaseOutBack;
+            Position.ReverseCurve = new FlippedCurve(Curves.EaseOutBack);
+        }
+        else
+        {
+            Position.Curve = Curves.EaseIn;
+            Position.ReverseCurve = Curves.EaseOut;
+        }
+    }
+
+    private Color? WidgetThumbColor(IReadOnlySet<WidgetState> states)
+    {
+        if (states.Contains(WidgetState.Disabled))
+        {
+            return Widget.InactiveThumbColor;
+        }
+
+        return states.Contains(WidgetState.Selected) ? Widget.ActiveThumbColor : Widget.InactiveThumbColor;
+    }
+
+    private Color? WidgetTrackColor(IReadOnlySet<WidgetState> states) =>
+        states.Contains(WidgetState.Selected) ? Widget.ActiveTrackColor : Widget.InactiveTrackColor;
+
+    private double TrackInnerLength
+    {
+        get
+        {
+            ThemeData theme = Theme.Of(Context);
+            SwitchConfig config;
+            if (Widget.SwitchType == SwitchType.Adaptive
+                && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
+            {
+                config = new SwitchConfigCupertino(Context);
+            }
+            else
+            {
+                config = theme.UseMaterial3 ? new SwitchConfigM3(Context) : new SwitchConfigM2();
+            }
+
+            double trackInnerStart = config.TrackHeight / 2.0;
+            double trackInnerEnd = config.TrackWidth - trackInnerStart;
+            return trackInnerEnd - trackInnerStart;
+        }
+    }
+
+    private void HandleDragStart(DragStartDetails details)
+    {
+        if (IsInteractive)
+        {
+            ReactionController.Forward();
+        }
+    }
+
+    private void HandleDragUpdate(DragUpdateDetails details)
+    {
+        if (IsInteractive)
+        {
+            Position.Curve = Curves.Linear;
+            Position.ReverseCurve = null;
+            double delta = details.PrimaryDelta!.Value / TrackInnerLength;
+            PositionController.SetValue(PositionController.Value
+                                        + (Directionality.Of(Context) == TextDirection.Rtl ? -delta : delta));
+        }
+    }
+
+    private void HandleDragEnd(DragEndDetails details)
+    {
+        if (Position.Value >= 0.5 != Widget.Value)
+        {
+            Widget.OnChanged?.Invoke(!Widget.Value);
+            // Wait with finishing the animation until Widget.Value has changed to
+            // !Widget.Value as part of the Widget.OnChanged call above.
+            SetState(() => _needsPositionAnimation = true);
+        }
+        else
+        {
+            AnimateToValue();
+        }
+
+        ReactionController.Reverse();
+    }
+
+    private void HandleChanged(bool? value)
+    {
+        DebugAssertions.Assert(value is not null);
+        DebugAssertions.Assert(Widget.OnChanged is not null);
+        Widget.OnChanged?.Invoke(value!.Value);
     }
 
     public override Widget Build(BuildContext context)
     {
+        MaterialDebug.DebugCheckHasMaterial(context);
         if (_needsPositionAnimation)
         {
             _needsPositionAnimation = false;
-            AnimateToValue(CurrentWidget.Value, tristate: false);
+            AnimateToValue();
         }
 
         ThemeData theme = Theme.Of(context);
         SwitchThemeData switchTheme = SwitchTheme.Of(context);
-        if (CurrentWidget.SwitchType == SwitchType.Adaptive)
+        if (Widget.SwitchType == SwitchType.Adaptive)
         {
             Adaptation<SwitchThemeData> adaptation =
                 theme.GetAdaptation<SwitchThemeData>() ?? new SwitchThemeAdaptation();
             switchTheme = adaptation.Adapt(theme, switchTheme);
         }
 
-        bool isCupertino = CurrentWidget.SwitchType == SwitchType.Adaptive
-                           && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS;
         bool applyCupertinoTheme = false;
         double disabledOpacity = 1.0;
         SwitchConfig switchConfig;
         SwitchThemeData defaults;
-        if (isCupertino)
+        if (Widget.SwitchType == SwitchType.Adaptive
+            && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
         {
-            applyCupertinoTheme = CurrentWidget.ApplyCupertinoTheme
+            _isCupertino = true;
+            applyCupertinoTheme = Widget.ApplyCupertinoTheme
                                   ?? theme.CupertinoOverrideTheme?.ApplyThemeToAll
                                   ?? false;
             disabledOpacity = 0.5;
@@ -631,100 +714,111 @@ internal sealed class MaterialSwitchState : ToggleableState<MaterialSwitch>
         // Dart reads the override unresolved: a CupertinoDynamicColor paints its default variant.
         Color cupertinoPrimaryColor = theme.CupertinoOverrideTheme?.PrimaryColor ?? theme.ColorScheme.Primary;
 
-        IReadOnlySet<WidgetState> baseStates = CurrentWidgetStates;
-        var activeStates = new HashSet<WidgetState>(baseStates) { WidgetState.Selected };
-        var inactiveStates = new HashSet<WidgetState>(baseStates);
+        // Colors need to be resolved in selected and non selected states separately
+        // so that they can be lerped between.
+        HashSet<WidgetState> activeStates = States;
+        activeStates.Add(WidgetState.Selected);
+        HashSet<WidgetState> inactiveStates = States;
         inactiveStates.Remove(WidgetState.Selected);
-        var focusedStates = new HashSet<WidgetState>(baseStates) { WidgetState.Focused };
-        var hoveredStates = new HashSet<WidgetState>(baseStates) { WidgetState.Hovered };
-        var activePressedStates = new HashSet<WidgetState>(activeStates) { WidgetState.Pressed };
-        var inactivePressedStates = new HashSet<WidgetState>(inactiveStates) { WidgetState.Pressed };
 
-        Color? activeThumbColor = CurrentWidget.ThumbColor?.Resolve(activeStates)
-                                  ?? CurrentWidget.ActiveThumbColor
+        Color? activeThumbColor = Widget.ThumbColor?.Resolve(activeStates)
+                                  ?? WidgetThumbColor(activeStates)
                                   ?? switchTheme.ThumbColor?.Resolve(activeStates);
         Color effectiveActiveThumbColor = activeThumbColor
                                           ?? defaults.ThumbColor!.Resolve(activeStates)!;
-        Color? inactiveThumbColor = CurrentWidget.ThumbColor?.Resolve(inactiveStates)
-                                    ?? CurrentWidget.InactiveThumbColor
+        Color? inactiveThumbColor = Widget.ThumbColor?.Resolve(inactiveStates)
+                                    ?? WidgetThumbColor(inactiveStates)
                                     ?? switchTheme.ThumbColor?.Resolve(inactiveStates);
         Color effectiveInactiveThumbColor = inactiveThumbColor
                                             ?? defaults.ThumbColor!.Resolve(inactiveStates)!;
 
-        Color effectiveActiveTrackColor = CurrentWidget.TrackColor?.Resolve(activeStates)
-                                          ?? CurrentWidget.ActiveTrackColor
+        Color effectiveActiveTrackColor = Widget.TrackColor?.Resolve(activeStates)
+                                          ?? WidgetTrackColor(activeStates)
                                           ?? (applyCupertinoTheme
                                               ? cupertinoPrimaryColor
                                               : switchTheme.TrackColor?.Resolve(activeStates))
-                                          ?? WithAlpha(CurrentWidget.ActiveThumbColor, 0x80)
+                                          ?? WidgetThumbColor(activeStates)?.WithAlpha(0x80)
                                           ?? defaults.TrackColor!.Resolve(activeStates)!;
         Color? effectiveActiveTrackOutlineColor =
-            CurrentWidget.TrackOutlineColor?.Resolve(activeStates)
+            Widget.TrackOutlineColor?.Resolve(activeStates)
             ?? switchTheme.TrackOutlineColor?.Resolve(activeStates)
             ?? defaults.TrackOutlineColor!.Resolve(activeStates);
         double? effectiveActiveTrackOutlineWidth =
-            CurrentWidget.TrackOutlineWidth?.Resolve(activeStates)
+            Widget.TrackOutlineWidth?.Resolve(activeStates)
             ?? switchTheme.TrackOutlineWidth?.Resolve(activeStates)
             ?? defaults.TrackOutlineWidth?.Resolve(activeStates);
 
-        Color effectiveInactiveTrackColor = CurrentWidget.TrackColor?.Resolve(inactiveStates)
-                                            ?? CurrentWidget.InactiveTrackColor
+        Color effectiveInactiveTrackColor = Widget.TrackColor?.Resolve(inactiveStates)
+                                            ?? WidgetTrackColor(inactiveStates)
                                             ?? switchTheme.TrackColor?.Resolve(inactiveStates)
                                             ?? defaults.TrackColor!.Resolve(inactiveStates)!;
         Color? effectiveInactiveTrackOutlineColor =
-            CurrentWidget.TrackOutlineColor?.Resolve(inactiveStates)
+            Widget.TrackOutlineColor?.Resolve(inactiveStates)
             ?? switchTheme.TrackOutlineColor?.Resolve(inactiveStates)
             ?? defaults.TrackOutlineColor?.Resolve(inactiveStates);
         double? effectiveInactiveTrackOutlineWidth =
-            CurrentWidget.TrackOutlineWidth?.Resolve(inactiveStates)
+            Widget.TrackOutlineWidth?.Resolve(inactiveStates)
             ?? switchTheme.TrackOutlineWidth?.Resolve(inactiveStates)
             ?? defaults.TrackOutlineWidth?.Resolve(inactiveStates);
 
-        Icon? effectiveActiveIcon = CurrentWidget.ThumbIcon?.Resolve(activeStates)
+        Icon? effectiveActiveIcon = Widget.ThumbIcon?.Resolve(activeStates)
                                     ?? switchTheme.ThumbIcon?.Resolve(activeStates);
-        Icon? effectiveInactiveIcon = CurrentWidget.ThumbIcon?.Resolve(inactiveStates)
+        Icon? effectiveInactiveIcon = Widget.ThumbIcon?.Resolve(inactiveStates)
                                       ?? switchTheme.ThumbIcon?.Resolve(inactiveStates);
         Color effectiveActiveIconColor = effectiveActiveIcon?.Color
                                          ?? switchConfig.IconColor.Resolve(activeStates);
         Color effectiveInactiveIconColor = effectiveInactiveIcon?.Color
                                            ?? switchConfig.IconColor.Resolve(inactiveStates);
 
-        Color effectiveFocusOverlayColor = CurrentWidget.OverlayColor?.Resolve(focusedStates)
-                                           ?? CurrentWidget.FocusColor
+        HashSet<WidgetState> focusedStates = States;
+        focusedStates.Add(WidgetState.Focused);
+        Color effectiveFocusOverlayColor = Widget.OverlayColor?.Resolve(focusedStates)
+                                           ?? Widget.FocusColor
                                            ?? switchTheme.OverlayColor?.Resolve(focusedStates)
                                            ?? (applyCupertinoTheme
-                                               ? CupertinoFocusColor(cupertinoPrimaryColor)
-                                               : (Color?)null)
+                                               ? HSLColor.FromColor(cupertinoPrimaryColor.WithOpacity(0.80))
+                                                   .WithLightness(0.69)
+                                                   .WithSaturation(0.835)
+                                                   .ToColor()
+                                               : null)
                                            ?? defaults.OverlayColor!.Resolve(focusedStates)!;
-        Color effectiveHoverOverlayColor = CurrentWidget.OverlayColor?.Resolve(hoveredStates)
-                                           ?? CurrentWidget.HoverColor
+
+        HashSet<WidgetState> hoveredStates = States;
+        hoveredStates.Add(WidgetState.Hovered);
+        Color effectiveHoverOverlayColor = Widget.OverlayColor?.Resolve(hoveredStates)
+                                           ?? Widget.HoverColor
                                            ?? switchTheme.OverlayColor?.Resolve(hoveredStates)
                                            ?? defaults.OverlayColor!.Resolve(hoveredStates)!;
 
+        HashSet<WidgetState> activePressedStates = activeStates;
+        activePressedStates.Add(WidgetState.Pressed);
         Color effectiveActivePressedThumbColor =
-            CurrentWidget.ThumbColor?.Resolve(activePressedStates)
-            ?? CurrentWidget.ActiveThumbColor
+            Widget.ThumbColor?.Resolve(activePressedStates)
+            ?? WidgetThumbColor(activePressedStates)
             ?? switchTheme.ThumbColor?.Resolve(activePressedStates)
             ?? defaults.ThumbColor!.Resolve(activePressedStates)!;
         Color effectiveActivePressedOverlayColor =
-            CurrentWidget.OverlayColor?.Resolve(activePressedStates)
+            Widget.OverlayColor?.Resolve(activePressedStates)
             ?? switchTheme.OverlayColor?.Resolve(activePressedStates)
-            ?? WithAlpha(activeThumbColor, RadialReactionAlpha)
+            ?? activeThumbColor?.WithAlpha(RadialReactionAlpha)
             ?? defaults.OverlayColor!.Resolve(activePressedStates)!;
+
+        HashSet<WidgetState> inactivePressedStates = inactiveStates;
+        inactivePressedStates.Add(WidgetState.Pressed);
         Color effectiveInactivePressedThumbColor =
-            CurrentWidget.ThumbColor?.Resolve(inactivePressedStates)
-            ?? CurrentWidget.InactiveThumbColor
+            Widget.ThumbColor?.Resolve(inactivePressedStates)
+            ?? WidgetThumbColor(inactivePressedStates)
             ?? switchTheme.ThumbColor?.Resolve(inactivePressedStates)
             ?? defaults.ThumbColor!.Resolve(inactivePressedStates)!;
         Color effectiveInactivePressedOverlayColor =
-            CurrentWidget.OverlayColor?.Resolve(inactivePressedStates)
+            Widget.OverlayColor?.Resolve(inactivePressedStates)
             ?? switchTheme.OverlayColor?.Resolve(inactivePressedStates)
-            ?? WithAlpha(inactiveThumbColor, RadialReactionAlpha)
+            ?? inactiveThumbColor?.WithAlpha(RadialReactionAlpha)
             ?? defaults.OverlayColor!.Resolve(inactivePressedStates)!;
 
         WidgetStateProperty<MouseCursor> effectiveMouseCursor =
             WidgetStateProperty<MouseCursor>.ResolveWith(states =>
-                CurrentWidget.MouseCursor
+                WidgetStateProperty<MouseCursor?>.ResolveAs(Widget.MouseCursor, states)
                 ?? switchTheme.MouseCursor?.Resolve(states)
                 ?? defaults.MouseCursor!.Resolve(states)!);
 
@@ -732,30 +826,36 @@ internal sealed class MaterialSwitchState : ToggleableState<MaterialSwitch>
             ? switchConfig.ActiveThumbRadius
             : switchConfig.ThumbRadiusWithIcon;
         double effectiveInactiveThumbRadius =
-            effectiveInactiveIcon is null && CurrentWidget.InactiveThumbImage is null
+            effectiveInactiveIcon is null && Widget.InactiveThumbImage is null
                 ? switchConfig.InactiveThumbRadius
                 : switchConfig.ThumbRadiusWithIcon;
-        double effectiveSplashRadius = CurrentWidget.SplashRadius
+        double effectiveSplashRadius = Widget.SplashRadius
                                        ?? switchTheme.SplashRadius
                                        ?? defaults.SplashRadius!.Value;
 
-        _painter!.Configure(
+        HashSet<WidgetState> currentStates = States;
+        _painter.Position = Position;
+        _painter.Reaction = Reaction;
+        _painter.ReactionFocusFade = ReactionFocusFade;
+        _painter.ReactionHoverFade = ReactionHoverFade;
+        _painter.PositionController = PositionController;
+        _painter.Configure(
             inactiveReactionColor: effectiveInactivePressedOverlayColor,
             reactionColor: effectiveActivePressedOverlayColor,
             hoverColor: effectiveHoverOverlayColor,
             focusColor: effectiveFocusOverlayColor,
             splashRadius: effectiveSplashRadius,
             downPosition: DownPosition,
-            isFocused: IsFocused,
-            isHovered: IsHovered,
+            isFocused: currentStates.Contains(WidgetState.Focused),
+            isHovered: currentStates.Contains(WidgetState.Hovered),
             activeColor: effectiveActiveThumbColor,
             inactiveColor: effectiveInactiveThumbColor,
             activePressedColor: effectiveActivePressedThumbColor,
             inactivePressedColor: effectiveInactivePressedThumbColor,
-            activeThumbImage: CurrentWidget.ActiveThumbImage,
-            onActiveThumbImageError: CurrentWidget.OnActiveThumbImageError,
-            inactiveThumbImage: CurrentWidget.InactiveThumbImage,
-            onInactiveThumbImageError: CurrentWidget.OnInactiveThumbImageError,
+            activeThumbImage: Widget.ActiveThumbImage,
+            onActiveThumbImageError: Widget.OnActiveThumbImageError,
+            inactiveThumbImage: Widget.InactiveThumbImage,
+            onInactiveThumbImageError: Widget.OnInactiveThumbImageError,
             activeTrackColor: effectiveActiveTrackColor,
             activeTrackOutlineColor: effectiveActiveTrackOutlineColor,
             activeTrackOutlineWidth: effectiveActiveTrackOutlineWidth,
@@ -764,7 +864,7 @@ internal sealed class MaterialSwitchState : ToggleableState<MaterialSwitch>
             inactiveTrackOutlineWidth: effectiveInactiveTrackOutlineWidth,
             configuration: ImageConfigurationUtils.CreateLocalImageConfiguration(context),
             isInteractive: IsInteractive,
-            trackInnerLength: TrackInnerLength(switchConfig),
+            trackInnerLength: TrackInnerLength,
             textDirection: Directionality.Of(context),
             surfaceColor: theme.ColorScheme.Surface,
             inactiveThumbRadius: effectiveInactiveThumbRadius,
@@ -780,176 +880,28 @@ internal sealed class MaterialSwitchState : ToggleableState<MaterialSwitch>
             iconTheme: IconTheme.Of(context),
             thumbShadow: switchConfig.ThumbShadow,
             transitionalThumbSize: switchConfig.TransitionalThumbSize,
-            isCupertino: isCupertino);
-
-        Widget toggleable = BuildToggleable(
-            painter: _painter,
-            size: CurrentWidget.Size,
-            mouseCursor: effectiveMouseCursor,
-            onTap: HandleTap,
-            focusNode: CurrentWidget.FocusNode,
-            onFocusChange: CurrentWidget.OnFocusChange,
-            autofocus: CurrentWidget.Autofocus);
+            isCupertino: _isCupertino);
 
         return new Semantics(
-            toggled: CurrentWidget.Value,
+            toggled: Widget.Value,
             child: new GestureDetector(
                 excludeFromSemantics: true,
                 onHorizontalDragStart: HandleDragStart,
                 onHorizontalDragUpdate: HandleDragUpdate,
                 onHorizontalDragEnd: HandleDragEnd,
-                dragStartBehavior: CurrentWidget.DragStartBehavior,
+                dragStartBehavior: Widget.DragStartBehavior,
                 child: new Opacity(
-                    IsInteractive ? 1.0 : disabledOpacity,
-                    toggleable)));
+                    OnChanged is null ? disabledOpacity : 1.0,
+                    BuildToggleable(
+                        mouseCursor: effectiveMouseCursor,
+                        focusNode: Widget.FocusNode,
+                        onFocusChange: Widget.OnFocusChange,
+                        autofocus: Widget.Autofocus,
+                        size: Widget.Size,
+                        painter: _painter))));
     }
 
     internal const byte RadialReactionAlpha = 0x1F;
-
-    internal static double TrackInnerLength(SwitchConfig config)
-    {
-        return config.TrackWidth - (2.0 * (config.TrackHeight / 2.0));
-    }
-
-    private void UpdateCurve()
-    {
-        if (Theme.Of(Context).UseMaterial3)
-        {
-            PositionAnimation.Curve = Curves.EaseOutBack;
-            PositionAnimation.ReverseCurve = new FlippedCurve(Curves.EaseOutBack);
-        }
-        else
-        {
-            PositionAnimation.Curve = Curves.EaseIn;
-            PositionAnimation.ReverseCurve = Curves.EaseOut;
-        }
-    }
-
-    private void HandleTap()
-    {
-        if (!IsInteractive)
-        {
-            return;
-        }
-
-        CurrentWidget.OnChanged?.Invoke(!CurrentWidget.Value);
-        Context.FindRenderObject()?.SendSemanticsEvent(new TapSemanticEvent());
-    }
-
-    private void HandleDragStart(DragStartDetails details)
-    {
-        _ = details;
-        if (IsInteractive)
-        {
-            ReactionController.Forward();
-        }
-    }
-
-    private void HandleDragUpdate(DragUpdateDetails details)
-    {
-        if (!IsInteractive)
-        {
-            return;
-        }
-
-        PositionAnimation.Curve = Curves.Linear;
-        PositionAnimation.ReverseCurve = null;
-        SwitchConfig config = ResolveConfigForDrag();
-        double delta = (details.PrimaryDelta ?? 0.0) / TrackInnerLength(config);
-        PositionController.SetValue(PositionController.Value + (
-            Directionality.Of(Context) == TextDirection.Rtl ? -delta : delta));
-    }
-
-    private void HandleDragEnd(DragEndDetails details)
-    {
-        _ = details;
-        if (Position.Value >= 0.5 != CurrentWidget.Value)
-        {
-            CurrentWidget.OnChanged?.Invoke(!CurrentWidget.Value);
-            SetState(() => _needsPositionAnimation = true);
-        }
-        else
-        {
-            AnimateToValue(CurrentWidget.Value, tristate: false);
-        }
-
-        ReactionController.Reverse();
-    }
-
-    private SwitchConfig ResolveConfigForDrag()
-    {
-        ThemeData theme = Theme.Of(Context);
-        if (CurrentWidget.SwitchType == SwitchType.Adaptive
-            && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
-        {
-            return new SwitchConfigCupertino(Context);
-        }
-
-        return theme.UseMaterial3 ? new SwitchConfigM3(Context) : new SwitchConfigM2();
-    }
-
-    private static Color? WithAlpha(Color? color, int alpha) => color?.WithAlpha(alpha);
-
-    /// Dart's `HSLColor.fromColor(primary.withOpacity(0.80)).withLightness(0.69)
-    /// .withSaturation(0.835).toColor()`, used for the Cupertino focus ring.
-    internal static Color CupertinoFocusColor(Color primary)
-    {
-        double red = primary.Red / 255.0;
-        double green = primary.Green / 255.0;
-        double blue = primary.Blue / 255.0;
-        double maximum = Math.Max(red, Math.Max(green, blue));
-        double minimum = Math.Min(red, Math.Min(green, blue));
-        double delta = maximum - minimum;
-        double hue;
-        if (delta == 0.0)
-        {
-            hue = 0.0;
-        }
-        else if (maximum == red)
-        {
-            hue = ((green - blue) / delta) % 6.0;
-        }
-        else if (maximum == green)
-        {
-            hue = ((blue - red) / delta) + 2.0;
-        }
-        else
-        {
-            hue = ((red - green) / delta) + 4.0;
-        }
-
-        hue /= 6.0;
-        if (hue < 0.0)
-        {
-            hue += 1.0;
-        }
-
-        const double saturation = 0.835;
-        const double lightness = 0.69;
-        double chroma = (1.0 - Math.Abs((2.0 * lightness) - 1.0)) * saturation;
-        double hueSection = hue * 6.0;
-        double secondary = chroma * (1.0 - Math.Abs((hueSection % 2.0) - 1.0));
-        (double redPrime, double greenPrime, double bluePrime) = hueSection switch
-        {
-            < 1.0 => (chroma, secondary, 0.0),
-            < 2.0 => (secondary, chroma, 0.0),
-            < 3.0 => (0.0, chroma, secondary),
-            < 4.0 => (0.0, secondary, chroma),
-            < 5.0 => (secondary, 0.0, chroma),
-            _ => (chroma, 0.0, secondary)
-        };
-        double match = lightness - (chroma / 2.0);
-        return Color.FromARGB(
-            0xCC,
-            ToChannel(redPrime + match),
-            ToChannel(greenPrime + match),
-            ToChannel(bluePrime + match));
-    }
-
-    private static byte ToChannel(double value)
-    {
-        return (byte)Math.Clamp((int)Math.Round(value * 255.0), 0, 255);
-    }
 }
 
 /// Dart's `_SwitchConfig` mixin: the geometry and motion constants of one switch flavour.
@@ -1323,7 +1275,10 @@ internal static class SwitchDefaults
                         : SystemMouseCursors.Basic),
             OverlayColor: WidgetStateProperty<Color?>.ResolveWith(
                 states => states.Contains(WidgetState.Focused)
-                    ? MaterialSwitchState.CupertinoFocusColor(activeTrack)
+                    ? HSLColor.FromColor(activeTrack.WithOpacity(0.80))
+                        .WithLightness(0.69)
+                        .WithSaturation(0.835)
+                        .ToColor()
                     : Colors.Transparent),
             SplashRadius: 0.0);
     }
@@ -1339,8 +1294,8 @@ internal static class SwitchDefaults
 /// Dart's `_SwitchPainter`.
 internal sealed class SwitchPainter : ToggleablePainter
 {
-    private readonly AnimationController _positionController;
-    private readonly CurvedAnimation _colorAnimation;
+    private AnimationController? _positionController;
+    private CurvedAnimation? _colorAnimation;
 
     private bool _stopPressAnimation;
     private double? _pressedInactiveThumbRadius;
@@ -1386,19 +1341,25 @@ internal sealed class SwitchPainter : ToggleablePainter
     private Size _transitionalThumbSize;
     private bool _isCupertino;
 
-    public SwitchPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade,
-        AnimationController positionController)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
+    public AnimationController PositionController
     {
-        _positionController = positionController;
-        _colorAnimation = new CurvedAnimation(positionController, Curves.EaseOut, Curves.EaseIn);
-    }
+        get => _positionController!;
+        set
+        {
+            if (ReferenceEquals(value, _positionController))
+            {
+                return;
+            }
 
-    internal AnimationController PositionController => _positionController;
+            _positionController = value;
+            _colorAnimation?.Dispose();
+            _colorAnimation = new CurvedAnimation(
+                parent: value,
+                curve: Curves.EaseOut,
+                reverseCurve: Curves.EaseIn);
+            NotifyListeners();
+        }
+    }
 
     internal Color ActiveTrackColor => _activeTrackColor;
 
@@ -1530,7 +1491,7 @@ internal sealed class SwitchPainter : ToggleablePainter
         _thumbShadow = thumbShadow;
         _transitionalThumbSize = transitionalThumbSize;
         _isCupertino = isCupertino;
-        NotifyPainterChanged();
+        NotifyListeners();
     }
 
     public override void Paint(PaintingContext context, Size size)
@@ -1608,7 +1569,7 @@ internal sealed class SwitchPainter : ToggleablePainter
             : 1.0 - (Math.Abs(currentValue - _thumbOffset.Value) * 2.0);
         thumbSize = new Size(thumbSize.Width - inset, thumbSize.Height - inset);
 
-        double colorValue = _colorAnimation.Value;
+        double colorValue = _colorAnimation!.Value;
         Color trackColor = Color.Lerp(_inactiveTrackColor, _activeTrackColor, colorValue);
         Color? trackOutlineColor =
             _inactiveTrackOutlineColor is null || _activeTrackOutlineColor is null
@@ -1630,11 +1591,11 @@ internal sealed class SwitchPainter : ToggleablePainter
                 _activePressedColor,
                 colorValue);
         }
-        else if (_positionController.Status == AnimationStatus.Forward)
+        else if (PositionController.Status == AnimationStatus.Forward)
         {
             lerpedThumbColor = Color.Lerp(_inactivePressedColor, ActiveColor, colorValue);
         }
-        else if (_positionController.Status == AnimationStatus.Reverse)
+        else if (PositionController.Status == AnimationStatus.Reverse)
         {
             lerpedThumbColor = Color.Lerp(InactiveColor, _activePressedColor, colorValue);
         }
@@ -1711,7 +1672,7 @@ internal sealed class SwitchPainter : ToggleablePainter
                 RRect.FromRectAndRadius(trackRect, trackRadius),
                 (clipped, _) =>
                 {
-                    PaintRadialReaction(clipped, radialReactionOrigin);
+                    PaintRadialReaction(clipped.Canvas, radialReactionOrigin);
                     PaintThumb(
                         clipped,
                         thumbPaintOffset,
@@ -1725,7 +1686,7 @@ internal sealed class SwitchPainter : ToggleablePainter
             return;
         }
 
-        PaintRadialReaction(context, radialReactionOrigin);
+        PaintRadialReaction(context.Canvas, radialReactionOrigin);
         PaintThumb(
             context,
             thumbPaintOffset,
@@ -1737,8 +1698,6 @@ internal sealed class SwitchPainter : ToggleablePainter
             thumbIcon);
     }
 
-    public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
-
     public override void Dispose()
     {
         _textPainter?.Dispose();
@@ -1748,7 +1707,7 @@ internal sealed class SwitchPainter : ToggleablePainter
         _cachedThumbColor = null;
         _cachedThumbImage = null;
         _cachedThumbImageError = null;
-        _colorAnimation.Dispose();
+        _colorAnimation?.Dispose();
         base.Dispose();
     }
 
@@ -1781,7 +1740,7 @@ internal sealed class SwitchPainter : ToggleablePainter
                             new FlippedCurve(new Cubic(0.31, 0.00, 0.56, 1.00)))),
                     11.0),
             ]);
-        return sequence.Transform(_positionController.Value);
+        return sequence.Transform(PositionController.Value);
     }
 
     private void PaintThumb(
@@ -1894,7 +1853,7 @@ internal sealed class SwitchPainter : ToggleablePainter
     {
         if (!_isPainting)
         {
-            NotifyPainterChanged();
+            NotifyListeners();
         }
     }
 

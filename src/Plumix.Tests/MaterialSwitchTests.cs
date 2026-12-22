@@ -484,7 +484,7 @@ public sealed class MaterialSwitchTests
         Assert.Equal(Plumix.Material.Colors.Transparent, painter.InactiveTrackOutlineColor);
         Assert.Equal(0.0, painter.SplashRadius);
         // The widget is still sized by the Material config, not the Cupertino one.
-        Assert.Equal(new Size(60.0, 48.0), FindWidget<CustomPaint>(root.ChildElement)!.Size);
+        Assert.Equal(new Size(60.0, 48.0), FindSwitchPaint(root.ChildElement)!.Size);
     }
 
     [Fact]
@@ -618,7 +618,7 @@ public sealed class MaterialSwitchTests
     {
         bool? next = null;
         using var harness = new WidgetRenderHarness(
-            new Theme(data: ThemeData.Light, child: new Switch(false, value => next = value)));
+            MaterialTheme(data: ThemeData.Light, child: new Switch(false, value => next = value)));
         harness.Pump(new Size(200.0, 200.0));
 
         GestureBinding binding = GestureBinding.Instance;
@@ -638,12 +638,12 @@ public sealed class MaterialSwitchTests
             var focusNode = new FocusNode();
             bool nextValue = false;
             var root = new TestRootElement(
-                new Theme(
+                KeyboardShortcuts(MaterialTheme(
                     data: ThemeData.Light,
                     child: new Switch(
                         value: false,
                         focusNode: focusNode,
-                        onChanged: value => nextValue = value)));
+                        onChanged: value => nextValue = value))));
 
             root.Attach(owner);
             owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -669,7 +669,7 @@ public sealed class MaterialSwitchTests
     {
         bool? reported = null;
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Switch(false, next => reported = next)));
         harness.Pump(new Size(200.0, 200.0));
@@ -698,7 +698,7 @@ public sealed class MaterialSwitchTests
     public void Switch_Semantics_ExposesToggledStateTapActionAndExternalLabel()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Semantics(
                     label: "Wi-Fi",
@@ -732,7 +732,7 @@ public sealed class MaterialSwitchTests
         try
         {
             using var harness = new WidgetRenderHarness(
-                new Theme(
+                MaterialTheme(
                     data: ThemeData.Light,
                     child: new MergeSemantics(
                         child: new Semantics(
@@ -761,7 +761,7 @@ public sealed class MaterialSwitchTests
     public void Switch_Disabled_HasNoTapSemanticsAction()
     {
         using var harness = new WidgetRenderHarness(
-            new Theme(data: ThemeData.Light, child: new Switch(true, onChanged: null)));
+            MaterialTheme(data: ThemeData.Light, child: new Switch(true, onChanged: null)));
         SemanticsNode? rootNode = harness.PumpAndGetSemantics(new Size(200.0, 200.0));
 
         Assert.NotNull(rootNode);
@@ -807,14 +807,14 @@ public sealed class MaterialSwitchTests
     {
         Widget[] cases =
         [
-            new Theme(data: ThemeData.Light, child: new Switch(true, _ => { })),
-            new Theme(
+            MaterialTheme(data: ThemeData.Light, child: new Switch(true, _ => { })),
+            MaterialTheme(
                 data: new ThemeData(useMaterial3: false),
                 child: new Switch(false, _ => { })),
-            new Theme(
+            MaterialTheme(
                 data: new ThemeData(platform: TargetPlatform.IOS),
                 child: Switch.Adaptive(true, _ => { })),
-            new Theme(
+            MaterialTheme(
                 data: ThemeData.Light,
                 child: new Switch(
                     value: true,
@@ -832,6 +832,29 @@ public sealed class MaterialSwitchTests
         }
     }
 
+    /// The controls ask for a Material ancestor, as in Flutter.
+    private static Theme MaterialTheme(ThemeData data, Widget child) => new(
+        data: data,
+        child: new Material.Material(type: MaterialType.Transparency, child: child));
+
+    /// WidgetsApp's shortcuts turn the keys into the ActivateIntent that the controls answer.
+    private static Widget KeyboardShortcuts(Widget child) => new Shortcuts(
+        shortcuts: WidgetsApp.DefaultShortcuts,
+        child: child);
+
+    /// The switch's own paint: Material has a CustomPaint too.
+    private static CustomPaint? FindSwitchPaint(Element? root)
+    {
+        if (root?.Widget is CustomPaint { Painter: ToggleablePainter } paint)
+        {
+            return paint;
+        }
+
+        CustomPaint? found = null;
+        root?.VisitChildren(child => found ??= FindSwitchPaint(child));
+        return found;
+    }
+
     private static SwitchPainter MountAndFindPainter(ThemeData theme, Widget child)
     {
         return FindSwitchPainter(Mount(theme, child).ChildElement);
@@ -839,14 +862,14 @@ public sealed class MaterialSwitchTests
 
     private static CustomPaint MountAndFindCustomPaint(ThemeData theme, Widget child)
     {
-        CustomPaint? paint = FindWidget<CustomPaint>(Mount(theme, child).ChildElement);
+        CustomPaint? paint = FindSwitchPaint(Mount(theme, child).ChildElement);
         Assert.NotNull(paint);
         return paint!;
     }
 
     private static TestRootElement Mount(ThemeData theme, Widget child)
     {
-        var root = new TestRootElement(new Theme(data: theme, child: child));
+        var root = new TestRootElement(MaterialTheme(data: theme, child: child));
         var owner = TestBuildOwner.Create();
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -856,7 +879,7 @@ public sealed class MaterialSwitchTests
 
     private static SwitchPainter FindSwitchPainter(Element? root)
     {
-        CustomPaint? customPaint = FindWidget<CustomPaint>(root);
+        CustomPaint? customPaint = FindSwitchPaint(root);
         return Assert.IsType<SwitchPainter>(customPaint?.Painter);
     }
 
@@ -909,7 +932,7 @@ public sealed class MaterialSwitchTests
                 onActiveThumbImageError: onActiveThumbImageError,
                 inactiveThumbImage: inactiveThumbImage,
                 onInactiveThumbImageError: onInactiveThumbImageError);
-        var root = new TestRootElement(new Theme(data: theme, child: child));
+        var root = new TestRootElement(MaterialTheme(data: theme, child: child));
         var owner = TestBuildOwner.Create();
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -945,7 +968,7 @@ public sealed class MaterialSwitchTests
 
     private static CupertinoSwitchPainter FindCupertinoPainter(Element? root)
     {
-        CustomPaint? customPaint = FindWidget<CustomPaint>(root);
+        CustomPaint? customPaint = FindSwitchPaint(root);
         return Assert.IsType<CupertinoSwitchPainter>(customPaint?.Painter);
     }
 
