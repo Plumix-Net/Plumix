@@ -60,7 +60,7 @@ public sealed class CupertinoTextFieldTests : IDisposable
         CupertinoTextField borderless = CupertinoTextField.Borderless();
         Assert.Null(borderless.Decoration);
         Assert.Null(borderless.Autocorrect);
-        Assert.True(borderless.IsBorderless);
+        Assert.Equal(CupertinoColors.PlaceholderText, borderless.PlaceholderStyle.Color);
 
         Assert.Throws<ArgumentException>(() => new CupertinoTextField(obscuringCharacter: ""));
         Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextField(maxLines: 0));
@@ -88,9 +88,9 @@ public sealed class CupertinoTextFieldTests : IDisposable
 
         DecoratedBox decorated = Assert.Single(harness.FindWidgets<DecoratedBox>());
         BoxDecoration decoration = Assert.IsType<BoxDecoration>(decorated.Decoration);
-        Assert.Equal(new Color(background), decoration.Color);
+        ColorMatchers.AssertSameColorAs(new Color(background), decoration.Color);
         Border resolvedBorder = Assert.IsType<Border>(decoration.Border);
-        Assert.Equal(new Color(border), resolvedBorder.Top.Color);
+        ColorMatchers.AssertSameColorAs(new Color(border), resolvedBorder.Top.Color);
         Assert.Equal(BorderRadius.Circular(5.0), decoration.BorderRadius);
 
         Text placeholderText = Assert.Single(harness.FindWidgets<Text>(), text => text.Data == "Search");
@@ -145,7 +145,7 @@ public sealed class CupertinoTextFieldTests : IDisposable
         disabled.Pump(ViewSize);
         BoxDecoration defaultDecoration = Assert.IsType<BoxDecoration>(
             Assert.Single(disabled.FindWidgets<DecoratedBox>()).Decoration);
-        Assert.Equal(new Color(0xFFFAFAFA), defaultDecoration.Color);
+        ColorMatchers.AssertSameColorAs(new Color(0xFFFAFAFA), defaultDecoration.Color);
         // The EditableText's own Scrollable carries a keyed IgnorePointer of its own.
         Assert.True(Assert.Single(disabled.FindWidgets<IgnorePointer>(), widget => widget.Key is null).Ignoring);
 
@@ -154,11 +154,13 @@ public sealed class CupertinoTextFieldTests : IDisposable
             enabled: false,
             decoration: custom)));
         overridden.Pump(ViewSize);
-        Assert.Same(custom, Assert.Single(overridden.FindWidgets<DecoratedBox>()).Decoration);
+        Assert.Equal(custom, Assert.Single(overridden.FindWidgets<DecoratedBox>()).Decoration);
 
         using var borderless = new CupertinoThemeTestHarness(Wrap(CupertinoTextField.Borderless(enabled: false)));
         borderless.Pump(ViewSize);
-        Assert.Contains(borderless.FindWidgets<ColoredBox>(), box => box.Color == new Color(0xFFFAFAFA));
+        Assert.Contains(
+            borderless.FindWidgets<ColoredBox>(),
+            box => box.Color.ToARGB32() == 0xFFFAFAFAu);
     }
 
     [Theory]
@@ -178,7 +180,7 @@ public sealed class CupertinoTextFieldTests : IDisposable
         RenderParagraph prefix = Assert.Single(FindAll<RenderParagraph>(harness.RenderView), p => p.PlainText == "Prefix");
         RenderParagraph suffix = Assert.Single(FindAll<RenderParagraph>(harness.RenderView), p => p.PlainText == "Suffix");
         Assert.Equal(prefixAfterSuffix, prefix.LocalToGlobal(default).Dx > suffix.LocalToGlobal(default).Dx);
-        Assert.Single(FindAll<RenderCupertinoBaselineAlignedStack>(harness.RenderView));
+        Assert.Single(FindAll<RenderBaselineAlignedStack>(harness.RenderView));
     }
 
     [Fact]

@@ -19,14 +19,39 @@ public enum OverlayVisibilityMode
 /// <summary>An iOS-style editable text field with optional prefix, suffix, placeholder, and clear button.</summary>
 public sealed class CupertinoTextField : StatefulWidget
 {
+    // Value inspected from Xcode 11 & iOS 13.0 Simulator.
+    private static readonly BorderSide DefaultRoundedBorderSide = new(
+        CupertinoDynamicColor.WithBrightness(
+            color: new Color(0x33000000),
+            darkColor: new Color(0x33FFFFFF)),
+        width: 0.0);
+
+    private static readonly Border DefaultRoundedBorder = new(
+        top: DefaultRoundedBorderSide,
+        bottom: DefaultRoundedBorderSide,
+        left: DefaultRoundedBorderSide,
+        right: DefaultRoundedBorderSide);
+
     internal static readonly BoxDecoration DefaultRoundedBorderDecoration = new(
-        Color: CupertinoColors.White,
-        Border: Border.All(new Color(0x33000000), width: 0.0),
-        BorderRadius: BorderRadius.Circular(5.0));
+        Color: CupertinoDynamicColor.WithBrightness(
+            color: CupertinoColors.White,
+            darkColor: CupertinoColors.Black),
+        Border: DefaultRoundedBorder,
+        BorderRadius: BorderRadius.All(Radius.Circular(5.0)));
+
+    internal static readonly CupertinoDynamicColor DisabledBackground = CupertinoDynamicColor.WithBrightness(
+        color: new Color(0xFFFAFAFA),
+        darkColor: new Color(0xFF050505));
+
+    // Value inspected from Xcode 12 & iOS 14.0 Simulator.
+    // Note it may not be consistent with https://developer.apple.com/design/resources/.
+    internal static readonly CupertinoDynamicColor ClearButtonColor = CupertinoDynamicColor.WithBrightness(
+        color: new Color(0x33000000),
+        darkColor: new Color(0x33FFFFFF));
 
     internal static readonly TextStyle DefaultPlaceholderStyle = new(
-        Color: CupertinoColors.PlaceholderText.Color,
-        FontWeight: FontWeight.Normal);
+        FontWeight: FontWeight.W400,
+        Color: CupertinoColors.PlaceholderText);
 
     public CupertinoTextField(
         object? groupId = null,
@@ -82,7 +107,7 @@ public sealed class CupertinoTextField : StatefulWidget
         BoxHeightStyle? selectionHeightStyle = null,
         BoxWidthStyle? selectionWidthStyle = null,
         Brightness? keyboardAppearance = null,
-        EdgeInsetsGeometry? scrollPadding = null,
+        EdgeInsets? scrollPadding = null,
         DragStartBehavior dragStartBehavior = DragStartBehavior.Start,
         bool? enableInteractiveSelection = null,
         bool? selectAllOnFocus = null,
@@ -233,7 +258,7 @@ public sealed class CupertinoTextField : StatefulWidget
         BoxHeightStyle? selectionHeightStyle = null,
         BoxWidthStyle? selectionWidthStyle = null,
         Brightness? keyboardAppearance = null,
-        EdgeInsetsGeometry? scrollPadding = null,
+        EdgeInsets? scrollPadding = null,
         DragStartBehavior dragStartBehavior = DragStartBehavior.Start,
         bool? enableInteractiveSelection = null,
         bool? selectAllOnFocus = null,
@@ -386,7 +411,7 @@ public sealed class CupertinoTextField : StatefulWidget
         BoxHeightStyle? selectionHeightStyle,
         BoxWidthStyle? selectionWidthStyle,
         Brightness? keyboardAppearance,
-        EdgeInsetsGeometry? scrollPadding,
+        EdgeInsets? scrollPadding,
         DragStartBehavior dragStartBehavior,
         bool? enableInteractiveSelection,
         bool? selectAllOnFocus,
@@ -473,7 +498,7 @@ public sealed class CupertinoTextField : StatefulWidget
         SelectionHeightStyle = selectionHeightStyle;
         SelectionWidthStyle = selectionWidthStyle;
         KeyboardAppearance = keyboardAppearance;
-        ScrollPadding = scrollPadding ?? EdgeInsetsGeometry.All(20.0);
+        ScrollPadding = scrollPadding ?? EdgeInsets.All(20.0);
         DragStartBehavior = dragStartBehavior;
         EnableInteractiveSelection = enableInteractiveSelection ?? (!readOnly || !obscureText);
         SelectAllOnFocus = selectAllOnFocus;
@@ -491,8 +516,7 @@ public sealed class CupertinoTextField : StatefulWidget
         EnableInlinePrediction = enableInlinePrediction;
         ContextMenuBuilder = contextMenuBuilder ?? DefaultContextMenuBuilder;
         SpellCheckConfiguration = spellCheckConfiguration;
-        MagnifierConfiguration = magnifierConfiguration ?? IosMagnifierConfiguration;
-        IsBorderless = borderless;
+        MagnifierConfiguration = magnifierConfiguration;
     }
 
     public object GroupId { get; }
@@ -548,7 +572,7 @@ public sealed class CupertinoTextField : StatefulWidget
     public BoxHeightStyle? SelectionHeightStyle { get; }
     public BoxWidthStyle? SelectionWidthStyle { get; }
     public Brightness? KeyboardAppearance { get; }
-    public EdgeInsetsGeometry ScrollPadding { get; }
+    public EdgeInsets ScrollPadding { get; }
     public DragStartBehavior DragStartBehavior { get; }
     public bool EnableInteractiveSelection { get; }
     public bool SelectionEnabled => EnableInteractiveSelection;
@@ -567,12 +591,11 @@ public sealed class CupertinoTextField : StatefulWidget
     public bool? EnableInlinePrediction { get; }
     public EditableTextContextMenuBuilder? ContextMenuBuilder { get; }
     public SpellCheckConfiguration? SpellCheckConfiguration { get; }
-    public TextMagnifierConfiguration MagnifierConfiguration { get; }
-    internal bool IsBorderless { get; }
+    public TextMagnifierConfiguration? MagnifierConfiguration { get; }
 
     public static TextStyle CupertinoMisspelledTextStyle { get; } = new(
         Decoration: global::Plumix.UI.TextDecoration.Underline,
-        DecorationColor: CupertinoColors.SystemRed.Color,
+        DecorationColor: CupertinoColors.SystemRed,
         DecorationStyle: global::Plumix.UI.TextDecorationStyle.Dotted);
 
     public static Color KMisspelledSelectionColor { get; } = new Color(0x62FF9699);
@@ -600,6 +623,88 @@ public sealed class CupertinoTextField : StatefulWidget
 
     public override State CreateState() => new CupertinoTextFieldState();
 
+    /// <inheritdoc />
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        object nullValue = DiagnosticsDefaults.NullValue;
+        properties.Add(new DiagnosticsProperty<TextEditingController>(
+            "controller", Controller, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<FocusNode>("focusNode", FocusNode, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<UndoHistoryController>(
+            "undoController", UndoController, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<BoxDecoration>("decoration", Decoration));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry>("padding", Padding));
+        properties.Add(new StringProperty("placeholder", Placeholder));
+        properties.Add(new DiagnosticsProperty<TextStyle>("placeholderStyle", PlaceholderStyle));
+        properties.Add(new DiagnosticsProperty<OverlayVisibilityMode?>("prefix", Prefix is null ? null : PrefixMode));
+        properties.Add(new DiagnosticsProperty<OverlayVisibilityMode?>("suffix", Suffix is null ? null : SuffixMode));
+        properties.Add(new DiagnosticsProperty<OverlayVisibilityMode>("clearButtonMode", ClearButtonMode));
+        properties.Add(new DiagnosticsProperty<string>("clearButtonSemanticLabel", ClearButtonSemanticLabel));
+        properties.Add(new DiagnosticsProperty<TextInputType>(
+            "keyboardType", KeyboardType, defaultValue: TextInputType.Text));
+        properties.Add(new DiagnosticsProperty<TextStyle>("style", Style, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<bool>("autofocus", Autofocus, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<string>(
+            "obscuringCharacter", ObscuringCharacter, defaultValue: "•"));
+        properties.Add(new DiagnosticsProperty<bool>("obscureText", ObscureText, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<bool?>("autocorrect", Autocorrect, defaultValue: nullValue));
+        properties.Add(new EnumProperty<SmartDashesType>(
+            "smartDashesType",
+            SmartDashesType,
+            defaultValue: ObscureText
+                ? global::Plumix.UI.SmartDashesType.Disabled
+                : global::Plumix.UI.SmartDashesType.Enabled));
+        properties.Add(new EnumProperty<SmartQuotesType>(
+            "smartQuotesType",
+            SmartQuotesType,
+            defaultValue: ObscureText
+                ? global::Plumix.UI.SmartQuotesType.Disabled
+                : global::Plumix.UI.SmartQuotesType.Enabled));
+        properties.Add(new DiagnosticsProperty<bool>("enableSuggestions", EnableSuggestions, defaultValue: true));
+        properties.Add(new IntProperty("maxLines", MaxLines, defaultValue: 1));
+        properties.Add(new IntProperty("minLines", MinLines, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<bool>("expands", Expands, defaultValue: false));
+        properties.Add(new IntProperty("maxLength", MaxLength, defaultValue: nullValue));
+        properties.Add(new EnumProperty<MaxLengthEnforcement>(
+            "maxLengthEnforcement", MaxLengthEnforcement, defaultValue: nullValue));
+        properties.Add(new DoubleProperty("cursorWidth", CursorWidth, defaultValue: 2.0));
+        properties.Add(new DoubleProperty("cursorHeight", CursorHeight, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<Radius>("cursorRadius", CursorRadius, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "cursorOpacityAnimates", CursorOpacityAnimates, defaultValue: true));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "cursorColor", CursorColor, defaultValue: nullValue));
+        properties.Add(new FlagProperty(
+            "selectionEnabled", value: SelectionEnabled, defaultValue: true, ifFalse: "selection disabled"));
+        properties.Add(new DiagnosticsProperty<TextSelectionControls>(
+            "selectionControls", SelectionControls, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<ScrollController>(
+            "scrollController", ScrollController, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<ScrollPhysics>(
+            "scrollPhysics", ScrollPhysics, defaultValue: nullValue));
+        properties.Add(new EnumProperty<TextAlign>("textAlign", TextAlign, defaultValue: UI.TextAlign.Start));
+        properties.Add(new DiagnosticsProperty<TextAlignVertical?>(
+            "textAlignVertical", TextAlignVertical, defaultValue: nullValue));
+        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.HardEdge));
+        properties.Add(new DiagnosticsProperty<bool>("scribbleEnabled", ScribbleEnabled, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "stylusHandwritingEnabled",
+            StylusHandwritingEnabled,
+            defaultValue: EditableText.DefaultStylusHandwritingEnabled));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "enableIMEPersonalizedLearning", EnableIMEPersonalizedLearning, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "enableInlinePrediction", EnableInlinePrediction, defaultValue: nullValue));
+        properties.Add(new DiagnosticsProperty<SpellCheckConfiguration>(
+            "spellCheckConfiguration", SpellCheckConfiguration, defaultValue: nullValue));
+        // Null stands for Dart's `kDefaultContentInsertionMimeTypes`, the default that is not printed.
+        IReadOnlyList<string>? mimeTypes = ContentInsertionConfiguration?.AllowedMimeTypes;
+        properties.Add(new DiagnosticsProperty<IReadOnlyList<string>>(
+            "contentCommitMimeTypes", mimeTypes, defaultValue: nullValue));
+    }
+
     private static Widget DefaultContextMenuBuilder(
         BuildContext context,
         EditableText.EditableTextState editableTextState)
@@ -612,7 +717,7 @@ public sealed class CupertinoTextField : StatefulWidget
         return CupertinoAdaptiveTextSelectionToolbar.EditableText(editableTextState);
     }
 
-    private static TextMagnifierConfiguration IosMagnifierConfiguration { get; } = new(
+    internal static TextMagnifierConfiguration IosMagnifierConfiguration { get; } = new(
         (context, controller, info) => PlatformDefaults.TargetPlatform is TargetPlatform.Android or TargetPlatform.IOS
             ? new CupertinoTextMagnifier(controller, info)
             : null);
@@ -658,229 +763,108 @@ public sealed class CupertinoTextField : StatefulWidget
     }
 }
 
+/// <summary>Dart's <c>_CupertinoTextFieldState</c>.</summary>
+/// <remarks>
+/// Dart mixes in <c>AutomaticKeepAliveClientMixin</c> next to <c>RestorationMixin</c>; C# has one base class,
+/// so the keep-alive half is <see cref="WantKeepAlive"/>, <see cref="UpdateKeepAlive"/> and the handle.
+/// </remarks>
 internal sealed class CupertinoTextFieldState
     : RestorationState<CupertinoTextField>, ITextSelectionGestureDetectorBuilderDelegate, IAutofillClient
 {
-    private readonly GlobalKey<EditableText.EditableTextState> _editableTextKey =
-        new GlobalObjectKey<EditableText.EditableTextState>(new object());
-    private readonly GlobalKey _clearGlobalKey = new GlobalObjectKey<State>(new object());
-    private CupertinoTextFieldSelectionGestureDetectorBuilder? _selectionGestureDetectorBuilder;
-    private TextEditingController? _controller;
-    private RestorableTextEditingController? _restorableController;
+    private const int IosHorizontalCursorOffsetPixels = -2;
+
     private readonly AutomaticKeepAliveClient _keepAlive = new();
+
+    internal GlobalKey ClearGlobalKey { get; } = new LabeledGlobalKey<State>(null);
+
+    private RestorableTextEditingController? _controller;
+
+    private TextEditingController EffectiveController => Widget.Controller ?? _controller!.Value;
+
     private FocusNode? _focusNode;
-    private bool _ownsController;
-    private bool _ownsFocusNode;
+
+    private FocusNode EffectiveFocusNode => Widget.FocusNode ?? (_focusNode ??= new FocusNode());
+
+    private MaxLengthEnforcement EffectiveMaxLengthEnforcement =>
+        Widget.MaxLengthEnforcement ?? LengthLimitingTextInputFormatter.GetDefaultMaxLengthEnforcement();
+
     private bool _showSelectionHandles;
 
-    internal CupertinoTextField Current => (CupertinoTextField)StateWidget;
+    private CupertinoTextFieldSelectionGestureDetectorBuilder _selectionGestureDetectorBuilder = null!;
 
-    internal GlobalKey ClearGlobalKey => _clearGlobalKey;
-
-    public GlobalKey<EditableText.EditableTextState> EditableTextKey => _editableTextKey;
-
+    // API for TextSelectionGestureDetectorBuilderDelegate.
     public bool ForcePressEnabled => true;
 
-    public bool SelectionEnabled => Current.EnableInteractiveSelection;
+    public GlobalKey<EditableText.EditableTextState> EditableTextKey { get; } =
+        new LabeledGlobalKey<EditableText.EditableTextState>(null);
 
-    internal void RequestKeyboard() => _editableTextKey.CurrentState?.RequestKeyboard();
-
-    protected override string? RestorationId => Current.RestorationId;
+    public bool SelectionEnabled => Widget.SelectionEnabled;
+    // End of API for TextSelectionGestureDetectorBuilderDelegate.
 
     public override void InitState()
     {
+        base.InitState();
         _selectionGestureDetectorBuilder = new CupertinoTextFieldSelectionGestureDetectorBuilder(this);
-        AttachController(Current.Controller);
-        AttachFocusNode(Current.FocusNode);
-    }
-
-    protected override void RestoreState(RestorationBucket? oldBucket, bool initialRestore)
-    {
-        if (_restorableController is not null)
+        if (Widget.Controller is null)
         {
-            RegisterForRestoration(_restorableController, "controller");
+            CreateLocalController();
         }
+
+        EffectiveFocusNode.CanRequestFocus = Widget.Enabled;
+        EffectiveFocusNode.AddListener(HandleFocusChanged);
     }
 
     public override void DidUpdateWidget(CupertinoTextField oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var old = (CupertinoTextField)oldWidget;
-        if (!ReferenceEquals(old.Controller, Current.Controller))
+        if (Widget.Controller is null && oldWidget.Controller is not null)
         {
-            TextEditingValue? previousValue = old.Controller?.Value;
-            DetachController();
-            AttachController(Current.Controller, previousValue);
+            CreateLocalController(oldWidget.Controller.Value);
         }
-        if (!ReferenceEquals(old.FocusNode, Current.FocusNode))
+        else if (Widget.Controller is not null && oldWidget.Controller is null)
         {
-            DetachFocusNode();
-            AttachFocusNode(Current.FocusNode);
+            UnregisterFromRestoration(_controller!);
+            _controller!.Dispose();
+            _controller = null;
         }
-        _focusNode!.CanRequestFocus = Current.Enabled;
+
+        if (!ReferenceEquals(Widget.FocusNode, oldWidget.FocusNode))
+        {
+            (oldWidget.FocusNode ?? _focusNode)?.RemoveListener(HandleFocusChanged);
+            (Widget.FocusNode ?? _focusNode)?.AddListener(HandleFocusChanged);
+        }
+
+        EffectiveFocusNode.CanRequestFocus = Widget.Enabled;
     }
 
-    // AutofillClient implementation start.
-
-    /// <inheritdoc/>
-    public string AutofillId => _editableTextKey.CurrentState!.AutofillId;
-
-    /// <inheritdoc/>
-    public void Autofill(TextEditingValue newEditingValue) =>
-        _editableTextKey.CurrentState!.Autofill(newEditingValue);
-
-    /// <inheritdoc/>
-    /// <remarks>Dart's <c>textInputConfiguration</c>: the field's own configuration with the
-    /// placeholder as the autofill hint text.</remarks>
-    public TextInputConfiguration TextInputConfiguration
+    protected override void RestoreState(RestorationBucket? oldBucket, bool initialRestore)
     {
-        get
+        if (_controller is not null)
         {
-            IReadOnlyList<string>? autofillHints =
-                ReferenceEquals(Current.AutofillHints, EditableText.AutofillDisabled)
-                    ? null
-                    : Current.AutofillHints ?? [];
-            AutofillConfiguration autofillConfiguration = autofillHints is not null
-                ? new AutofillConfiguration(
-                    uniqueIdentifier: AutofillId,
-                    autofillHints: autofillHints,
-                    currentEditingValue: _controller!.Value,
-                    hintText: Current.Placeholder)
-                : AutofillConfiguration.Disabled;
-            return _editableTextKey.CurrentState!.TextInputConfiguration.CopyWith(
-                autofillConfiguration: autofillConfiguration);
+            RegisterController();
         }
     }
 
-    // AutofillClient implementation end.
-
-    public override Widget Build(BuildContext context)
+    private void RegisterController()
     {
-        EnsureController();
-        if (_restorableController is not null && _controller!.Text.Length > 0)
+        DebugAssertions.Assert(_controller is not null);
+        RegisterForRestoration(_controller!, "controller");
+        _controller!.Value.AddListener(UpdateKeepAlive);
+    }
+
+    private void CreateLocalController(TextEditingValue? value = null)
+    {
+        DebugAssertions.Assert(_controller is null);
+        _controller = value is null
+            ? new RestorableTextEditingController()
+            : RestorableTextEditingController.FromValue(value.Value);
+        if (!RestorePending)
         {
-            _keepAlive.Ensure(context);
+            RegisterController();
         }
-        CupertinoThemeData theme = CupertinoTheme.Of(context);
-        DefaultSelectionStyle selectionStyle = DefaultSelectionStyle.Of(context);
-        TextStyle textStyle = ResolveTextStyle(theme);
-        TextStyle placeholderStyle = ResolvePlaceholderStyle(context, textStyle);
-        Color primaryColor = theme.PrimaryColor;
-        Color cursorColor = CupertinoDynamicColor.MaybeResolve(Current.CursorColor, context)
-                            ?? selectionStyle.CursorColor
-                            ?? primaryColor;
-        Color selectionColor = selectionStyle.SelectionColor ?? ApplyOpacity(primaryColor, 0.2);
-        IReadOnlyList<TextInputFormatter>? inputFormatters = ResolveInputFormatters();
-        TextSelectionControls selectionControls = Current.SelectionControls ?? PlatformSelectionControls();
-        SpellCheckConfiguration spellCheckConfiguration = CupertinoTextField.InferIOSSpellCheckConfiguration(
-            Current.SpellCheckConfiguration);
-        bool hasAttachments = Current.Placeholder is not null
-                              || Current.ClearButtonMode != OverlayVisibilityMode.Never
-                              || Current.Prefix is not null
-                              || Current.Suffix is not null;
-        TextAlignVertical textAlignVertical = Current.TextAlignVertical
-                                              ?? (hasAttachments
-                                                  ? Plumix.Rendering.TextAlignVertical.Center
-                                                  : Plumix.Rendering.TextAlignVertical.Top);
-
-        Widget editable = new EditableText(
-            controller: _controller!,
-            focusNode: _focusNode!,
-            style: textStyle,
-            cursorColor: cursorColor,
-            backgroundCursorColor: CupertinoDynamicColor.Resolve(CupertinoColors.InactiveGray, context),
-            undoController: Current.UndoController,
-            onChanged: Current.OnChanged,
-            autofocus: Current.Autofocus,
-            minLines: Current.MinLines,
-            maxLines: Current.MaxLines,
-            expands: Current.Expands,
-            selectionColor: _focusNode!.HasFocus ? selectionColor : null,
-            strutStyle: Current.StrutStyle,
-            readOnly: Current.ReadOnly || !Current.Enabled,
-            obscureText: Current.ObscureText,
-            obscuringCharacter: Current.ObscuringCharacter,
-            onEditingComplete: Current.OnEditingComplete,
-            onSubmitted: Current.OnSubmitted,
-            textAlign: Current.TextAlign,
-            textDirection: Current.TextDirection,
-            keyboardType: Current.KeyboardType,
-            textInputAction: Current.TextInputAction,
-            textCapitalization: Current.TextCapitalization,
-            smartDashesType: Current.SmartDashesType,
-            smartQuotesType: Current.SmartQuotesType,
-            scrollPadding: Current.ScrollPadding.Resolve(Directionality.Of(context)),
-            scrollController: Current.ScrollController,
-            scrollPhysics: Current.ScrollPhysics,
-            autocorrect: Current.Autocorrect,
-            enableSuggestions: Current.EnableSuggestions,
-            inputFormatters: inputFormatters,
-            showCursor: Current.ShowCursor,
-            cursorWidth: Current.CursorWidth,
-            cursorHeight: Current.CursorHeight,
-            cursorRadius: Current.CursorRadius,
-            selectionHeightStyle: Current.SelectionHeightStyle,
-            selectionWidthStyle: Current.SelectionWidthStyle,
-            cursorOpacityAnimates: Current.CursorOpacityAnimates,
-            cursorOffset: new Offset(-2.0 / (MediaQuery.MaybeOf(context)?.DevicePixelRatio ?? 1.0), 0.0),
-            paintCursorAboveText: true,
-            enableInteractiveSelection: Current.EnableInteractiveSelection,
-            selectAllOnFocus: Current.SelectAllOnFocus,
-            toolbarOptions: Current.ToolbarOptions,
-            contextMenuBuilder: Current.ContextMenuBuilder,
-            magnifierConfiguration: Current.MagnifierConfiguration,
-            selectionControls: Current.EnableInteractiveSelection ? selectionControls : null,
-            showSelectionHandles: _showSelectionHandles,
-            spellCheckConfiguration: spellCheckConfiguration,
-            onSelectionChanged: HandleSelectionChanged,
-            onTapOutside: Current.OnTapOutside,
-            onTapUpOutside: Current.OnTapUpOutside,
-            groupId: Current.GroupId,
-            rendererIgnoresPointer: true,
-            autofillHints: Current.AutofillHints,
-            autofillClient: this,
-            keyboardAppearance: Current.KeyboardAppearance ?? CupertinoTheme.BrightnessOf(context),
-            enableIMEPersonalizedLearning: Current.EnableIMEPersonalizedLearning,
-            enableInlinePrediction: Current.EnableInlinePrediction,
-            contentInsertionConfiguration: Current.ContentInsertionConfiguration,
-            scribbleEnabled: Current.ScribbleEnabled,
-            stylusHandwritingEnabled: Current.StylusHandwritingEnabled,
-            clipBehavior: Current.ClipBehavior,
-            autocorrectionTextRectColor: selectionColor,
-            dragStartBehavior: Current.DragStartBehavior,
-            restorationId: "editable",
-            key: _editableTextKey);
-
-        editable = new UnmanagedRestorationScope(bucket: Bucket, child: editable);
-        Widget content = hasAttachments
-            ? BuildDecoratedContent(context, editable, placeholderStyle, textAlignVertical)
-            : new Padding(Current.Padding, new RepaintBoundary(editable));
-        content = new Align(
-            alignment: new Alignment(-1.0, textAlignVertical.Y),
-            widthFactor: 1.0,
-            heightFactor: 1.0,
-            child: content);
-        content = BuildGestureDetector(content);
-        content = new Container(
-            decoration: ResolveDecoration(context),
-            color: !Current.Enabled && Current.Decoration is null ? DisabledBackground(context) : null,
-            child: content);
-        content = new IgnorePointer(ignoring: !Current.Enabled, child: content);
-        content = new TextFieldTapRegion(groupId: Current.GroupId, child: content);
-        return new Semantics(
-            enabled: Current.Enabled,
-            onTap: Current.Enabled && !Current.ReadOnly ? HandleSemanticTap : null,
-            onFocus: Current.Enabled ? HandleSemanticFocus : null,
-            child: content);
     }
 
-    public override void Dispose()
-    {
-        _keepAlive.Release();
-        DetachController(unregister: false);
-        DetachFocusNode();
-        base.Dispose();
-    }
+    protected override string? RestorationId => Widget.RestorationId;
 
     public override void Deactivate()
     {
@@ -888,18 +872,39 @@ internal sealed class CupertinoTextFieldState
         base.Deactivate();
     }
 
+    public override void Dispose()
+    {
+        EffectiveFocusNode.RemoveListener(HandleFocusChanged);
+        _focusNode?.Dispose();
+        _controller?.Dispose();
+        base.Dispose();
+    }
+
+    private EditableText.EditableTextState EditableTextState => EditableTextKey.CurrentState!;
+
+    internal void RequestKeyboard() => EditableTextState.RequestKeyboard();
+
+    private void HandleFocusChanged()
+    {
+        SetState(() =>
+        {
+            // Rebuild the widget on focus change to show/hide the text selection
+            // highlight.
+        });
+    }
+
     private bool ShouldShowSelectionHandles(SelectionChangedCause? cause)
     {
-        // When the text field is activated by something that doesn't trigger the selection
-        // toolbar, we shouldn't show the handles either.
-        if (!_selectionGestureDetectorBuilder!.ShouldShowSelectionToolbar
+        // When the text field is activated by something that doesn't trigger the
+        // selection toolbar, we shouldn't show the handles either.
+        if (!_selectionGestureDetectorBuilder.ShouldShowSelectionToolbar
             || !_selectionGestureDetectorBuilder.ShouldShowSelectionHandles)
         {
             return false;
         }
 
         // On iOS, we don't show handles when the selection is collapsed.
-        if (_controller!.Selection.IsCollapsed)
+        if (EffectiveController.Selection.IsCollapsed)
         {
             return false;
         }
@@ -914,7 +919,7 @@ internal sealed class CupertinoTextFieldState
             return true;
         }
 
-        return _controller.Text.Length > 0;
+        return EffectiveController.Text.Length > 0;
     }
 
     private void HandleSelectionChanged(TextSelection selection, SelectionChangedCause? cause)
@@ -925,9 +930,10 @@ internal sealed class CupertinoTextFieldState
             SetState(() => _showSelectionHandles = willShowSelectionHandles);
         }
 
+        // Every platform brings the extent of a long press into view.
         if (cause == SelectionChangedCause.LongPress)
         {
-            _editableTextKey.CurrentState?.BringIntoView(selection.Extent);
+            EditableTextState.BringIntoView(selection.Extent);
         }
 
         switch (PlatformDefaults.TargetPlatform)
@@ -937,368 +943,528 @@ internal sealed class CupertinoTextFieldState
             case TargetPlatform.Windows:
                 if (cause == SelectionChangedCause.Drag)
                 {
-                    _editableTextKey.CurrentState?.HideToolbar();
+                    EditableTextState.HideToolbar();
                 }
 
                 break;
         }
     }
 
-    private Widget BuildDecoratedContent(
-        BuildContext context,
-        Widget editable,
-        TextStyle placeholderStyle,
-        TextAlignVertical textAlignVertical)
-    {
-        Widget paddedEditable = new Padding(Current.Padding, new RepaintBoundary(editable));
-        return new ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller!,
-            child: paddedEditable,
-            builder: (_, value, child) =>
-            {
-                bool hasText = !string.IsNullOrEmpty(value.Text);
-                var children = new List<Widget>();
-                if (Current.Prefix is not null && IsVisible(Current.PrefixMode, hasText))
-                {
-                    children.Add(Current.Prefix);
-                }
+    private bool WantKeepAlive => _controller is not null && _controller.Value.Text.Length > 0;
 
-                var middle = new List<Widget>();
-                if (Current.Placeholder is not null)
-                {
-                    middle.Add(new Visibility(
-                        visible: !hasText,
+    private void UpdateKeepAlive()
+    {
+        if (WantKeepAlive)
+        {
+            _keepAlive.Ensure(Context);
+        }
+        else
+        {
+            _keepAlive.Release();
+        }
+    }
+
+    private static bool ShouldShowAttachment(OverlayVisibilityMode attachment, bool hasText) => attachment switch
+    {
+        OverlayVisibilityMode.Never => false,
+        OverlayVisibilityMode.Always => true,
+        OverlayVisibilityMode.Editing => hasText,
+        _ => !hasText,
+    };
+
+    // True if any surrounding decoration widgets will be shown.
+    private bool HasDecoration =>
+        Widget.Placeholder is not null
+        || Widget.ClearButtonMode != OverlayVisibilityMode.Never
+        || Widget.Prefix is not null
+        || Widget.Suffix is not null;
+
+    // Provide default behavior if widget.textAlignVertical is not set.
+    // CupertinoTextField has top alignment by default, unless it has decoration
+    // like a prefix or suffix, in which case it's aligned to the center.
+    private TextAlignVertical TextAlignVertical =>
+        Widget.TextAlignVertical
+        ?? (HasDecoration
+            ? Plumix.Rendering.TextAlignVertical.Center
+            : Plumix.Rendering.TextAlignVertical.Top);
+
+    private void OnClearButtonTapped()
+    {
+        bool hadText = EffectiveController.Text.Length > 0;
+        EffectiveController.Clear();
+        if (hadText)
+        {
+            // Tapping the clear button is also considered a "user initiated" change
+            // (instead of a programmatical one), so call `onChanged` if the text
+            // changed as a result.
+            Widget.OnChanged?.Invoke(EffectiveController.Text);
+        }
+    }
+
+    private Widget BuildClearButton()
+    {
+        string clearLabel = Widget.ClearButtonSemanticLabel
+                            ?? CupertinoLocalizations.Of(Context).ClearButtonLabel;
+
+        return new Semantics(
+            button: true,
+            label: clearLabel,
+            child: new GestureDetector(
+                key: ClearGlobalKey,
+                onTap: Widget.Enabled ? OnClearButtonTapped : null,
+                child: new Padding(
+                    EdgeInsets.Symmetric(horizontal: 6.0),
+                    new Icon(
+                        CupertinoIcons.ClearThickCircled,
+                        size: 18.0,
+                        color: CupertinoDynamicColor.Resolve(
+                            CupertinoTextField.ClearButtonColor,
+                            Context)))));
+    }
+
+    private Widget AddTextDependentAttachments(
+        Widget editableText,
+        TextStyle textStyle,
+        TextStyle placeholderStyle)
+    {
+        // If there are no surrounding widgets, just return the core editable text
+        // part.
+        if (!HasDecoration)
+        {
+            return editableText;
+        }
+
+        // Otherwise, listen to the current state of the text entry.
+        return new ValueListenableBuilder<TextEditingValue>(
+            valueListenable: EffectiveController,
+            child: editableText,
+            builder: (context, text, _) =>
+            {
+                bool hasText = text.Text.Length > 0;
+                string? placeholderText = Widget.Placeholder;
+                Widget? placeholder = placeholderText is null
+                    ? null
+                    // Make the placeholder invisible when hasText is true.
+                    : new Visibility(
                         maintainAnimation: true,
                         maintainSize: true,
                         maintainState: true,
+                        visible: !hasText,
                         child: new SizedBox(
                             width: double.PositiveInfinity,
                             child: new Padding(
-                                Current.Padding,
+                                Widget.Padding,
                                 new Text(
-                                    Current.Placeholder,
+                                    placeholderText,
+                                    // This is to make sure the text field is always tall enough
+                                    // to accommodate the first line of the placeholder, so the
+                                    // text does not shrink vertically as you type (however in
+                                    // rare circumstances, the height may still change when
+                                    // there's no placeholder text).
+                                    maxLines: hasText ? 1 : Widget.MaxLines,
+                                    overflow: placeholderStyle.Overflow,
                                     style: placeholderStyle,
-                                    maxLines: hasText ? 1 : Current.MaxLines,
-                                    overflow: TextOverflow.Clip,
-                                    textAlign: Current.TextAlign)))));
-                }
-                middle.Add(child!);
-                children.Add(new Expanded(
-                    new Directionality(
-                        Current.TextDirection ?? Directionality.Of(context),
-                        new CupertinoBaselineAlignedStack(
-                            textAlignVertical,
-                            middle))));
+                                    textAlign: Widget.TextAlign))));
 
-                Widget? suffix = ResolveSuffix(context, hasText);
-                if (suffix is not null)
+                Widget? prefixWidget = ShouldShowAttachment(Widget.PrefixMode, hasText) ? Widget.Prefix : null;
+
+                // Show user specified suffix if applicable and fall back to clear button.
+                bool showUserSuffix = ShouldShowAttachment(Widget.SuffixMode, hasText);
+                bool showClearButton = ShouldShowAttachment(Widget.ClearButtonMode, hasText);
+                Widget? suffixWidget = (showUserSuffix, showClearButton) switch
                 {
-                    children.Add(suffix);
+                    (false, false) => null,
+                    (true, false) => Widget.Suffix,
+                    (true, true) => Widget.Suffix ?? BuildClearButton(),
+                    (false, true) => BuildClearButton(),
+                };
+
+                var children = new List<Widget>();
+                // Insert a prefix at the front if the prefix visibility mode matches
+                // the current text state.
+                if (prefixWidget is not null)
+                {
+                    children.Add(prefixWidget);
                 }
 
-                return new Row(
-                    crossAxisAlignment: Current.CrossAxisAlignment,
-                    children: children);
+                // In the middle part, stack the placeholder on top of the main EditableText
+                // if needed.
+                children.Add(new Expanded(
+                    child: new Directionality(
+                        Widget.TextDirection ?? Directionality.Of(context),
+                        new BaselineAlignedStack(
+                            placeholder: placeholder,
+                            editableText: editableText,
+                            textAlignVertical: TextAlignVertical,
+                            editableTextBaseline: textStyle.TextBaseline ?? TextBaseline.Alphabetic,
+                            placeholderBaseline: placeholderStyle.TextBaseline ?? TextBaseline.Alphabetic))));
+                if (suffixWidget is not null)
+                {
+                    children.Add(suffixWidget);
+                }
+
+                return new Row(crossAxisAlignment: Widget.CrossAxisAlignment, children: children);
             });
     }
 
-    private Widget BuildGestureDetector(Widget child) =>
-        _selectionGestureDetectorBuilder!.BuildGestureDetector(behavior: HitTestBehavior.Translucent, child: child);
+    // AutofillClient implementation start.
+    public string AutofillId => EditableTextState.AutofillId;
 
-    private Widget? ResolveSuffix(BuildContext context, bool hasText)
+    public void Autofill(TextEditingValue newEditingValue) => EditableTextState.Autofill(newEditingValue);
+
+    public TextInputConfiguration TextInputConfiguration
     {
-        if (Current.Suffix is not null && IsVisible(Current.SuffixMode, hasText))
+        get
         {
-            return Current.Suffix;
-        }
-        if (!IsVisible(Current.ClearButtonMode, hasText))
-        {
-            return null;
-        }
+            IReadOnlyList<string>? autofillHints =
+                ReferenceEquals(Widget.AutofillHints, EditableText.AutofillDisabled)
+                    ? null
+                    : Widget.AutofillHints;
+            AutofillConfiguration autofillConfiguration = autofillHints is not null
+                ? new AutofillConfiguration(
+                    uniqueIdentifier: AutofillId,
+                    autofillHints: autofillHints,
+                    currentEditingValue: EffectiveController.Value,
+                    hintText: Widget.Placeholder)
+                : AutofillConfiguration.Disabled;
 
-        string label = Current.ClearButtonSemanticLabel ?? CupertinoLocalizations.Of(context).ClearButtonLabel;
-        Color color = CupertinoTheme.BrightnessOf(context) == Brightness.Dark
-            ? new Color(0x33FFFFFF)
-            : new Color(0x33000000);
-        return new Semantics(
-            button: true,
-            label: label,
-            onTap: Current.Enabled ? HandleClear : null,
-            child: new GestureDetector(
-                key: _clearGlobalKey,
-                onTap: Current.Enabled ? HandleClear : null,
-                child: new Padding(
-                    EdgeInsetsGeometry.Symmetric(horizontal: 6.0),
-                    new Icon(CupertinoIcons.ClearThickCircled, size: 18.0, color: color))));
-    }
-
-    private TextStyle ResolveTextStyle(CupertinoThemeData theme)
-    {
-        TextStyle style = theme.TextTheme.TextStyle.Merge(Current.Style);
-        if (Current.StrutStyle is { } strut)
-        {
-            style = style.CopyWith(
-                fontFamily: strut.FontFamily,
-                fontSize: strut.FontSize,
-                fontWeight: strut.FontWeight,
-                fontStyle: strut.FontStyle,
-                height: strut.Height);
-        }
-        return style;
-    }
-
-    private TextStyle ResolvePlaceholderStyle(BuildContext context, TextStyle textStyle)
-    {
-        TextStyle placeholder = Current.PlaceholderStyle;
-        if (Equals(placeholder, CupertinoTextField.DefaultPlaceholderStyle))
-        {
-            placeholder = placeholder.CopyWith(
-                color: CupertinoDynamicColor.Resolve(CupertinoColors.PlaceholderText, context));
-        }
-        return textStyle.Merge(placeholder);
-    }
-
-    private Decoration? ResolveDecoration(BuildContext context)
-    {
-        if (Current.Decoration is null)
-        {
-            return null;
-        }
-        if (!Equals(Current.Decoration, CupertinoTextField.DefaultRoundedBorderDecoration))
-        {
-            return Current.Decoration;
-        }
-
-        bool dark = CupertinoTheme.BrightnessOf(context) == Brightness.Dark;
-        return new BoxDecoration(
-            Color: Current.Enabled
-                ? dark ? CupertinoColors.Black : CupertinoColors.White
-                : DisabledBackground(context),
-            Border: Border.All(dark ? new Color(0x33FFFFFF) : new Color(0x33000000), 0.0),
-            BorderRadius: BorderRadius.Circular(5.0));
-    }
-
-    private IReadOnlyList<TextInputFormatter>? ResolveInputFormatters()
-    {
-        if (Current.MaxLength is null)
-        {
-            return Current.InputFormatters;
-        }
-
-        var formatters = Current.InputFormatters?.ToList() ?? [];
-        formatters.Add(new LengthLimitingTextInputFormatter(
-            Current.MaxLength,
-            Current.MaxLengthEnforcement));
-        return formatters;
-    }
-
-    private void HandleClear()
-    {
-        bool hadText = !string.IsNullOrEmpty(_controller!.Text);
-        _controller.Clear();
-        if (hadText)
-        {
-            Current.OnChanged?.Invoke(string.Empty);
+            return EditableTextState.TextInputConfiguration.CopyWith(
+                autofillConfiguration: autofillConfiguration);
         }
     }
+    // AutofillClient implementation end.
 
-    private void HandleSemanticTap()
+    public override Widget Build(BuildContext context)
     {
-        TextSelection selection = _controller!.Selection;
-        if (!selection.IsValid)
+        // Dart's `AutomaticKeepAliveClientMixin.build`.
+        if (WantKeepAlive)
         {
-            _controller.Selection = TextSelection.Collapsed(_controller.Text.Length);
-        }
-        _focusNode!.RequestFocus();
-        _editableTextKey.CurrentState?.RequestKeyboard();
-    }
-
-    private void HandleSemanticFocus()
-    {
-        if (!_focusNode!.HasFocus)
-        {
-            _focusNode.RequestFocus();
-        }
-        else if (!Current.ReadOnly)
-        {
-            _editableTextKey.CurrentState?.RequestKeyboard();
-        }
-    }
-
-    private void AttachController(TextEditingController? external, TextEditingValue? value = null)
-    {
-        if (external is null)
-        {
-            _restorableController = value is null
-                ? new RestorableTextEditingController()
-                : RestorableTextEditingController.FromValue(value.Value);
-            if (!RestorePending)
-            {
-                RegisterForRestoration(_restorableController, "controller");
-            }
-            _ownsController = true;
-            return;
+            _keepAlive.Ensure(context);
         }
 
-        _controller = external;
-        _controller.AddListener(HandleControllerChanged);
-    }
+        TextEditingController controller = EffectiveController;
 
-    private void EnsureController()
-    {
-        if (_restorableController is null)
-        {
-            return;
-        }
-        TextEditingController restored = _restorableController.Value;
-        if (ReferenceEquals(_controller, restored))
-        {
-            return;
-        }
-        _controller?.RemoveListener(HandleControllerChanged);
-        _controller = restored;
-        _controller.AddListener(HandleControllerChanged);
-    }
-
-    private void DetachController(bool unregister = true)
-    {
-        _controller?.RemoveListener(HandleControllerChanged);
-        if (_ownsController && _restorableController is not null)
-        {
-            _keepAlive.Release();
-            if (unregister && _restorableController.RegisteredRestorationId is not null)
-            {
-                UnregisterFromRestoration(_restorableController);
-            }
-            _restorableController.Dispose();
-        }
-        _controller = null;
-        _restorableController = null;
-        _ownsController = false;
-    }
-
-    private void AttachFocusNode(FocusNode? external)
-    {
-        _focusNode = external ?? new FocusNode();
-        _ownsFocusNode = external is null;
-        _focusNode.CanRequestFocus = Current.Enabled;
-        _focusNode.AddListener(HandleFocusChanged);
-    }
-
-    private void DetachFocusNode()
-    {
-        if (_focusNode is null)
-        {
-            return;
-        }
-        _focusNode.RemoveListener(HandleFocusChanged);
-        if (_ownsFocusNode)
-        {
-            _focusNode.Dispose();
-        }
-        _focusNode = null;
-        _ownsFocusNode = false;
-    }
-
-    private void HandleControllerChanged()
-    {
-        if (_restorableController is not null)
-        {
-            if (_controller!.Text.Length > 0)
-            {
-                _keepAlive.Ensure(Context);
-            }
-            else
-            {
-                _keepAlive.Release();
-            }
-        }
-        if (Mounted)
-        {
-            SetState(static () => { });
-        }
-    }
-
-    private void HandleFocusChanged()
-    {
-        if (Mounted)
-        {
-            SetState(static () => { });
-        }
-    }
-
-    private static bool IsVisible(OverlayVisibilityMode mode, bool hasText)
-    {
-        return mode switch
-        {
-            OverlayVisibilityMode.Never => false,
-            OverlayVisibilityMode.Always => true,
-            OverlayVisibilityMode.Editing => hasText,
-            OverlayVisibilityMode.NotEditing => !hasText,
-            _ => false,
-        };
-    }
-
-    private static Color DisabledBackground(BuildContext context)
-    {
-        return CupertinoTheme.BrightnessOf(context) == Brightness.Dark
-            ? new Color(0xFF050505)
-            : new Color(0xFFFAFAFA);
-    }
-
-    private static Color ApplyOpacity(Color color, double opacity) => color.WithOpacity(opacity);
-
-    private static TextSelectionControls PlatformSelectionControls()
-    {
+        TextSelectionControls? textSelectionControls = Widget.SelectionControls;
+        Action? handleDidGainAccessibilityFocus = null;
+        Action? handleDidLoseAccessibilityFocus = null;
 #pragma warning disable CS0618
-        return PlatformDefaults.TargetPlatform switch
+        switch (PlatformDefaults.TargetPlatform)
         {
-            TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                CupertinoDesktopTextSelectionControls.HandleControls,
-            _ => CupertinoTextSelectionHandleControls.Instance,
-        };
+            case TargetPlatform.IOS:
+            case TargetPlatform.Android:
+            case TargetPlatform.Fuchsia:
+                textSelectionControls ??= CupertinoTextSelectionHandleControls.Instance;
+                break;
+
+            case TargetPlatform.Linux:
+            case TargetPlatform.MacOS:
+            case TargetPlatform.Windows:
+                textSelectionControls ??= CupertinoDesktopTextSelectionControls.HandleControls;
+                handleDidGainAccessibilityFocus = () =>
+                {
+                    // Automatically activate the TextField when it receives accessibility focus.
+                    if (!EffectiveFocusNode.HasFocus && EffectiveFocusNode.CanRequestFocus)
+                    {
+                        EffectiveFocusNode.RequestFocus();
+                    }
+                };
+                handleDidLoseAccessibilityFocus = () => EffectiveFocusNode.Unfocus();
+                break;
+        }
 #pragma warning restore CS0618
+
+        bool enabled = Widget.Enabled;
+        var cursorOffset = new Offset(
+            IosHorizontalCursorOffsetPixels / MediaQuery.DevicePixelRatioOf(context),
+            0.0);
+        List<TextInputFormatter> formatters = [.. Widget.InputFormatters ?? []];
+        if (Widget.MaxLength is not null)
+        {
+            formatters.Add(new LengthLimitingTextInputFormatter(
+                Widget.MaxLength,
+                maxLengthEnforcement: EffectiveMaxLengthEnforcement));
+        }
+
+        CupertinoThemeData themeData = CupertinoTheme.Of(context);
+
+        TextStyle? resolvedStyle = Widget.Style?.CopyWith(
+            color: CupertinoDynamicColor.MaybeResolve(Widget.Style.Color, context),
+            backgroundColor: CupertinoDynamicColor.MaybeResolve(Widget.Style.BackgroundColor, context));
+
+        TextStyle textStyle = themeData.TextTheme.TextStyle.Merge(resolvedStyle);
+
+        TextStyle resolvedPlaceholderStyle = Widget.PlaceholderStyle.CopyWith(
+            color: CupertinoDynamicColor.MaybeResolve(Widget.PlaceholderStyle.Color, context),
+            backgroundColor: CupertinoDynamicColor.MaybeResolve(
+                Widget.PlaceholderStyle.BackgroundColor,
+                context));
+
+        TextStyle placeholderStyle = textStyle.Merge(resolvedPlaceholderStyle);
+
+        Brightness keyboardAppearance = Widget.KeyboardAppearance ?? CupertinoTheme.BrightnessOf(context);
+        Color cursorColor = CupertinoDynamicColor.MaybeResolve(
+                                Widget.CursorColor ?? DefaultSelectionStyle.Of(context).CursorColor,
+                                context)
+                            ?? themeData.PrimaryColor;
+
+        Color disabledColor = CupertinoDynamicColor.Resolve(CupertinoTextField.DisabledBackground, context);
+
+        Color? decorationColor = CupertinoDynamicColor.MaybeResolve(Widget.Decoration?.Color, context);
+
+        // Dart casts with `border as Border?`, which throws for any other BoxBorder; such a border is
+        // kept unresolved here.
+        Border? resolvedBorder = null;
+        if (Widget.Decoration?.Border is Border border)
+        {
+            BorderSide ResolveBorderSide(BorderSide side) => side == BorderSide.None
+                ? side
+                : side.CopyWith(color: CupertinoDynamicColor.Resolve(side.Color, context));
+
+            resolvedBorder = new Border(
+                top: ResolveBorderSide(border.Top),
+                left: ResolveBorderSide(border.Left),
+                bottom: ResolveBorderSide(border.Bottom),
+                right: ResolveBorderSide(border.Right));
+        }
+
+        // Use the default disabled color only if the box decoration was not set.
+        BoxDecoration? effectiveDecoration = Widget.Decoration?.CopyWith(
+            border: resolvedBorder,
+            color: enabled
+                ? decorationColor
+                : Equals(Widget.Decoration, CupertinoTextField.DefaultRoundedBorderDecoration)
+                    ? disabledColor
+                    : Widget.Decoration.Color);
+
+        Color selectionColor = CupertinoDynamicColor.MaybeResolve(
+                                   DefaultSelectionStyle.Of(context).SelectionColor,
+                                   context)
+                               ?? CupertinoTheme.Of(context).PrimaryColor.WithOpacity(0.2);
+
+        // Set configuration as disabled if not otherwise specified. If specified,
+        // ensure that configuration uses Cupertino text style for misspelled words
+        // unless a custom style is specified.
+        SpellCheckConfiguration spellCheckConfiguration =
+            CupertinoTextField.InferIOSSpellCheckConfiguration(Widget.SpellCheckConfiguration);
+
+        Widget paddedEditable = new Padding(
+            Widget.Padding,
+            new RepaintBoundary(
+                child: new UnmanagedRestorationScope(
+                    bucket: Bucket,
+                    child: new EditableText(
+                        key: EditableTextKey,
+                        controller: controller,
+                        undoController: Widget.UndoController,
+                        readOnly: Widget.ReadOnly || !enabled,
+                        toolbarOptions: Widget.ToolbarOptions,
+                        showCursor: Widget.ShowCursor,
+                        showSelectionHandles: _showSelectionHandles,
+                        focusNode: EffectiveFocusNode,
+                        keyboardType: Widget.KeyboardType,
+                        textInputAction: Widget.TextInputAction,
+                        textCapitalization: Widget.TextCapitalization,
+                        style: textStyle,
+                        strutStyle: Widget.StrutStyle,
+                        textAlign: Widget.TextAlign,
+                        textDirection: Widget.TextDirection,
+                        autofocus: Widget.Autofocus,
+                        obscuringCharacter: Widget.ObscuringCharacter,
+                        obscureText: Widget.ObscureText,
+                        autocorrect: Widget.Autocorrect,
+                        smartDashesType: Widget.SmartDashesType,
+                        smartQuotesType: Widget.SmartQuotesType,
+                        enableSuggestions: Widget.EnableSuggestions,
+                        maxLines: Widget.MaxLines,
+                        minLines: Widget.MinLines,
+                        expands: Widget.Expands,
+                        magnifierConfiguration: Widget.MagnifierConfiguration
+                                                ?? CupertinoTextField.IosMagnifierConfiguration,
+                        // Only show the selection highlight when the text field is focused.
+                        selectionColor: EffectiveFocusNode.HasFocus ? selectionColor : null,
+                        selectionControls: Widget.SelectionEnabled ? textSelectionControls : null,
+                        groupId: Widget.GroupId,
+                        onChanged: Widget.OnChanged,
+                        onSelectionChanged: HandleSelectionChanged,
+                        onEditingComplete: Widget.OnEditingComplete,
+                        onSubmitted: Widget.OnSubmitted,
+                        onTapOutside: Widget.OnTapOutside,
+                        inputFormatters: formatters,
+                        rendererIgnoresPointer: true,
+                        cursorWidth: Widget.CursorWidth,
+                        cursorHeight: Widget.CursorHeight,
+                        cursorRadius: Widget.CursorRadius,
+                        cursorColor: cursorColor,
+                        cursorOpacityAnimates: Widget.CursorOpacityAnimates,
+                        cursorOffset: cursorOffset,
+                        paintCursorAboveText: true,
+                        autocorrectionTextRectColor: selectionColor,
+                        backgroundCursorColor: CupertinoDynamicColor.Resolve(
+                            CupertinoColors.InactiveGray,
+                            context),
+                        selectionHeightStyle: Widget.SelectionHeightStyle,
+                        selectionWidthStyle: Widget.SelectionWidthStyle,
+                        scrollPadding: Widget.ScrollPadding,
+                        keyboardAppearance: keyboardAppearance,
+                        dragStartBehavior: Widget.DragStartBehavior,
+                        scrollController: Widget.ScrollController,
+                        scrollPhysics: Widget.ScrollPhysics,
+                        enableInteractiveSelection: Widget.EnableInteractiveSelection,
+                        selectAllOnFocus: Widget.SelectAllOnFocus,
+                        autofillClient: this,
+                        clipBehavior: Widget.ClipBehavior,
+                        restorationId: "editable",
+                        scribbleEnabled: Widget.ScribbleEnabled,
+                        stylusHandwritingEnabled: Widget.StylusHandwritingEnabled,
+                        enableIMEPersonalizedLearning: Widget.EnableIMEPersonalizedLearning,
+                        enableInlinePrediction: Widget.EnableInlinePrediction,
+                        contentInsertionConfiguration: Widget.ContentInsertionConfiguration,
+                        contextMenuBuilder: Widget.ContextMenuBuilder,
+                        spellCheckConfiguration: spellCheckConfiguration))));
+
+        return new Semantics(
+            enabled: enabled,
+            onTap: !enabled || Widget.ReadOnly
+                ? null
+                : () =>
+                {
+                    if (!controller.Selection.IsValid)
+                    {
+                        controller.Selection = TextSelection.Collapsed(controller.Text.Length);
+                    }
+
+                    RequestKeyboard();
+                },
+            onDidGainAccessibilityFocus: handleDidGainAccessibilityFocus,
+            onDidLoseAccessibilityFocus: handleDidLoseAccessibilityFocus,
+            onFocus: enabled
+                ? () =>
+                {
+                    DebugAssertions.Assert(
+                        EffectiveFocusNode.CanRequestFocus,
+                        "Received SemanticsAction.focus from the engine. However, the FocusNode "
+                        + "of this text field cannot gain focus. This likely indicates a bug. "
+                        + "If this text field cannot be focused (e.g. because it is not "
+                        + "enabled), then its corresponding semantics node must be configured "
+                        + "such that the assistive technology cannot request focus on it.");
+
+                    if (EffectiveFocusNode.CanRequestFocus && !EffectiveFocusNode.HasFocus)
+                    {
+                        EffectiveFocusNode.RequestFocus();
+                    }
+                    else if (!Widget.ReadOnly)
+                    {
+                        // If the platform requested focus, that means that previously the
+                        // platform believed that the text field did not have focus (even
+                        // though Flutter's widget system believed otherwise). This likely
+                        // means that the on-screen keyboard is hidden, or more generally,
+                        // there is no current editing session in this field. To correct
+                        // that, keyboard must be requested.
+                        RequestKeyboard();
+                    }
+                }
+                : null,
+            child: new TextFieldTapRegion(
+                child: new IgnorePointer(
+                    ignoring: !enabled,
+                    child: new Container(
+                        decoration: effectiveDecoration,
+                        color: !enabled && effectiveDecoration is null ? disabledColor : null,
+                        child: _selectionGestureDetectorBuilder.BuildGestureDetector(
+                            behavior: HitTestBehavior.Translucent,
+                            child: new Align(
+                                alignment: new Alignment(-1.0, TextAlignVertical.Y),
+                                widthFactor: 1.0,
+                                heightFactor: 1.0,
+                                child: AddTextDependentAttachments(
+                                    paddedEditable,
+                                    textStyle,
+                                    placeholderStyle)))))));
     }
 }
 
-internal sealed class CupertinoBaselineAlignedStackParentData : ContainerBoxParentData<RenderBox>
+/// <summary>Dart's <c>_BaselineAlignedStackSlot</c>.</summary>
+internal enum BaselineAlignedStackSlot
 {
+    Placeholder,
+    EditableText,
 }
 
-internal sealed class CupertinoBaselineAlignedStack : MultiChildRenderObjectWidget
+/// <summary>Dart's <c>_BaselineAlignedStack</c>.</summary>
+internal sealed class BaselineAlignedStack : SlottedMultiChildRenderObjectWidget<BaselineAlignedStackSlot>
 {
-    public CupertinoBaselineAlignedStack(
+    private static readonly IReadOnlyList<BaselineAlignedStackSlot> AllSlots =
+        [BaselineAlignedStackSlot.Placeholder, BaselineAlignedStackSlot.EditableText];
+
+    public BaselineAlignedStack(
+        TextBaseline editableTextBaseline,
+        TextBaseline placeholderBaseline,
         TextAlignVertical textAlignVertical,
-        IReadOnlyList<Widget> children,
-        Key? key = null) : base(children, key)
+        Widget editableText,
+        Widget? placeholder = null)
     {
+        EditableTextBaseline = editableTextBaseline;
+        PlaceholderBaseline = placeholderBaseline;
         TextAlignVertical = textAlignVertical;
+        EditableText = editableText;
+        Placeholder = placeholder;
     }
+
+    public TextBaseline EditableTextBaseline { get; }
+
+    public TextBaseline PlaceholderBaseline { get; }
 
     public TextAlignVertical TextAlignVertical { get; }
 
-    public override RenderObject CreateRenderObject(BuildContext context)
+    public Widget EditableText { get; }
+
+    public Widget? Placeholder { get; }
+
+    public override IReadOnlyList<BaselineAlignedStackSlot> Slots => AllSlots;
+
+    public override Widget? ChildForSlot(BaselineAlignedStackSlot slot) => slot switch
     {
-        return new RenderCupertinoBaselineAlignedStack(TextAlignVertical);
-    }
+        BaselineAlignedStackSlot.Placeholder => Placeholder,
+        _ => EditableText,
+    };
+
+    public override RenderObject CreateRenderObject(BuildContext context) => new RenderBaselineAlignedStack(
+        textAlignVertical: TextAlignVertical,
+        editableTextBaseline: EditableTextBaseline,
+        placeholderBaseline: PlaceholderBaseline);
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        ((RenderCupertinoBaselineAlignedStack)renderObject).TextAlignVertical = TextAlignVertical;
+        var stack = (RenderBaselineAlignedStack)renderObject;
+        stack.TextAlignVertical = TextAlignVertical;
+        stack.EditableTextBaseline = EditableTextBaseline;
+        stack.PlaceholderBaseline = PlaceholderBaseline;
     }
 }
 
-internal sealed class RenderCupertinoBaselineAlignedStack : RenderBox,
-    IRenderBoxContainerDefaultsMixin<RenderBox, CupertinoBaselineAlignedStackParentData>,
-    IRenderObjectContainer
+/// <summary>Dart's <c>_BaselineAlignedStackParentData</c>.</summary>
+internal sealed class BaselineAlignedStackParentData : ContainerBoxParentData<RenderBox>
 {
-    private readonly RenderBoxContainerDefaultsMixin<RenderBox, CupertinoBaselineAlignedStackParentData> _children;
-    private TextAlignVertical _textAlignVertical;
+}
 
-    public RenderCupertinoBaselineAlignedStack(TextAlignVertical textAlignVertical)
+/// <summary>Dart's <c>_RenderBaselineAlignedStack</c>.</summary>
+/// <remarks>Dart mixes in <c>SlottedContainerRenderObjectMixin</c>; its slot map is spelled out here.</remarks>
+internal sealed class RenderBaselineAlignedStack : RenderBox, ISlottedRenderObjectContainer
+{
+    private readonly Dictionary<BaselineAlignedStackSlot, RenderBox> _slotToChild = [];
+
+    private TextAlignVertical _textAlignVertical;
+    private TextBaseline _editableTextBaseline;
+    private TextBaseline _placeholderBaseline;
+
+    public RenderBaselineAlignedStack(
+        TextAlignVertical textAlignVertical,
+        TextBaseline editableTextBaseline,
+        TextBaseline placeholderBaseline)
     {
         _textAlignVertical = textAlignVertical;
-        _children = new RenderBoxContainerDefaultsMixin<RenderBox, CupertinoBaselineAlignedStackParentData>(this);
+        _editableTextBaseline = editableTextBaseline;
+        _placeholderBaseline = placeholderBaseline;
     }
 
     public TextAlignVertical TextAlignVertical
@@ -1310,150 +1476,217 @@ internal sealed class RenderCupertinoBaselineAlignedStack : RenderBox,
             {
                 return;
             }
+
             _textAlignVertical = value;
             MarkNeedsLayout();
         }
     }
 
-    public RenderBox? FirstChild => _children.FirstChild;
-    public RenderBox? LastChild => _children.LastChild;
-    public int ChildCount => _children.ChildCount;
-    public RenderBox? ChildBefore(RenderBox child) => _children.ChildBefore(child);
-    public RenderBox? ChildAfter(RenderBox child) => _children.ChildAfter(child);
-    public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
-
-    public void RemoveAll() => _children.RemoveAll();
-
-    public override void SetupParentData(RenderObject child)
+    public TextBaseline EditableTextBaseline
     {
-        if (child.parentData is not CupertinoBaselineAlignedStackParentData)
+        get => _editableTextBaseline;
+        set
         {
-            child.parentData = new CupertinoBaselineAlignedStackParentData();
+            if (_editableTextBaseline == value)
+            {
+                return;
+            }
+
+            _editableTextBaseline = value;
+            MarkNeedsLayout();
         }
     }
 
-    protected override double ComputeMinIntrinsicWidth(double height) => MaxIntrinsic(
-        child => child.GetMinIntrinsicWidth(height));
-
-    protected override double ComputeMaxIntrinsicWidth(double height) => MaxIntrinsic(
-        child => child.GetMaxIntrinsicWidth(height));
-
-    protected override double ComputeMinIntrinsicHeight(double width) => MaxIntrinsic(
-        child => child.GetMinIntrinsicHeight(width));
-
-    protected override double ComputeMaxIntrinsicHeight(double width) => MaxIntrinsic(
-        child => child.GetMaxIntrinsicHeight(width));
-
-    protected override Size ComputeDryLayout(BoxConstraints constraints)
+    public TextBaseline PlaceholderBaseline
     {
-        return ComputeSize(constraints, dry: true);
+        get => _placeholderBaseline;
+        set
+        {
+            if (_placeholderBaseline == value)
+            {
+                return;
+            }
+
+            _placeholderBaseline = value;
+            MarkNeedsLayout();
+        }
     }
+
+    private RenderBox? ChildForSlot(BaselineAlignedStackSlot slot) => _slotToChild.GetValueOrDefault(slot);
+
+    void ISlottedRenderObjectContainer.SetChild(RenderObject? child, object slot)
+    {
+        var resolvedSlot = (BaselineAlignedStackSlot)slot;
+        if (_slotToChild.Remove(resolvedSlot, out RenderBox? oldChild))
+        {
+            DropChild(oldChild);
+        }
+
+        if (child is not null)
+        {
+            _slotToChild[resolvedSlot] = (RenderBox)child;
+            AdoptChild(child);
+        }
+    }
+
+    public override void VisitChildren(Action<RenderObject> visitor)
+    {
+        if (PlaceholderChild is { } placeholder)
+        {
+            visitor(placeholder);
+        }
+
+        if (ChildForSlot(BaselineAlignedStackSlot.EditableText) is { } editableText)
+        {
+            visitor(editableText);
+        }
+    }
+
+    public override List<DiagnosticsNode> DebugDescribeChildren()
+    {
+        var value = new List<DiagnosticsNode>();
+        foreach (BaselineAlignedStackSlot slot in Enum.GetValues<BaselineAlignedStackSlot>())
+        {
+            if (ChildForSlot(slot) is { } child)
+            {
+                value.Add(child.ToDiagnosticsNode(name: Diagnostics.EnumName(slot)));
+            }
+        }
+
+        return value;
+    }
+
+    public override void SetupParentData(RenderObject child)
+    {
+        if (child.parentData is not BaselineAlignedStackParentData)
+        {
+            child.parentData = new BaselineAlignedStackParentData();
+        }
+    }
+
+    private RenderBox? PlaceholderChild => ChildForSlot(BaselineAlignedStackSlot.Placeholder);
+
+    private RenderBox EditableTextChild
+    {
+        get
+        {
+            RenderBox? child = ChildForSlot(BaselineAlignedStackSlot.EditableText);
+            DebugAssertions.Assert(child is not null);
+            return child!;
+        }
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width) => Math.Max(
+        PlaceholderChild?.GetMinIntrinsicHeight(width) ?? 0.0,
+        EditableTextChild.GetMinIntrinsicHeight(width));
+
+    protected override double ComputeMaxIntrinsicHeight(double width) => Math.Max(
+        PlaceholderChild?.GetMaxIntrinsicHeight(width) ?? 0.0,
+        EditableTextChild.GetMaxIntrinsicHeight(width));
+
+    protected override double ComputeMinIntrinsicWidth(double height) => Math.Max(
+        PlaceholderChild?.GetMinIntrinsicWidth(height) ?? 0.0,
+        EditableTextChild.GetMinIntrinsicWidth(height));
+
+    protected override double ComputeMaxIntrinsicWidth(double height) => Math.Max(
+        PlaceholderChild?.GetMaxIntrinsicWidth(height) ?? 0.0,
+        EditableTextChild.GetMaxIntrinsicWidth(height));
 
     protected override void PerformLayout()
     {
-        Size = ComputeSize(Constraints, dry: false);
-        PositionChildren();
+        DebugAssertions.Assert(Constraints.HasTightWidth);
+
+        RenderBox? placeholder = PlaceholderChild;
+        RenderBox editableText = EditableTextChild;
+
+        var editableTextParentData = (BaselineAlignedStackParentData)editableText.parentData!;
+        var placeholderParentData = (BaselineAlignedStackParentData?)placeholder?.parentData;
+
+        Size = ComputeSize(Constraints, ChildLayoutHelper.LayoutChild, ChildLayoutHelper.GetBaseline);
+
+        double editableTextBaselineValue = editableText.GetDistanceToBaseline(EditableTextBaseline)!.Value;
+        double? placeholderBaselineValue = placeholder?.GetDistanceToBaseline(PlaceholderBaseline);
+
+        DebugAssertions.Assert(placeholder is not null || placeholderBaselineValue is null);
+        Offset baselineDiff = placeholderBaselineValue is { } value
+            ? new Offset(0.0, editableTextBaselineValue - value)
+            : Offset.Zero;
+
+        var verticalAlignment = new Alignment(0.0, TextAlignVertical.Y);
+        editableTextParentData.offset = verticalAlignment.AlongOffset(Size, editableText.Size);
+        if (placeholderParentData is not null)
+        {
+            placeholderParentData.offset = editableTextParentData.offset + baselineDiff;
+        }
     }
 
     public override void Paint(PaintingContext context, Offset offset)
     {
-        _children.DefaultPaint(context, offset);
+        RenderBox? placeholder = PlaceholderChild;
+        RenderBox editableText = EditableTextChild;
+
+        if (placeholder is not null)
+        {
+            var placeholderParentData = (BaselineAlignedStackParentData)placeholder.parentData!;
+            context.PaintChild(placeholder, offset + placeholderParentData.offset);
+        }
+
+        var editableTextParentData = (BaselineAlignedStackParentData)editableText.parentData!;
+        context.PaintChild(editableText, offset + editableTextParentData.offset);
+    }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        ComputeSize(constraints, ChildLayoutHelper.DryLayoutChild, ChildLayoutHelper.GetDryBaseline);
+
+    private Size ComputeSize(
+        BoxConstraints constraints,
+        Func<RenderBox, BoxConstraints, Size> layoutChild,
+        Func<RenderBox, BoxConstraints, TextBaseline, double?> getBaseline)
+    {
+        double width = constraints.MinWidth;
+        double height = constraints.MinHeight;
+
+        RenderBox editableText = EditableTextChild;
+        Size editableTextSize = layoutChild(editableText, constraints);
+
+        double editableTextBaselineValue = getBaseline(editableText, constraints, EditableTextBaseline)!.Value;
+        double editableTextDescent = editableTextSize.Height - editableTextBaselineValue;
+
+        RenderBox? placeholder = PlaceholderChild;
+        if (placeholder is not null)
+        {
+            Size placeholderSize = layoutChild(placeholder, constraints);
+            width = Math.Max(width, placeholderSize.Width);
+
+            double placeholderBaselineValue = getBaseline(placeholder, constraints, PlaceholderBaseline)!.Value;
+            double placeholderDescent = placeholderSize.Height - placeholderBaselineValue;
+
+            double maxExtentBaseline = Math.Max(editableTextBaselineValue, placeholderBaselineValue)
+                                       + Math.Max(editableTextDescent, placeholderDescent);
+            height = Math.Max(height, maxExtentBaseline);
+        }
+
+        height = Math.Max(height, editableTextSize.Height);
+        width = Math.Max(width, editableTextSize.Width);
+
+        var size = new Size(width, height);
+        DebugAssertions.Assert(size.IsFinite);
+        return constraints.Constrain(size);
     }
 
     protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
     {
-        RenderBox? editable = LastChild;
-        if (editable is null)
-        {
-            return false;
-        }
-        var parentData = (CupertinoBaselineAlignedStackParentData)editable.parentData!;
-        RenderBox child = editable;
+        RenderBox editableText = EditableTextChild;
+        var editableTextParentData = (BaselineAlignedStackParentData)editableText.parentData!;
+
         return result.AddWithPaintOffset(
-            parentData.offset,
+            editableTextParentData.offset,
             position,
-            (hitResult, transformed) => child.HitTest(hitResult, transformed));
-    }
-
-    public void Insert(RenderBox child, RenderBox? after = null) => _children.Insert(child, after);
-    public void Move(RenderBox child, RenderBox? after = null) => _children.Move(child, after);
-    public void Remove(RenderBox child) => _children.Remove(child);
-    public void DefaultPaint(PaintingContext context, Offset offset) => _children.DefaultPaint(context, offset);
-    public bool DefaultHitTestChildren(BoxHitTestResult result, Offset position) =>
-        _children.DefaultHitTestChildren(result, position);
-
-    public override void VisitChildren(Action<RenderObject> visitor)
-    {
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            visitor(child);
-        }
-    }
-
-    void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
-        Insert((RenderBox)child, after as RenderBox);
-
-    void IRenderObjectContainer.Move(RenderObject child, RenderObject? after) =>
-        Move((RenderBox)child, after as RenderBox);
-
-    void IRenderObjectContainer.Remove(RenderObject child) => Remove((RenderBox)child);
-
-    private Size ComputeSize(BoxConstraints constraints, bool dry)
-    {
-        double width = constraints.MinWidth;
-        double height = constraints.MinHeight;
-        double maxAscent = 0.0;
-        double maxDescent = 0.0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            Size childSize = dry ? child.GetDryLayout(constraints) : LayoutChild(child, constraints);
-            double baseline = dry
-                ? child.GetDryBaseline(constraints, TextBaseline.Alphabetic) ?? childSize.Height
-                : child.GetDistanceToBaseline(TextBaseline.Alphabetic, onlyReal: true) ?? childSize.Height;
-            width = Math.Max(width, childSize.Width);
-            height = Math.Max(height, childSize.Height);
-            maxAscent = Math.Max(maxAscent, baseline);
-            maxDescent = Math.Max(maxDescent, childSize.Height - baseline);
-        }
-        height = Math.Max(height, maxAscent + maxDescent);
-        return constraints.Constrain(new Size(width, height));
-    }
-
-    private void PositionChildren()
-    {
-        RenderBox? editable = LastChild;
-        if (editable is null)
-        {
-            return;
-        }
-        double editableBaseline = editable.GetDistanceToBaseline(TextBaseline.Alphabetic, onlyReal: true)
-                                  ?? editable.Size.Height;
-        Offset editableOffset = new Alignment(0.0, TextAlignVertical.Y).AlongOffset(Size, editable.Size);
-        ((CupertinoBaselineAlignedStackParentData)editable.parentData!).offset = editableOffset;
-        for (RenderBox? child = FirstChild; child is not null && !ReferenceEquals(child, editable);
-             child = ChildAfter(child))
-        {
-            double childBaseline = child.GetDistanceToBaseline(TextBaseline.Alphabetic, onlyReal: true)
-                                   ?? child.Size.Height;
-            ((CupertinoBaselineAlignedStackParentData)child.parentData!).offset =
-                editableOffset + new Offset(0.0, editableBaseline - childBaseline);
-        }
-    }
-
-    private double MaxIntrinsic(Func<RenderBox, double> measure)
-    {
-        double result = 0.0;
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            result = Math.Max(result, measure(child));
-        }
-        return result;
-    }
-
-    private static Size LayoutChild(RenderBox child, BoxConstraints constraints)
-    {
-        child.Layout(constraints, parentUsesSize: true);
-        return child.Size;
+            (hitResult, transformed) =>
+            {
+                DebugAssertions.Assert(transformed == position - editableTextParentData.offset);
+                return editableText.HitTest(hitResult, transformed);
+            });
     }
 }
 
@@ -1479,7 +1712,7 @@ internal sealed class CupertinoTextFieldSelectionGestureDetectorBuilder(Cupertin
         }
 
         base.OnSingleTapUp(details);
-        state.Current.OnTap?.Invoke();
+        state.Widget.OnTap?.Invoke();
     }
 
     protected override void OnDragSelectionEnd(TapDragEndDetails details)
