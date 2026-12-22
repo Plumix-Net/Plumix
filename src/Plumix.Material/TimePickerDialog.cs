@@ -836,8 +836,21 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
     private RestorableTimeOfDay _selectedTime => _selectedTimeValue ??= new(Current.InitialSelectedTime);
     private readonly RestorableBool _hourHasError = new(false);
     private readonly RestorableBool _minuteHasError = new(false);
+    private Dictionary<string, int>? _cachedNumbers;
+    private Locale? _cachedLocale;
 
     private TimePickerInput Current => Widget;
+
+    public override void DidChangeDependencies()
+    {
+        base.DidChangeDependencies();
+        Locale locale = Localizations.LocaleOf(Context);
+        if (_cachedLocale != locale)
+        {
+            _cachedNumbers = null;
+            _cachedLocale = locale;
+        }
+    }
 
     protected override string? RestorationId => Current.RestorationId;
 
@@ -859,8 +872,8 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
     private int? ParseHour(string? value)
     {
         if (value is null) return null;
-        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int newHour)) return null;
-        if (MediaQuery.MaybeAlwaysUse24HourFormatOf(Context) ?? false)
+        if (TryParseLocalizedNumber(value) is not { } newHour) return null;
+        if (TimePickerModel.HourDialTypeOf(Context) != HourDialType.TwelveHour)
         {
             return newHour is >= 0 and < TimeOfDay.HoursPerDay ? newHour : null;
         }
@@ -875,11 +888,50 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
         return newHour;
     }
 
-    private static int? ParseMinute(string? value)
+    private int? ParseMinute(string? value)
     {
         if (value is null) return null;
-        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int newMinute)) return null;
+        if (TryParseLocalizedNumber(value) is not { } newMinute) return null;
         return newMinute is >= 0 and < TimeOfDay.MinutesPerHour ? newMinute : null;
+    }
+
+    private int? TryParseLocalizedNumber(string number)
+    {
+        if (int.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedNumber))
+        {
+            return parsedNumber;
+        }
+
+        Dictionary<string, int> cachedNumbers = _cachedNumbers ??= GenerateLocalizedNumbers();
+
+        string trimmedNumber = RemoveLeadingZeros(number);
+
+        return cachedNumbers.TryGetValue(trimmedNumber, out int localizedNumber) ? localizedNumber : null;
+    }
+
+    private Dictionary<string, int> GenerateLocalizedNumbers()
+    {
+        MaterialLocalizations localizations = MaterialLocalizations.Of(Context);
+
+        // Supports 0 - 59.
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < 60; i++)
+        {
+            numbers[localizations.FormatDecimal(i)] = i;
+        }
+
+        return numbers;
+    }
+
+    private string RemoveLeadingZeros(string value)
+    {
+        string localizedZero = MaterialLocalizations.Of(Context).FormatDecimal(0);
+        while (value.StartsWith(localizedZero, StringComparison.Ordinal) && value.Length > localizedZero.Length)
+        {
+            value = value[localizedZero.Length..];
+        }
+
+        return value;
     }
 
     private string? ValidateHour(string? value)
