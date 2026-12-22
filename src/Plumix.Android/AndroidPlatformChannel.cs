@@ -249,7 +249,7 @@ internal sealed class AndroidPlatformChannel : IDisposable
         UpdateSystemUiOverlays();
     }
 
-    /// <summary>Applies the current mode again: the activity calls it when it resumes, as FlutterActivity does.</summary>
+    /// <summary>Applies the current mode again; the activity calls it after it resumes.</summary>
     public void UpdateSystemUiOverlays()
     {
         if (_activity.Window is not { } window)
