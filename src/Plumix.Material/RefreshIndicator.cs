@@ -8,19 +8,43 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/refresh_indicator.dart
 
+/// <summary>
+/// Called when the user has dragged a <see cref="RefreshIndicator"/> far enough to trigger a refresh. The returned
+/// task must complete when the refresh operation is finished.
+/// </summary>
+public delegate Task RefreshCallback();
+
+/// <summary>Indicates current status of a <see cref="RefreshIndicator"/>.</summary>
 public enum RefreshIndicatorStatus
 {
+    /// <summary>Pointer is down.</summary>
     Drag,
+
+    /// <summary>Dragged far enough that an up event will run the onRefresh callback.</summary>
     Armed,
+
+    /// <summary>Animating to the indicator's final "displacement".</summary>
     Snap,
+
+    /// <summary>Running the refresh callback.</summary>
     Refresh,
+
+    /// <summary>Animating the indicator's fade-out after refreshing.</summary>
     Done,
+
+    /// <summary>Animating the indicator's fade-out after not arming.</summary>
     Canceled,
 }
 
+/// <summary>Used to configure how <see cref="RefreshIndicator"/> can be triggered.</summary>
 public enum RefreshIndicatorTriggerMode
 {
+    /// <summary>
+    /// The indicator can be triggered regardless of the scroll position of the scrollable when the drag starts.
+    /// </summary>
     Anywhere,
+
+    /// <summary>The indicator can only be triggered if the scrollable is at the edge when the drag starts.</summary>
     OnEdge,
 }
 
@@ -34,13 +58,13 @@ internal enum RefreshIndicatorType
 public sealed class RefreshIndicator : StatefulWidget
 {
     public RefreshIndicator(
-        Func<Task> onRefresh,
+        RefreshCallback onRefresh,
         Widget child,
         double displacement = 40.0,
         double edgeOffset = 0.0,
         Color? color = null,
         Color? backgroundColor = null,
-        Func<ScrollNotification, bool>? notificationPredicate = null,
+        ScrollNotificationPredicate? notificationPredicate = null,
         string? semanticsLabel = null,
         string? semanticsValue = null,
         double strokeWidth = RefreshProgressIndicator.DefaultStrokeWidth,
@@ -66,13 +90,13 @@ public sealed class RefreshIndicator : StatefulWidget
     }
 
     private RefreshIndicator(
-        Func<Task> onRefresh,
+        RefreshCallback onRefresh,
         Widget child,
         double displacement,
         double edgeOffset,
         Color? color,
         Color? backgroundColor,
-        Func<ScrollNotification, bool>? notificationPredicate,
+        ScrollNotificationPredicate? notificationPredicate,
         string? semanticsLabel,
         string? semanticsValue,
         double strokeWidth,
@@ -85,10 +109,6 @@ public sealed class RefreshIndicator : StatefulWidget
         ArgumentNullException.ThrowIfNull(onRefresh);
         ArgumentNullException.ThrowIfNull(child);
         if (!double.IsFinite(elevation) || elevation < 0) throw new ArgumentOutOfRangeException(nameof(elevation));
-        if (indicatorType != RefreshIndicatorType.NoSpinner && (!double.IsFinite(strokeWidth) || strokeWidth <= 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(strokeWidth));
-        }
 
         OnRefresh = onRefresh;
         Child = child;
@@ -96,7 +116,7 @@ public sealed class RefreshIndicator : StatefulWidget
         EdgeOffset = edgeOffset;
         Color = color;
         BackgroundColor = backgroundColor;
-        NotificationPredicate = notificationPredicate ?? DefaultScrollNotificationPredicate;
+        NotificationPredicate = notificationPredicate ?? RawScrollbar.DefaultScrollNotificationPredicate;
         SemanticsLabel = semanticsLabel;
         SemanticsValue = semanticsValue;
         StrokeWidth = strokeWidth;
@@ -109,11 +129,11 @@ public sealed class RefreshIndicator : StatefulWidget
     public Widget Child { get; }
     public double Displacement { get; }
     public double EdgeOffset { get; }
-    public Func<Task> OnRefresh { get; }
+    public RefreshCallback OnRefresh { get; }
     public Action<RefreshIndicatorStatus?>? OnStatusChange { get; }
     public Color? Color { get; }
     public Color? BackgroundColor { get; }
-    public Func<ScrollNotification, bool> NotificationPredicate { get; }
+    public ScrollNotificationPredicate NotificationPredicate { get; }
     public string? SemanticsLabel { get; }
     public string? SemanticsValue { get; }
     public double StrokeWidth { get; }
@@ -122,13 +142,13 @@ public sealed class RefreshIndicator : StatefulWidget
     internal RefreshIndicatorType IndicatorType { get; }
 
     public static RefreshIndicator Adaptive(
-        Func<Task> onRefresh,
+        RefreshCallback onRefresh,
         Widget child,
         double displacement = 40.0,
         double edgeOffset = 0.0,
         Color? color = null,
         Color? backgroundColor = null,
-        Func<ScrollNotification, bool>? notificationPredicate = null,
+        ScrollNotificationPredicate? notificationPredicate = null,
         string? semanticsLabel = null,
         string? semanticsValue = null,
         double strokeWidth = RefreshProgressIndicator.DefaultStrokeWidth,
@@ -152,10 +172,10 @@ public sealed class RefreshIndicator : StatefulWidget
         key);
 
     public static RefreshIndicator NoSpinner(
-        Func<Task> onRefresh,
+        RefreshCallback onRefresh,
         Widget child,
         Action<RefreshIndicatorStatus?>? onStatusChange = null,
-        Func<ScrollNotification, bool>? notificationPredicate = null,
+        ScrollNotificationPredicate? notificationPredicate = null,
         string? semanticsLabel = null,
         string? semanticsValue = null,
         RefreshIndicatorTriggerMode triggerMode = RefreshIndicatorTriggerMode.OnEdge,
@@ -177,219 +197,213 @@ public sealed class RefreshIndicator : StatefulWidget
         onStatusChange,
         key);
 
-    public static bool DefaultScrollNotificationPredicate(ScrollNotification notification) => notification.Depth == 0;
-
     public override State CreateState() => new RefreshIndicatorState();
 }
 
+/// <summary>
+/// Contains the state for a <see cref="RefreshIndicator"/>. This class can be used to programmatically show the
+/// refresh indicator, see the <see cref="Show"/> method.
+/// </summary>
 public sealed class RefreshIndicatorState : State<RefreshIndicator>
 {
+    // The over-scroll distance that moves the indicator to its maximum displacement, as a percentage of the
+    // scrollable's container extent.
     private const double DragContainerExtentPercentage = 0.25;
-    private const double DragSizeFactorLimit = 1.5;
-    private static readonly TimeSpan SnapDuration = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan ScaleDuration = TimeSpan.FromMilliseconds(200);
 
-    private AnimationController? _positionController;
-    private AnimationController? _scaleController;
-    private Animation<double>? _positionFactor;
-    private Animation<double>? _scaleFactor;
+    // How much the scroll's drag gesture can overshoot the RefreshIndicator's displacement;
+    // max displacement = DragSizeFactorLimit * displacement.
+    private const double DragSizeFactorLimit = 1.5;
+
+    // When the scroll ends, the duration of the refresh indicator's animation to the RefreshIndicator's
+    // displacement.
+    private static readonly TimeSpan IndicatorSnapDuration = TimeSpan.FromMilliseconds(150);
+
+    // The duration of the ScaleTransition that starts when the refresh action has completed.
+    private static readonly TimeSpan IndicatorScaleDuration = TimeSpan.FromMilliseconds(200);
+
+    private static readonly Animatable<double> ThreeQuarterTween = new DoubleTween(begin: 0.0, end: 0.75);
+
+    private static readonly Animatable<double> DragSizeFactorLimitTween =
+        new DoubleTween(begin: 0.0, end: DragSizeFactorLimit);
+
+    private static readonly Animatable<double> OneToZeroTween = new DoubleTween(begin: 1.0, end: 0.0);
+
+    private AnimationController _positionController = null!;
+    private AnimationController _scaleController = null!;
+    private Animation<double> _positionFactor = null!;
+    private Animation<double> _scaleFactor = null!;
+    private Animation<double> _value = null!;
+    private Animation<Color?> _valueColor = null!;
+
     private RefreshIndicatorStatus? _status;
+    private Task _pendingRefreshFuture = null!;
     private bool? _isIndicatorAtTop;
     private double? _dragOffset;
-    private TaskCompletionSource? _pendingRefresh;
     private Color _effectiveValueColor = null!;
 
-    private RefreshIndicator CurrentWidget => (RefreshIndicator)StateWidget;
+    internal RefreshIndicatorStatus? Status => _status;
 
-    public RefreshIndicatorStatus? Status => _status;
-
-    public double PositionValue => _positionController?.Value ?? 0.0;
+    internal double PositionValue => _positionController.Value;
 
     public override void InitState()
     {
-        _positionController = new AnimationController(duration: SnapDuration, vsync: this);
-        _scaleController = new AnimationController(duration: ScaleDuration, vsync: this);
-        _positionFactor = new DoubleTween(begin: 0.0, end: DragSizeFactorLimit).Animate(_positionController);
-        _scaleFactor = new DoubleTween(begin: 1.0, end: 0.0).Animate(_scaleController);
+        base.InitState();
+        _positionController = new AnimationController(vsync: this);
+        _positionFactor = _positionController.Drive(DragSizeFactorLimitTween);
+
+        // The "value" of the circular progress indicator during a drag.
+        _value = _positionController.Drive(ThreeQuarterTween);
+
+        _scaleController = new AnimationController(vsync: this);
+        _scaleFactor = _scaleController.Drive(OneToZeroTween);
     }
 
     public override void DidChangeDependencies()
     {
-        SetupColor();
+        SetupColorTween();
         base.DidChangeDependencies();
     }
 
     public override void DidUpdateWidget(RefreshIndicator oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var oldIndicator = (RefreshIndicator)oldWidget;
-        if (oldIndicator.Color != CurrentWidget.Color)
+        if (oldWidget.Color != Widget.Color)
         {
-            SetupColor();
+            SetupColorTween();
         }
     }
 
     public override void Dispose()
     {
-        _positionController?.Dispose();
-        _positionController = null;
-        _scaleController?.Dispose();
-        _scaleController = null;
-
+        _positionController.Dispose();
+        _scaleController.Dispose();
         base.Dispose();
     }
 
-    public override Widget Build(BuildContext context)
+    private void SetupColorTween()
     {
-        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        var notificationChild = new NotificationListener<ScrollNotification>(
-            onNotification: HandleScrollNotification,
-            child: new NotificationListener<OverscrollIndicatorNotification>(
-                onNotification: HandleIndicatorNotification,
-                child: CurrentWidget.Child));
-        var children = new List<Widget> { notificationChild };
-
-        if (_status is not null)
-        {
-            bool atTop = _isIndicatorAtTop ?? true;
-            Widget transition = new AnimatedBuilder(
-                animation: _positionController!,
-                builder: (indicatorContext, _) => BuildIndicator(indicatorContext));
-            transition = new ScaleTransition(
-                scale: _scaleFactor!,
-                child: transition);
-            transition = new Align(
-                alignment: atTop ? Alignment.TopCenter : Alignment.BottomCenter,
-                child: transition);
-            transition = new Padding(
-                atTop
-                    ? EdgeInsets.FromLTRB(0, CurrentWidget.Displacement, 0, 0)
-                    : EdgeInsets.FromLTRB(0, 0, 0, CurrentWidget.Displacement),
-                transition);
-            transition = new SizeTransition(
-                sizeFactor: _positionFactor!,
-                alignment: new AlignmentDirectional(-1.0, atTop ? 1.0 : -1.0),
-                child: transition);
-
-            children.Add(new Positioned(
-                left: 0,
-                right: 0,
-                top: atTop ? CurrentWidget.EdgeOffset : null,
-                bottom: atTop ? null : CurrentWidget.EdgeOffset,
-                child: transition));
-        }
-
-        return new Stack(children: children);
-    }
-
-    public Task Show(bool atTop = true)
-    {
-        if (_status is RefreshIndicatorStatus.Refresh or RefreshIndicatorStatus.Snap)
-        {
-            return _pendingRefresh?.Task ?? Task.CompletedTask;
-        }
-
-        if (_status is null)
-        {
-            Start(atTop ? AxisDirection.Down : AxisDirection.Up);
-        }
-
-        ShowIndicator();
-        return _pendingRefresh?.Task ?? Task.CompletedTask;
-    }
-
-    private Widget BuildIndicator(BuildContext context)
-    {
-        var widget = CurrentWidget;
-        var theme = Theme.Of(context);
-        bool showIndeterminate = _status is RefreshIndicatorStatus.Refresh or RefreshIndicatorStatus.Done;
-
-        if (widget.IndicatorType == RefreshIndicatorType.NoSpinner)
-        {
-            return new Container();
-        }
-
+        // Reset the current value color.
+        _effectiveValueColor = Widget.Color ?? Theme.Of(Context).ColorScheme.Primary;
         Color color = _effectiveValueColor;
-        if (!showIndeterminate)
+        if (color.Alpha == 0x00)
         {
-            color = WithOpacity(color, Math.Clamp(PositionValue * DragSizeFactorLimit, 0.0, 1.0));
+            // Set an always stopped animation instead of a driven tween.
+            _valueColor = new AlwaysStoppedAnimation<Color?>(color);
         }
-
-        Widget materialIndicator = new RefreshProgressIndicator(
-            value: showIndeterminate ? null : Math.Clamp(PositionValue * 0.75, 0.0, 0.75),
-            valueColor: new AlwaysStoppedAnimation<Color?>(color),
-            backgroundColor: widget.BackgroundColor,
-            strokeWidth: widget.StrokeWidth,
-            elevation: widget.Elevation,
-            semanticsLabel: widget.SemanticsLabel ?? MaterialLocalizations.Of(context).RefreshIndicatorSemanticLabel,
-            semanticsValue: widget.SemanticsValue);
-
-        if (widget.IndicatorType == RefreshIndicatorType.Adaptive
-            && theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS)
+        else
         {
-            return new CupertinoActivityIndicator(color: widget.Color);
+            // Respect the alpha of the given color.
+            _valueColor = _positionController.Drive(
+                new ColorTween(
+                    begin: color.WithAlpha(0),
+                    end: color.WithAlpha(color.Alpha))
+                    .Chain(new CurveTween(curve: new Interval(0.0, 1.0 / DragSizeFactorLimit))));
         }
+    }
 
-        return materialIndicator;
+    private bool ShouldStart(ScrollNotification notification)
+    {
+        // If the notification.dragDetails is null, this scroll is not triggered by
+        // user dragging. It may be a result of ScrollController.jumpTo or ballistic scroll.
+        // In this case, we don't want to trigger the refresh indicator.
+        return (notification is ScrollStartNotification { HasDragDetails: true }
+                || (notification is ScrollUpdateNotification { HasDragDetails: true }
+                    && Widget.TriggerMode == RefreshIndicatorTriggerMode.Anywhere))
+               && ((notification.Metrics.AxisDirection == AxisDirection.Up
+                    && notification.Metrics.ExtentAfter == 0.0)
+                   || (notification.Metrics.AxisDirection == AxisDirection.Down
+                       && notification.Metrics.ExtentBefore == 0.0))
+               && _status is null
+               && Start(notification.Metrics.AxisDirection);
     }
 
     private bool HandleScrollNotification(ScrollNotification notification)
     {
-        if (!CurrentWidget.NotificationPredicate(notification)) return false;
+        if (!Widget.NotificationPredicate(notification))
+        {
+            return false;
+        }
 
         if (ShouldStart(notification))
         {
-            SetStatus(RefreshIndicatorStatus.Drag);
+            SetState(() =>
+            {
+                _status = RefreshIndicatorStatus.Drag;
+                Widget.OnStatusChange?.Invoke(_status);
+            });
             return false;
         }
 
-        bool? atTopNow = notification.Metrics.AxisDirection switch
+        bool? indicatorAtTopNow = notification.Metrics.AxisDirection switch
         {
             AxisDirection.Down or AxisDirection.Up => true,
-            _ => (bool?)null,
+            _ => null,
         };
-        if (atTopNow != _isIndicatorAtTop)
+        if (indicatorAtTopNow != _isIndicatorAtTop)
         {
             if (_status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed)
             {
-                BeginDismiss(RefreshIndicatorStatus.Canceled);
+                Dismiss(RefreshIndicatorStatus.Canceled);
             }
-            return false;
         }
-
-        if (notification is ScrollUpdateNotification update)
+        else if (notification is ScrollUpdateNotification update)
         {
             if (_status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed)
             {
-                double delta = update.ScrollDelta ?? 0.0;
-                _dragOffset = notification.Metrics.AxisDirection == AxisDirection.Down
-                    ? (_dragOffset ?? 0) - delta
-                    : (_dragOffset ?? 0) + delta;
+                if (notification.Metrics.AxisDirection == AxisDirection.Down)
+                {
+                    _dragOffset -= update.ScrollDelta!.Value;
+                }
+                else if (notification.Metrics.AxisDirection == AxisDirection.Up)
+                {
+                    _dragOffset += update.ScrollDelta!.Value;
+                }
+
                 CheckDragOffset(notification.Metrics.ViewportDimension);
             }
 
             if (_status == RefreshIndicatorStatus.Armed && !update.HasDragDetails)
             {
+                // On iOS start the refresh when the Scrollable bounces back from the
+                // overscroll (ScrollNotification indicating this don't have dragDetails
+                // because the scroll activity is not directly triggered by a drag).
                 ShowIndicator();
             }
         }
-        else if (notification is OverscrollNotification overscroll
-                 && _status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed)
+        else if (notification is OverscrollNotification overscroll)
         {
-            _dragOffset = notification.Metrics.AxisDirection == AxisDirection.Down
-                ? (_dragOffset ?? 0) - overscroll.Overscroll
-                : (_dragOffset ?? 0) + overscroll.Overscroll;
-            CheckDragOffset(notification.Metrics.ViewportDimension);
+            if (_status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed)
+            {
+                if (notification.Metrics.AxisDirection == AxisDirection.Down)
+                {
+                    _dragOffset -= overscroll.Overscroll;
+                }
+                else if (notification.Metrics.AxisDirection == AxisDirection.Up)
+                {
+                    _dragOffset += overscroll.Overscroll;
+                }
+
+                CheckDragOffset(notification.Metrics.ViewportDimension);
+            }
         }
         else if (notification is ScrollEndNotification)
         {
-            if (_status == RefreshIndicatorStatus.Armed && PositionValue >= 1.0)
+            switch (_status)
             {
-                ShowIndicator();
-            }
-            else if (_status is RefreshIndicatorStatus.Armed or RefreshIndicatorStatus.Drag)
-            {
-                BeginDismiss(RefreshIndicatorStatus.Canceled);
+                case RefreshIndicatorStatus.Armed:
+                    if (_positionController.Value < 1.0)
+                    {
+                        Dismiss(RefreshIndicatorStatus.Canceled);
+                    }
+                    else
+                    {
+                        ShowIndicator();
+                    }
+
+                    break;
+                case RefreshIndicatorStatus.Drag:
+                    Dismiss(RefreshIndicatorStatus.Canceled);
+                    break;
             }
         }
 
@@ -412,145 +426,208 @@ public sealed class RefreshIndicatorState : State<RefreshIndicator>
         return false;
     }
 
-    private bool ShouldStart(ScrollNotification notification)
-    {
-        bool isDragStart = notification is ScrollStartNotification { HasDragDetails: true };
-        bool isAnywhereUpdate = notification is ScrollUpdateNotification { HasDragDetails: true }
-                                && CurrentWidget.TriggerMode == RefreshIndicatorTriggerMode.Anywhere;
-        if (!isDragStart && !isAnywhereUpdate) return false;
-
-        var metrics = notification.Metrics;
-        bool atSupportedEdge = (metrics.AxisDirection == AxisDirection.Down && metrics.ExtentBefore == 0.0)
-                               || (metrics.AxisDirection == AxisDirection.Up && metrics.ExtentAfter == 0.0);
-        return atSupportedEdge && _status is null && Start(metrics.AxisDirection);
-    }
-
     private bool Start(AxisDirection direction)
     {
-        if (direction is AxisDirection.Left or AxisDirection.Right) return false;
-        _isIndicatorAtTop = true;
-        _dragOffset = 0;
-        _scaleController!.SetValue(0.0);
-        _positionController!.SetValue(0.0);
+        DebugAssertions.Assert(_status is null);
+        DebugAssertions.Assert(_isIndicatorAtTop is null);
+        DebugAssertions.Assert(_dragOffset is null);
+        switch (direction)
+        {
+            case AxisDirection.Down:
+            case AxisDirection.Up:
+                _isIndicatorAtTop = true;
+                break;
+            case AxisDirection.Left:
+            case AxisDirection.Right:
+                _isIndicatorAtTop = null;
+                // we do not support horizontal scroll views.
+                return false;
+        }
+
+        _dragOffset = 0.0;
+        _scaleController.SetValue(0.0);
+        _positionController.SetValue(0.0);
         return true;
     }
 
     private void CheckDragOffset(double containerExtent)
     {
-        if (containerExtent <= 0) return;
-        double newValue = (_dragOffset ?? 0) / (containerExtent * DragContainerExtentPercentage);
+        DebugAssertions.Assert(_status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed);
+        double newValue = _dragOffset!.Value / (containerExtent * DragContainerExtentPercentage);
         if (_status == RefreshIndicatorStatus.Armed)
         {
             newValue = Math.Max(newValue, 1.0 / DragSizeFactorLimit);
         }
 
-        _positionController!.SetValue(Math.Clamp(newValue, 0.0, 1.0));
-        if (_status == RefreshIndicatorStatus.Drag
-            && ResolveValueColor().Alpha == _effectiveValueColor.Alpha)
+        // This triggers various rebuilds.
+        _positionController.SetValue(BoxConstraints.ClampDouble(newValue, 0.0, 1.0));
+        if (_status == RefreshIndicatorStatus.Drag && _valueColor.Value!.Alpha == _effectiveValueColor.Alpha)
         {
-            SetStatus(RefreshIndicatorStatus.Armed);
+            _status = RefreshIndicatorStatus.Armed;
+            Widget.OnStatusChange?.Invoke(_status);
         }
     }
 
-    private void ShowIndicator()
-    {
-        _pendingRefresh = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        SetStatus(RefreshIndicatorStatus.Snap);
-        EventLoop.RunAsync(() => SnapAndRefreshAsync());
-    }
-
-    private async Task SnapAndRefreshAsync()
-    {
-        await _positionController!
-            .AnimateTo(1.0 / DragSizeFactorLimit, SnapDuration)
-            .Task;
-        if (!Mounted || _status != RefreshIndicatorStatus.Snap)
-        {
-            return;
-        }
-
-        SetStatus(RefreshIndicatorStatus.Refresh);
-        try
-        {
-            await CurrentWidget.OnRefresh();
-        }
-        catch
-        {
-            // Flutter completes the show future and dismisses even when the refresh future fails.
-        }
-
-        _pendingRefresh?.TrySetResult();
-        if (Mounted && _status == RefreshIndicatorStatus.Refresh)
-        {
-            await DismissAsync(RefreshIndicatorStatus.Done);
-        }
-    }
-
-    private void BeginDismiss(RefreshIndicatorStatus status)
-    {
-        EventLoop.RunAsync(() => DismissAsync(status));
-    }
-
-    private async Task DismissAsync(RefreshIndicatorStatus status)
+    // Stop showing the refresh indicator.
+    private void Dismiss(RefreshIndicatorStatus newMode) => EventLoop.RunAsync(async () =>
     {
         await Task.Yield();
-        if (!Mounted)
+        // This can only be called from ShowIndicator() when refreshing and
+        // HandleScrollNotification in response to a ScrollEndNotification or
+        // direction change.
+        DebugAssertions.Assert(newMode is RefreshIndicatorStatus.Canceled or RefreshIndicatorStatus.Done);
+        SetState(() =>
         {
-            return;
+            _status = newMode;
+            Widget.OnStatusChange?.Invoke(_status);
+        });
+        switch (_status)
+        {
+            case RefreshIndicatorStatus.Done:
+                await _scaleController.AnimateTo(1.0, duration: IndicatorScaleDuration);
+                break;
+            case RefreshIndicatorStatus.Canceled:
+                await _positionController.AnimateTo(0.0, duration: IndicatorScaleDuration);
+                break;
+            default:
+                DebugAssertions.Assert(false);
+                break;
         }
 
-        SetStatus(status);
-        if (status == RefreshIndicatorStatus.Done)
+        if (Mounted && _status == newMode)
         {
-            await _scaleController!.AnimateTo(1.0, ScaleDuration).Task;
+            _dragOffset = null;
+            _isIndicatorAtTop = null;
+            SetState(() => _status = null);
         }
-        else
-        {
-            await _positionController!.AnimateTo(0.0, ScaleDuration).Task;
-        }
+    });
 
-        if (Mounted && _status == status)
-        {
-            ResetToIdle();
-        }
-    }
-
-    private void ResetToIdle()
+    // Dart's `_show`.
+    private void ShowIndicator()
     {
-        _status = null;
-        _dragOffset = null;
-        _isIndicatorAtTop = null;
-        _positionController!.SetValue(0.0);
-        _scaleController!.SetValue(0.0);
-        _pendingRefresh = null;
-        SetState(static () => { });
+        DebugAssertions.Assert(_status != RefreshIndicatorStatus.Refresh);
+        DebugAssertions.Assert(_status != RefreshIndicatorStatus.Snap);
+        var completer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingRefreshFuture = completer.Task;
+        _status = RefreshIndicatorStatus.Snap;
+        Widget.OnStatusChange?.Invoke(_status);
+        _positionController
+            .AnimateTo(1.0 / DragSizeFactorLimit, duration: IndicatorSnapDuration)
+            .WhenComplete(() =>
+            {
+                if (Mounted && _status == RefreshIndicatorStatus.Snap)
+                {
+                    // Show the indeterminate progress indicator.
+                    SetState(() => _status = RefreshIndicatorStatus.Refresh);
+                    EventLoop.RunAsync(() => RunRefresh(completer));
+                }
+            });
     }
 
-    private void SetStatus(RefreshIndicatorStatus status)
+    // Dart's `widget.onRefresh().whenComplete(...)`: an error of the refresh still ends the indicator and is then
+    // reported as unhandled.
+    private async Task RunRefresh(TaskCompletionSource completer)
     {
-        _status = status;
-        CurrentWidget.OnStatusChange?.Invoke(status);
-        SetState(static () => { });
-    }
-
-    private void SetupColor()
-    {
-        _effectiveValueColor = CurrentWidget.Color ?? Theme.Of(Context).ColorScheme.Primary;
-    }
-
-    private Color ResolveValueColor()
-    {
-        if (_effectiveValueColor.Alpha == 0)
+        Task refreshResult = Widget.OnRefresh();
+        try
         {
-            return _effectiveValueColor;
+            await refreshResult;
+        }
+        finally
+        {
+            if (Mounted && _status == RefreshIndicatorStatus.Refresh)
+            {
+                completer.SetResult();
+                Dismiss(RefreshIndicatorStatus.Done);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Show the refresh indicator and run the refresh callback as if it had been started interactively. If this
+    /// method is called while the refresh callback is running, it quietly does nothing.
+    /// </summary>
+    /// <returns>A task that completes when the refresh callback's task completes.</returns>
+    public Task Show(bool atTop = true)
+    {
+        if (_status is not (RefreshIndicatorStatus.Refresh or RefreshIndicatorStatus.Snap))
+        {
+            if (_status is null)
+            {
+                Start(atTop ? AxisDirection.Down : AxisDirection.Up);
+            }
+
+            ShowIndicator();
         }
 
-        return WithOpacity(
-            _effectiveValueColor,
-            Math.Clamp(PositionValue * DragSizeFactorLimit, 0.0, 1.0));
+        return _pendingRefreshFuture;
     }
 
-    // Dart: `ColorTween(begin: color.withAlpha(0), end: color.withAlpha(color.alpha))` at the drag fraction.
-    private static Color WithOpacity(Color color, double opacity) =>
-        Color.Lerp(color.WithAlpha(0), color.WithAlpha(color.Alpha), opacity);
+    public override Widget Build(BuildContext context)
+    {
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        Widget child = new NotificationListener<ScrollNotification>(
+            onNotification: HandleScrollNotification,
+            child: new NotificationListener<OverscrollIndicatorNotification>(
+                onNotification: HandleIndicatorNotification,
+                child: Widget.Child));
+        DebugAssertions.Assert(_status is null == _dragOffset is null);
+        DebugAssertions.Assert(_status is null == _isIndicatorAtTop is null);
+
+        bool showIndeterminateIndicator = _status is RefreshIndicatorStatus.Refresh or RefreshIndicatorStatus.Done;
+
+        var children = new List<Widget> { child };
+        if (_status is not null)
+        {
+            bool atTop = _isIndicatorAtTop!.Value;
+            children.Add(new Positioned(
+                top: atTop ? Widget.EdgeOffset : null,
+                bottom: !atTop ? Widget.EdgeOffset : null,
+                left: 0.0,
+                right: 0.0,
+                child: new SizeTransition(
+                    alignment: new AlignmentDirectional(-1.0, atTop ? 1.0 : -1.0),
+                    sizeFactor: _positionFactor, // This is what brings it down.
+                    child: new Padding(
+                        atTop
+                            ? EdgeInsets.Only(top: Widget.Displacement)
+                            : EdgeInsets.Only(bottom: Widget.Displacement),
+                        new Align(
+                            alignment: atTop ? Alignment.TopCenter : Alignment.BottomCenter,
+                            child: new ScaleTransition(
+                                scale: _scaleFactor,
+                                child: new AnimatedBuilder(
+                                    animation: _positionController,
+                                    builder: (indicatorContext, _) =>
+                                        BuildIndicator(indicatorContext, showIndeterminateIndicator))))))));
+        }
+
+        return new Stack(children: children);
+    }
+
+    // The body of the AnimatedBuilder's builder.
+    private Widget BuildIndicator(BuildContext context, bool showIndeterminateIndicator)
+    {
+        Widget materialIndicator = new RefreshProgressIndicator(
+            semanticsLabel: Widget.SemanticsLabel ?? MaterialLocalizations.Of(context).RefreshIndicatorSemanticLabel,
+            semanticsValue: Widget.SemanticsValue,
+            value: showIndeterminateIndicator ? null : _value.Value,
+            valueColor: _valueColor,
+            backgroundColor: Widget.BackgroundColor,
+            strokeWidth: Widget.StrokeWidth,
+            elevation: Widget.Elevation);
+
+        Widget cupertinoIndicator = new CupertinoActivityIndicator(color: Widget.Color);
+
+        return Widget.IndicatorType switch
+        {
+            RefreshIndicatorType.Material => materialIndicator,
+            RefreshIndicatorType.Adaptive => Theme.Of(context).Platform switch
+            {
+                TargetPlatform.IOS or TargetPlatform.MacOS => cupertinoIndicator,
+                _ => materialIndicator,
+            },
+            _ => new Container(),
+        };
+    }
 }
