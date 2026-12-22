@@ -307,11 +307,6 @@ internal sealed class RenderOverlayTheater : RenderBox,
             : (new Offset() & Size);
     }
 
-    protected override Rect? DescribeSemanticsClip(RenderObject? child)
-    {
-        return DescribeApproximatePaintClip(child);
-    }
-
     /// <remarks>
     /// Flutter's <c>_RenderTheater.visitChildren</c>: every entry, on- and offstage, followed by the
     /// overlay children hosted on it. Deferred children are adopted but never listed in the sibling

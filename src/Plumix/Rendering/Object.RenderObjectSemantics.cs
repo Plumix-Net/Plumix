@@ -116,8 +116,12 @@ internal sealed record SemanticsGeometry(
             Rect? localSemanticsClipInParent =
                 TransformClip(nodeParent.InvokeDescribeSemanticsClip(node), transform);
             paintClipRect = IntersectRects(paintClipRect, localPaintClipInParent);
+            // Without a semantics clip so far the paint clip must not start one: it would hide the
+            // parent's semantics clip from the fallback below.
             semanticsClipRect = localSemanticsClipInParent
-                                ?? IntersectRects(semanticsClipRect, localPaintClipInParent ?? semanticsClipRect);
+                                ?? (semanticsClipRect is null
+                                    ? null
+                                    : IntersectRects(semanticsClipRect, localPaintClipInParent));
             nodeParent.ApplyPaintTransform(node, transform);
         }
 
@@ -158,8 +162,15 @@ internal sealed record SemanticsGeometry(
             Hidden: isRectHidden);
     }
 
-    internal static Rect? TransformClip(Rect? rect, Matrix4 transform) =>
-        rect is { } value ? SemanticsNode.TransformRect(transform, value) : null;
+    internal static Rect? TransformClip(Rect? rect, Matrix4 transform)
+    {
+        if (rect is not { } value)
+        {
+            return null;
+        }
+
+        return IsEmpty(value) || IsZero(transform) ? default(Rect) : SemanticsNode.TransformRect(transform, value);
+    }
 
     internal static Rect? IntersectRects(Rect? a, Rect? b)
     {
@@ -868,9 +879,14 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
         {
             bool isSemanticsHidden = ConfigProvider.Original.IsHidden
                                      || (!(ParentData?.MergeIntoParent ?? false) && newGeometry.Hidden);
-            bool sizeChanged = currentGeometry.Rect.Size != newGeometry.Rect.Size;
-            bool visibilityChanged = ConfigProvider.Effective.IsHidden != isSemanticsHidden;
-            if (!sizeChanged && !visibilityChanged)
+            // Dart compares `rect.size` and the effective configuration only. That misses two moves the
+            // descendants depend on: `UpdateChildren` resets the configuration, so a node that was hidden and
+            // comes back on screen in the same flush looks unchanged, and a node larger than its clip can show
+            // another part of itself at the same size. See `docs/ai/DIVERGENCES.md`.
+            bool rectChanged = currentGeometry.Rect != newGeometry.Rect;
+            bool visibilityChanged = currentGeometry.Hidden != newGeometry.Hidden
+                                     || ConfigProvider.Effective.IsHidden != isSemanticsHidden;
+            if (!rectChanged && !visibilityChanged)
             {
                 return;
             }

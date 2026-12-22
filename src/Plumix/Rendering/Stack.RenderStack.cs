@@ -432,8 +432,6 @@ public class RenderStack : RenderBox,
     protected override Rect? DescribeApproximatePaintClip(RenderObject? child) =>
         _hasVisualOverflow && ClipBehavior != Clip.None ? (new Offset() & Size) : null;
 
-    protected override Rect? DescribeSemanticsClip(RenderObject? child) => DescribeApproximatePaintClip(child);
-
     public override void VisitChildren(Action<RenderObject> visitor)
     {
         for (RenderBox? child = FirstChild; child != null; child = ChildAfter(child))
