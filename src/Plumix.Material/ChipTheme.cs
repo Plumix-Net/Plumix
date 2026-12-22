@@ -21,8 +21,8 @@ public sealed partial record ChipThemeData(
     Color? CheckmarkColor = null,
     EdgeInsetsGeometry? LabelPadding = null,
     EdgeInsetsGeometry? Padding = null,
-    BorderSide? Side = null,
-    ShapeBorder? Shape = null,
+    WidgetStateBorderSide? Side = null,
+    OutlinedBorder? Shape = null,
     TextStyle? LabelStyle = null,
     TextStyle? SecondaryLabelStyle = null,
     Brightness? Brightness = null,
@@ -50,8 +50,8 @@ public sealed partial record ChipThemeData(
         Color? checkmarkColor = null,
         EdgeInsetsGeometry? labelPadding = null,
         EdgeInsetsGeometry? padding = null,
-        BorderSide? side = null,
-        ShapeBorder? shape = null,
+        WidgetStateBorderSide? side = null,
+        OutlinedBorder? shape = null,
         TextStyle? labelStyle = null,
         TextStyle? secondaryLabelStyle = null,
         Brightness? brightness = null,
@@ -152,9 +152,9 @@ public sealed partial record ChipThemeData(
             "labelPadding", LabelPadding, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<BorderSide?>(
+        properties.Add(new DiagnosticsProperty<WidgetStateBorderSide?>(
             "side", Side, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<ShapeBorder?>(
+        properties.Add(new DiagnosticsProperty<OutlinedBorder?>(
             "shape", Shape, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<TextStyle?>(
             "labelStyle", LabelStyle, defaultValue: DiagnosticsDefaults.NullValue));

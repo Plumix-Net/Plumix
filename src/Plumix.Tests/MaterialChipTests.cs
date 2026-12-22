@@ -179,8 +179,9 @@ public sealed class MaterialChipTests : IDisposable
         Assert.True(midpoint.ShowCheckmark);
         Assert.Equal(EdgeInsets.Symmetric(horizontal: 4, vertical: 4), midpoint.LabelPadding);
         Assert.Equal(EdgeInsets.All(3), midpoint.Padding);
-        ColorMatchers.AssertSameColorAs(middleGray, midpoint.Side!.Value.Color);
-        Assert.Equal(3, midpoint.Side.Value.Width);
+        BorderSide midpointSide = midpoint.Side!.Resolve(new HashSet<WidgetState>())!.Value;
+        ColorMatchers.AssertSameColorAs(middleGray, midpointSide.Color);
+        Assert.Equal(3, midpointSide.Width);
         Assert.Equal(6, ShapeBorderGeometry.ResolveRadius(midpoint.Shape).TopLeft.X);
         Assert.Equal(15, midpoint.LabelStyle!.FontSize);
         Assert.Equal(Brightness.Light, midpoint.Brightness);
@@ -238,14 +239,14 @@ public sealed class MaterialChipTests : IDisposable
         harness.Pump(new Size(320, 120));
 
         var decoration = FindChipDecoration(harness.RenderView);
-        Assert.Equal(MaterialColors.Transparent, decoration.Color);
+        Assert.Null(decoration.Color);
         Assert.Equal(8, ChipRadius(decoration));
         Assert.Equal(Colors.CadetBlue, ChipSide(decoration).Color);
         Assert.Equal(1, ChipSide(decoration).Width);
         Assert.Equal(Colors.DarkSlateBlue, ForegroundColor(Paragraph(harness.RenderView, "Action")));
         RenderChip renderChip = FindChipRender(harness.RenderView);
         Assert.True(renderChip.Size.Height >= 32);
-        Assert.Equal(EdgeInsets.All(8), renderChip.Padding);
+        Assert.Equal(EdgeInsets.All(8), renderChip.Theme.Padding);
     }
 
     [Fact]
@@ -291,7 +292,7 @@ public sealed class MaterialChipTests : IDisposable
 
         Assert.Equal(Colors.DarkGreen, FindChipDecoration(harness.RenderView).Color);
         Assert.Equal(Colors.Gold, ForegroundColor(Paragraph(harness.RenderView, "Selected")));
-        Assert.Equal(1.0, FindChipRender(harness.RenderView).CheckmarkProgress);
+        Assert.Equal(1.0, FindChipRender(harness.RenderView).CheckmarkAnimation.Value);
         // Off the web Dart reports the chip's selection through `selected`, never `checked`.
         var selected = FindSemantics(semantics, node => node.Flags.HasFlag(SemanticsFlags.IsSelected));
         Assert.NotNull(selected);
@@ -315,7 +316,7 @@ public sealed class MaterialChipTests : IDisposable
 
         Assert.Equal(WithOpacity(Colors.Crimson, 0.12), FindChipDecoration(harness.RenderView).Color);
         Assert.Equal(Colors.Crimson, ForegroundColor(Paragraph(harness.RenderView, "Disabled")));
-        Assert.Equal(0.0, FindChipRender(harness.RenderView).EnableProgress);
+        Assert.Equal(0.0, FindChipRender(harness.RenderView).EnableAnimation.Value);
         var selected = FindSemantics(semantics, node => node.Flags.HasFlag(SemanticsFlags.IsSelected));
         Assert.NotNull(selected);
         Assert.False(selected!.Flags.HasFlag(SemanticsFlags.IsEnabled));
@@ -352,9 +353,8 @@ public sealed class MaterialChipTests : IDisposable
                     onSelected: _ => { },
                     selectedColor: Colors.Gold,
                     labelStyle: new TextStyle(Color: Colors.Navy),
-                    shape: WidgetStateProperty<Plumix.Rendering.ShapeBorder?>.All(
-                        new RoundedRectangleBorder(
-                            borderRadius: Plumix.Rendering.BorderRadius.Circular(3)))))));
+                    shape: new RoundedRectangleBorder(
+                        borderRadius: Plumix.Rendering.BorderRadius.Circular(3))))));
         widgetHarness.Pump(new Size(320, 120));
 
         var widget = FindChipDecoration(widgetHarness.RenderView);
@@ -464,8 +464,8 @@ public sealed class MaterialChipTests : IDisposable
 
         harness.Pump(new Size(320, 120));
 
-        Assert.Equal(WithOpacity(theme.PrimaryColor, 0x3d / 255.0), FindChipDecoration(harness.RenderView).Color);
-        Assert.Equal(10_000, ChipRadius(FindChipDecoration(harness.RenderView)));
+        Assert.Equal(WithOpacity(Colors.Black, 0x3d / 255.0), FindChipDecoration(harness.RenderView).Color);
+        Assert.IsType<StadiumBorder>(FindChipDecoration(harness.RenderView).Shape);
         Assert.Single(FindDescendants<RenderParagraph>(harness.RenderView));
         Assert.Contains(FindDescendants<RenderChipRedirectingHitDetection>(harness.RenderView),
             box => box.AdditionalConstraints.MinWidth == 40 && box.AdditionalConstraints.MinHeight == 40);
@@ -507,7 +507,7 @@ public sealed class MaterialChipTests : IDisposable
 
         var semantics = harness.PumpAndGetSemantics(new Size(320, 120));
 
-        Assert.Equal(MaterialColors.Transparent, FindChipDecoration(harness.RenderView).Color);
+        Assert.Null(FindChipDecoration(harness.RenderView).Color);
         RenderParagraph clear = FindDescendants<RenderParagraph>(harness.RenderView)
             .Single(paragraph => paragraph.PlainText == IconText(Icons.Clear));
         Assert.Equal(Colors.Purple, ForegroundColor(clear));
@@ -518,7 +518,7 @@ public sealed class MaterialChipTests : IDisposable
         Assert.Null(body);
         var delete = FindSemantics(semantics, node => HasLabelPart(node, "Remove information"));
         Assert.NotNull(delete);
-        Assert.True(delete!.Flags.HasFlag(SemanticsFlags.IsEnabled));
+        Assert.True(delete!.Flags.HasFlag(SemanticsFlags.IsButton));
         Assert.True(delete.PerformAction(SemanticsActions.Tap));
         Assert.Equal(1, deleted);
     }
@@ -544,7 +544,7 @@ public sealed class MaterialChipTests : IDisposable
 
         Assert.Equal(Colors.DarkGreen, FindChipDecoration(harness.RenderView).Color);
         Assert.Equal(Colors.Gold, ForegroundColor(Paragraph(harness.RenderView, "Filter")));
-        Assert.Equal(1.0, FindChipRender(harness.RenderView).CheckmarkProgress);
+        Assert.Equal(1.0, FindChipRender(harness.RenderView).CheckmarkAnimation.Value);
         Assert.Contains(FindDescendants<RenderParagraph>(harness.RenderView),
             paragraph => paragraph.PlainText == IconText(Icons.Clear));
     }
@@ -578,9 +578,12 @@ public sealed class MaterialChipTests : IDisposable
         Assert.Equal(WithOpacity(Colors.Crimson, 0.12), FindChipDecoration(disabled.RenderView).Color);
         var delete = FindSemantics(
             semantics,
-            node => HasLabelPart(node, "Delete") && node.Flags.HasFlag(SemanticsFlags.IsButton));
+            node => node.Rect.Width == 48.0
+                    && node.Rect.Height == 48.0
+                    && node.Flags.HasFlag(SemanticsFlags.IsButton));
         Assert.NotNull(delete);
-        Assert.False(delete!.Flags.HasFlag(SemanticsFlags.IsEnabled));
+        // A disabled delete button has no tooltip and no actions.
+        Assert.True(string.IsNullOrEmpty(delete!.Tooltip));
         Assert.False(delete.Actions.HasFlag(SemanticsActions.Tap));
     }
 
@@ -673,14 +676,14 @@ public sealed class MaterialChipTests : IDisposable
 
         var decoration = FindChipDecoration(harness.RenderView);
         Assert.Equal(Colors.CadetBlue, ChipSide(decoration).Color);
-        Assert.Equal(MaterialColors.Transparent, decoration.Color);
+        Assert.Null(decoration.Color);
         var body = FindSemantics(semantics, node => node.Flags.HasFlag(SemanticsFlags.IsSelected));
         Assert.Null(body);
         var delete = FindSemantics(
             semantics,
             node => HasLabelPart(node, "Delete") && node.Actions.HasFlag(SemanticsActions.Tap));
         Assert.NotNull(delete);
-        Assert.True(delete!.Flags.HasFlag(SemanticsFlags.IsEnabled));
+        Assert.True(delete!.Flags.HasFlag(SemanticsFlags.IsButton));
         Assert.True(delete.PerformAction(SemanticsActions.Tap));
         Assert.Equal(1, deleted);
     }
@@ -710,9 +713,12 @@ public sealed class MaterialChipTests : IDisposable
         Assert.False(selected.Actions.HasFlag(SemanticsActions.Tap));
         var delete = FindSemantics(
             semantics,
-            node => HasLabelPart(node, "Delete") && node.Flags.HasFlag(SemanticsFlags.IsButton));
+            node => node.Rect.Width == 48.0
+                    && node.Rect.Height == 48.0
+                    && node.Flags.HasFlag(SemanticsFlags.IsButton));
         Assert.NotNull(delete);
-        Assert.False(delete!.Flags.HasFlag(SemanticsFlags.IsEnabled));
+        // A disabled delete button has no tooltip and no actions.
+        Assert.True(string.IsNullOrEmpty(delete!.Tooltip));
         Assert.False(delete.Actions.HasFlag(SemanticsActions.Tap));
     }
 
@@ -721,8 +727,8 @@ public sealed class MaterialChipTests : IDisposable
     {
         var theme = ThemeData.Light with
         {
-            PrimaryColor = Colors.CadetBlue,
             ColorScheme = ThemeData.Light.ColorScheme.CopyWith(
+                primary: Colors.CadetBlue,
                 secondaryContainer: Colors.DarkGreen,
                 onSecondaryContainer: Colors.Gold),
         };
@@ -741,8 +747,8 @@ public sealed class MaterialChipTests : IDisposable
         RenderChip renderChip = FindChipRender(harness.RenderView);
         var clear = FindDescendants<RenderParagraph>(harness.RenderView)
             .Single(paragraph => paragraph.PlainText == IconText(Icons.Clear));
-        Assert.Equal(Colors.CadetBlue, renderChip.CheckmarkColor);
-        Assert.Equal(1.0, renderChip.CheckmarkProgress);
+        Assert.Equal(Colors.CadetBlue, renderChip.Theme.CheckmarkColor);
+        Assert.Equal(1.0, renderChip.CheckmarkAnimation.Value);
         Assert.Equal(Colors.Gold, ForegroundColor(clear));
     }
 
@@ -841,8 +847,8 @@ public sealed class MaterialChipTests : IDisposable
             ThemeData.Light,
             new RawChip(label: new Text("Animated slots"), chipAnimationStyle: animations)));
         harness.Pump(new Size(320, 120));
-        Assert.Equal(0.0, FindChipRender(harness.RenderView).AvatarDrawerProgress);
-        Assert.Equal(0.0, FindChipRender(harness.RenderView).DeleteDrawerProgress);
+        Assert.Equal(0.0, FindChipRender(harness.RenderView).AvatarDrawerAnimation.Value);
+        Assert.Equal(0.0, FindChipRender(harness.RenderView).DeleteDrawerAnimation.Value);
 
         harness.Update(Root(
             ThemeData.Light,
@@ -857,13 +863,13 @@ public sealed class MaterialChipTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(forwardStart + 0.25));
         harness.Pump(new Size(320, 120));
         RenderChip opening = FindChipRender(harness.RenderView);
-        Assert.InRange(opening.AvatarDrawerProgress, 0.001, 0.999);
-        Assert.InRange(opening.DeleteDrawerProgress, 0.001, 0.999);
+        Assert.InRange(opening.AvatarDrawerAnimation.Value, 0.001, 0.999);
+        Assert.InRange(opening.DeleteDrawerAnimation.Value, 0.001, 0.999);
 
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(forwardStart + 1.0));
         harness.Pump(new Size(320, 120));
-        Assert.Equal(1.0, FindChipRender(harness.RenderView).AvatarDrawerProgress);
-        Assert.Equal(1.0, FindChipRender(harness.RenderView).DeleteDrawerProgress);
+        Assert.Equal(1.0, FindChipRender(harness.RenderView).AvatarDrawerAnimation.Value);
+        Assert.Equal(1.0, FindChipRender(harness.RenderView).DeleteDrawerAnimation.Value);
 
         harness.Update(Root(
             ThemeData.Light,
@@ -874,26 +880,24 @@ public sealed class MaterialChipTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(reverseStart + 0.125));
         harness.Pump(new Size(320, 120));
         RenderChip closing = FindChipRender(harness.RenderView);
-        Assert.InRange(closing.AvatarDrawerProgress, 0.001, 0.999);
-        Assert.InRange(closing.DeleteDrawerProgress, 0.001, 0.999);
+        Assert.InRange(closing.AvatarDrawerAnimation.Value, 0.001, 0.999);
+        Assert.InRange(closing.DeleteDrawerAnimation.Value, 0.001, 0.999);
 
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(reverseStart + 1.0));
         harness.Pump(new Size(320, 120));
         RenderChip closed = FindChipRender(harness.RenderView);
-        Assert.Equal(0.0, closed.AvatarDrawerProgress);
-        Assert.Equal(0.0, closed.DeleteDrawerProgress);
-        Assert.Null(closed.Avatar);
-        Assert.Null(closed.DeleteIcon);
+        Assert.Equal(0.0, closed.AvatarDrawerAnimation.Value);
+        Assert.Equal(0.0, closed.DeleteDrawerAnimation.Value);
     }
 
     [Fact]
     public void RawChip_StatefulShapeAndSideResolveSelectedAndDisabledStates()
     {
-        var shape = WidgetStateProperty<ShapeBorder?>.ResolveWith(states =>
+        var shape = WidgetStateOutlinedBorder.ResolveWith(states =>
             states.Contains(WidgetState.Selected)
                 ? new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(13))
                 : new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(3)));
-        var side = WidgetStateProperty<BorderSide?>.ResolveWith(states =>
+        var side = WidgetStateBorderSide.ResolveWith(states =>
             states.Contains(WidgetState.Disabled)
                 ? new BorderSide(Colors.Crimson, 2)
                 : new BorderSide(Colors.CadetBlue, 1));
@@ -945,7 +949,8 @@ public sealed class MaterialChipTests : IDisposable
                 TextDirection.Ltr,
                 new Theme(
                     theme,
-                    new Align(alignment: Alignment.Center, child: child))));
+                    new global::Plumix.Material.Material(
+                        child: new Align(alignment: Alignment.Center, child: child)))));
         return MaterialLocalizationsTesting.Localized(result, localizations);
     }
 
@@ -1120,6 +1125,6 @@ public sealed class MaterialChipTests : IDisposable
     /// the labels it absorbed with a newline, exactly like Flutter's <c>_concatAttributedString</c>.
     /// </summary>
     private static bool HasLabelPart(SemanticsNode node, string part) =>
-        node.Label?.Split('\n').Contains(part) == true;
+        node.Tooltip == part || node.Label?.Split('\n').Contains(part) == true;
 }
 

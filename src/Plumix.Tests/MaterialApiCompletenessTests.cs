@@ -129,6 +129,7 @@ public sealed class MaterialApiCompletenessTests
                         label: new Text("a"),
                         defaultProperties: new ChipThemeData(
                             LabelStyle: new TextStyle(FontSize: 31.0),
+                            ShowCheckmark: true,
                             Padding: EdgeInsets.All(4.0),
                             Shape: new StadiumBorder()))))));
 
