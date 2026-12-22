@@ -52,7 +52,8 @@ public class InputDecorationThemeData : IDiagnosticable
         InputBorder? border = null,
         bool alignLabelWithHint = false,
         BoxConstraints? constraints = null,
-        VisualDensity? visualDensity = null)
+        VisualDensity? visualDensity = null,
+        EdgeInsetsGeometry? supportingTextPadding = null)
     {
         LabelStyle = labelStyle;
         FloatingLabelStyle = floatingLabelStyle;
@@ -91,6 +92,7 @@ public class InputDecorationThemeData : IDiagnosticable
         AlignLabelWithHint = alignLabelWithHint;
         Constraints = constraints;
         VisualDensity = visualDensity;
+        SupportingTextPadding = supportingTextPadding;
     }
 
     public virtual TextStyle? LabelStyle { get; }
@@ -131,6 +133,28 @@ public class InputDecorationThemeData : IDiagnosticable
     public virtual BoxConstraints? Constraints { get; }
     public virtual VisualDensity? VisualDensity { get; }
 
+    /// <summary>
+    /// The padding around the supporting text row, which contains the helper text, the error text, and
+    /// the counter.
+    /// </summary>
+    /// <remarks>
+    /// The start and end values set the horizontal position of the row, the same way
+    /// <see cref="InputDecoration.ContentPadding"/> does for the input. The top value is the gap between
+    /// the bottom of the decoration's container and the row, and the bottom value is the space below the
+    /// row.
+    /// <para>
+    /// If null, start and end default to those of <see cref="InputDecoration.ContentPadding"/>, top to 4.0
+    /// for Material 3 and 8.0 for Material 2, and bottom to 0.0.
+    /// </para>
+    /// <para>
+    /// If non-null, every side of this value is used as is, including sides that are zero. For example,
+    /// a value with only a start of 24.0 sets the top gap to zero, so the supporting text sits directly
+    /// against the container. To change the horizontal padding while keeping the default Material 3 gap,
+    /// set the top value to 4.0 explicitly.
+    /// </para>
+    /// </remarks>
+    public virtual EdgeInsetsGeometry? SupportingTextPadding { get; }
+
     public InputDecorationThemeData CopyWith(
         TextStyle? labelStyle = null,
         TextStyle? floatingLabelStyle = null,
@@ -168,7 +192,8 @@ public class InputDecorationThemeData : IDiagnosticable
         InputBorder? border = null,
         bool? alignLabelWithHint = null,
         BoxConstraints? constraints = null,
-        VisualDensity? visualDensity = null) => new(
+        VisualDensity? visualDensity = null,
+        EdgeInsetsGeometry? supportingTextPadding = null) => new(
         labelStyle: labelStyle ?? LabelStyle,
         floatingLabelStyle: floatingLabelStyle ?? FloatingLabelStyle,
         helperStyle: helperStyle ?? HelperStyle,
@@ -205,7 +230,8 @@ public class InputDecorationThemeData : IDiagnosticable
         border: border ?? Border,
         alignLabelWithHint: alignLabelWithHint ?? AlignLabelWithHint,
         constraints: constraints ?? Constraints,
-        visualDensity: visualDensity ?? VisualDensity);
+        visualDensity: visualDensity ?? VisualDensity,
+        supportingTextPadding: supportingTextPadding ?? SupportingTextPadding);
 
     /// Fills only this theme's null fields from <paramref name="other"/>. Flutter deliberately omits
     /// the six non-nullable fields (floating-label behavior/alignment, `isDense`, `isCollapsed`,
@@ -248,7 +274,8 @@ public class InputDecorationThemeData : IDiagnosticable
             enabledBorder: EnabledBorder ?? other.EnabledBorder,
             border: Border ?? other.Border,
             constraints: Constraints ?? other.Constraints,
-            visualDensity: VisualDensity ?? other.VisualDensity);
+            visualDensity: VisualDensity ?? other.VisualDensity,
+            supportingTextPadding: SupportingTextPadding ?? other.SupportingTextPadding);
     }
 
     public override bool Equals(object? obj)
@@ -301,7 +328,8 @@ public class InputDecorationThemeData : IDiagnosticable
                && Equals(Border, other.Border)
                && AlignLabelWithHint == other.AlignLabelWithHint
                && Nullable.Equals(Constraints, other.Constraints)
-               && Nullable.Equals(VisualDensity, other.VisualDensity);
+               && Nullable.Equals(VisualDensity, other.VisualDensity)
+               && Equals(SupportingTextPadding, other.SupportingTextPadding);
     }
 
     /// <summary>Dart's `InputDecorationThemeData.debugFillProperties`.</summary>
@@ -336,6 +364,8 @@ public class InputDecorationThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<bool>("isDense", IsDense, defaultValue: defaultTheme.IsDense));
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "contentPadding", ContentPadding, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "supportingTextPadding", SupportingTextPadding, defaultValue: nullDefault));
         properties.Add(new DiagnosticsProperty<bool>(
             "isCollapsed", IsCollapsed, defaultValue: defaultTheme.IsCollapsed));
         properties.Add(new ColorProperty(
@@ -424,6 +454,7 @@ public class InputDecorationThemeData : IDiagnosticable
         second.Add(Constraints);
         second.Add(HintFadeDuration);
         second.Add(VisualDensity);
+        second.Add(SupportingTextPadding);
 
         first.Add(second.ToHashCode());
         return first.ToHashCode();

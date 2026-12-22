@@ -279,6 +279,11 @@ public sealed partial record InputDecoration
             description.Add($"visualDensity: {FormatDecorationValue(VisualDensity)}");
         }
 
+        if (SupportingTextPadding != null)
+        {
+            description.Add($"supportingTextPadding: {FormatDecorationValue(SupportingTextPadding)}");
+        }
+
         return $"InputDecoration({string.Join(", ", description)})";
     }
 

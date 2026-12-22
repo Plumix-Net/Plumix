@@ -77,7 +77,9 @@ public sealed partial record InputDecoration
         bool? alignLabelWithHint = null,
         BoxConstraints? constraints = null,
         VisualDensity? visualDensity = null,
-        bool maintainHintHeight = true)
+        bool maintainHintHeight = true,
+        TextDirection? labelTextDirection = null,
+        EdgeInsetsGeometry? supportingTextPadding = null)
     {
         if (label is not null && labelText is not null)
         {
@@ -115,6 +117,7 @@ public sealed partial record InputDecoration
         LabelText = labelText;
         LabelStyle = labelStyle;
         FloatingLabelStyle = floatingLabelStyle;
+        LabelTextDirection = labelTextDirection;
         Helper = helper;
         HelperText = helperText;
         HelperStyle = helperStyle;
@@ -167,6 +170,7 @@ public sealed partial record InputDecoration
         AlignLabelWithHint = alignLabelWithHint;
         Constraints = constraints;
         VisualDensity = visualDensity;
+        SupportingTextPadding = supportingTextPadding;
     }
 
     public Widget? Icon { get; init; }
@@ -175,6 +179,19 @@ public sealed partial record InputDecoration
     public string? LabelText { get; init; }
     public TextStyle? LabelStyle { get; init; }
     public TextStyle? FloatingLabelStyle { get; init; }
+
+    /// <summary>The direction to use for the <see cref="LabelText"/>.</summary>
+    /// <remarks>
+    /// If null, defaults to a value derived from <see cref="Directionality"/> for the input field and the
+    /// current context.
+    /// <para>
+    /// This is ignored if <see cref="Label"/> is provided instead of <see cref="LabelText"/>. If you need
+    /// to set the direction for a custom <see cref="Label"/> widget, wrap that widget in a
+    /// <see cref="Directionality"/> widget or use a <see cref="Text"/> widget with its own text direction.
+    /// </para>
+    /// </remarks>
+    public TextDirection? LabelTextDirection { get; init; }
+
     public Widget? Helper { get; init; }
     public string? HelperText { get; init; }
     public TextStyle? HelperStyle { get; init; }
@@ -235,6 +252,32 @@ public sealed partial record InputDecoration
     public bool? AlignLabelWithHint { get; init; }
     public BoxConstraints? Constraints { get; init; }
     public VisualDensity? VisualDensity { get; init; }
+
+    /// <summary>
+    /// The padding around the supporting text row, which contains the helper text, the error text, and
+    /// the counter.
+    /// </summary>
+    /// <remarks>
+    /// The start and end values set the horizontal position of the row, the same way
+    /// <see cref="InputDecoration.ContentPadding"/> does for the input. The top value is the gap between
+    /// the bottom of the decoration's container and the row, and the bottom value is the space below the
+    /// row.
+    /// <para>
+    /// If null, start and end default to those of <see cref="InputDecoration.ContentPadding"/>, top to 4.0
+    /// for Material 3 and 8.0 for Material 2, and bottom to 0.0.
+    /// </para>
+    /// <para>
+    /// If non-null, every side of this value is used as is, including sides that are zero. For example,
+    /// a value with only a start of 24.0 sets the top gap to zero, so the supporting text sits directly
+    /// against the container. To change the horizontal padding while keeping the default Material 3 gap,
+    /// set the top value to 4.0 explicitly.
+    /// </para>
+    /// <para>
+    /// If both this and <see cref="InputDecorationThemeData.SupportingTextPadding"/> are non-null, this
+    /// value replaces the theme value entirely. The two are not merged side by side.
+    /// </para>
+    /// </remarks>
+    public EdgeInsetsGeometry? SupportingTextPadding { get; init; }
 
     public static InputDecoration Collapsed(
         string? hintText = null,
@@ -363,7 +406,8 @@ public sealed partial record InputDecoration
             border: Border ?? theme.Border,
             alignLabelWithHint: AlignLabelWithHint ?? theme.AlignLabelWithHint,
             constraints: Constraints ?? theme.Constraints,
-            visualDensity: VisualDensity ?? theme.VisualDensity);
+            visualDensity: VisualDensity ?? theme.VisualDensity,
+            supportingTextPadding: SupportingTextPadding ?? theme.SupportingTextPadding);
     }
 
     internal InputDecoration WithRuntime(bool enabled, string? generatedCounterText) => this with
@@ -787,7 +831,10 @@ public sealed class InputDecorator : StatefulWidget
                 SuffixIcon: suffixIcon,
                 HelperError: helperError,
                 Counter: counter,
-                Container: container);
+                Container: container,
+                SupportingTextPadding: decoration.SupportingTextPadding is { } supportingTextPadding
+                    ? ResolveDirectional(supportingTextPadding, textDirection, flipHorizontal)
+                    : null);
 
             Widget decorator = new DecoratorRenderWidget(
                 decoration: spec,
@@ -844,7 +891,8 @@ public sealed class InputDecorator : StatefulWidget
                              ?? new Text(
                                  decoration.LabelText!,
                                  overflow: TextOverflow.Ellipsis,
-                                 textAlign: Current.TextAlign);
+                                 textAlign: Current.TextAlign,
+                                 textDirection: decoration.LabelTextDirection);
             return new MatrixTransition(
                 animation: _shakingLabelController,
                 onTransform: ShakeTransform,
@@ -1083,6 +1131,20 @@ public sealed class InputDecorator : StatefulWidget
             return enabledColor;
         }
 
+        // The decorator's render object assumes that the paddings have been resolved to directional insets.
+        private static EdgeInsetsGeometry ResolveDirectional(
+            EdgeInsetsGeometry padding,
+            TextDirection textDirection,
+            bool flipHorizontal)
+        {
+            EdgeInsets resolved = padding.Resolve(textDirection);
+            return EdgeInsetsGeometry.DirectionalOnly(
+                start: flipHorizontal ? resolved.Right : resolved.Left,
+                top: resolved.Top,
+                end: flipHorizontal ? resolved.Left : resolved.Right,
+                bottom: resolved.Bottom);
+        }
+
         private static EdgeInsetsGeometry ResolveContentPadding(
             InputDecoration decoration,
             bool useMaterial3,
@@ -1095,12 +1157,7 @@ public sealed class InputDecorator : StatefulWidget
         {
             if (decoration.ContentPadding is { } declared)
             {
-                EdgeInsets resolved = declared.Resolve(textDirection);
-                return EdgeInsetsGeometry.DirectionalOnly(
-                    start: flipHorizontal ? resolved.Right : resolved.Left,
-                    top: resolved.Top,
-                    end: flipHorizontal ? resolved.Left : resolved.Right,
-                    bottom: resolved.Bottom);
+                return ResolveDirectional(declared, textDirection, flipHorizontal);
             }
 
             if (isCollapsed)

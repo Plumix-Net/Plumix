@@ -90,7 +90,8 @@ internal sealed record DecorationSpec(
     Widget? SuffixIcon = null,
     Widget? HelperError = null,
     Widget? Counter = null,
-    Widget? Container = null);
+    Widget? Container = null,
+    EdgeInsetsGeometry? SupportingTextPadding = null);
 
 internal sealed class DecoratorRenderWidget : SlottedMultiChildRenderObjectWidget<DecorationSlot>
 {
@@ -165,7 +166,7 @@ internal sealed class DecoratorRenderWidget : SlottedMultiChildRenderObjectWidge
 internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContainer
 {
     private const double FinalLabelScale = 0.75;
-    private const double SubtextCounterPadding = 16.0;
+    private const double SupportingTextCounterPadding = 16.0;
     private const double MinInteractiveDimension = 48.0;
 
     private RenderBox? _icon;
@@ -304,7 +305,7 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
 
     private EdgeInsetsGeometry ContentPadding => _decoration.ContentPadding;
 
-    private double SubtextGap => _material3 ? 4.0 : 8.0;
+    private double SupportingTextGap => _material3 ? 4.0 : 8.0;
 
     private double PrefixToInputGap => _material3 ? 4.0 : 0.0;
 
@@ -312,11 +313,24 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
 
     private bool IsRtl => _textDirection == Plumix.UI.TextDirection.Rtl;
 
-    private double PaddingStart => IsRtl ? ContentPadding.Right + ContentPadding.End
-        : ContentPadding.Left + ContentPadding.Start;
+    private double PaddingStart => ContentPadding.Start + (IsRtl ? ContentPadding.Right : ContentPadding.Left);
 
-    private double PaddingEnd => IsRtl ? ContentPadding.Left + ContentPadding.Start
-        : ContentPadding.Right + ContentPadding.End;
+    private double PaddingEnd => ContentPadding.End + (IsRtl ? ContentPadding.Left : ContentPadding.Right);
+
+    // The horizontal padding of the row containing the helper, error, and counter widgets follows the
+    // content padding when `SupportingTextPadding` is null.
+    private EdgeInsetsGeometry SupportingTextInsets => _decoration.SupportingTextPadding ?? ContentPadding;
+
+    private double SupportingTextPaddingStart => SupportingTextInsets.Start
+        + (IsRtl ? SupportingTextInsets.Right : SupportingTextInsets.Left);
+
+    private double SupportingTextPaddingEnd => SupportingTextInsets.End
+        + (IsRtl ? SupportingTextInsets.Left : SupportingTextInsets.Right);
+
+    // The vertical padding around that row defaults to `SupportingTextGap` at the top and 0.0 at the bottom.
+    private double SupportingTextPaddingTop => _decoration.SupportingTextPadding?.Top ?? SupportingTextGap;
+
+    private double SupportingTextPaddingBottom => _decoration.SupportingTextPadding?.Bottom ?? 0.0;
 
     private double PaddingTop => ContentPadding.Top;
 
@@ -510,6 +524,9 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         double iconHeight = MinHeight(_icon, width);
         double iconWidth = MinWidth(_icon, iconHeight);
         width = Math.Max(width - iconWidth, 0.0);
+        double supportingTextWidth = Math.Max(
+            width - (SupportingTextPaddingStart + SupportingTextPaddingEnd) - (_decoration.InputGap * 2.0),
+            0.0);
 
         double prefixIconHeight = MinHeight(_prefixIcon, width);
         double prefixIconWidth = MinWidth(_prefixIcon, prefixIconHeight);
@@ -517,15 +534,15 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         double suffixIconWidth = MinWidth(_suffixIcon, suffixIconHeight);
         width = Math.Max(width - PaddingHorizontal - (_decoration.InputGap * 2.0), 0.0);
 
-        double counterHeight = MinHeight(_counter, width);
+        double counterHeight = MinHeight(_counter, supportingTextWidth);
         double counterWidth = MinWidth(_counter, counterHeight);
-        double counterPadding = _counter is not null ? SubtextCounterPadding : 0.0;
-        double helperErrorAvailableWidth = Math.Max(width - counterWidth - counterPadding, 0.0);
+        double counterPadding = _counter is not null ? SupportingTextCounterPadding : 0.0;
+        double helperErrorAvailableWidth = Math.Max(supportingTextWidth - counterWidth - counterPadding, 0.0);
         double helperErrorHeight = MinHeight(_helperError, helperErrorAvailableWidth);
-        double subtextHeight = Math.Max(counterHeight, helperErrorHeight);
-        if (subtextHeight > 0.0)
+        double supportingTextHeight = Math.Max(counterHeight, helperErrorHeight);
+        if (supportingTextHeight > 0.0)
         {
-            subtextHeight += SubtextGap;
+            supportingTextHeight += SupportingTextPaddingTop + SupportingTextPaddingBottom;
         }
 
         double prefixHeight = MinHeight(_prefix, width);
@@ -548,8 +565,11 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         double containerHeight = Math.Max(
             Math.Max(iconHeight, contentHeight),
             Math.Max(prefixIconHeight, suffixIconHeight));
-        double minContainerHeight = _decoration.IsDense || _expands ? 0.0 : MinInteractiveDimension;
-        return Math.Max(containerHeight, minContainerHeight) + subtextHeight;
+        // Keep in sync with the minimum container height computed in Layout.
+        double minContainerHeight = _decoration.IsDense || _decoration.IsCollapsed || _expands
+            ? inputHeight
+            : MinInteractiveDimension;
+        return Math.Max(containerHeight, minContainerHeight) + supportingTextHeight;
     }
 
     protected override double ComputeMaxIntrinsicHeight(double width) => GetMinIntrinsicHeight(width);
@@ -603,16 +623,16 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         box.GetDryBaseline(constraints, Plumix.UI.TextBaseline.Alphabetic)
         ?? box.GetDryLayout(constraints).Height;
 
-    private readonly record struct SubtextSize(double Ascent, double BottomHeight, double SubtextHeight);
+    private readonly record struct SupportingTextSize(double Ascent, double BottomHeight, double SupportingTextHeight);
 
     private readonly record struct DecorationLayout(
         BoxConstraints InputConstraints,
         double Baseline,
         double ContainerHeight,
-        SubtextSize? Subtext,
+        SupportingTextSize? SupportingTextSize,
         Size Size);
 
-    private SubtextSize? ComputeSubtextSizes(
+    private SupportingTextSize? ComputeSupportingTextSizes(
         BoxConstraints constraints,
         Func<RenderBox, BoxConstraints, Size> layoutChild,
         Func<RenderBox, BoxConstraints, double> getBaseline)
@@ -625,7 +645,7 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             counterAscent = getBaseline(_counter, constraints);
         }
 
-        double counterPadding = _counter is not null ? SubtextCounterPadding : 0.0;
+        double counterPadding = _counter is not null ? SupportingTextCounterPadding : 0.0;
         BoxConstraints helperErrorConstraints = constraints.Deflate(
             EdgeInsets.FromLTRB(counterSize.Width + counterPadding, 0, 0, 0));
         double helperErrorHeight = _helperError is null
@@ -640,10 +660,12 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         double helperErrorBaseline = _helperError is null
             ? 0.0
             : getBaseline(_helperError, helperErrorConstraints);
-        return new SubtextSize(
-            Ascent: Math.Max(counterAscent, helperErrorBaseline) + SubtextGap,
-            BottomHeight: Math.Max(counterAscent, helperErrorHeight) + SubtextGap,
-            SubtextHeight: Math.Max(counterSize.Height, helperErrorHeight) + SubtextGap);
+        return new SupportingTextSize(
+            Ascent: Math.Max(counterAscent, helperErrorBaseline) + SupportingTextPaddingTop,
+            BottomHeight: Math.Max(counterAscent, helperErrorHeight)
+                          + (SupportingTextPaddingTop + SupportingTextPaddingBottom),
+            SupportingTextHeight: Math.Max(counterSize.Height, helperErrorHeight)
+                                  + (SupportingTextPaddingTop + SupportingTextPaddingBottom));
     }
 
     private DecorationLayout Layout(
@@ -666,7 +688,17 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             PaddingEnd + _decoration.InputGap,
             0));
 
-        SubtextSize? subtextSize = ComputeSubtextSizes(contentConstraints, layoutChild, getBaseline);
+        BoxConstraints supportingTextConstraints = containerConstraints.Deflate(EdgeInsets.FromLTRB(
+            SupportingTextPaddingStart + _decoration.InputGap,
+            0,
+            SupportingTextPaddingEnd + _decoration.InputGap,
+            0));
+
+        // The helper or error text can occupy the full width less the space occupied by the icon and counter.
+        SupportingTextSize? supportingTextSize = ComputeSupportingTextSizes(
+            supportingTextConstraints,
+            layoutChild,
+            getBaseline);
 
         Size prefixIconSize = _prefixIcon is null ? default : layoutChild(_prefixIcon, containerConstraints);
         Size suffixIconSize = _suffixIcon is null ? default : layoutChild(_suffixIcon, containerConstraints);
@@ -707,7 +739,7 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
                 : labelHeight;
         }
 
-        double bottomHeight = subtextSize?.BottomHeight ?? 0.0;
+        double bottomHeight = supportingTextSize?.BottomHeight ?? 0.0;
         BoxConstraints inputConstraints = boxConstraints
             .Deflate(EdgeInsets.FromLTRB(0, PaddingVertical + topHeight + bottomHeight + DensityOffset.Dy, 0, 0))
             .Tighten(width: inputWidth);
@@ -782,8 +814,8 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             InputConstraints: inputConstraints,
             Baseline: baseline,
             ContainerHeight: containerHeight,
-            Subtext: subtextSize,
-            Size: new Size(constraints.MaxWidth, containerHeight + (subtextSize?.SubtextHeight ?? 0.0)));
+            SupportingTextSize: supportingTextSize,
+            Size: new Size(constraints.MaxWidth, containerHeight + (supportingTextSize?.SupportingTextHeight ?? 0.0)));
     }
 
     private static double InterpolateThree(
@@ -832,7 +864,7 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             CenterLayout(_icon, IsRtl ? overallWidth - _icon.Size.Width : 0.0);
         }
 
-        double subtextBaseline = (layout.Subtext?.Ascent ?? 0.0) + layout.ContainerHeight;
+        double supportingTextBaseline = (layout.SupportingTextSize?.Ascent ?? 0.0) + layout.ContainerHeight;
         double helperErrorBaseline = _helperError is null
             ? 0.0
             : _helperError.GetDistanceToBaseline(Plumix.UI.TextBaseline.Alphabetic, onlyReal: true)
@@ -848,36 +880,40 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         {
             start = overallWidth - PaddingStart - BoxSize(_icon).Width;
             end = PaddingEnd;
+            double startSupporting = overallWidth - SupportingTextPaddingStart - BoxSize(_icon).Width;
+            double endSupporting = SupportingTextPaddingEnd;
             if (_helperError is not null)
             {
                 ParentDataOf(_helperError).offset = new Offset(
-                    start - _helperError.Size.Width - _decoration.InputGap,
-                    subtextBaseline - helperErrorBaseline);
+                    startSupporting - _helperError.Size.Width - _decoration.InputGap,
+                    supportingTextBaseline - helperErrorBaseline);
             }
 
             if (_counter is not null)
             {
                 ParentDataOf(_counter).offset = new Offset(
-                    end + _decoration.InputGap,
-                    subtextBaseline - counterBaseline);
+                    endSupporting + _decoration.InputGap,
+                    supportingTextBaseline - counterBaseline);
             }
         }
         else
         {
             start = PaddingStart + BoxSize(_icon).Width;
             end = overallWidth - PaddingEnd;
+            double startSupporting = SupportingTextPaddingStart + BoxSize(_icon).Width;
+            double endSupporting = overallWidth - SupportingTextPaddingEnd;
             if (_helperError is not null)
             {
                 ParentDataOf(_helperError).offset = new Offset(
-                    start + _decoration.InputGap,
-                    subtextBaseline - helperErrorBaseline);
+                    startSupporting + _decoration.InputGap,
+                    supportingTextBaseline - helperErrorBaseline);
             }
 
             if (_counter is not null)
             {
                 ParentDataOf(_counter).offset = new Offset(
-                    end - _counter.Size.Width - _decoration.InputGap,
-                    subtextBaseline - counterBaseline);
+                    endSupporting - _counter.Size.Width - _decoration.InputGap,
+                    supportingTextBaseline - counterBaseline);
             }
         }
 
@@ -1155,6 +1191,22 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         foreach (RenderBox child in Children())
         {
             RenderBox localChild = child;
+            // The label must be handled specially since we've transformed it.
+            if (ReferenceEquals(child, _label) && _labelTransform is not null)
+            {
+                Matrix4 transform = Matrix4.Identity();
+                ApplyPaintTransform(child, transform);
+                if (result.AddWithPaintTransform(
+                        transform,
+                        position,
+                        (hitResult, transformed) => localChild.HitTest(hitResult, transformed)))
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
             bool isHit = result.AddWithPaintOffset(
                 ParentDataOf(child).offset,
                 position,

@@ -69,7 +69,9 @@ public sealed partial record InputDecoration
         BoxConstraints? constraints = null,
         VisualDensity? visualDensity = null,
         bool? maintainHintHeight = null,
-        SemanticsService? semanticsService = null) => new(
+        SemanticsService? semanticsService = null,
+        TextDirection? labelTextDirection = null,
+        EdgeInsetsGeometry? supportingTextPadding = null) => new(
         icon: icon ?? Icon,
         iconColor: iconColor ?? IconColor,
         label: label ?? Label,
@@ -127,5 +129,7 @@ public sealed partial record InputDecoration
         alignLabelWithHint: alignLabelWithHint ?? AlignLabelWithHint,
         constraints: constraints ?? Constraints,
         visualDensity: visualDensity ?? VisualDensity,
-        maintainHintHeight: maintainHintHeight ?? _maintainHintHeight);
+        maintainHintHeight: maintainHintHeight ?? _maintainHintHeight,
+        labelTextDirection: labelTextDirection ?? LabelTextDirection,
+        supportingTextPadding: supportingTextPadding ?? SupportingTextPadding);
 }
