@@ -257,7 +257,9 @@ public sealed class TooltipState : State<Tooltip>
                             ?? true,
             onTriggered: CurrentWidget.OnTriggered,
             positionDelegate: ResolvePosition,
-            ignorePointer: CurrentWidget.IgnorePointer ?? CurrentWidget.Message is not null,
+            ignorePointer: CurrentWidget.IgnorePointer
+                           ?? _tooltipTheme.IgnorePointer
+                           ?? CurrentWidget.Message is not null,
             child: effectiveChild);
     }
 

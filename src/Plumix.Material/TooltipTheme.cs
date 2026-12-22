@@ -24,7 +24,8 @@ public sealed partial record TooltipThemeData
         TimeSpan? ShowDuration = null,
         TimeSpan? ExitDuration = null,
         TooltipTriggerMode? TriggerMode = null,
-        bool? EnableFeedback = null)
+        bool? EnableFeedback = null,
+        bool? IgnorePointer = null)
     {
         if (Height.HasValue && Constraints.HasValue)
         {
@@ -46,6 +47,7 @@ public sealed partial record TooltipThemeData
         this.ExitDuration = ExitDuration;
         this.TriggerMode = TriggerMode;
         this.EnableFeedback = EnableFeedback;
+        this.IgnorePointer = IgnorePointer;
     }
 
     public double? Height { get; init; }
@@ -78,6 +80,13 @@ public sealed partial record TooltipThemeData
 
     public bool? EnableFeedback { get; init; }
 
+    /// <summary>Whether the tooltip overlay should be invisible to hit testing.</summary>
+    /// <remarks>
+    /// If <c>false</c>, moving the mouse pointer onto the tooltip overlay keeps the tooltip visible
+    /// (satisfying WCAG 1.4.13 Hoverable). This value is used if <see cref="Tooltip.IgnorePointer"/> is null.
+    /// </remarks>
+    public bool? IgnorePointer { get; init; }
+
     public TooltipThemeData CopyWith(
         double? height = null,
         BoxConstraints? constraints = null,
@@ -93,9 +102,9 @@ public sealed partial record TooltipThemeData
         TimeSpan? showDuration = null,
         TimeSpan? exitDuration = null,
         TooltipTriggerMode? triggerMode = null,
-        bool? enableFeedback = null)
+        bool? enableFeedback = null,
+        bool? ignorePointer = null)
     {
-        // Flutter 3.44's constructor call intentionally omits exitDuration here.
         return new TooltipThemeData(
             Height: height ?? Height,
             Constraints: constraints ?? Constraints,
@@ -109,8 +118,10 @@ public sealed partial record TooltipThemeData
             TextAlign: textAlign ?? TextAlign,
             WaitDuration: waitDuration ?? WaitDuration,
             ShowDuration: showDuration ?? ShowDuration,
+            ExitDuration: exitDuration ?? ExitDuration,
             TriggerMode: triggerMode ?? TriggerMode,
-            EnableFeedback: enableFeedback ?? EnableFeedback);
+            EnableFeedback: enableFeedback ?? EnableFeedback,
+            IgnorePointer: ignorePointer ?? IgnorePointer);
     }
 
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -135,6 +146,7 @@ public sealed partial record TooltipThemeData
             TriggerMode,
             defaultValue: nullDefault));
         properties.Add(new FlagProperty("enableFeedback", EnableFeedback, "true", showName: true));
+        properties.Add(new DiagnosticsProperty<bool?>("ignorePointer", IgnorePointer, defaultValue: nullDefault));
     }
 }
 

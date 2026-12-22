@@ -186,7 +186,13 @@ public sealed partial record TooltipThemeData
             ExcludeFromSemantics: t < 0.5 ? a?.ExcludeFromSemantics : b?.ExcludeFromSemantics,
             Decoration: MaterialThemeLerp.AnyDecoration(a?.Decoration, b?.Decoration, t),
             TextStyle: MaterialThemeLerp.TextStyle(a?.TextStyle, b?.TextStyle, t),
-            TextAlign: t < 0.5 ? a?.TextAlign : b?.TextAlign);
+            TextAlign: t < 0.5 ? a?.TextAlign : b?.TextAlign,
+            WaitDuration: t < 0.5 ? a?.WaitDuration : b?.WaitDuration,
+            ShowDuration: t < 0.5 ? a?.ShowDuration : b?.ShowDuration,
+            ExitDuration: t < 0.5 ? a?.ExitDuration : b?.ExitDuration,
+            TriggerMode: t < 0.5 ? a?.TriggerMode : b?.TriggerMode,
+            EnableFeedback: t < 0.5 ? a?.EnableFeedback : b?.EnableFeedback,
+            IgnorePointer: t < 0.5 ? a?.IgnorePointer : b?.IgnorePointer);
     }
 }
 

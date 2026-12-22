@@ -123,7 +123,9 @@ public sealed class MaterialTooltipTests
         TooltipThemeData copy = source.CopyWith(verticalOffset: 10);
         Assert.Equal(10, copy.VerticalOffset);
         Assert.Same(shape, copy.Decoration);
-        Assert.Null(copy.ExitDuration);
+        Assert.Equal(source.ExitDuration, copy.ExitDuration);
+        Assert.Null(copy.IgnorePointer);
+        Assert.False(source.CopyWith(ignorePointer: false).IgnorePointer);
 
         Assert.Null(TooltipThemeData.Lerp(null, null, 0.5));
         Assert.Same(source, TooltipThemeData.Lerp(source, source, 0.5));
@@ -150,6 +152,52 @@ public sealed class MaterialTooltipTests
         Assert.IsAssignableFrom<InheritedTheme>(theme);
         var wrapped = Assert.IsType<TooltipTheme>(theme.Wrap(null!, new Text("wrapped")));
         Assert.Same(source, wrapped.Data);
+    }
+
+    // Flutter: 'TooltipThemeData.lerp' switches the discrete fields at t == 0.5.
+    [Theory]
+    [InlineData(0.25)]
+    [InlineData(0.75)]
+    public void TooltipThemeData_LerpCarriesDurationsTriggerFeedbackAndIgnorePointer(double t)
+    {
+        var a = new TooltipThemeData(
+            WaitDuration: TimeSpan.FromMilliseconds(100),
+            ShowDuration: TimeSpan.FromMilliseconds(200),
+            ExitDuration: TimeSpan.FromMilliseconds(300),
+            TriggerMode: TooltipTriggerMode.Tap,
+            EnableFeedback: true,
+            IgnorePointer: true);
+        var b = new TooltipThemeData(
+            WaitDuration: TimeSpan.FromMilliseconds(400),
+            ShowDuration: TimeSpan.FromMilliseconds(500),
+            ExitDuration: TimeSpan.FromMilliseconds(600),
+            TriggerMode: TooltipTriggerMode.LongPress,
+            EnableFeedback: false,
+            IgnorePointer: false);
+        Assert.Equal(t < 0.5 ? a : b, TooltipThemeData.Lerp(a, b, t));
+    }
+
+    // Flutter: 'TooltipThemeData implements debugFillProperties' lists 'ignorePointer: false'.
+    [Fact]
+    public void TooltipThemeData_DebugFillPropertiesListsIgnorePointer()
+    {
+        var properties = new DiagnosticPropertiesBuilder();
+        new TooltipThemeData(IgnorePointer: false).DebugFillProperties(properties);
+        Assert.Contains(
+            properties.Properties,
+            node => !node.IsFiltered(DiagnosticLevel.Info) && node.ToString() == "ignorePointer: false");
+    }
+
+    // Flutter: 'Tooltip respects ignorePointer from the ambient theme'
+    [Fact]
+    public void Tooltip_RespectsIgnorePointerFromTheAmbientTheme()
+    {
+        using var harness = new WidgetRenderHarness(
+            new Theme(
+                ThemeData.Light with { TooltipTheme = new TooltipThemeData(IgnorePointer: false) },
+                new Tooltip(message: "Tip", child: new SizedBox(width: 24, height: 24))));
+        harness.Pump(new Size(160, 80));
+        Assert.False(Assert.Single(harness.FindWidgets<RawTooltip>()).IgnorePointer);
     }
 
     [Fact]
