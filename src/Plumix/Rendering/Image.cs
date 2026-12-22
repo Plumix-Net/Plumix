@@ -381,7 +381,7 @@ public sealed class RenderImage : RenderBox
 
         Resolve();
         ColorFilter? colorFilter = _color != null
-            ? new ColorFilter.Mode(_color!, _colorBlendMode ?? BlendMode.SourceIn)
+            ? new ColorFilter.Mode(_color!, _colorBlendMode ?? BlendMode.SrcIn)
             : null;
         ImagePainting.PaintImage(
             canvas: context.Canvas,

@@ -231,7 +231,7 @@ internal sealed class CupertinoMenuOverlayState : State<CupertinoMenuOverlay>, W
             valueListenable: _sizeAnimation,
             child: panel,
             builder: (builderContext, value, child) => new CustomSingleChildLayout(
-                layoutDelegate: new CupertinoMenuLayoutDelegate(
+                @delegate: new CupertinoMenuLayoutDelegate(
                     anchorRect: Current.AnchorPosition.HasValue
                         ? (_attachmentPoint & new Size())
                         : Current.AnchorRect,
@@ -462,7 +462,7 @@ internal sealed class CupertinoMenuShadowPainter : CustomPainter
 
     public double ShadowAnimation => Math.Clamp(RepaintAnimation.Value, 0.0, 1.0);
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         double shadowAnimation = ShadowAnimation;
         var rect = Offset.Zero & size;
@@ -474,7 +474,6 @@ internal sealed class CupertinoMenuShadowPainter : CustomPainter
         maskPath.AddRect(rect.Inflate(200.0));
         maskPath.AddRRect(RRect.FromRectAndRadius(rect, KRadius));
 
-        Canvas canvas = context.Canvas;
         canvas.Save();
         canvas.ClipPath(maskPath);
         canvas.DrawRSuperellipseBlur(roundedRect.Inflate(50.0), shadowColor, blurSigma);

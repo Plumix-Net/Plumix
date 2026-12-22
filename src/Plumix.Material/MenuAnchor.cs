@@ -695,7 +695,7 @@ internal sealed class Submenu : StatelessWidget
         Widget layout = new AnimatedBuilder(
             animation: HeightAnimation,
             builder: (_, child) => new CustomSingleChildLayout(
-                layoutDelegate: new MenuLayout(
+                @delegate: new MenuLayout(
                     anchorRect: layoutAnchorRect,
                     textDirection: textDirection,
                     alignment: alignment,

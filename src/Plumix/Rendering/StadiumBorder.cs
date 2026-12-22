@@ -83,15 +83,15 @@ public sealed record StadiumBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
-        context.Canvas.DrawRRect(RRect.FromRectAndRadius(rect, BoxBorder.ShortestSide(rect) / 2.0), paint);
+        canvas.DrawRRect(RRect.FromRectAndRadius(rect, BoxBorder.ShortestSide(rect) / 2.0), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -99,7 +99,7 @@ public sealed record StadiumBorder : OutlinedBorder
         }
 
         RRect borderRect = RRect.FromRectAndRadius(rect, BoxBorder.ShortestSide(rect) / 2.0);
-        context.Canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
+        canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
     }
 
     public override string ToString()
@@ -197,15 +197,15 @@ internal sealed record StadiumToCircleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
-        context.Canvas.DrawRRect(AdjustBorderRadius(rect).ToRRect(AdjustRect(rect)), paint);
+        canvas.DrawRRect(AdjustBorderRadius(rect).ToRRect(AdjustRect(rect)), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -213,7 +213,7 @@ internal sealed record StadiumToCircleBorder : OutlinedBorder
         }
 
         RRect borderRect = AdjustBorderRadius(rect).ToRRect(AdjustRect(rect));
-        context.Canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
+        canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
     }
 
     public override string ToString()
@@ -389,7 +389,7 @@ internal sealed record StadiumToRoundedRectangleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
@@ -397,14 +397,14 @@ internal sealed record StadiumToRoundedRectangleBorder : OutlinedBorder
         BorderRadiusGeometry adjusted = AdjustBorderRadius(rect);
         if (adjusted.IsZero)
         {
-            context.Canvas.DrawRect(rect, paint);
+            canvas.DrawRect(rect, paint);
             return;
         }
 
-        context.Canvas.DrawRRect(adjusted.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect), paint);
+        canvas.DrawRRect(adjusted.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -412,7 +412,7 @@ internal sealed record StadiumToRoundedRectangleBorder : OutlinedBorder
         }
 
         RRect borderRect = AdjustBorderRadius(rect).Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect);
-        context.Canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
+        canvas.DrawRRect(borderRect.Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
     }
 
     public override string ToString()

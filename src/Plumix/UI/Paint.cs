@@ -119,8 +119,8 @@ public sealed class Paint
     public Color Color { get; set; } = ColorDefault;
 
     /// A blend mode to apply when a shape is drawn or a layer is composited. Defaults to
-    /// <see cref="Rendering.BlendMode.SourceOver"/>.
-    public BlendMode BlendMode { get; set; } = BlendMode.SourceOver;
+    /// <see cref="Rendering.BlendMode.SrcOver"/>.
+    public BlendMode BlendMode { get; set; } = BlendMode.SrcOver;
 
     /// Whether to paint inside shapes, the edges of shapes, or both. Defaults to
     /// <see cref="PaintingStyle.Fill"/>.
@@ -212,7 +212,7 @@ public sealed class Paint
             semicolon = "; ";
         }
 
-        if (BlendMode != BlendMode.SourceOver)
+        if (BlendMode != BlendMode.SrcOver)
         {
             result.Append(semicolon).Append(BlendModeName(BlendMode));
             semicolon = "; ";
@@ -263,16 +263,16 @@ public sealed class Paint
         string name = mode switch
         {
             BlendMode.Clear => "clear",
-            BlendMode.Source => "src",
-            BlendMode.Destination => "dst",
-            BlendMode.SourceOver => "srcOver",
-            BlendMode.DestinationOver => "dstOver",
-            BlendMode.SourceIn => "srcIn",
-            BlendMode.DestinationIn => "dstIn",
-            BlendMode.SourceOut => "srcOut",
-            BlendMode.DestinationOut => "dstOut",
-            BlendMode.SourceAtop => "srcATop",
-            BlendMode.DestinationAtop => "dstATop",
+            BlendMode.Src => "src",
+            BlendMode.Dst => "dst",
+            BlendMode.SrcOver => "srcOver",
+            BlendMode.DstOver => "dstOver",
+            BlendMode.SrcIn => "srcIn",
+            BlendMode.DstIn => "dstIn",
+            BlendMode.SrcOut => "srcOut",
+            BlendMode.DstOut => "dstOut",
+            BlendMode.SrcATop => "srcATop",
+            BlendMode.DstATop => "dstATop",
             _ => mode.ToString(),
         };
         return $"BlendMode.{char.ToLowerInvariant(name[0])}{name[1..]}";

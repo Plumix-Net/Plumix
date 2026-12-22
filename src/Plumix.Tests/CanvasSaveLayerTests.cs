@@ -35,7 +35,7 @@ public sealed class CanvasSaveLayerTests
             canvas.SaveLayer(Rect.FromLTWH(0, 0, 20, 20), new Paint());
             canvas.DrawRect(
                 Rect.FromLTWH(0, 0, 10, 20),
-                new Paint { Color = Blue, BlendMode = BlendMode.DestinationOut });
+                new Paint { Color = Blue, BlendMode = BlendMode.DstOut });
             canvas.Restore();
         });
         Bitmap direct = Render(canvas =>
@@ -43,7 +43,7 @@ public sealed class CanvasSaveLayerTests
             canvas.DrawRect(Rect.FromLTWH(0, 0, 20, 20), new Paint { Color = Red });
             canvas.DrawRect(
                 Rect.FromLTWH(0, 0, 10, 20),
-                new Paint { Color = Blue, BlendMode = BlendMode.DestinationOut });
+                new Paint { Color = Blue, BlendMode = BlendMode.DstOut });
         });
 
         Assert.Equal(((byte)0xFF, (byte)0, (byte)0, (byte)0xFF), RasterBackend.PixelAt(isolated, 5, 10));
@@ -78,7 +78,7 @@ public sealed class CanvasSaveLayerTests
         {
             canvas.SaveLayer(
                 Rect.FromLTWH(0, 0, 20, 20),
-                new Paint { ColorFilter = new ColorFilter.Mode(Green, BlendMode.SourceIn) });
+                new Paint { ColorFilter = new ColorFilter.Mode(Green, BlendMode.SrcIn) });
             canvas.DrawRect(Rect.FromLTWH(0, 0, 10, 20), new Paint { Color = Red });
             canvas.Restore();
         });
@@ -160,7 +160,7 @@ public sealed class CanvasSaveLayerTests
                 Rect.FromLTWH(0, 0, 20, 20),
                 () => canvas.DrawRect(
                     Rect.FromLTWH(0, 0, 10, 20),
-                    new Paint { Color = Blue, BlendMode = BlendMode.DestinationOut }));
+                    new Paint { Color = Blue, BlendMode = BlendMode.DstOut }));
         });
 
         Assert.Equal(((byte)0xFF, (byte)0, (byte)0, (byte)0xFF), RasterBackend.PixelAt(image, 5, 10));
@@ -182,7 +182,7 @@ public sealed class CanvasSaveLayerTests
             var recorder = new PictureRecorder();
             new Canvas(recorder).DrawRect(
                 Rect.FromLTWH(0, 0, 10, 20),
-                new Paint { Color = Blue, BlendMode = BlendMode.DestinationOut });
+                new Paint { Color = Blue, BlendMode = BlendMode.DstOut });
             clipLayer.Append(new PictureLayer(default) { Picture = recorder.EndRecording() });
             root.Append(clipLayer);
             using Scene scene = root.BuildScene(new SceneBuilder());
@@ -207,7 +207,7 @@ public sealed class CanvasSaveLayerTests
             AvaloniaImages.Wrap(white),
             Rect.FromLTWH(0, 0, 4, 4),
             Rect.FromLTWH(0, 0, 20, 20),
-            new Paint { ColorFilter = new ColorFilter.Mode(Red, BlendMode.SourceIn) }));
+            new Paint { ColorFilter = new ColorFilter.Mode(Red, BlendMode.SrcIn) }));
         Bitmap inverted = Render(canvas => canvas.DrawImageRect(
             AvaloniaImages.Wrap(white),
             Rect.FromLTWH(0, 0, 4, 4),

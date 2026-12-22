@@ -159,12 +159,12 @@ public static partial class RenderingDebug
     /// region.
     /// </remarks>
     public static void PaintPadding(
-        PaintingContext context,
+        Canvas canvas,
         Rect outerRect,
         Rect? innerRect,
         double outlineWidth = 2.0)
     {
-        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(canvas);
         if (!Constants.KDebugMode)
         {
             return;
@@ -172,13 +172,13 @@ public static partial class RenderingDebug
 
         if (innerRect is { } inner && !IsEmptyRect(inner))
         {
-            DrawDoubleRect(context, outerRect, inner, new Color(0x900090FF));
+            DrawDoubleRect(canvas, outerRect, inner, new Color(0x900090FF));
             Rect outline = Intersect(Inflate(inner, outlineWidth), outerRect);
-            DrawDoubleRect(context, outline, inner, new Color(0xFF0090FF));
+            DrawDoubleRect(canvas, outline, inner, new Color(0xFF0090FF));
         }
         else
         {
-            context.Canvas.DrawRect(outerRect, new Paint { Color = new Color(0x90909090) });
+            canvas.DrawRect(outerRect, new Paint { Color = new Color(0x90909090) });
         }
     }
 
@@ -334,9 +334,9 @@ public static partial class RenderingDebug
     }
 
     /// <remarks>Flutter's <c>_debugDrawDoubleRect</c>.</remarks>
-    private static void DrawDoubleRect(PaintingContext context, Rect outerRect, Rect innerRect, Color color)
+    private static void DrawDoubleRect(Canvas canvas, Rect outerRect, Rect innerRect, Color color)
     {
-        context.Canvas.DrawPath(
+        canvas.DrawPath(
             BuildDoubleRectPath(outerRect, innerRect),
             new Paint { Color = color });
     }

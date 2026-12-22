@@ -154,13 +154,6 @@ public sealed record TableBorder
     /// horizontal positions between the columns. The vertical interior borders are drawn
     /// before the horizontal ones, and the outer borders are painted last.
     public void Paint(
-        PaintingContext context,
-        Rect rect,
-        IReadOnlyList<double> rows,
-        IReadOnlyList<double> columns) => Paint(context.Canvas, rect, rows, columns);
-
-    /// <summary>Paints directly on a canvas, as in Dart's <c>TableBorder.paint</c>.</summary>
-    public void Paint(
         Canvas canvas,
         Rect rect,
         IReadOnlyList<double> rows,

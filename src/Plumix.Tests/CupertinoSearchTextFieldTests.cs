@@ -84,7 +84,7 @@ public sealed class CupertinoSearchTextFieldTests : IDisposable
             box => box.Decoration is BoxDecoration { Color: { } color }
                 && ColorMatchers.IsSameColorAs(color, new Color(background)));
         Assert.Equal(BorderRadius.Circular(9.0), decoration.BorderRadius);
-        Assert.Equal(TextInputActionType.Search, inner.TextInputAction);
+        Assert.Equal(TextInputAction.Search, inner.TextInputAction);
 
         Text placeholder = Assert.Single(harness.FindWidgets<Text>(), text => text.Data == "Search");
         Assert.Equal(new Color(secondaryLabel), placeholder.Style?.Color);

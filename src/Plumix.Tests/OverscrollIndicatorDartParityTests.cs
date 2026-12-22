@@ -250,7 +250,7 @@ public sealed partial class OverscrollIndicatorTests
         controller.PaintOffset = 50.0;
         controller.PaintOffsetScrollPixels = -Math.Min(scrolled, 50.0);
         var context = new PaintingContext(new ContainerLayer());
-        controller.Paint(context, new Size(800.0, 600.0));
+        controller.Paint(context.Canvas, new Size(800.0, 600.0));
         IReadOnlyList<CanvasCall> calls = context.Canvas.DebugCalls;
         Assert.Equal(new[] { "save", "translate", "scale", "clipRect", "drawCircle", "restore" },
             calls.Select(call => call.Method));
@@ -303,7 +303,7 @@ public sealed partial class OverscrollIndicatorTests
         var painter = Assert.IsType<GlowingOverscrollIndicatorPainter>(
             harness.FindRenderObject<RenderCustomPaint>().ForegroundPainter);
         var context = new PaintingContext(new ContainerLayer());
-        painter.Paint(context, Viewport);
+        painter.Paint(context.Canvas, Viewport);
         Assert.Equal(2, context.Canvas.DebugCalls.Count(call => call.Method == "drawCircle"));
         context.DebugStopRecordingIfNeeded();
         state.LeadingController.ScrollEnd();

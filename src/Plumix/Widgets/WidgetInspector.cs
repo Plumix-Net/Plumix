@@ -1450,7 +1450,7 @@ internal sealed class ExitWidgetSelectionTooltipPainter : CustomPainter
 
     public bool UsesDefaultAlignment { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         // Do not render the tooltip if there is no message.
         if (TooltipMessage is null)
@@ -1465,7 +1465,6 @@ internal sealed class ExitWidgetSelectionTooltipPainter : CustomPainter
             return;
         }
 
-        Canvas canvas = context.Canvas;
 
         // Define tooltip appearance.
         const double tooltipPadding = 4.0;

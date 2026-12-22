@@ -156,7 +156,7 @@ public sealed class TextInputType : IEquatable<TextInputType>
 /// </summary>
 /// <remarks>Dart calls this <c>TextInputAction</c>; the C# name keeps the <c>Type</c> suffix so it
 /// does not collide with the <c>TextInputAction</c> property that carries it.</remarks>
-public enum TextInputActionType
+public enum TextInputAction
 {
     /// <summary>Logical meaning: there is no relevant input action for this control.</summary>
     None,
@@ -236,36 +236,36 @@ public enum SmartQuotesType
     Enabled,
 }
 
-/// <summary>Translates between <see cref="TextInputActionType"/> and its wire encoding.</summary>
+/// <summary>Translates between <see cref="TextInputAction"/> and its wire encoding.</summary>
 internal static class TextInputActions
 {
-    private static readonly Dictionary<string, TextInputActionType> ByName = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, TextInputAction> ByName = new(StringComparer.Ordinal)
     {
-        ["TextInputAction.none"] = TextInputActionType.None,
-        ["TextInputAction.unspecified"] = TextInputActionType.Unspecified,
-        ["TextInputAction.go"] = TextInputActionType.Go,
-        ["TextInputAction.search"] = TextInputActionType.Search,
-        ["TextInputAction.send"] = TextInputActionType.Send,
-        ["TextInputAction.next"] = TextInputActionType.Next,
-        ["TextInputAction.previous"] = TextInputActionType.Previous,
-        ["TextInputAction.continueAction"] = TextInputActionType.ContinueAction,
-        ["TextInputAction.join"] = TextInputActionType.Join,
-        ["TextInputAction.route"] = TextInputActionType.Route,
-        ["TextInputAction.emergencyCall"] = TextInputActionType.EmergencyCall,
-        ["TextInputAction.done"] = TextInputActionType.Done,
-        ["TextInputAction.newline"] = TextInputActionType.Newline,
+        ["TextInputAction.none"] = TextInputAction.None,
+        ["TextInputAction.unspecified"] = TextInputAction.Unspecified,
+        ["TextInputAction.go"] = TextInputAction.Go,
+        ["TextInputAction.search"] = TextInputAction.Search,
+        ["TextInputAction.send"] = TextInputAction.Send,
+        ["TextInputAction.next"] = TextInputAction.Next,
+        ["TextInputAction.previous"] = TextInputAction.Previous,
+        ["TextInputAction.continueAction"] = TextInputAction.ContinueAction,
+        ["TextInputAction.join"] = TextInputAction.Join,
+        ["TextInputAction.route"] = TextInputAction.Route,
+        ["TextInputAction.emergencyCall"] = TextInputAction.EmergencyCall,
+        ["TextInputAction.done"] = TextInputAction.Done,
+        ["TextInputAction.newline"] = TextInputAction.Newline,
     };
 
     /// <summary>The wire name of an action, for example <c>TextInputAction.emergencyCall</c>.
     /// </summary>
-    public static string ToDartName(this TextInputActionType action) =>
+    public static string ToDartName(this TextInputAction action) =>
         $"TextInputAction.{TextInputEncoding.CamelCase(action.ToString())}";
 
     /// <summary>Parses the wire name of an action.</summary>
     /// <exception cref="ArgumentException">The name is not a known action.</exception>
-    public static TextInputActionType Parse(string action)
+    public static TextInputAction Parse(string action)
     {
-        if (ByName.TryGetValue(action, out TextInputActionType parsed))
+        if (ByName.TryGetValue(action, out TextInputAction parsed))
         {
             return parsed;
         }
@@ -302,7 +302,7 @@ public class TextInputConfiguration : IEquatable<TextInputConfiguration>
         bool enableSuggestions = true,
         bool enableInteractiveSelection = true,
         string? actionLabel = null,
-        TextInputActionType inputAction = TextInputActionType.Done,
+        TextInputAction inputAction = TextInputAction.Done,
         Brightness keyboardAppearance = Brightness.Light,
         TextCapitalization textCapitalization = TextCapitalization.None,
         AutofillConfiguration? autofillConfiguration = null,
@@ -364,7 +364,7 @@ public class TextInputConfiguration : IEquatable<TextInputConfiguration>
     public string? ActionLabel { get; }
 
     /// <summary>What kind of action to request for the action button.</summary>
-    public TextInputActionType InputAction { get; }
+    public TextInputAction InputAction { get; }
 
     /// <summary>The appearance of the keyboard.</summary>
     public Brightness KeyboardAppearance { get; }
@@ -408,7 +408,7 @@ public class TextInputConfiguration : IEquatable<TextInputConfiguration>
         bool? enableSuggestions = null,
         bool? enableInteractiveSelection = null,
         string? actionLabel = null,
-        TextInputActionType? inputAction = null,
+        TextInputAction? inputAction = null,
         Brightness? keyboardAppearance = null,
         TextCapitalization? textCapitalization = null,
         bool? enableIMEPersonalizedLearning = null,

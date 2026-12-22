@@ -799,7 +799,7 @@ internal sealed record CupertinoEdgeShadowDecoration : Decoration
         }
 
         public override void Paint(
-            PaintingContext context,
+            Canvas canvas,
             Offset offset,
             ImageConfiguration configuration)
         {
@@ -823,7 +823,7 @@ internal sealed record CupertinoEdgeShadowDecoration : Decoration
                 double localT = (dx % bandWidth) / bandWidth;
                 Color color = LerpColor(colors[bandColorIndex], colors[bandColorIndex + 1], localT);
                 double x = start + (shadowDirection * dx);
-                context.Canvas.DrawRect(
+                canvas.DrawRect(
                     Rect.FromLTWH(x - 1.0, offset.Dy, 1.0, shadowHeight),
                     new Paint { Color = color });
             }

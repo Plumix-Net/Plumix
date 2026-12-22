@@ -1743,7 +1743,7 @@ public sealed class ProxyBoxTransformParityTests : IDisposable
     /// <summary>mouse_region_test.dart's <c>_DelegatedPainter</c>.</summary>
     private sealed class DelegatedPainter(Action onPaint) : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             onPaint();
         }

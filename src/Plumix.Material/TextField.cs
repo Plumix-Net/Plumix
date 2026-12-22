@@ -33,7 +33,7 @@ public class TextField : StatefulWidget
         InputDecoration? decoration = null,
         bool useDecoration = true,
         TextInputType? keyboardType = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextCapitalization textCapitalization = TextCapitalization.None,
         TextStyle? style = null,
         StrutStyle? strutStyle = null,
@@ -139,7 +139,7 @@ public class TextField : StatefulWidget
             throw new ArgumentOutOfRangeException(nameof(maxLength));
         }
 
-        if (textInputAction == TextInputActionType.Newline
+        if (textInputAction == UI.TextInputAction.Newline
             && maxLines != 1
             && Equals(keyboardType, TextInputType.Text))
         {
@@ -245,7 +245,7 @@ public class TextField : StatefulWidget
     public TextInputType KeyboardType { get; }
 
     /// <summary>The type of action button to use for the keyboard.</summary>
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
 
     /// <summary>How the platform keyboard selects an uppercase or lowercase keyboard.</summary>
     public TextCapitalization TextCapitalization { get; }
@@ -544,7 +544,7 @@ public class TextField : StatefulWidget
         properties.Add(new IntProperty("maxLength", MaxLength, defaultValue: nullDefault));
         properties.Add(new EnumProperty<MaxLengthEnforcement>(
             "maxLengthEnforcement", MaxLengthEnforcement, defaultValue: nullDefault));
-        properties.Add(new EnumProperty<TextInputActionType>(
+        properties.Add(new EnumProperty<TextInputAction>(
             "textInputAction", TextInputAction, defaultValue: nullDefault));
         properties.Add(new EnumProperty<TextCapitalization>(
             "textCapitalization", TextCapitalization, defaultValue: TextCapitalization.None));

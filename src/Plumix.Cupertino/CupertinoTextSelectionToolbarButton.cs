@@ -200,7 +200,7 @@ public sealed class CupertinoTextSelectionToolbarButton : StatefulWidget
             _color = color;
         }
 
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             var paint = new Paint
             {
@@ -223,23 +223,23 @@ public sealed class CupertinoTextSelectionToolbarButton : StatefulWidget
                 forceMoveTo: false);
             path.LineTo(origin.Dx + 3.5, origin.Dy);
 
-            context.Canvas.Save();
-            context.Canvas.Translate(size.Width / 2.0, size.Height / 2.0);
+            canvas.Save();
+            canvas.Translate(size.Width / 2.0, size.Height / 2.0);
 
             // Rotate to draw the corner four times.
             for (int quarter = 0; quarter < 4; quarter++)
             {
-                context.Canvas.Save();
-                context.Canvas.Rotate(quarter * Math.PI / 2.0);
-                context.Canvas.DrawPath(path, paint);
-                context.Canvas.Restore();
+                canvas.Save();
+                canvas.Rotate(quarter * Math.PI / 2.0);
+                canvas.DrawPath(path, paint);
+                canvas.Restore();
             }
 
             // Draw three lines.
-            context.Canvas.DrawLine(new Offset(-3.0, -3.0), new Offset(3.0, -3.0), paint);
-            context.Canvas.DrawLine(new Offset(-3.0, 0.0), new Offset(3.0, 0.0), paint);
-            context.Canvas.DrawLine(new Offset(-3.0, 3.0), new Offset(1.0, 3.0), paint);
-            context.Canvas.Restore();
+            canvas.DrawLine(new Offset(-3.0, -3.0), new Offset(3.0, -3.0), paint);
+            canvas.DrawLine(new Offset(-3.0, 0.0), new Offset(3.0, 0.0), paint);
+            canvas.DrawLine(new Offset(-3.0, 3.0), new Offset(1.0, 3.0), paint);
+            canvas.Restore();
         }
 
         public override bool ShouldRepaint(CustomPainter oldDelegate)

@@ -44,13 +44,13 @@ public sealed class CupertinoMenuAnchorTests : IDisposable
             new Color(0x4DFFFFFF),
             antiAlias: true);
         var context = new TestRecordingPaintingContext();
-        painter.Paint(context, new Size(100.0, 1.0));
+        painter.Paint(context.Canvas, new Size(100.0, 1.0));
 
         CanvasCall[] lines = [.. context.Calls.Where(call => call.Method == "drawLine")];
         Assert.Equal(2, lines.Length);
         Assert.Equal(BlendMode.Overlay, lines[0].BlendMode);
         Assert.Equal(new Color(0x4DFFFFFF), lines[0].Color);
-        Assert.Equal(BlendMode.SourceOver, lines[1].BlendMode);
+        Assert.Equal(BlendMode.SrcOver, lines[1].BlendMode);
         Assert.Equal(new Color(0x14000000), lines[1].Color);
         Assert.Equal(new Offset(0.0, 0.5), lines[1].Offset);
         Assert.Equal(new Offset(100.0, 0.5), lines[1].EndOffset);

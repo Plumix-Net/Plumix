@@ -552,7 +552,7 @@ internal sealed class RenderCupertinoSlider : RenderConstrainedBox, IMouseTracke
 
         var thumbCenter = new Offset(trackActive, trackCenter);
         new CupertinoThumbPainter(color: ThumbColor).Paint(
-            context,
+            context.Canvas,
             Rect.FromCircle(center: thumbCenter, radius: CupertinoThumbPainter.Radius));
     }
 

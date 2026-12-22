@@ -362,7 +362,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
             GetInnerPath(rect, textDirection);
 
         public override void Paint(
-            PaintingContext context,
+            Canvas canvas,
             Rect rect,
             TextDirection? textDirection = null)
         {
@@ -400,7 +400,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
             GetInnerPath(rect, textDirection);
 
         public override void Paint(
-            PaintingContext context,
+            Canvas canvas,
             Rect rect,
             TextDirection? textDirection = null)
         {

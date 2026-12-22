@@ -524,7 +524,7 @@ public sealed class SystemContextMenuControllerDartParityTests : IDisposable
         {
         }
 
-        public void PerformAction(TextInputActionType action)
+        public void PerformAction(TextInputAction action)
         {
         }
 

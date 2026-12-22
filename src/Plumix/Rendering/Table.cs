@@ -1213,7 +1213,7 @@ public sealed class RenderTable : RenderBox
             if (_border is not null)
             {
                 var emptyRect = Rect.FromLTWH(offset.Dx, offset.Dy, _tableWidth, 0.0);
-                _border.Paint(context, emptyRect, rows: [], columns: []);
+                _border.Paint(context.Canvas, emptyRect, rows: [], columns: []);
             }
 
             return;
@@ -1229,7 +1229,7 @@ public sealed class RenderTable : RenderBox
                 BoxPainter painter = _rowDecorationPainters![y] ??= decoration.CreateBoxPainter(MarkNeedsPaint);
                 _rowDecorationPainters[y] = painter;
                 painter.Paint(
-                    context,
+                    context.Canvas,
                     new Offset(offset.Dx, offset.Dy + _rowTops[y]),
                     _configuration.CopyWith(size: new Size(Size.Width, _rowTops[y + 1] - _rowTops[y])));
             }
@@ -1247,7 +1247,7 @@ public sealed class RenderTable : RenderBox
             var borderRect = Rect.FromLTWH(offset.Dx, offset.Dy, _tableWidth, _rowTops[^1]);
             IReadOnlyList<double> rows = [.. _rowTops.GetRange(1, _rowTops.Count - 2)];
             IReadOnlyList<double> columns = [.. _columnLefts!.Skip(1)];
-            _border.Paint(context, borderRect, rows: rows, columns: columns);
+            _border.Paint(context.Canvas, borderRect, rows: rows, columns: columns);
         }
     }
 

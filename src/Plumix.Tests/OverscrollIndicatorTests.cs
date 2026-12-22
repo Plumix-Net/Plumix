@@ -171,7 +171,7 @@ public sealed partial class OverscrollIndicatorTests : IDisposable
         var rootLayer = new ContainerLayer();
 
         var context = new PaintingContext(rootLayer);
-        painter.Paint(context, new Size(240, 300));
+        painter.Paint(context.Canvas, new Size(240, 300));
         context.DebugStopRecordingIfNeeded();
 
         // Dart rotates the up-edge glow on the canvas, so the orientation lives in the picture.

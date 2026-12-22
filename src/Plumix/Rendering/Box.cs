@@ -365,7 +365,7 @@ public readonly record struct BoxConstraints(
     /// Dart's <c>operator ~/</c>, which C# cannot declare. Like Dart's <c>double ~/ double</c>, a
     /// non-finite quotient (any unbounded constraint) throws.
     /// </remarks>
-    public BoxConstraints TruncatingDivide(double factor) => new(
+    public BoxConstraints TruncateDivide(double factor) => new(
         MinWidth: DartTruncatingDivide(MinWidth, factor),
         MaxWidth: DartTruncatingDivide(MaxWidth, factor),
         MinHeight: DartTruncatingDivide(MinHeight, factor),

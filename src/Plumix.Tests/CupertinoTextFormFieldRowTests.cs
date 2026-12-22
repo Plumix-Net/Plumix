@@ -70,7 +70,7 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
             decoration: decoration,
             keyboardType: TextInputType.EmailAddress,
             textCapitalization: TextCapitalization.Words,
-            textInputAction: TextInputActionType.Next,
+            textInputAction: TextInputAction.Next,
             style: style,
             strutStyle: strutStyle,
             textDirection: TextDirection.Rtl,
@@ -118,7 +118,7 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
         Assert.Same(decoration, textField.Decoration);
         Assert.Equal(TextInputType.EmailAddress, textField.KeyboardType);
         Assert.Equal(TextCapitalization.Words, textField.TextCapitalization);
-        Assert.Equal(TextInputActionType.Next, textField.TextInputAction);
+        Assert.Equal(TextInputAction.Next, textField.TextInputAction);
         Assert.Same(style, textField.Style);
         Assert.Same(strutStyle, textField.StrutStyle);
         Assert.Equal(TextDirection.Rtl, textField.TextDirection);

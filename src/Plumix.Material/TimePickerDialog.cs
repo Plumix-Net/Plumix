@@ -1020,7 +1020,7 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
                                     selectedTime: _selectedTime.Value,
                                     style: hourStyle,
                                     autofocus: Current.AutofocusHour,
-                                    inputAction: TextInputActionType.Next,
+                                    inputAction: TextInputAction.Next,
                                     validator: ValidateHour,
                                     onSavedSubmitted: HandleHourSavedSubmitted,
                                     onChanged: HandleHourChanged,
@@ -1049,7 +1049,7 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
                                     selectedTime: _selectedTime.Value,
                                     style: hourStyle,
                                     autofocus: Current.AutofocusMinute,
-                                    inputAction: TextInputActionType.Done,
+                                    inputAction: TextInputAction.Done,
                                     validator: ValidateMinute,
                                     onSavedSubmitted: HandleMinuteSavedSubmitted,
                                     minuteLabelText: Current.MinuteLabelText,
@@ -1103,7 +1103,7 @@ internal sealed class HourTextField : StatelessWidget
         TimeOfDay selectedTime,
         TextStyle style,
         bool? autofocus,
-        TextInputActionType inputAction,
+        TextInputAction inputAction,
         FormFieldValidator<string> validator,
         Action<string?> onSavedSubmitted,
         Action<string> onChanged,
@@ -1129,7 +1129,7 @@ internal sealed class HourTextField : StatelessWidget
     public TimeOfDay SelectedTime { get; }
     public TextStyle Style { get; }
     public bool? Autofocus { get; }
-    public TextInputActionType InputAction { get; }
+    public TextInputAction InputAction { get; }
     public FormFieldValidator<string> Validator { get; }
     public Action<string?> OnSavedSubmitted { get; }
     public Action<string> OnChanged { get; }
@@ -1156,7 +1156,7 @@ internal sealed class MinuteTextField : StatelessWidget
         TimeOfDay selectedTime,
         TextStyle style,
         bool? autofocus,
-        TextInputActionType inputAction,
+        TextInputAction inputAction,
         FormFieldValidator<string> validator,
         Action<string?> onSavedSubmitted,
         string? minuteLabelText,
@@ -1180,7 +1180,7 @@ internal sealed class MinuteTextField : StatelessWidget
     public TimeOfDay SelectedTime { get; }
     public TextStyle Style { get; }
     public bool? Autofocus { get; }
-    public TextInputActionType InputAction { get; }
+    public TextInputAction InputAction { get; }
     public FormFieldValidator<string> Validator { get; }
     public Action<string?> OnSavedSubmitted { get; }
     public string? MinuteLabelText { get; }
@@ -1205,7 +1205,7 @@ internal sealed class HourMinuteTextField : StatefulWidget
         TimeOfDay selectedTime,
         bool isHour,
         bool? autofocus,
-        TextInputActionType inputAction,
+        TextInputAction inputAction,
         TextStyle style,
         string semanticHintText,
         FormFieldValidator<string> validator,
@@ -1233,7 +1233,7 @@ internal sealed class HourMinuteTextField : StatefulWidget
     public TimeOfDay SelectedTime { get; }
     public bool IsHour { get; }
     public bool? Autofocus { get; }
-    public TextInputActionType InputAction { get; }
+    public TextInputAction InputAction { get; }
     public TextStyle Style { get; }
     public string SemanticHintText { get; }
     public FormFieldValidator<string> Validator { get; }
@@ -1461,9 +1461,8 @@ internal sealed class TimeDialPainter : CustomPainter
         SelectedLabels.Clear();
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        Canvas canvas = context.Canvas;
         double dialRadius = Math.Max(
             Math.Min(size.Width, size.Height) / 2,
             TimePickerConstants.DialMinRadius + DotRadius);

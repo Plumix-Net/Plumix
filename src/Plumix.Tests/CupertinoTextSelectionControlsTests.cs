@@ -95,7 +95,7 @@ public sealed class CupertinoTextSelectionControlsTests : IDisposable
 
         var root = new ContainerLayer();
         var context = new PaintingContext(root);
-        painter.Paint(context, new Size(12.0, 20.5));
+        painter.Paint(context.Canvas, new Size(12.0, 20.5));
         context.DebugStopRecordingIfNeeded();
         Assert.False(Assert.IsType<PictureLayer>(Assert.Single(root.Children)).IsEmpty);
         Assert.False(painter.ShouldRepaint(new CupertinoTextSelectionHandlePainter(color)));

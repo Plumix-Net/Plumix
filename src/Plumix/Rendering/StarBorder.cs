@@ -312,7 +312,7 @@ public sealed record StarBorder : OutlinedBorder
         return CreateGenerator().Generate(rect);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -321,7 +321,7 @@ public sealed record StarBorder : OutlinedBorder
 
         Rect adjustedRect = rect.Inflate(Side.StrokeOffset / 2.0);
         Path path = CreateGenerator().Generate(adjustedRect);
-        context.Canvas.DrawPath(path, Side.ToPaint());
+        canvas.DrawPath(path, Side.ToPaint());
     }
 
     public override string ToString()

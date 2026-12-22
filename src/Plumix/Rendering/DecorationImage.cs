@@ -272,7 +272,7 @@ public abstract class DecorationImagePainter : IDisposable
         Path? clipPath,
         ImageConfiguration configuration,
         double blend = 1.0,
-        BlendMode blendMode = BlendMode.SourceOver);
+        BlendMode blendMode = BlendMode.SrcOver);
 
     /// <summary>Releases the resources used by this painter.</summary>
     public abstract void Dispose();
@@ -302,7 +302,7 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
         Path? clipPath,
         ImageConfiguration configuration,
         double blend = 1.0,
-        BlendMode blendMode = BlendMode.SourceOver)
+        BlendMode blendMode = BlendMode.SrcOver)
     {
         bool flipHorizontally = false;
         if (_details.MatchTextDirection)
@@ -470,7 +470,7 @@ internal static class ImagePainting
         bool invertColors = false,
         FilterQuality filterQuality = FilterQuality.Medium,
         bool isAntiAlias = false,
-        BlendMode blendMode = BlendMode.SourceOver)
+        BlendMode blendMode = BlendMode.SrcOver)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(image);
@@ -867,7 +867,7 @@ internal sealed class BlendedDecorationImagePainter : DecorationImagePainter
         Path? clipPath,
         ImageConfiguration configuration,
         double blend = 1.0,
-        BlendMode blendMode = BlendMode.SourceOver)
+        BlendMode blendMode = BlendMode.SrcOver)
     {
         canvas.SaveLayer(null, new Paint());
         A?.Paint(canvas, rect, clipPath, configuration, blend: blend * (1.0 - T), blendMode: blendMode);

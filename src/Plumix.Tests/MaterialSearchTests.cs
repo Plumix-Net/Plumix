@@ -181,7 +181,7 @@ public sealed class MaterialSearchTests : IDisposable
             ThemeData.Light,
             new SearchBar(
                 keyboardType: TextInputType.EmailAddress,
-                textInputAction: TextInputActionType.Done,
+                textInputAction: TextInputAction.Done,
                 textCapitalization: TextCapitalization.Characters,
                 smartDashesType: SmartDashesType.Disabled,
                 smartQuotesType: SmartQuotesType.Disabled,
@@ -190,7 +190,7 @@ public sealed class MaterialSearchTests : IDisposable
 
         TextField field = Assert.Single(harness.FindWidgets<TextField>());
         Assert.Equal(TextInputType.EmailAddress, field.KeyboardType);
-        Assert.Equal(TextInputActionType.Done, field.TextInputAction);
+        Assert.Equal(TextInputAction.Done, field.TextInputAction);
         Assert.Equal(TextCapitalization.Characters, field.TextCapitalization);
         Assert.Equal(SmartDashesType.Disabled, field.SmartDashesType);
         Assert.Equal(SmartQuotesType.Disabled, field.SmartQuotesType);
@@ -494,7 +494,7 @@ public sealed class MaterialSearchTests : IDisposable
             new Navigator(new BuilderPageRoute(_ => new SearchAnchor(
                 searchController: controller,
                 textCapitalization: TextCapitalization.Sentences,
-                textInputAction: TextInputActionType.Send,
+                textInputAction: TextInputAction.Send,
                 keyboardType: TextInputType.Url,
                 smartDashesType: SmartDashesType.Disabled,
                 smartQuotesType: SmartQuotesType.Disabled,
@@ -510,7 +510,7 @@ public sealed class MaterialSearchTests : IDisposable
         TextField viewField = Assert.Single(harness.FindWidgets<TextField>());
         Assert.True(viewField.Autofocus);
         Assert.Equal(TextCapitalization.Sentences, viewField.TextCapitalization);
-        Assert.Equal(TextInputActionType.Send, viewField.TextInputAction);
+        Assert.Equal(TextInputAction.Send, viewField.TextInputAction);
         Assert.Equal(TextInputType.Url, viewField.KeyboardType);
         Assert.Equal(SmartDashesType.Disabled, viewField.SmartDashesType);
         Assert.Equal(SmartQuotesType.Disabled, viewField.SmartQuotesType);
@@ -710,7 +710,7 @@ public sealed class MaterialSearchTests : IDisposable
     {
         var searchDelegate = new TestSearchDelegate(
             keyboardType: TextInputType.EmailAddress,
-            textInputAction: TextInputActionType.Done,
+            textInputAction: TextInputAction.Done,
             autocorrect: false,
             enableSuggestions: false);
         var host = new SearchLaunchHost(searchDelegate, "mail");
@@ -726,14 +726,14 @@ public sealed class MaterialSearchTests : IDisposable
 
         TextField field = Assert.Single(harness.FindWidgets<TextField>());
         Assert.Equal(TextInputType.EmailAddress, field.KeyboardType);
-        Assert.Equal(TextInputActionType.Done, field.TextInputAction);
+        Assert.Equal(TextInputAction.Done, field.TextInputAction);
         Assert.False(field.Autocorrect);
         Assert.False(field.EnableSuggestions);
         // The configuration the field attached its text input connection with.
         TextInputConfiguration configuration = Assert.IsType<TextInputConfiguration>(
             Plumix.UI.TextInput.CurrentConfiguration);
         Assert.Equal(TextInputType.EmailAddress, configuration.InputType);
-        Assert.Equal(TextInputActionType.Done, configuration.InputAction);
+        Assert.Equal(TextInputAction.Done, configuration.InputAction);
         Assert.False(configuration.Autocorrect);
         Assert.False(configuration.EnableSuggestions);
         Assert.Contains(
@@ -752,7 +752,7 @@ public sealed class MaterialSearchTests : IDisposable
     {
         var searchDelegate = new TestSearchDelegate();
         Assert.Null(searchDelegate.KeyboardType);
-        Assert.Equal(TextInputActionType.Search, searchDelegate.TextInputAction);
+        Assert.Equal(TextInputAction.Search, searchDelegate.TextInputAction);
         Assert.True(searchDelegate.Autocorrect);
         Assert.True(searchDelegate.EnableSuggestions);
 
@@ -948,7 +948,7 @@ public sealed class MaterialSearchTests : IDisposable
             TextStyle? searchFieldStyle = null,
             InputDecorationThemeData? searchFieldDecorationTheme = null,
             TextInputType? keyboardType = null,
-            TextInputActionType textInputAction = TextInputActionType.Search,
+            TextInputAction textInputAction = TextInputAction.Search,
             bool autocorrect = true,
             bool enableSuggestions = true) : base(
             searchFieldLabel: "Find framework term",

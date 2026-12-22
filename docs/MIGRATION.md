@@ -80,7 +80,7 @@ var style = new TextStyle(FontFamily: "Inter");
   `RenderImage`, `Canvas.DrawImage*`, `paintImage`, `ToImage`/`ToImageSync`, `ImageTexture.SetImage` and inspector
   screenshots. It is a disposable handle: `Width`, `Height`, `Clone()`, `IsCloneOf()`, `ToByteData()`.
 - `colorBlendMode` (image widgets) and `ColorFilter.Mode` take `BlendMode` (`BitmapBlendingMode.Multiply` ->
-  `BlendMode.Modulate`, `SourceIn` -> `BlendMode.SourceIn`).
+  `BlendMode.Modulate`, `SourceIn` -> `BlendMode.SrcIn`).
 
 ## Painting
 

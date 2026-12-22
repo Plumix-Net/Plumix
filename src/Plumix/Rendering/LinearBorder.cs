@@ -188,7 +188,7 @@ public sealed record LinearBorder : OutlinedBorder
         return path;
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         EdgeInsets insets = Dimensions.Resolve(textDirection ?? TextDirection.Ltr);
         bool rtl = textDirection == TextDirection.Rtl;
@@ -204,7 +204,7 @@ public sealed record LinearBorder : OutlinedBorder
             double width = rtl ? insets.Right : insets.Left;
             double height = insetRect.Height * startEdge.Size;
             double y = (insetRect.Height - height) * ((startEdge.Alignment + 1.0) / 2.0);
-            DrawEdge(context, Rect.FromLTWH(x, y, width, height), Side.Color);
+            DrawEdge(canvas, Rect.FromLTWH(x, y, width, height), Side.Color);
         }
 
         if (End is { } endEdge && endEdge.Size != 0.0 && Side.Style != BorderStyle.None)
@@ -218,7 +218,7 @@ public sealed record LinearBorder : OutlinedBorder
             double width = rtl ? insets.Left : insets.Right;
             double height = insetRect.Height * endEdge.Size;
             double y = (insetRect.Height - height) * ((endEdge.Alignment + 1.0) / 2.0);
-            DrawEdge(context, Rect.FromLTWH(x, y, width, height), Side.Color);
+            DrawEdge(canvas, Rect.FromLTWH(x, y, width, height), Side.Color);
         }
 
         if (Top is { } topEdge && topEdge.Size != 0.0 && Side.Style != BorderStyle.None)
@@ -226,7 +226,7 @@ public sealed record LinearBorder : OutlinedBorder
             double width = rect.Width * topEdge.Size;
             double startX = (rect.Width - width) * ((topEdge.Alignment + 1.0) / 2.0);
             double x = rtl ? rect.Width - startX - width : startX;
-            DrawEdge(context, Rect.FromLTWH(x, rect.Top, width, insets.Top), Side.Color);
+            DrawEdge(canvas, Rect.FromLTWH(x, rect.Top, width, insets.Top), Side.Color);
         }
 
         if (Bottom is { } bottomEdge && bottomEdge.Size != 0.0 && Side.Style != BorderStyle.None)
@@ -234,7 +234,7 @@ public sealed record LinearBorder : OutlinedBorder
             double width = rect.Width * bottomEdge.Size;
             double startX = (rect.Width - width) * ((bottomEdge.Alignment + 1.0) / 2.0);
             double x = rtl ? rect.Width - startX - width : startX;
-            DrawEdge(context, Rect.FromLTWH(x, rect.Bottom - insets.Bottom, width, Side.Width), Side.Color);
+            DrawEdge(canvas, Rect.FromLTWH(x, rect.Bottom - insets.Bottom, width, Side.Width), Side.Color);
         }
     }
 
@@ -270,22 +270,22 @@ public sealed record LinearBorder : OutlinedBorder
         return builder.ToString();
     }
 
-    private static void DrawEdge(PaintingContext context, Rect rect, Color color)
+    private static void DrawEdge(Canvas canvas, Rect rect, Color color)
     {
         // A zero-width paint: a degenerate edge strokes as a one-device-pixel hairline.
         var paint = new Paint { Color = color };
         if (rect.Width == 0.0)
         {
-            context.Canvas.DrawLine(rect.TopLeft, new Offset(rect.Left, rect.Bottom), paint);
+            canvas.DrawLine(rect.TopLeft, new Offset(rect.Left, rect.Bottom), paint);
             return;
         }
 
         if (rect.Height == 0.0)
         {
-            context.Canvas.DrawLine(rect.TopLeft, new Offset(rect.Right, rect.Top), paint);
+            canvas.DrawLine(rect.TopLeft, new Offset(rect.Right, rect.Top), paint);
             return;
         }
 
-        context.Canvas.DrawRect(rect, paint);
+        canvas.DrawRect(rect, paint);
     }
 }

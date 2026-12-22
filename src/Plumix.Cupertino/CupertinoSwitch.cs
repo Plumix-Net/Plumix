@@ -557,7 +557,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         NotifyPainterChanged();
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         double currentValue = Position.Value;
         double visualPosition = _textDirection == TextDirection.Ltr ? currentValue : 1.0 - currentValue;
@@ -590,11 +590,11 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         double thumbY = trackY - ((thumbSize.Height / 2.0) - TrackRadius);
         var thumbBounds = Rect.FromLTWH(thumbX, thumbY, thumbSize.Width, thumbSize.Height);
 
-        context.Canvas.DrawRRect(trackRRect, new Paint { Color = trackColor });
+        canvas.DrawRRect(trackRRect, new Paint { Color = trackColor });
         if (outlineColor != null)
         {
             Rect outlineRect = trackRect.Deflate(1.0);
-            context.Canvas.DrawRRect(
+            canvas.DrawRRect(
                 RRect.FromRectAndRadius(outlineRect, TrackRadius),
                 new Paint
                 {
@@ -605,7 +605,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         }
         if (IsFocused)
         {
-            context.Canvas.DrawRRect(
+            canvas.DrawRRect(
                 RRect.FromRectAndRadius(trackRect.Inflate(1.75), TrackRadius + 1.75),
                 new Paint
                 {
@@ -615,23 +615,16 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
                 });
         }
 
-        context.PushClipRRect(
-            false,
-            new Offset(0, 0),
-            trackRect,
-            RRect.FromRectAndRadius(trackRect, TrackRadius),
-            (clippedContext, _) =>
+        canvas.ClipRRect(trackRRect);
+        if (_showLabels)
         {
-            if (_showLabels)
-            {
-                PaintLabels(clippedContext, trackRect, visualPosition);
-            }
-            PaintThumb(clippedContext, thumbBounds, thumbColor, image, imageError);
-            if (icon?.IconData is not null)
-            {
-                PaintIcon(clippedContext, thumbBounds, icon, colorPosition);
-            }
-        });
+            PaintLabels(canvas, trackRect, visualPosition);
+        }
+        PaintThumb(canvas, thumbBounds, thumbColor, image, imageError);
+        if (icon?.IconData is not null)
+        {
+            PaintIcon(canvas, thumbBounds, icon, colorPosition);
+        }
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
@@ -676,7 +669,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         return Color.Lerp(_inactiveThumbColor, _activeThumbColor, currentValue);
     }
 
-    private void PaintLabels(PaintingContext context, Rect trackRect, double visualPosition)
+    private void PaintLabels(Canvas canvas, Rect trackRect, double visualPosition)
     {
         double reactionOpacity = 1.0 - Reaction.Value;
         double onOpacity = visualPosition * reactionOpacity;
@@ -697,17 +690,17 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
 
         Color onColor = WithOpacity(_onLabelColor, onOpacity);
         Color offColor = WithOpacity(_offLabelColor, offOpacity);
-        context.Canvas.DrawRect(
+        canvas.DrawRect(
             Rect.FromLTWH(onCenter.Dx - 0.5, onCenter.Dy - 5.0, 1.0, 10.0),
             new Paint { Color = onColor });
-        context.Canvas.DrawCircle(
+        canvas.DrawCircle(
             offCenter,
             5.0,
             new Paint { Color = offColor, Style = PaintingStyle.Stroke, StrokeWidth = 1.0 });
     }
 
     private void PaintThumb(
-        PaintingContext context,
+        Canvas canvas,
         Rect thumbBounds,
         Color thumbColor,
         ImageProvider? image,
@@ -733,9 +726,9 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
             }
 
             BoxPainter thumbPainter = _thumbPainter;
-            PaintCupertinoThumbShadowAndBorder(context.Canvas, thumbBounds.TopLeft, thumbBounds.Size);
+            PaintCupertinoThumbShadowAndBorder(canvas, thumbBounds.TopLeft, thumbBounds.Size);
             thumbPainter.Paint(
-                context,
+                canvas,
                 thumbBounds.TopLeft,
                 _imageConfiguration.CopyWith(size: thumbBounds.Size));
         }
@@ -761,7 +754,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         canvas.DrawRRect(thumbBounds.Inflate(0.5), new Paint { Color = ThumbBorderColor });
     }
 
-    private void PaintIcon(PaintingContext context, Rect thumbBounds, Icon icon, double currentValue)
+    private void PaintIcon(Canvas canvas, Rect thumbBounds, Icon icon, double currentValue)
     {
         Color inactiveColor = _inactiveIcon?.Color ?? CupertinoColors.Black;
         Color activeColor = _activeIcon?.Color ?? CupertinoColors.Black;
@@ -783,7 +776,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         Offset offset = new(
             thumbBounds.Left + ((thumbBounds.Width - iconSize) / 2.0),
             thumbBounds.Top + ((thumbBounds.Height - iconSize) / 2.0));
-        _textPainter.Paint(context.Canvas, offset);
+        _textPainter.Paint(canvas, offset);
     }
 
     private void HandleDecorationChanged()

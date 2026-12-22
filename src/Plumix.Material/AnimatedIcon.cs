@@ -131,7 +131,7 @@ internal sealed class AnimatedIconPainter : CustomPainter
 
     internal bool ShouldMirror { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         Matrix4 transform = ShouldMirror
             ? new Matrix4(
@@ -142,17 +142,17 @@ internal sealed class AnimatedIconPainter : CustomPainter
             : Matrix4.Diagonal3Values(Scale, Scale, 1.0);
         double clampedProgress = Math.Clamp(Progress.Value, 0.0, 1.0);
 
-        context.Canvas.Save();
-        context.Canvas.Transform(transform);
+        canvas.Save();
+        canvas.Transform(transform);
         foreach (PathFrames path in Paths)
         {
             double opacity = AnimatedIconInterpolation.Interpolate(path.Opacities, clampedProgress);
             byte alpha = (byte)Math.Clamp((int)Math.Round(Color.Alpha * opacity), 0, 255);
             var paint = new Paint { Color = Color.FromARGB(alpha, Color.Red, Color.Green, Color.Blue) };
-            context.Canvas.DrawPath(path.BuildPath(clampedProgress), paint);
+            canvas.DrawPath(path.BuildPath(clampedProgress), paint);
         }
 
-        context.Canvas.Restore();
+        canvas.Restore();
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

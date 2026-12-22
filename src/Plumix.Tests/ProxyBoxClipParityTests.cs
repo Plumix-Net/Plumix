@@ -972,9 +972,9 @@ public sealed class ProxyBoxClipParityTests
 
     private sealed class UnbalancedPainter : BoxPainter
     {
-        public override void Paint(PaintingContext context, Offset offset, ImageConfiguration configuration)
+        public override void Paint(Canvas canvas, Offset offset, ImageConfiguration configuration)
         {
-            context.Canvas.Save();
+            canvas.Save();
         }
     }
 }

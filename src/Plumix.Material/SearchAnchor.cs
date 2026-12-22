@@ -119,7 +119,7 @@ public class SearchAnchor : StatefulWidget
         Action<string>? viewOnSubmitted = null,
         Action? viewOnClose = null,
         Action? viewOnOpen = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextInputType? keyboardType = null,
         bool enabled = true,
         SmartDashesType? smartDashesType = null,
@@ -187,7 +187,7 @@ public class SearchAnchor : StatefulWidget
     public Action? ViewOnOpen { get; }
     public SearchAnchorChildBuilder Builder { get; }
     public SuggestionsBuilder SuggestionsBuilder { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public TextInputType? KeyboardType { get; }
     public bool Enabled { get; }
     public SmartDashesType? SmartDashesType { get; }
@@ -252,7 +252,7 @@ public class SearchAnchor : StatefulWidget
         bool? isFullScreen = null,
         SearchController? searchController = null,
         TextCapitalization? textCapitalization = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextInputType? keyboardType = null,
         EdgeInsets? scrollPadding = null,
         EditableTextContextMenuBuilder? contextMenuBuilder = null,
@@ -519,7 +519,7 @@ public class SearchAnchor : StatefulWidget
         private readonly Action<string>? _viewOnSubmitted;
         private readonly Action? _viewOnOpen;
         private readonly Action? _viewOnClose;
-        private readonly TextInputActionType? _textInputAction;
+        private readonly TextInputAction? _textInputAction;
         private readonly TextInputType? _keyboardType;
         private readonly SmartDashesType? _smartDashesType;
         private readonly SmartQuotesType? _smartQuotesType;
@@ -560,7 +560,7 @@ public class SearchAnchor : StatefulWidget
             Action<string>? viewOnSubmitted,
             Action? viewOnOpen,
             Action? viewOnClose,
-            TextInputActionType? textInputAction,
+            TextInputAction? textInputAction,
             TextInputType? keyboardType,
             SmartDashesType? smartDashesType,
             SmartQuotesType? smartQuotesType,
@@ -822,7 +822,7 @@ internal sealed class SearchViewContent : StatefulWidget
         TextCapitalization? textCapitalization,
         Action<string>? viewOnChanged,
         Action<string>? viewOnSubmitted,
-        TextInputActionType? textInputAction,
+        TextInputAction? textInputAction,
         TextInputType? keyboardType,
         SmartDashesType? smartDashesType,
         SmartQuotesType? smartQuotesType,
@@ -887,7 +887,7 @@ internal sealed class SearchViewContent : StatefulWidget
     public TextCapitalization? TextCapitalization { get; }
     public Action<string>? ViewOnChanged { get; }
     public Action<string>? ViewOnSubmitted { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public TextInputType? KeyboardType { get; }
     public SmartDashesType? SmartDashesType { get; }
     public SmartQuotesType? SmartQuotesType { get; }
@@ -1191,7 +1191,7 @@ public sealed class SearchBar : StatefulWidget
         TextCapitalization? textCapitalization = null,
         bool enabled = true,
         bool autoFocus = false,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextInputType? keyboardType = null,
         EdgeInsets? scrollPadding = null,
         EditableTextContextMenuBuilder? contextMenuBuilder = null,
@@ -1255,7 +1255,7 @@ public sealed class SearchBar : StatefulWidget
     public TextCapitalization? TextCapitalization { get; }
     public bool Enabled { get; }
     public bool AutoFocus { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public TextInputType? KeyboardType { get; }
     public EdgeInsets ScrollPadding { get; }
     public EditableTextContextMenuBuilder ContextMenuBuilder { get; }

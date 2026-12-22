@@ -1565,7 +1565,7 @@ internal sealed class InputBorderPainter : CustomPainter
             HoverColor.Blue),
         FillColor);
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var canvasRect = Offset.Zero & size;
         Color blended = BlendedColor;
@@ -1574,16 +1574,16 @@ internal sealed class InputBorderPainter : CustomPainter
             var paint = new Plumix.UI.Paint { Color = blended };
             if (Border.PreferPaintInterior)
             {
-                Border.PaintInterior(context, canvasRect, paint, TextDirection);
+                Border.PaintInterior(canvas, canvasRect, paint, TextDirection);
             }
             else
             {
-                context.Canvas.DrawPath(Border.GetOuterPath(canvasRect, TextDirection), paint);
+                canvas.DrawPath(Border.GetOuterPath(canvasRect, TextDirection), paint);
             }
         }
 
         Border.Paint(
-            context,
+            canvas,
             canvasRect,
             gapStart: GapStart,
             gapExtent: GapExtent,

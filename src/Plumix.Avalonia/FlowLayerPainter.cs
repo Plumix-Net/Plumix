@@ -394,7 +394,7 @@ internal static class FlowLayerPainter
         using BoxPainter painter = decoration.CreateBoxPainter();
         var configuration = new ImageConfiguration(Size: rect.Size, TextDirection: TextDirection.Ltr);
 
-        void PaintDecoration() => painter.Paint(paintingContext, rect.TopLeft, configuration);
+        void PaintDecoration() => painter.Paint(paintingContext.Canvas, rect.TopLeft, configuration);
 
         if (layer.ClipBehavior == Clip.None)
         {

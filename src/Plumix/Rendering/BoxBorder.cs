@@ -140,31 +140,31 @@ public abstract record BoxBorder : ShapeBorder
     }
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
-        context.Canvas.DrawRect(rect, paint);
+        canvas.DrawRect(rect, paint);
     }
 
     public override bool PreferPaintInterior => true;
 
-    public sealed override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public sealed override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
-        Paint(context, rect, textDirection, BoxShape.Rectangle, null);
+        Paint(canvas, rect, textDirection, BoxShape.Rectangle, null);
     }
 
     /// Paints the border within the given [Rect], honoring the box shape and border radius.
     public abstract void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         TextDirection? textDirection,
         BoxShape shape,
         BorderRadius? borderRadius);
 
     protected static void PaintUniformBorderWithRadius(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         BorderSide side,
         BorderRadius borderRadius)
@@ -175,30 +175,30 @@ public abstract record BoxBorder : ShapeBorder
         {
             paint.Style = PaintingStyle.Stroke;
             paint.StrokeWidth = 0.0;
-            context.Canvas.DrawRRect(borderRadius.ToRRect(rect), paint);
+            canvas.DrawRRect(borderRadius.ToRRect(rect), paint);
             return;
         }
 
         RRect borderRect = borderRadius.ToRRect(rect);
         RRect inner = borderRect.Deflate(side.StrokeInset);
         RRect outer = borderRect.Inflate(side.StrokeOutset);
-        context.Canvas.DrawDRRect(outer, inner, paint);
+        canvas.DrawDRRect(outer, inner, paint);
     }
 
-    protected static void PaintUniformBorderWithCircle(PaintingContext context, Rect rect, BorderSide side)
+    protected static void PaintUniformBorderWithCircle(Canvas canvas, Rect rect, BorderSide side)
     {
         double radius = (ShortestSide(rect) + side.StrokeOffset) / 2.0;
-        context.Canvas.DrawCircle(rect.Center, radius, side.ToPaint());
+        canvas.DrawCircle(rect.Center, radius, side.ToPaint());
     }
 
-    protected static void PaintUniformBorderWithRectangle(PaintingContext context, Rect rect, BorderSide side)
+    protected static void PaintUniformBorderWithRectangle(Canvas canvas, Rect rect, BorderSide side)
     {
-        context.Canvas.DrawRect(rect.Inflate(side.StrokeOffset / 2.0), side.ToPaint());
+        canvas.DrawRect(rect.Inflate(side.StrokeOffset / 2.0), side.ToPaint());
     }
 
     /// Paints a border with a single visible color but non-uniform widths.
     public static void PaintNonUniformBorder(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         BorderRadius? borderRadius,
         TextDirection? textDirection,
@@ -240,7 +240,7 @@ public abstract record BoxBorder : ShapeBorder
             .DeflateRRect(borderRect);
         RRect outer = EdgeInsets.FromLTRB(left.StrokeOutset, top.StrokeOutset, right.StrokeOutset, bottom.StrokeOutset)
             .InflateRRect(borderRect);
-        context.Canvas.DrawDRRect(outer, inner, brush);
+        canvas.DrawDRRect(outer, inner, brush);
     }
 
     internal static double ShortestSide(Rect rect)
@@ -402,7 +402,7 @@ public sealed record Border : BoxBorder
     }
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         TextDirection? textDirection,
         BoxShape shape,
@@ -425,16 +425,16 @@ public sealed record Border : BoxBorder
                                     + "borderRadius argument.");
                             }
 
-                            PaintUniformBorderWithCircle(context, rect, Top);
+                            PaintUniformBorderWithCircle(canvas, rect, Top);
                             break;
                         case BoxShape.Rectangle:
                             if (borderRadius is { } radius && radius != BorderRadius.Zero)
                             {
-                                PaintUniformBorderWithRadius(context, rect, Top, radius);
+                                PaintUniformBorderWithRadius(canvas, rect, Top, radius);
                                 return;
                             }
 
-                            PaintUniformBorderWithRectangle(context, rect, Top);
+                            PaintUniformBorderWithRectangle(canvas, rect, Top);
                             break;
                     }
 
@@ -454,7 +454,7 @@ public sealed record Border : BoxBorder
             && (shape == BoxShape.Circle || (borderRadius is { } cornerRadius && cornerRadius != BorderRadius.Zero)))
         {
             PaintNonUniformBorder(
-                context,
+                canvas,
                 rect,
                 borderRadius,
                 textDirection,
@@ -493,7 +493,7 @@ public sealed record Border : BoxBorder
                 + "uniform colors.");
         }
 
-        BorderPainting.PaintBorder(context, rect, Top, Right, Bottom, Left);
+        BorderPainting.PaintBorder(canvas, rect, Top, Right, Bottom, Left);
     }
 
     public override string ToString()
@@ -697,7 +697,7 @@ public sealed record BorderDirectional : BoxBorder
     }
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         TextDirection? textDirection,
         BoxShape shape,
@@ -720,16 +720,16 @@ public sealed record BorderDirectional : BoxBorder
                                     + "borderRadius argument.");
                             }
 
-                            PaintUniformBorderWithCircle(context, rect, Top);
+                            PaintUniformBorderWithCircle(canvas, rect, Top);
                             break;
                         case BoxShape.Rectangle:
                             if (borderRadius is { } radius && radius != BorderRadius.Zero)
                             {
-                                PaintUniformBorderWithRadius(context, rect, Top, radius);
+                                PaintUniformBorderWithRadius(canvas, rect, Top, radius);
                                 return;
                             }
 
-                            PaintUniformBorderWithRectangle(context, rect, Top);
+                            PaintUniformBorderWithRectangle(canvas, rect, Top);
                             break;
                     }
 
@@ -759,7 +759,7 @@ public sealed record BorderDirectional : BoxBorder
             && (shape == BoxShape.Circle || (borderRadius is { } cornerRadius && cornerRadius != BorderRadius.Zero)))
         {
             PaintNonUniformBorder(
-                context,
+                canvas,
                 rect,
                 borderRadius,
                 textDirection,
@@ -798,7 +798,7 @@ public sealed record BorderDirectional : BoxBorder
                 + "colors.");
         }
 
-        BorderPainting.PaintBorder(context, rect, Top, right, Bottom, left);
+        BorderPainting.PaintBorder(canvas, rect, Top, right, Bottom, left);
     }
 
     public override string ToString()

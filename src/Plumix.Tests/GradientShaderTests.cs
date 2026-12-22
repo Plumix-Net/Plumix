@@ -198,7 +198,7 @@ public sealed class GradientShaderTests
         using (DrawingContext context = masked.CreateDrawingContext())
         using (FilterLayerRasterizer.DrawShaderMasked(context,
             target => target.DrawRectangle(Brushes.White, null, Rect.FromLTWH(0, 0, 100, 60).ToAvalonia()),
-            SkiaShaders.ToBrush(shader), BlendMode.SourceIn, Rect.FromLTWH(0, 0, 100, 60)))
+            SkiaShaders.ToBrush(shader), BlendMode.SrcIn, Rect.FromLTWH(0, 0, 100, 60)))
         {
         }
 

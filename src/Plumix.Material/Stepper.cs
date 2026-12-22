@@ -444,7 +444,7 @@ public sealed class Stepper : StatefulWidget
                             Color: style?.Color ?? CircleColor(index),
                             Shape: BoxShape.Circle,
                             Border: style?.Border,
-                            BoxShadows: style?.BoxShadow is { } boxShadow ? [boxShadow] : null,
+                            BoxShadow: style?.BoxShadow is { } boxShadow ? [boxShadow] : null,
                             Gradient: style?.Gradient),
                         child: new Center(
                             child: BuildCircleChild(
@@ -862,7 +862,7 @@ public sealed class Stepper : StatefulWidget
         public override bool ShouldRepaint(CustomPainter oldDelegate) =>
             oldDelegate is not TrianglePainter old || old.Color != Color;
 
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             double @base = size.Width;
             double halfBase = size.Width / 2.0;
@@ -871,7 +871,7 @@ public sealed class Stepper : StatefulWidget
 
             var path = new Plumix.UI.Path();
             path.AddPolygon(points, true);
-            context.Canvas.DrawPath(path, new Paint { Color = Color });
+            canvas.DrawPath(path, new Paint { Color = Color });
         }
     }
 }

@@ -29,16 +29,16 @@ public abstract record InputBorder : ShapeBorder
     /// True if this border will enclose the [InputDecorator]'s container.
     public abstract bool IsOutline { get; }
 
-    public sealed override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public sealed override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
-        Paint(context, rect, gapStart: null, textDirection: textDirection);
+        Paint(canvas, rect, gapStart: null, textDirection: textDirection);
     }
 
     /// Paints the border, leaving a gap for the floating label when one is requested.
     ///
     /// The gap runs from `gapStart` for `gapExtent` logical pixels, opened by `gapPercentage`.
     public abstract void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         double? gapStart,
         double gapExtent = 0.0,
@@ -75,16 +75,16 @@ internal sealed record NoInputBorder : InputBorder
     }
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null) =>
-        context.Canvas.DrawRect(rect, paint);
+        canvas.DrawRect(rect, paint);
 
     public override bool PreferPaintInterior => true;
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         double? gapStart,
         double gapExtent = 0.0,
@@ -141,11 +141,11 @@ public record UnderlineInputBorder : InputBorder
         BorderRadius.ToRRect(rect).ToPath();
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null) =>
-        context.Canvas.DrawRRect(BorderRadius.ToRRect(rect), paint);
+        canvas.DrawRRect(BorderRadius.ToRRect(rect), paint);
 
     public override bool PreferPaintInterior => true;
 
@@ -162,7 +162,7 @@ public record UnderlineInputBorder : InputBorder
         : base.LerpTo(b, t);
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         double? gapStart,
         double gapExtent = 0.0,
@@ -184,7 +184,7 @@ public record UnderlineInputBorder : InputBorder
                 bottomRight: BorderRadius.BottomRight.Clamp(maximum),
                 bottomLeft: BorderRadius.BottomLeft.Clamp(maximum));
             BoxBorder.PaintNonUniformBorder(
-                context,
+                canvas,
                 rect,
                 borderRadius: updatedBorderRadius,
                 textDirection: textDirection,
@@ -198,7 +198,7 @@ public record UnderlineInputBorder : InputBorder
         }
 
         var alignInsideOffset = new Offset(0, BorderSide.Width / 2.0);
-        context.Canvas.DrawLine(
+        canvas.DrawLine(
             rect.BottomLeft - alignInsideOffset,
             rect.BottomRight - alignInsideOffset,
             BorderSide.ToPaint());
@@ -274,16 +274,16 @@ public record OutlineInputBorder : InputBorder
         BorderRadius.ToRRect(rect).ToPath();
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null) =>
-        context.Canvas.DrawRRect(BorderRadius.ToRRect(rect), paint);
+        canvas.DrawRRect(BorderRadius.ToRRect(rect), paint);
 
     public override bool PreferPaintInterior => true;
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         double? gapStart,
         double gapExtent = 0.0,
@@ -311,7 +311,7 @@ public record OutlineInputBorder : InputBorder
 
         if (gapStart is null || gapExtent <= 0.0 || gapPercentage == 0.0)
         {
-            context.Canvas.DrawRRect(center, paint);
+            canvas.DrawRRect(center, paint);
             return;
         }
 
@@ -320,7 +320,7 @@ public record OutlineInputBorder : InputBorder
             ? gapStart.Value + GapPadding - extent
             : gapStart.Value - GapPadding;
         Path path = GapBorderPath(center, outer.Width, Math.Max(0.0, start), extent);
-        context.Canvas.DrawPath(path, paint);
+        canvas.DrawPath(path, paint);
     }
 
     private Path GapBorderPath(RRect center, double outerWidth, double start, double extent)
@@ -447,22 +447,22 @@ public record ShapedInputBorder : InputBorder
     public override bool PreferPaintInterior => Shape.PreferPaintInterior;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
         if (Shape.PreferPaintInterior)
         {
-            Shape.PaintInterior(context, rect, paint, textDirection);
+            Shape.PaintInterior(canvas, rect, paint, textDirection);
             return;
         }
 
-        context.Canvas.DrawPath(Shape.GetOuterPath(rect, textDirection), paint);
+        canvas.DrawPath(Shape.GetOuterPath(rect, textDirection), paint);
     }
 
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         double? gapStart,
         double gapExtent = 0.0,
@@ -479,11 +479,11 @@ public record ShapedInputBorder : InputBorder
         {
             if (Shape is OutlinedBorder outlined)
             {
-                outlined.CopyWith(BorderSide).Paint(context, deflatedRect, textDirection);
+                outlined.CopyWith(BorderSide).Paint(canvas, deflatedRect, textDirection);
                 return;
             }
 
-            context.Canvas.DrawPath(Shape.GetOuterPath(deflatedRect, textDirection), BorderSide.ToPaint());
+            canvas.DrawPath(Shape.GetOuterPath(deflatedRect, textDirection), BorderSide.ToPaint());
             return;
         }
 
@@ -492,7 +492,7 @@ public record ShapedInputBorder : InputBorder
             ? gapStart.Value + GapPadding - extent
             : gapStart.Value - GapPadding;
         Path path = GapBorderPath(deflatedRect, Math.Max(0.0, start), extent, textDirection);
-        context.Canvas.DrawPath(path, BorderSide.ToPaint());
+        canvas.DrawPath(path, BorderSide.ToPaint());
     }
 
     private Path GapBorderPath(Rect rect, double start, double extent, TextDirection? textDirection)

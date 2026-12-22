@@ -288,15 +288,15 @@ internal static partial class FilterLayerRasterizer
         return blendMode switch
         {
             BlendMode.Clear => BitmapBlendingMode.Source,
-            BlendMode.Source => BitmapBlendingMode.Source,
-            BlendMode.Destination => BitmapBlendingMode.Destination,
-            BlendMode.DestinationOver => BitmapBlendingMode.DestinationOver,
-            BlendMode.SourceIn => BitmapBlendingMode.SourceIn,
-            BlendMode.DestinationIn => BitmapBlendingMode.DestinationIn,
-            BlendMode.SourceOut => BitmapBlendingMode.SourceOut,
-            BlendMode.DestinationOut => BitmapBlendingMode.DestinationOut,
-            BlendMode.SourceAtop => BitmapBlendingMode.SourceAtop,
-            BlendMode.DestinationAtop => BitmapBlendingMode.DestinationAtop,
+            BlendMode.Src => BitmapBlendingMode.Source,
+            BlendMode.Dst => BitmapBlendingMode.Destination,
+            BlendMode.DstOver => BitmapBlendingMode.DestinationOver,
+            BlendMode.SrcIn => BitmapBlendingMode.SourceIn,
+            BlendMode.DstIn => BitmapBlendingMode.DestinationIn,
+            BlendMode.SrcOut => BitmapBlendingMode.SourceOut,
+            BlendMode.DstOut => BitmapBlendingMode.DestinationOut,
+            BlendMode.SrcATop => BitmapBlendingMode.SourceAtop,
+            BlendMode.DstATop => BitmapBlendingMode.DestinationAtop,
             BlendMode.Xor => BitmapBlendingMode.Xor,
             BlendMode.Plus => BitmapBlendingMode.Plus,
             BlendMode.Modulate => BitmapBlendingMode.Multiply,
@@ -422,19 +422,19 @@ internal static partial class FilterLayerRasterizer
         return mode switch
         {
             BlendMode.Clear => default,
-            BlendMode.Source => source,
-            BlendMode.Destination => destination,
-            BlendMode.DestinationOver => PorterDuff(source, destination, 1.0 - destination.Alpha, 1.0),
-            BlendMode.SourceIn => PorterDuff(source, destination, destination.Alpha, 0.0),
-            BlendMode.DestinationIn => PorterDuff(source, destination, 0.0, source.Alpha),
-            BlendMode.SourceOut => PorterDuff(source, destination, 1.0 - destination.Alpha, 0.0),
-            BlendMode.DestinationOut => PorterDuff(source, destination, 0.0, 1.0 - source.Alpha),
-            BlendMode.SourceAtop => PorterDuff(
+            BlendMode.Src => source,
+            BlendMode.Dst => destination,
+            BlendMode.DstOver => PorterDuff(source, destination, 1.0 - destination.Alpha, 1.0),
+            BlendMode.SrcIn => PorterDuff(source, destination, destination.Alpha, 0.0),
+            BlendMode.DstIn => PorterDuff(source, destination, 0.0, source.Alpha),
+            BlendMode.SrcOut => PorterDuff(source, destination, 1.0 - destination.Alpha, 0.0),
+            BlendMode.DstOut => PorterDuff(source, destination, 0.0, 1.0 - source.Alpha),
+            BlendMode.SrcATop => PorterDuff(
                 source,
                 destination,
                 destination.Alpha,
                 1.0 - source.Alpha),
-            BlendMode.DestinationAtop => PorterDuff(
+            BlendMode.DstATop => PorterDuff(
                 source,
                 destination,
                 1.0 - destination.Alpha,
@@ -445,7 +445,7 @@ internal static partial class FilterLayerRasterizer
                 1.0 - destination.Alpha,
                 1.0 - source.Alpha),
             BlendMode.Plus => Plus(source, destination),
-            BlendMode.SourceOver => PorterDuff(
+            BlendMode.SrcOver => PorterDuff(
                 source,
                 destination,
                 1.0,

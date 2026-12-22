@@ -423,17 +423,17 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
     }
 
     // Draw a gradient from the top to the bottom of the checkbox.
-    private void DrawFillGradient(PaintingContext context, Rect outer, Color topColor, Color bottomColor)
+    private void DrawFillGradient(Canvas canvas, Rect outer, Color topColor, Color bottomColor)
     {
         var fillGradient = new LinearGradient(
             colors: [topColor, bottomColor],
             begin: Alignment.TopCenter,
             end: Alignment.BottomCenter);
-        DrawShape(context, outer, new Paint { Shader = fillGradient.CreateShader(outer) });
+        DrawShape(canvas, outer, new Paint { Shader = fillGradient.CreateShader(outer) });
     }
 
     private void DrawBox(
-        PaintingContext context,
+        Canvas canvas,
         Rect outer,
         Color paintColor,
         double? strokeWidth,
@@ -444,7 +444,7 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
         if (_brightness == Plumix.UI.Brightness.Dark && !(IsActive && value))
         {
             DrawFillGradient(
-                context,
+                canvas,
                 outer,
                 WithOpacity(
                     paintColor,
@@ -455,35 +455,35 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
         }
         else if (strokeWidth is null)
         {
-            DrawShape(context, outer, new Paint { Color = paintColor });
+            DrawShape(canvas, outer, new Paint { Color = paintColor });
         }
         else
         {
             DrawShape(
-                context,
+                canvas,
                 outer,
                 new Paint { Color = paintColor, Style = PaintingStyle.Stroke, StrokeWidth = strokeWidth.Value });
         }
 
-        DrawSide(context, outer, side);
+        DrawSide(canvas, outer, side);
     }
 
-    private void DrawShape(PaintingContext context, Rect rect, Paint paint)
+    private void DrawShape(Canvas canvas, Rect rect, Paint paint)
     {
         if (_shape is CircleBorder)
         {
-            context.Canvas.DrawOval(rect, paint);
+            canvas.DrawOval(rect, paint);
             return;
         }
 
-        context.Canvas.DrawRRect(
+        canvas.DrawRRect(
             Plumix.UI.RRect.FromRectAndCorners(rect, ShapeBorderGeometry.ResolveRadius(_shape)),
             paint);
     }
 
     // Flutter's `shape.copyWith(side: side).paint(canvas, outer)`: the side strokes inward from the
     // shape's outline.
-    private void DrawSide(PaintingContext context, Rect outer, BorderSide side)
+    private void DrawSide(Canvas canvas, Rect outer, BorderSide side)
     {
         if (side.Width <= 0.0 || side.Color.Alpha == 0 || side.Style == BorderStyle.None)
         {
@@ -492,7 +492,7 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
 
         if (_shape is CircleBorder)
         {
-            context.Canvas.DrawOval(
+            canvas.DrawOval(
                 outer.Deflate(side.Width / 2.0),
                 new Paint { Color = side.Color, Style = PaintingStyle.Stroke, StrokeWidth = side.Width });
             return;
@@ -501,13 +501,13 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
         Plumix.UI.RRect outerRRect = Plumix.UI.RRect.FromRectAndCorners(
             outer,
             ShapeBorderGeometry.ResolveRadius(_shape));
-        context.Canvas.DrawDRRect(
+        canvas.DrawDRRect(
             outerRRect,
             outerRRect.Deflate(side.Width),
             new Paint { Color = side.Color });
     }
 
-    private void DrawCheck(PaintingContext context, Offset origin, Paint paint)
+    private void DrawCheck(Canvas canvas, Offset origin, Paint paint)
     {
         // The ratios for the offsets below were found from looking at the checkbox examples in the
         // HIG docs. The distance from the needed point to the edge was measured, then divided by
@@ -521,11 +521,11 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
         var end = new Offset(
             origin.Dx + (CupertinoCheckbox.Width * 0.78),
             origin.Dy + (CupertinoCheckbox.Width * 0.25));
-        context.Canvas.DrawLine(start, mid, paint);
-        context.Canvas.DrawLine(mid, end, paint);
+        canvas.DrawLine(start, mid, paint);
+        canvas.DrawLine(mid, end, paint);
     }
 
-    private void DrawDash(PaintingContext context, Offset origin, Paint paint)
+    private void DrawDash(Canvas canvas, Offset origin, Paint paint)
     {
         // From measuring the checkbox example in the HIG docs, the dash was found to be half the
         // total width, centered in the middle.
@@ -533,10 +533,10 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
             origin.Dx + (CupertinoCheckbox.Width * 0.25),
             origin.Dy + (CupertinoCheckbox.Width * 0.5));
         var end = new Offset(origin.Dx + (CupertinoCheckbox.Width * 0.75), origin.Dy + (CupertinoCheckbox.Width * 0.5));
-        context.Canvas.DrawLine(start, end, paint);
+        canvas.DrawLine(start, end, paint);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         Paint strokePaint = CreateStrokePaint();
         var origin = new Offset(
@@ -548,15 +548,15 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
         switch (_value)
         {
             case false:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
+                DrawBox(canvas, outer, paintColor, strokeWidth: null, _side, _value ?? true);
                 break;
             case true:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
-                DrawCheck(context, origin, strokePaint);
+                DrawBox(canvas, outer, paintColor, strokeWidth: null, _side, _value ?? true);
+                DrawCheck(canvas, origin, strokePaint);
                 break;
             case null:
-                DrawBox(context, outer, paintColor, strokeWidth: null, _side, _value ?? true);
-                DrawDash(context, origin, strokePaint);
+                DrawBox(canvas, outer, paintColor, strokeWidth: null, _side, _value ?? true);
+                DrawDash(canvas, origin, strokePaint);
                 break;
         }
 
@@ -566,13 +566,13 @@ internal sealed class CupertinoCheckboxPainter : ToggleablePainter
             Color pressedColor = _brightness == Plumix.UI.Brightness.Light
                 ? WithOpacity(CupertinoColors.Black, KPressedOverlayOpacity)
                 : WithOpacity(CupertinoColors.White, KPressedOverlayOpacity);
-            DrawShape(context, outer, new Paint { Color = pressedColor });
+            DrawShape(canvas, outer, new Paint { Color = pressedColor });
         }
 
         if (IsFocused)
         {
             Rect focusOuter = outer.Inflate(1);
-            DrawBox(context, focusOuter, FocusColor, strokeWidth: 3.5, _side, _value ?? true);
+            DrawBox(canvas, focusOuter, FocusColor, strokeWidth: 3.5, _side, _value ?? true);
         }
     }
 

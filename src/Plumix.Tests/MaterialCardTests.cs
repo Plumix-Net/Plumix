@@ -482,7 +482,7 @@ public sealed class MaterialCardTests
             surface => Assert.Equal(2, surface.AsBoxDecoration.BorderRadius!.Value.Resolve(null).TopLeft.X));
         Assert.DoesNotContain(
             FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.BoxShadows is not null);
+            box => box.AsBoxDecoration.BoxShadow is not null);
     }
 
     [Fact]

@@ -1190,7 +1190,7 @@ public sealed class TableTests
 
         private sealed class Painter(RecordingDecoration owner, Action? onChanged) : BoxPainter(onChanged)
         {
-            public override void Paint(PaintingContext context, Offset offset, ImageConfiguration configuration)
+            public override void Paint(Canvas canvas, Offset offset, ImageConfiguration configuration)
             {
                 owner.Painted.Add((offset, configuration));
             }

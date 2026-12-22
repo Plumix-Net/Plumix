@@ -289,12 +289,12 @@ public class InkDecoration : InkFeature
         {
             canvas.Save();
             canvas.Transform(transform);
-            _painter.Paint(context, default, sizedConfiguration);
+            _painter.Paint(context.Canvas, default, sizedConfiguration);
             canvas.Restore();
         }
         else
         {
-            _painter.Paint(context, originOffset.Value, sizedConfiguration);
+            _painter.Paint(context.Canvas, originOffset.Value, sizedConfiguration);
         }
     }
 }

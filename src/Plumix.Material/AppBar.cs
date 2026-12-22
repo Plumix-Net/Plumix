@@ -601,7 +601,7 @@ public class AppBar : StatefulWidget, IPreferredSizeWidget
             Widget toolbar = new ClipRect(
                 clipBehavior: widget.ClipBehavior ?? Clip.HardEdge,
                 child: new CustomSingleChildLayout(
-                    layoutDelegate: new ToolbarContainerLayout(toolbarHeight),
+                    @delegate: new ToolbarContainerLayout(toolbarHeight),
                     child: Plumix.Widgets.IconTheme.Merge(
                         data: overallIconTheme,
                         child: new DefaultTextStyle(

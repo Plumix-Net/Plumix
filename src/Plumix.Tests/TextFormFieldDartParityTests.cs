@@ -385,13 +385,13 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
         tester.PumpWidget(
             new MaterialApp(
                 home: new MaterialWidget(
-                    child: new Center(child: new TextFormField(textInputAction: TextInputActionType.Next)))));
+                    child: new Center(child: new TextFormField(textInputAction: TextInputAction.Next)))));
 
         Finder textFieldFinder = Find.ByType<TextField>();
         Finds.OneWidget(textFieldFinder);
 
         TextField textFieldWidget = tester.Widget<TextField>(textFieldFinder);
-        Assert.Equal(TextInputActionType.Next, textFieldWidget.TextInputAction);
+        Assert.Equal(TextInputAction.Next, textFieldWidget.TextInputAction);
     }
 
     [Fact(DisplayName = "Passes onEditingComplete to underlying TextField")]
@@ -460,7 +460,7 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
                             })))));
 
         tester.ShowKeyboard(Find.ByType<TextField>());
-        tester.TestTextInput.ReceiveAction(TextInputActionType.Done);
+        tester.TestTextInput.ReceiveAction(TextInputAction.Done);
         tester.Pump();
         Assert.True(called);
     }

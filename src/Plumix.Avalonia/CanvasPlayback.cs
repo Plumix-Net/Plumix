@@ -375,7 +375,7 @@ internal static class CanvasPlayback
     /// <remarks>
     /// A plain paint draws the shape's backend geometry with the paint's brush or pen; a solid colour or
     /// engine shader on a curved shape goes to Skia as the exact path. A paint with a
-    /// <see cref="MaskFilter"/> or a blend mode other than <see cref="BlendMode.SourceOver"/> goes through
+    /// <see cref="MaskFilter"/> or a blend mode other than <see cref="BlendMode.SrcOver"/> goes through
     /// <see cref="RasterizedShapeDraw"/>, the raster backend for both (Avalonia's drawing context has
     /// neither); where no raster backend exists the shape is drawn plainly, with a Gaussian-ring blur
     /// approximation.
@@ -390,7 +390,7 @@ internal static class CanvasPlayback
             bool stroke = paint.Style == PaintingStyle.Stroke;
             INativeShader? native = null;
             Path? nativePath = null;
-            if (paint.MaskFilter is null && paint.BlendMode == BlendMode.SourceOver)
+            if (paint.MaskFilter is null && paint.BlendMode == BlendMode.SrcOver)
             {
                 native = brush as INativeShader
                     ?? (op.NativeSolid && paint.Shader is null ? new SolidColorNativeShader(paint.Color) : null);
@@ -414,7 +414,7 @@ internal static class CanvasPlayback
             return;
         }
 
-        if (paint.MaskFilter is null && paint.BlendMode == BlendMode.SourceOver)
+        if (paint.MaskFilter is null && paint.BlendMode == BlendMode.SrcOver)
         {
             DrawPlain(context, op, state);
             return;

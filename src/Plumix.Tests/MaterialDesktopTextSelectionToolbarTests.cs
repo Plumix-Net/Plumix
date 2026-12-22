@@ -268,7 +268,7 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
         Assert.Contains(FindDescendants<RenderPadding>(harness.RenderView), value =>
             value.Padding == EdgeInsets.FromLTRB(8, 20, 8, 8));
         var customLayout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
-        var layoutDelegate = Assert.IsType<TextSelectionToolbarLayoutDelegate>(customLayout.LayoutDelegate);
+        var layoutDelegate = Assert.IsType<TextSelectionToolbarLayoutDelegate>(customLayout.Delegate);
         Assert.Equal(new Offset(152, 72), layoutDelegate.AnchorAbove);
         Assert.Equal(new Offset(152, 120), layoutDelegate.AnchorBelow);
         Assert.True(layoutDelegate.FitsAbove);

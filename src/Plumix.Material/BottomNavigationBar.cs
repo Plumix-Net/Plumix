@@ -1076,7 +1076,7 @@ internal sealed class BottomNavigationBarRadialPainter : CustomPainter
         return false;
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         foreach (BottomNavigationBarCircle circle in Circles)
         {
@@ -1090,8 +1090,8 @@ internal sealed class BottomNavigationBarRadialPainter : CustomPainter
             var center = new Offset(leftFraction * size.Width, size.Height / 2.0);
             double radius = new DoubleTween(begin: 0.0, end: MaxRadius(center, size))
                 .Transform(circle.Animation.Value);
-            context.Canvas.ClipRect(rect);
-            context.Canvas.DrawCircle(center, radius, brush);
+            canvas.ClipRect(rect);
+            canvas.DrawCircle(center, radius, brush);
         }
     }
 }

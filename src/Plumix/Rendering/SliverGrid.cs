@@ -166,7 +166,7 @@ public class SliverGridRegularTileLayout : SliverGridLayout
     public override int GetMinChildIndexForScrollOffset(double scrollOffset)
     {
         return MainAxisStride > Constants.PrecisionErrorTolerance
-            ? CrossAxisCount * TruncatingDivide(scrollOffset, MainAxisStride)
+            ? CrossAxisCount * TruncateDivide(scrollOffset, MainAxisStride)
             : 0;
     }
 
@@ -221,7 +221,7 @@ public class SliverGridRegularTileLayout : SliverGridLayout
     }
 
     /// <summary>Dart's <c>double ~/ double</c>: the quotient truncated toward zero.</summary>
-    private static int TruncatingDivide(double dividend, double divisor) =>
+    private static int TruncateDivide(double dividend, double divisor) =>
         (int)Math.Truncate(dividend / divisor);
 }
 

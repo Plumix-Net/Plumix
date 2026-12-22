@@ -56,7 +56,7 @@ public sealed class BackdropFilter : SingleChildRenderObjectWidget
     public BackdropFilter(
         ImageFilter? filter = null,
         Widget? child = null,
-        BlendMode blendMode = BlendMode.SourceOver,
+        BlendMode blendMode = BlendMode.SrcOver,
         bool enabled = true,
         BackdropKey? backdropGroupKey = null,
         ImageFilterConfig? filterConfig = null,
@@ -87,7 +87,7 @@ public sealed class BackdropFilter : SingleChildRenderObjectWidget
     public static BackdropFilter Grouped(
         ImageFilter? filter = null,
         Widget? child = null,
-        BlendMode blendMode = BlendMode.SourceOver,
+        BlendMode blendMode = BlendMode.SrcOver,
         bool enabled = true,
         ImageFilterConfig? filterConfig = null,
         Key? key = null)

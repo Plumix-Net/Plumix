@@ -679,7 +679,7 @@ public sealed class ProxyBoxSemanticsParityTests
             _onPaint = onPaint;
         }
 
-        public override void Paint(PaintingContext context, Size size) => _onPaint();
+        public override void Paint(Canvas canvas, Size size) => _onPaint();
 
         public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
     }

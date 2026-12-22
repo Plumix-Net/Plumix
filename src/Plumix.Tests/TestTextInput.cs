@@ -153,8 +153,8 @@ internal sealed class TestTextInput : IDisposable
         Send("TextInputClient.updateEditingState", new List<object?> { _client ?? -1, value.ToJson() });
     }
 
-    /// <summary>Simulates the user pressing one of the <see cref="TextInputActionType"/> buttons.</summary>
-    public void ReceiveAction(TextInputActionType action)
+    /// <summary>Simulates the user pressing one of the <see cref="TextInputAction"/> buttons.</summary>
+    public void ReceiveAction(TextInputAction action)
     {
         Exception? failure = null;
         Send(

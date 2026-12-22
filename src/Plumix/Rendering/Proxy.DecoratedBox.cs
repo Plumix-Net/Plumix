@@ -119,7 +119,7 @@ public class RenderDecoratedBox : RenderProxyBox
                 debugSaveCount = context.Canvas.GetSaveCount();
             }
 
-            _painter.Paint(context, offset, filledConfiguration);
+            _painter.Paint(context.Canvas, offset, filledConfiguration);
             if (Constants.KDebugMode)
             {
                 if (debugSaveCount != context.Canvas.GetSaveCount())
@@ -152,7 +152,7 @@ public class RenderDecoratedBox : RenderProxyBox
         base.Paint(context, offset);
         if (Position == DecorationPosition.Foreground)
         {
-            _painter.Paint(context, offset, filledConfiguration);
+            _painter.Paint(context.Canvas, offset, filledConfiguration);
             if (Decoration.IsComplex)
             {
                 context.SetIsComplexHint();

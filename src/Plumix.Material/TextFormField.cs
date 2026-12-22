@@ -20,7 +20,7 @@ public class TextFormField : FormField<string>
         UndoHistoryController? undoController = null,
         InputDecoration? decoration = null,
         TextInputType? keyboardType = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextCapitalization textCapitalization = TextCapitalization.None,
         TextStyle? style = null,
         StrutStyle? strutStyle = null,

@@ -120,7 +120,7 @@ public sealed class Container : StatelessWidget
         Margin = margin;
         Transform = transform;
         TransformAlignment = transformAlignment;
-        PaddingInsets = padding;
+        Padding = padding;
         IsAntiAlias = isAntiAlias;
         ClipBehavior = clipBehavior;
         Constraints = width is not null || height is not null
@@ -138,7 +138,7 @@ public sealed class Container : StatelessWidget
     /// <summary>Empty space to inscribe inside the <see cref="Decoration"/>.</summary>
     /// <remarks>Dart's `Container.padding`; C# members may not repeat their declaring type's name.
     /// </remarks>
-    public EdgeInsetsGeometry? PaddingInsets { get; }
+    public EdgeInsetsGeometry? Padding { get; }
 
     /// <summary>The color to paint behind the child.</summary>
     public Color? Color { get; }
@@ -170,7 +170,7 @@ public sealed class Container : StatelessWidget
     /// <see cref="Clip.None"/>.</summary>
     public Clip ClipBehavior { get; }
 
-    private EdgeInsetsGeometry? PaddingIncludingDecoration => (PaddingInsets, Decoration?.Padding) switch
+    private EdgeInsetsGeometry? PaddingIncludingDecoration => (Padding, Decoration?.Padding) switch
     {
         (null, { } decorationPadding) => decorationPadding,
         ({ } padding, null) => padding,
@@ -255,7 +255,7 @@ public sealed class Container : StatelessWidget
             defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "padding",
-            PaddingInsets,
+            Padding,
             defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.None));
         if (Color is { } color)

@@ -31,7 +31,7 @@ public sealed class CupertinoTabScaffoldDartParityTests : IDisposable
     // Upstream counts paints of a CustomPaint; so does this painter.
     private sealed class CallbackPainter(Action onPaint) : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size) => onPaint();
+        public override void Paint(Canvas canvas, Size size) => onPaint();
 
         public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
     }

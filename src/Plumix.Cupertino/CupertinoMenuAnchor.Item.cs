@@ -52,7 +52,7 @@ internal sealed class CupertinoMenuDividerPainter : CustomPainter
 
     public bool AntiAlias { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var start = new Offset(0.0, size.Height / 2.0);
         var end = new Offset(size.Width, size.Height / 2.0);
@@ -67,7 +67,7 @@ internal sealed class CupertinoMenuDividerPainter : CustomPainter
                 IsAntiAlias = AntiAlias,
                 BlendMode = BlendMode.Overlay,
             };
-            context.Canvas.DrawLine(start, end, overlayPainter);
+            canvas.DrawLine(start, end, overlayPainter);
         }
 
         var colorPainter = new Plumix.UI.Paint
@@ -76,7 +76,7 @@ internal sealed class CupertinoMenuDividerPainter : CustomPainter
             Color = Color,
             IsAntiAlias = AntiAlias,
         };
-        context.Canvas.DrawLine(start, end, colorPainter);
+        canvas.DrawLine(start, end, colorPainter);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate) =>

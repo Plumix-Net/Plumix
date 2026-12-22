@@ -257,7 +257,7 @@ public sealed class MaterialDropdownTests : IDisposable
         var openedSemantics = harness.PumpAndGetSemantics(new Size(500, 360));
 
         var layout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
-        Assert.IsType<DropdownMenuRouteLayout<string>>(layout.LayoutDelegate);
+        Assert.IsType<DropdownMenuRouteLayout<string>>(layout.Delegate);
         Assert.Equal(190, layout.Child!.Size.Width, precision: 3);
         Assert.True(layout.Child.Size.Height <= 120.01);
         // The route's scroll view now carries a scrollbar of its own, which is also a CustomPaint.
@@ -364,7 +364,7 @@ public sealed class MaterialDropdownTests : IDisposable
         harness.Pump(new Size(500, 360));
         Assert.Equal(1.0, painter.Resize.Value, precision: 3);
         var layout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
-        var layoutDelegate = Assert.IsType<DropdownMenuRouteLayout<string>>(layout.LayoutDelegate);
+        var layoutDelegate = Assert.IsType<DropdownMenuRouteLayout<string>>(layout.Delegate);
         Assert.True(layoutDelegate.Route.ItemHeights[0] >= 72);
         // Dart floors every measured row at the interactive minimum.
         Assert.Equal(48, layoutDelegate.Route.ItemHeights[1]);
@@ -580,18 +580,18 @@ public sealed class MaterialDropdownTests : IDisposable
             node => node.Role == SemanticsRole.Menu));
 
         var layoutDelegate = (DropdownMenuRouteLayout<string>)Assert
-            .Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView)).LayoutDelegate;
+            .Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView)).Delegate;
         resize(new Size(300, 500));
         harness.Pump(new Size(300, 500));
         Assert.False(layoutDelegate.Route.IsActive);
         Assert.Contains(
             FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView),
-            layout => layout.LayoutDelegate is DropdownMenuRouteLayout<string>);
+            layout => layout.Delegate is DropdownMenuRouteLayout<string>);
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.01));
         harness.Pump(new Size(300, 500));
         Assert.DoesNotContain(
             FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView),
-            layout => layout.LayoutDelegate is DropdownMenuRouteLayout<string>);
+            layout => layout.Delegate is DropdownMenuRouteLayout<string>);
     }
 
     [Fact]

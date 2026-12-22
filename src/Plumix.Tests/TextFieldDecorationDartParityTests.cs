@@ -1155,7 +1155,7 @@ public sealed class TextFieldDecorationDartParityTests : TextFieldDartTestBase
         new TextField(
             decoration: new InputDecoration(labelText: "foo"),
             keyboardType: TextInputType.Text,
-            textInputAction: TextInputActionType.Done,
+            textInputAction: TextInputAction.Done,
             style: new TextStyle(Color: new Color(0xFF00FF00)),
             textAlign: TextAlign.End,
             textDirection: TextDirection.Ltr,

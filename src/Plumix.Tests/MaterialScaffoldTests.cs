@@ -4200,7 +4200,7 @@ public sealed class MaterialScaffoldTests
     {
         var box = FindDescendant<RenderCustomSingleChildLayoutBox>(root);
         Assert.NotNull(box);
-        return Assert.IsType<ToolbarContainerLayout>(box!.LayoutDelegate).ToolbarHeight;
+        return Assert.IsType<ToolbarContainerLayout>(box!.Delegate).ToolbarHeight;
     }
 
     private static T RequireRenderObject<T>(Element? element) where T : RenderObject

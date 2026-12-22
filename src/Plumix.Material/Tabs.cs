@@ -594,7 +594,7 @@ internal sealed class DividerPainter : CustomPainter
 
     public double DividerHeight { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         if (DividerHeight <= 0.0)
         {
@@ -602,7 +602,7 @@ internal sealed class DividerPainter : CustomPainter
         }
 
         double y = size.Height - (DividerHeight / 2);
-        context.Canvas.DrawLine(
+        canvas.DrawLine(
             new Offset(0, y),
             new Offset(size.Width, y),
             new Paint { Color = DividerColor, Style = PaintingStyle.Stroke, StrokeWidth = DividerHeight });
@@ -808,7 +808,7 @@ internal sealed class IndicatorPainter : CustomPainter
             rect.Height - indicatorInsets.Top - indicatorInsets.Bottom);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         _needsPaint = false;
         _painter ??= Indicator.CreateBoxPainter(MarkNeedsPaint);
@@ -825,7 +825,7 @@ internal sealed class IndicatorPainter : CustomPainter
         if (ShowDivider && DividerHeight is > 0)
         {
             double y = size.Height - (DividerHeight.Value / 2);
-            context.Canvas.DrawLine(
+            canvas.DrawLine(
                 new Offset(0, y),
                 new Offset(size.Width, y),
                 new Paint { Color = DividerColor!, Style = PaintingStyle.Stroke, StrokeWidth = DividerHeight.Value });
@@ -835,7 +835,7 @@ internal sealed class IndicatorPainter : CustomPainter
             Size: CurrentRect!.Value.Size,
             TextDirection: _currentTextDirection,
             DevicePixelRatio: DevicePixelRatio);
-        _painter.Paint(context, CurrentRect.Value.TopLeft, configuration);
+        _painter.Paint(canvas, CurrentRect.Value.TopLeft, configuration);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

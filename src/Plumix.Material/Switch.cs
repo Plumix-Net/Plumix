@@ -1533,7 +1533,7 @@ internal sealed class SwitchPainter : ToggleablePainter
         NotifyPainterChanged();
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         double currentValue = Position.Value;
         double visualPosition = _textDirection == TextDirection.Rtl
@@ -1669,7 +1669,7 @@ internal sealed class SwitchPainter : ToggleablePainter
             trackPaintOffset.Dy,
             _trackWidth,
             _trackHeight);
-        context.Canvas.DrawRRect(
+        canvas.DrawRRect(
             RRect.FromRectAndRadius(trackRect, trackRadius),
             new Paint { Color = trackColor });
         if (trackOutlineColor != null)
@@ -1679,7 +1679,7 @@ internal sealed class SwitchPainter : ToggleablePainter
                 trackPaintOffset.Dy + 1.0,
                 _trackWidth - 2.0,
                 _trackHeight - 2.0);
-            context.Canvas.DrawRRect(
+            canvas.DrawRRect(
                 RRect.FromRectAndRadius(outlineRect, trackRadius),
                 new Paint
                 {
@@ -1693,7 +1693,7 @@ internal sealed class SwitchPainter : ToggleablePainter
         {
             if (IsFocused)
             {
-                context.Canvas.DrawRRect(
+                canvas.DrawRRect(
                     RRect.FromRectAndRadius(trackRect, trackRadius)
                         .Inflate(SwitchConfigCupertino.FocusTrackOutline / 2.0),
                     new Paint
@@ -1704,30 +1704,12 @@ internal sealed class SwitchPainter : ToggleablePainter
                     });
             }
 
-            context.PushClipRRect(
-                false,
-                new Offset(0, 0),
-                trackRect,
-                RRect.FromRectAndRadius(trackRect, trackRadius),
-                (clipped, _) =>
-                {
-                    PaintRadialReaction(clipped, radialReactionOrigin);
-                    PaintThumb(
-                        clipped,
-                        thumbPaintOffset,
-                        thumbSize,
-                        colorValue,
-                        thumbColor,
-                        thumbImage,
-                        thumbImageError,
-                        thumbIcon);
-                });
-            return;
+            canvas.ClipRRect(RRect.FromRectAndRadius(trackRect, trackRadius));
         }
 
-        PaintRadialReaction(context, radialReactionOrigin);
+        PaintRadialReaction(canvas, radialReactionOrigin);
         PaintThumb(
-            context,
+            canvas,
             thumbPaintOffset,
             thumbSize,
             colorValue,
@@ -1785,7 +1767,7 @@ internal sealed class SwitchPainter : ToggleablePainter
     }
 
     private void PaintThumb(
-        PaintingContext context,
+        Canvas canvas,
         Offset offset,
         Size thumbSize,
         double colorValue,
@@ -1813,15 +1795,15 @@ internal sealed class SwitchPainter : ToggleablePainter
             BoxPainter thumbPainter = _thumbPainter!;
             if (_isCupertino)
             {
-                PaintCupertinoThumbShadowAndBorder(context.Canvas, offset, thumbSize);
+                PaintCupertinoThumbShadowAndBorder(canvas, offset, thumbSize);
             }
 
-            thumbPainter.Paint(context, offset, _configuration with { Size = thumbSize });
+            thumbPainter.Paint(canvas, offset, _configuration with { Size = thumbSize });
 
             if (icon?.IconData is not null)
             {
                 var thumbBounds = Rect.FromLTWH(offset.Dx, offset.Dy, thumbSize.Width, thumbSize.Height);
-                PaintIcon(context, thumbBounds, icon, colorValue);
+                PaintIcon(canvas, thumbBounds, icon, colorValue);
             }
         }
         finally
@@ -1862,7 +1844,7 @@ internal sealed class SwitchPainter : ToggleablePainter
     }
 
     private void PaintIcon(
-        PaintingContext context,
+        Canvas canvas,
         Rect thumbBounds,
         Icon icon,
         double colorValue)
@@ -1887,7 +1869,7 @@ internal sealed class SwitchPainter : ToggleablePainter
         var offset = new Offset(
             thumbBounds.Left + ((thumbBounds.Width - iconSize) / 2.0),
             thumbBounds.Top + ((thumbBounds.Height - iconSize) / 2.0));
-        _textPainter.Paint(context.Canvas, offset);
+        _textPainter.Paint(canvas, offset);
     }
 
     private void HandleDecorationChanged()

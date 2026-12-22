@@ -167,7 +167,7 @@ internal sealed class GradientsDemoPageState : State
                 begin: _blended ? Alignment.TopLeft : Alignment.BottomLeft,
                 end: _blended ? Alignment.BottomRight : Alignment.TopRight),
             BorderRadius: BorderRadius.Circular(16),
-            BoxShadows: shadows);
+            BoxShadow: shadows);
     }
 
     private Widget BuildButton(string label, Action onTap, double width, string colorHex)

@@ -19,13 +19,13 @@ internal sealed class PlaceholderPainter : CustomPainter
 
     internal double StrokeWidth { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var paint = new Paint { Color = Color, Style = PaintingStyle.Stroke, StrokeWidth = StrokeWidth };
         var rect = Offset.Zero & size;
-        context.Canvas.DrawRect(rect, paint);
-        context.Canvas.DrawLine(rect.TopRight, rect.BottomLeft, paint);
-        context.Canvas.DrawLine(rect.TopLeft, rect.BottomRight, paint);
+        canvas.DrawRect(rect, paint);
+        canvas.DrawLine(rect.TopRight, rect.BottomLeft, paint);
+        canvas.DrawLine(rect.TopLeft, rect.BottomRight, paint);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

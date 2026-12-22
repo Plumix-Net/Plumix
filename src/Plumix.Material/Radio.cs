@@ -547,16 +547,16 @@ internal sealed class RadioPainter(
         set => SetValue(ref _innerRadius, value);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        PaintRadialReaction(context, size.Center(Offset.Zero));
+        PaintRadialReaction(canvas, size.Center(Offset.Zero));
 
         Offset center = (Offset.Zero & size).Center;
         Rect effectiveRect = (center & new Size(OuterRadius * 2, OuterRadius * 2))
             .Translate(-OuterRadius, -OuterRadius);
 
         // Background.
-        context.Canvas.DrawCircle(
+        canvas.DrawCircle(
             center,
             OuterRadius,
             new Paint
@@ -567,12 +567,12 @@ internal sealed class RadioPainter(
 
         // Outer circle.
         BorderSide side = BorderSide.Lerp(InactiveSide, ActiveSide, Position.Value);
-        new CircleBorder(side: side).Paint(context, effectiveRect);
+        new CircleBorder(side: side).Paint(canvas, effectiveRect);
 
         // Inner circle.
         if (!Position.Status.IsDismissed())
         {
-            context.Canvas.DrawCircle(
+            canvas.DrawCircle(
                 center,
                 InnerRadius * Position.Value,
                 new Paint

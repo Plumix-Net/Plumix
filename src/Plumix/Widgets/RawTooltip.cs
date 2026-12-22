@@ -528,7 +528,7 @@ public sealed class RawTooltipState : State<RawTooltip>
         Widget overlayChild = new Padding(
             insets: EdgeInsets.FromLTRB(0, 0, 0, bottomViewInset),
             child: new CustomSingleChildLayout(
-                layoutDelegate: new RawTooltipPositionLayoutDelegate(
+                @delegate: new RawTooltipPositionLayoutDelegate(
                     target,
                     layoutInfo.ChildSize,
                     CurrentWidget.PositionDelegate),

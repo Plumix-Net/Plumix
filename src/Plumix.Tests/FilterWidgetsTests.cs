@@ -107,7 +107,7 @@ public sealed class FilterWidgetsTests
 
         Assert.Same(filter, widget.Filter);
         Assert.Null(widget.FilterConfig);
-        Assert.Equal(BlendMode.SourceOver, widget.BlendMode);
+        Assert.Equal(BlendMode.SrcOver, widget.BlendMode);
         Assert.True(widget.Enabled);
         Assert.Null(widget.BackdropGroupKey);
         Assert.Null(widget.Child);
@@ -147,7 +147,7 @@ public sealed class FilterWidgetsTests
         Assert.Same(initialFilter, renderObject.Filter);
 #pragma warning restore CS0618
         Assert.True(renderObject.Enabled);
-        Assert.Equal(BlendMode.SourceOver, renderObject.BlendMode);
+        Assert.Equal(BlendMode.SrcOver, renderObject.BlendMode);
 
         root.Update(new BackdropGroup(
             new SizedBox(
@@ -156,7 +156,7 @@ public sealed class FilterWidgetsTests
                 child: BackdropFilter.Grouped(
                     filterConfig: updatedConfig,
                     child: new SizedBox(width: 20.0, height: 10.0),
-                    blendMode: BlendMode.Source,
+                    blendMode: BlendMode.Src,
                     enabled: false)),
             updatedKey));
         owner.PumpFrame();
@@ -166,7 +166,7 @@ public sealed class FilterWidgetsTests
         Assert.Same(updatedKey, updated!.BackdropKey);
         Assert.Same(updatedConfig, updated.FilterConfig);
         Assert.False(updated.Enabled);
-        Assert.Equal(BlendMode.Source, updated.BlendMode);
+        Assert.Equal(BlendMode.Src, updated.BlendMode);
 
         root.UnmountRoot();
     }
@@ -193,7 +193,7 @@ public sealed class FilterWidgetsTests
     [Fact]
     public void FilterWidgets_UpdateExistingRenderObjects()
     {
-        var initialColorFilter = new ColorFilter.Mode(Colors.Red, BlendMode.SourceIn);
+        var initialColorFilter = new ColorFilter.Mode(Colors.Red, BlendMode.SrcIn);
         var updatedColorFilter = new ColorFilter.Matrix(
         [
             1.0, 0.0, 0.0, 0.0, 0.0,
@@ -268,13 +268,13 @@ public sealed class FilterWidgetsTests
         root.Update(new ShaderMask(
             updatedCallback,
             child: new SizedBox(width: 20.0, height: 10.0),
-            blendMode: BlendMode.SourceIn));
+            blendMode: BlendMode.SrcIn));
         owner.PumpFrame();
 
         var updatedRenderObject = RequireRenderObject<RenderShaderMask>(root.ChildElement);
         Assert.Same(renderObject, updatedRenderObject);
         Assert.Same(updatedCallback, updatedRenderObject.ShaderCallback);
-        Assert.Equal(BlendMode.SourceIn, updatedRenderObject.BlendMode);
+        Assert.Equal(BlendMode.SrcIn, updatedRenderObject.BlendMode);
 
         root.UnmountRoot();
     }
@@ -283,7 +283,7 @@ public sealed class FilterWidgetsTests
     public void RenderColorFilter_RetainsLayerAndRepaintsForFilterChanges()
     {
         var child = new PaintProbeRenderBox();
-        var initialFilter = new ColorFilter.Mode(Colors.Red, BlendMode.SourceIn);
+        var initialFilter = new ColorFilter.Mode(Colors.Red, BlendMode.SrcIn);
         var renderObject = new RenderColorFilter(initialFilter, child);
         var renderView = new RenderView(new FlutterView(new Size(800, 600))) { Child = renderObject };
         var pipeline = new PipelineOwner(renderView);
@@ -422,7 +422,7 @@ public sealed class FilterWidgetsTests
     {
         var backgroundChild = new PaintProbeRenderBox();
         var background = new RenderColorFilter(
-            new ColorFilter.Mode(Colors.Blue, BlendMode.SourceIn),
+            new ColorFilter.Mode(Colors.Blue, BlendMode.SrcIn),
             backgroundChild);
         var filteredChild = new PaintProbeRenderBox();
         var backdrop = new RenderBackdropFilter(
@@ -438,7 +438,7 @@ public sealed class FilterWidgetsTests
         var layer = FindLayer<BackdropFilterLayer>(pipeline.RootLayer);
         Assert.NotNull(layer);
         Assert.IsType<ImageFilter.Blur>(layer!.ImageFilter);
-        Assert.Equal(BlendMode.SourceOver, layer.BlendMode);
+        Assert.Equal(BlendMode.SrcOver, layer.BlendMode);
         Assert.Null(layer.BackdropKey);
         Assert.Equal(1, backgroundChild.PaintCount);
         Assert.Equal(1, filteredChild.PaintCount);
@@ -452,7 +452,7 @@ public sealed class FilterWidgetsTests
             root.CollectBackdropFilters(filters);
             BackdropFilterFlowLayer flowLayer = Assert.Single(filters);
             Assert.IsType<ImageFilter.Blur>(flowLayer.Filter);
-            Assert.Equal(BlendMode.SourceOver, flowLayer.BlendMode);
+            Assert.Equal(BlendMode.SrcOver, flowLayer.BlendMode);
             Assert.Null(flowLayer.BackdropId);
             BackdropCapture captured = CreateTestBackdropCapture();
             var state = new FlowRasterState(new Size(800, 600), new CompositorContext(), null);
@@ -466,7 +466,7 @@ public sealed class FilterWidgetsTests
 #pragma warning disable CS0618 // Dart's deprecated `filter` setter is still exercised here.
         backdrop.Filter = updatedFilter;
 #pragma warning restore CS0618
-        backdrop.BlendMode = BlendMode.Source;
+        backdrop.BlendMode = BlendMode.Src;
         pipeline.FlushCompositingBits();
         pipeline.FlushPaint();
         pipeline.CompositeFrame();
@@ -474,7 +474,7 @@ public sealed class FilterWidgetsTests
         var updatedLayer = FindLayer<BackdropFilterLayer>(pipeline.RootLayer);
         Assert.Same(layer, updatedLayer);
         Assert.Same(updatedFilter, updatedLayer!.ImageFilter);
-        Assert.Equal(BlendMode.Source, updatedLayer.BlendMode);
+        Assert.Equal(BlendMode.Src, updatedLayer.BlendMode);
         Assert.Equal(2, filteredChild.PaintCount);
 
         backdrop.Enabled = false;
@@ -567,7 +567,7 @@ public sealed class FilterWidgetsTests
         byte[] sourceIn = FilterLayerRasterizer.ApplyShaderMaskForTests(
             childPixels: [0, 0, 255, 255],
             shaderPixels: [0, 255, 0, 255],
-            blendMode: BlendMode.SourceIn);
+            blendMode: BlendMode.SrcIn);
         Assert.Equal([0, 255, 0, 255], sourceIn);
     }
 

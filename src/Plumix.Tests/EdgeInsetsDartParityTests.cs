@@ -67,7 +67,7 @@ public sealed class EdgeInsetsDartParityTests
         Assert.Equal(new Size(84.0, 105.0), insets.DeflateSize(new Size(100.0, 125.0)));
 
         Assert.Equal(EdgeInsets.FromLTRB(2.5, 3.5, 5.5, 6.5), insets / 2.0);
-        Assert.Equal(EdgeInsets.FromLTRB(2.0, 3.0, 5.0, 6.0), insets.TruncatingDivide(2.0));
+        Assert.Equal(EdgeInsets.FromLTRB(2.0, 3.0, 5.0, 6.0), insets.TruncateDivide(2.0));
         Assert.Equal(EdgeInsets.FromLTRB(0.0, 2.0, 1.0, 3.0), insets % 5.0);
     }
 
@@ -192,7 +192,7 @@ public sealed class EdgeInsetsDartParityTests
         Assert.Equal(EdgeInsets.FromLTRB(2.0, 4.0, 6.0, 10.0), a * 2.0);
         Assert.Equal(EdgeInsets.FromLTRB(0.5, 1.0, 1.5, 2.5), a / 2.0);
         Assert.Equal(EdgeInsets.FromLTRB(1.0, 0.0, 1.0, 1.0), a % 2.0);
-        Assert.Equal(EdgeInsets.FromLTRB(0.0, 1.0, 1.0, 2.0), a.TruncatingDivide(2.0));
+        Assert.Equal(EdgeInsets.FromLTRB(0.0, 1.0, 1.0, 2.0), a.TruncateDivide(2.0));
         Assert.Equal(a * 2.0, a + a);
         Assert.Equal(EdgeInsets.Zero, a - a);
         Assert.Equal((EdgeInsetsGeometry)(a * 2.0), a.Add(a));

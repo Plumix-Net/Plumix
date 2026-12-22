@@ -478,7 +478,7 @@ public sealed class InputDatePickerFormFieldDartParityTests : IDisposable
         tester.PumpAndSettle();
 
         tester.EnterText(dateInput1, "2025..3..10");
-        tester.TestTextInput.ReceiveAction(TextInputActionType.Done);
+        tester.TestTextInput.ReceiveAction(TextInputAction.Done);
         tester.PumpAndSettle();
 
         Assert.Equal(new DateTime(2025, 3, 10), selectedDate);
@@ -490,7 +490,7 @@ public sealed class InputDatePickerFormFieldDartParityTests : IDisposable
         tester.PumpAndSettle();
 
         tester.EnterText(dateInput2, "2025..4..21");
-        tester.TestTextInput.ReceiveAction(TextInputActionType.Done);
+        tester.TestTextInput.ReceiveAction(TextInputAction.Done);
         tester.PumpAndSettle();
 
         Assert.Equal(new DateTime(2025, 4, 21), selectedDate);

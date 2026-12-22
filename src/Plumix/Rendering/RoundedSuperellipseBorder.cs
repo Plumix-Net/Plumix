@@ -92,21 +92,21 @@ public sealed record RoundedSuperellipseBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
         if (BorderRadius.IsZero)
         {
-            context.Canvas.DrawRect(rect, paint);
+            canvas.DrawRect(rect, paint);
             return;
         }
 
-        context.Canvas.DrawRSuperellipse(ResolveRSuperellipse(rect, textDirection), paint);
+        canvas.DrawRSuperellipse(ResolveRSuperellipse(rect, textDirection), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -116,11 +116,11 @@ public sealed record RoundedSuperellipseBorder : OutlinedBorder
         double strokeOffset = Side.StrokeOffset / 2.0;
         if (BorderRadius.IsZero)
         {
-            context.Canvas.DrawRect(rect.Inflate(strokeOffset), Side.ToPaint());
+            canvas.DrawRect(rect.Inflate(strokeOffset), Side.ToPaint());
             return;
         }
 
-        context.Canvas.DrawRSuperellipse(
+        canvas.DrawRSuperellipse(
             ResolveRSuperellipse(rect, textDirection).Inflate(strokeOffset),
             Side.ToPaint());
     }
@@ -230,17 +230,17 @@ internal sealed record RoundedSuperellipseToCircleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
-        Fallback.PaintInterior(context, rect, paint, textDirection);
+        Fallback.PaintInterior(canvas, rect, paint, textDirection);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
-        Fallback.Paint(context, rect, textDirection);
+        Fallback.Paint(canvas, rect, textDirection);
     }
 
     private RoundedRectangleToCircleBorder Fallback =>

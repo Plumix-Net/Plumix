@@ -175,9 +175,9 @@ public sealed class CupertinoActivityIndicatorTests : IDisposable
     {
         using var controller = new AnimationController(duration: TimeSpan.FromSeconds(1));
         var full = new CupertinoActivityIndicatorPainter(controller, LightTickColor, 10, 1.0);
-        full.Paint(new PaintingContext(new ContainerLayer()), new Size(20, 20));
+        full.Paint(new PaintingContext(new ContainerLayer()).Canvas, new Size(20, 20));
         var partial = new CupertinoActivityIndicatorPainter(controller, LightTickColor, 10, 0.5);
-        partial.Paint(new PaintingContext(new ContainerLayer()), new Size(20, 20));
+        partial.Paint(new PaintingContext(new ContainerLayer()).Canvas, new Size(20, 20));
 
         Assert.False(full.ShouldRepaint(new CupertinoActivityIndicatorPainter(controller, LightTickColor, 10, 1.0)));
         Assert.False(full.ShouldRepaint(new CupertinoActivityIndicatorPainter(controller, LightTickColor, 99, 1.0)));
@@ -221,7 +221,7 @@ public sealed class CupertinoActivityIndicatorTests : IDisposable
         Assert.Null(painter.Color);
         Assert.Equal<Color>(CupertinoColors.SystemFill, painter.BackgroundPaint.Color);
         Assert.Equal<Color>(CupertinoColors.ActiveBlue, painter.ProgressPaint.Color);
-        painter.Paint(new PaintingContext(new ContainerLayer()), renderPaint.Size);
+        painter.Paint(new PaintingContext(new ContainerLayer()).Canvas, renderPaint.Size);
     }
 
     [Fact]

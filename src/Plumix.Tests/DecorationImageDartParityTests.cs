@@ -263,7 +263,10 @@ public sealed class DecorationImageDartParityTests : IDisposable
         var boxDecoration = new BoxDecoration(Image: new DecorationImage(imageProvider));
         BoxPainter boxPainter = boxDecoration.CreateBoxPainter(() => onChangedCalled = true);
 
-        boxPainter.Paint(new TestRecordingPaintingContext(), default, new ImageConfiguration(Size: new Size(100, 100)));
+        boxPainter.Paint(
+            new TestRecordingPaintingContext().Canvas,
+            default,
+            new ImageConfiguration(Size: new Size(100, 100)));
 
         // The onChanged callback should not be invoked during the call to boxPainter.paint
         Assert.False(onChangedCalled);
@@ -281,7 +284,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter boxPainter = boxDecoration.CreateBoxPainter(() => onChangedCalled = true);
         var configuration = new ImageConfiguration(Size: new Size(100, 100));
 
-        boxPainter.Paint(new TestRecordingPaintingContext(), default, configuration);
+        boxPainter.Paint(new TestRecordingPaintingContext().Canvas, default, configuration);
         var info1 = new ImageInfo(AvaloniaImages.Wrap(image1));
         completer.SetImageForTest(info1.Clone());
         Assert.True(onChangedCalled);
@@ -312,7 +315,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter boxPainter = decoration.CreateBoxPainter(() => { });
         var context = new TestRecordingPaintingContext();
 
-        boxPainter.Paint(context, default, new ImageConfiguration(Size: new Size(100, 100)));
+        boxPainter.Paint(context.Canvas, default, new ImageConfiguration(Size: new Size(100, 100)));
 
         string[] methods = context.Calls
             .Select(call => call.Method)
@@ -324,7 +327,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
     [Fact]
     public void DecorationImage_Test()
     {
-        var colorFilter = new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.Source);
+        var colorFilter = new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.Src);
         var backgroundImage = new DecorationImage(
             new SynchronousTestImageProvider(),
             colorFilter: colorFilter,
@@ -340,7 +343,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter boxPainter = boxDecoration.CreateBoxPainter(() => Assert.Fail("onChanged"));
         var context = new TestRecordingPaintingContext();
 
-        boxPainter.Paint(context, default, new ImageConfiguration(Size: new Size(100.0, 100.0)));
+        boxPainter.Paint(context.Canvas, default, new ImageConfiguration(Size: new Size(100.0, 100.0)));
 
         CanvasCall call = Assert.Single(context.Calls, call => call.Method == "drawImageNine");
         Assert.Equal(LTRB(10.0, 20.0, 40.0, 60.0), call.SourceRect);
@@ -371,7 +374,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
     {
         var backgroundImage = new DecorationImage(
             new SynchronousTestImageProvider(),
-            colorFilter: new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.Source),
+            colorFilter: new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.Src),
             fit: BoxFit.Contain,
             centerSlice: Rect.FromLTWH(10.0, 20.0, 30.0, 40.0),
             repeat: ImageRepeat.RepeatY,
@@ -384,7 +387,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter boxPainter = boxDecoration.CreateBoxPainter(() => Assert.Fail("onChanged"));
 
         FlutterError error = Assert.Throws<FlutterError>(() => boxPainter.Paint(
-            new TestRecordingPaintingContext(),
+            new TestRecordingPaintingContext().Canvas,
             default,
             new ImageConfiguration(Size: new Size(100.0, 100.0))));
 
@@ -546,7 +549,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter boxPainter = boxDecoration.CreateBoxPainter(() => Assert.Fail("onChanged"));
         var context = new TestRecordingPaintingContext();
 
-        boxPainter.Paint(context, default, new ImageConfiguration(Size: new Size(100.0, 100.0)));
+        boxPainter.Paint(context.Canvas, default, new ImageConfiguration(Size: new Size(100.0, 100.0)));
 
         CanvasCall call = Assert.Single(context.Calls, call => call.Method == "drawImageRect");
         Assert.Equal(LTRB(0, 0, 25, 25), call.Rect);
@@ -565,13 +568,13 @@ public sealed class DecorationImageDartParityTests : IDisposable
         BoxPainter painter = decoration.CreateBoxPainter(() => log.Add(0));
 
         Assert.ThrowsAny<Exception>(() => painter.Paint(
-            new TestRecordingPaintingContext(),
+            new TestRecordingPaintingContext().Canvas,
             default,
             new ImageConfiguration(Size: new Size(100.0, 100.0))));
 
         var rtl = new TestRecordingPaintingContext();
         painter.Paint(
-            rtl,
+            rtl.Canvas,
             new Offset(20.0, -40.0),
             new ImageConfiguration(Size: new Size(1000.0, 1000.0), TextDirection: TextDirection.Rtl));
         PaintAssert.Paints(
@@ -582,7 +585,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
 
         var ltr = new TestRecordingPaintingContext();
         painter.Paint(
-            ltr,
+            ltr.Canvas,
             default,
             new ImageConfiguration(Size: new Size(100.0, 200.0), TextDirection: TextDirection.Ltr));
         // We always use drawImageRect.
@@ -633,7 +636,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
 
         Assert.Equal(["saveLayer", "drawImageRect", "drawImageRect", "restore"], calls.Select(call => call.Method));
         Assert.Null(calls[0].Rect);
-        Assert.Equal(BlendMode.SourceOver, calls[1].Paint!.BlendMode);
+        Assert.Equal(BlendMode.SrcOver, calls[1].Paint!.BlendMode);
         Assert.Equal(Color.FromRGBO(0, 0, 0, 0.75), calls[1].Paint!.Color);
         Assert.Equal(BlendMode.Plus, calls[2].Paint!.BlendMode);
         Assert.Equal(Color.FromRGBO(0, 0, 0, 0.25), calls[2].Paint!.Color);

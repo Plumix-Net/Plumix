@@ -224,7 +224,7 @@ public class RenderBackdropFilter : RenderProxyBox
         RenderBox? child = null,
         ImageFilter? filter = null,
         ImageFilterConfig? filterConfig = null,
-        BlendMode blendMode = BlendMode.SourceOver,
+        BlendMode blendMode = BlendMode.SrcOver,
         bool enabled = true,
         BackdropKey? backdropKey = null) : base(child)
     {

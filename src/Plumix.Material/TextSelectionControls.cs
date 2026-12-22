@@ -164,9 +164,9 @@ internal sealed class TextSelectionHandlePainter : CustomPainter
 
     public Color Color { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        context.Canvas.DrawPath(BuildPath(size), new Paint { Color = Color });
+        canvas.DrawPath(BuildPath(size), new Paint { Color = Color });
     }
 
     /// <summary>

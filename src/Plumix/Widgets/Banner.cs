@@ -100,7 +100,7 @@ public sealed class BannerPainter : CustomPainter
         _ => 0,
     });
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_prepared)
@@ -108,7 +108,6 @@ public sealed class BannerPainter : CustomPainter
             Prepare();
         }
 
-        Canvas canvas = context.Canvas;
         canvas.Translate(TranslationX(size.Width), TranslationY(size.Height));
         canvas.Rotate(Rotation);
         canvas.DrawRect(BannerRect, _paintShadow);

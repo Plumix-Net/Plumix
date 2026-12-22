@@ -33,7 +33,7 @@ public abstract class CustomPainter : IListenable, IDisposable
     /// <summary>Removes a previously registered closure from the list the object notifies.</summary>
     public virtual void RemoveListener(Action listener) => Repaint?.RemoveListener(listener);
 
-    public abstract void Paint(PaintingContext context, Size size);
+    public abstract void Paint(Canvas canvas, Size size);
 
     /// <summary>
     /// Returns a function that builds semantic information for the picture drawn by this painter, or null when the
@@ -281,7 +281,7 @@ public class RenderCustomPaint : RenderProxyBox
             canvas.Translate(offset.Dx, offset.Dy);
         }
 
-        painter.Paint(context, Size);
+        painter.Paint(context.Canvas, Size);
         if (Constants.KDebugMode && ReferenceEquals(canvas, context.Canvas))
         {
             DebugCheckSaveCount(painter, debugPreviousCanvasSaveCount, canvas.GetSaveCount());

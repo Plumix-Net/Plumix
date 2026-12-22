@@ -61,7 +61,7 @@ internal sealed class CanvasLayer
     /// isolated group.
     /// </summary>
     internal bool NeedsRaster =>
-        BlendMode != BlendMode.SourceOver || ColorFilter is not null || ImageFilter is not null || InvertColors;
+        BlendMode != BlendMode.SrcOver || ColorFilter is not null || ImageFilter is not null || InvertColors;
 
 }
 

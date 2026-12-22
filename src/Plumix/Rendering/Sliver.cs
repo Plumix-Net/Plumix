@@ -1223,13 +1223,13 @@ public abstract class RenderSliver : RenderObject
         {
             context.Canvas.DrawLine(offset, new Offset(offset.Dx + cross, offset.Dy), pen);
             DebugDrawArrow(
-                context,
+                context.Canvas,
                 pen,
                 new Offset(offset.Dx + (cross * 1.0 / 4.0), offset.Dy + padding),
                 new Offset(offset.Dx + (cross * 1.0 / 4.0), offset.Dy + arrowExtent - padding),
                 constraints.NormalizedGrowthDirection);
             DebugDrawArrow(
-                context,
+                context.Canvas,
                 pen,
                 new Offset(offset.Dx + (cross * 3.0 / 4.0), offset.Dy + padding),
                 new Offset(offset.Dx + (cross * 3.0 / 4.0), offset.Dy + arrowExtent - padding),
@@ -1239,13 +1239,13 @@ public abstract class RenderSliver : RenderObject
         {
             context.Canvas.DrawLine(offset, new Offset(offset.Dx, offset.Dy + cross), pen);
             DebugDrawArrow(
-                context,
+                context.Canvas,
                 pen,
                 new Offset(offset.Dx + padding, offset.Dy + (cross * 1.0 / 4.0)),
                 new Offset(offset.Dx + arrowExtent - padding, offset.Dy + (cross * 1.0 / 4.0)),
                 constraints.NormalizedGrowthDirection);
             DebugDrawArrow(
-                context,
+                context.Canvas,
                 pen,
                 new Offset(offset.Dx + padding, offset.Dy + (cross * 3.0 / 4.0)),
                 new Offset(offset.Dx + arrowExtent - padding, offset.Dy + (cross * 3.0 / 4.0)),
@@ -1255,7 +1255,7 @@ public abstract class RenderSliver : RenderObject
 
     /// <remarks>Flutter's <c>RenderSliver._debugDrawArrow</c>.</remarks>
     private static void DebugDrawArrow(
-        PaintingContext context,
+        Canvas canvas,
         Plumix.UI.Paint pen,
         Offset p0,
         Offset p1,
@@ -1298,7 +1298,7 @@ public abstract class RenderSliver : RenderObject
         path.MoveTo(p1.Dx - dx1, p1.Dy - dy1);
         path.LineTo(p1.Dx, p1.Dy);
         path.LineTo(p1.Dx - dx2, p1.Dy - dy2);
-        context.Canvas.DrawPath(path, pen);
+        canvas.DrawPath(path, pen);
     }
 
     /// <summary>
@@ -2548,7 +2548,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
             innerRect = inner;
         }
 
-        RenderingDebug.PaintPadding(context, outerRect, innerRect);
+        RenderingDebug.PaintPadding(context.Canvas, outerRect, innerRect);
     }
 
     /// <inheritdoc />

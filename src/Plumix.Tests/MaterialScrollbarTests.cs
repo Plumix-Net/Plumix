@@ -964,13 +964,13 @@ public sealed class MaterialScrollbarTests
             textDirection: TextDirection.Ltr,
             padding: EdgeInsetsGeometry.Directional(start: 1, top: 2, end: 3, bottom: 4));
         painter.Update(TestScrollMetrics(0, 0, 340, 80), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, new Size(60, 80));
         Assert.Equal(Rect.FromLTWH(51, 2, 6, 74), painter.Geometry!.Value.TrackRect);
         painter.TextDirection = TextDirection.Rtl;
-        painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, new Size(60, 80));
         Assert.Equal(Rect.FromLTWH(3, 2, 6, 74), painter.Geometry!.Value.TrackRect);
         painter.Padding = EdgeInsetsGeometry.Directional(start: 5, end: 9);
-        painter.Paint(new PaintingContext(new OffsetLayer()), new Size(60, 80));
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, new Size(60, 80));
         Assert.Equal(9, painter.Geometry!.Value.TrackRect.Left);
     }
 
@@ -985,12 +985,12 @@ public sealed class MaterialScrollbarTests
             Colors.Crimson, new ConstantAnimation<double>(1), shape: new CircleBorder());
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
         Assert.Throws<InvalidOperationException>(() => painter.Paint(
-            new PaintingContext(new OffsetLayer()), ViewportSize));
+            new PaintingContext(new OffsetLayer()).Canvas, ViewportSize));
         Assert.Throws<ArgumentException>(() => painter.UpdateThickness(8, Radius.Circular(4)));
         painter.TextDirection = TextDirection.Ltr;
         painter.ScrollbarOrientation = ScrollbarOrientation.Top;
         Assert.Throws<InvalidOperationException>(() => painter.Paint(
-            new PaintingContext(new OffsetLayer()), ViewportSize));
+            new PaintingContext(new OffsetLayer()).Canvas, ViewportSize));
     }
 
     [Theory]
@@ -1004,7 +1004,7 @@ public sealed class MaterialScrollbarTests
             Colors.Crimson, new ConstantAnimation<double>(1), textDirection: TextDirection.Ltr,
             mainAxisMargin: -10, padding: EdgeInsets.FromLTRB(1, 2, 3, 4));
         painter.Update(TestScrollMetrics(0, 0, 560, 80), direction);
-        painter.Paint(new PaintingContext(new OffsetLayer()), new Size(200, 240));
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, new Size(200, 240));
         ScrollbarGeometry geometry = painter.Geometry!.Value;
         bool vertical = direction is AxisDirection.Down or AxisDirection.Up;
         Assert.Equal(vertical ? 74 : 76, vertical ? geometry.TrackRect.Height : geometry.TrackRect.Width);
@@ -1019,15 +1019,15 @@ public sealed class MaterialScrollbarTests
             Colors.Crimson, new ConstantAnimation<double>(1), textDirection: TextDirection.Ltr,
             minLength: double.PositiveInfinity, minOverscrollLength: double.PositiveInfinity);
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), ViewportSize);
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, ViewportSize);
         Assert.Equal(240, painter.Geometry!.Value.ThumbRect.Height);
         painter.MinOverscrollLength = 8;
         painter.MinLength = 36;
         painter.Update(TestScrollMetrics(-24, 0, 560, 240), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), ViewportSize);
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, ViewportSize);
         Assert.Equal(64.8, painter.Geometry!.Value.ThumbRect.Height, precision: 3);
         painter.Update(TestScrollMetrics(-300, 0, 560, 240), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), ViewportSize);
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, ViewportSize);
         Assert.Equal(8, painter.Geometry!.Value.ThumbRect.Height);
         Assert.Equal(0, painter.Geometry!.Value.ThumbRect.Top);
         Assert.Equal(double.PositiveInfinity,
@@ -1066,7 +1066,7 @@ public sealed class MaterialScrollbarTests
         using var painter = new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(0.5), textDirection: TextDirection.Ltr, shape: shape);
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), ViewportSize);
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, ViewportSize);
         Assert.Equal(preferInterior ? new[] { "interior", "border" } : new[] { "path", "border" }, shape.Calls);
         Assert.Equal(Rect.FromLTWH(194, 0, 6, 72), shape.PaintedRect);
         if (preferInterior)
@@ -1093,17 +1093,17 @@ public sealed class MaterialScrollbarTests
             return new CircleBorder().GetOuterPath(rect);
         }
         public override void PaintInterior(
-            PaintingContext context, Rect rect, Plumix.UI.Paint paint, TextDirection? textDirection = null)
+            Canvas canvas, Rect rect, Plumix.UI.Paint paint, TextDirection? textDirection = null)
         {
             Calls.Add("interior");
             PaintedRect = rect;
             InteriorColor = paint.Color;
-            new CircleBorder().PaintInterior(context, rect, paint);
+            new CircleBorder().PaintInterior(canvas, rect, paint);
         }
-        public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+        public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
         {
             Calls.Add("border");
-            new CircleBorder(Side).Paint(context, rect);
+            new CircleBorder(Side).Paint(canvas, rect);
         }
     }
 
@@ -1265,7 +1265,7 @@ public sealed class MaterialScrollbarTests
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
         Assert.Null(painter.HitTest(new Offset(197, 30)));
         Assert.False(painter.HitTestInteractive(new Offset(197, 30), PointerDeviceKind.Mouse));
-        painter.Paint(new PaintingContext(new OffsetLayer()), ViewportSize);
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, ViewportSize);
         Assert.True(painter.HitTest(new Offset(197, 30)));
     }
 
@@ -1282,7 +1282,7 @@ public sealed class MaterialScrollbarTests
             Colors.Crimson, new ConstantAnimation<double>(1), textDirection: TextDirection.Ltr,
             minLength: 36, minOverscrollLength: 8);
         painter.Update(TestScrollMetrics(-overscroll, 0, 49400, 600), AxisDirection.Down);
-        painter.Paint(new PaintingContext(new OffsetLayer()), new Size(800, 600));
+        painter.Paint(new PaintingContext(new OffsetLayer()).Canvas, new Size(800, 600));
         Assert.Equal(expectedLength, painter.Geometry!.Value.ThumbRect.Height, precision: 3);
         Assert.Equal(0, painter.Geometry!.Value.ThumbRect.Top);
     }

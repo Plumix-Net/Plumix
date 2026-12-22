@@ -804,10 +804,10 @@ internal sealed class CheckboxPainter : ToggleablePainter
         NotifyPainterChanged();
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var center = new Offset(size.Width / 2.0, size.Height / 2.0);
-        PaintRadialReaction(context, center);
+        PaintRadialReaction(canvas, center);
 
         var origin = new Offset(
             center.Dx - (EdgeSize / 2.0),
@@ -825,34 +825,34 @@ internal sealed class CheckboxPainter : ToggleablePainter
                     _inactiveSide,
                     _activeSide,
                     t * 2.0);
-                DrawBox(context, origin, t, side);
+                DrawBox(canvas, origin, t, side);
                 return;
             }
 
-            DrawBox(context, origin, t, _activeSide);
+            DrawBox(canvas, origin, t, _activeSide);
             double shrink = (t - 0.5) * 2.0;
             if (_value is null || _previousValue is null)
             {
-                DrawDash(context, origin, shrink);
+                DrawDash(canvas, origin, shrink);
             }
             else
             {
-                DrawCheck(context, origin, shrink);
+                DrawCheck(canvas, origin, shrink);
             }
             return;
         }
 
-        DrawBox(context, origin, 1.0, _activeSide);
+        DrawBox(canvas, origin, 1.0, _activeSide);
         if (normalized <= 0.5)
         {
             double shrink = 1.0 - (normalized * 2.0);
             if (_previousValue is null)
             {
-                DrawDash(context, origin, shrink);
+                DrawDash(canvas, origin, shrink);
             }
             else
             {
-                DrawCheck(context, origin, shrink);
+                DrawCheck(canvas, origin, shrink);
             }
         }
         else
@@ -860,11 +860,11 @@ internal sealed class CheckboxPainter : ToggleablePainter
             double shrink = (normalized - 0.5) * 2.0;
             if (_value is null)
             {
-                DrawDash(context, origin, shrink);
+                DrawDash(canvas, origin, shrink);
             }
             else
             {
-                DrawCheck(context, origin, shrink);
+                DrawCheck(canvas, origin, shrink);
             }
         }
     }
@@ -875,7 +875,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
     }
 
     private void DrawBox(
-        PaintingContext context,
+        Canvas canvas,
         Offset origin,
         double t,
         BorderSide? side)
@@ -885,16 +885,16 @@ internal sealed class CheckboxPainter : ToggleablePainter
         var paint = new Paint { Color = ColorAt(t) };
         if (_shape.PreferPaintInterior)
         {
-            _shape.PaintInterior(context, outer, paint);
+            _shape.PaintInterior(canvas, outer, paint);
         }
         else
         {
-            context.Canvas.DrawPath(_shape.GetOuterPath(outer), paint);
+            canvas.DrawPath(_shape.GetOuterPath(outer), paint);
         }
 
         if (side is { } borderSide && _shape is OutlinedBorder outlined)
         {
-            outlined.CopyWith(side: borderSide).Paint(context, outer);
+            outlined.CopyWith(side: borderSide).Paint(canvas, outer);
         }
     }
 
@@ -948,7 +948,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
     }
 
     // Dart's `_drawCheck`: both strokes are one path, so they meet in a miter join.
-    private void DrawCheck(PaintingContext context, Offset origin, double t)
+    private void DrawCheck(Canvas canvas, Offset origin, double t)
     {
         if (MarkSquare() is not { } square)
         {
@@ -973,11 +973,11 @@ internal sealed class CheckboxPainter : ToggleablePainter
             path.LineTo(origin.Dx + drawEnd.Dx, origin.Dy + drawEnd.Dy);
         }
 
-        context.Canvas.DrawPath(path, CreateStrokePaint(square));
+        canvas.DrawPath(path, CreateStrokePaint(square));
     }
 
     // Dart's `_drawDash`.
-    private void DrawDash(PaintingContext context, Offset origin, double t)
+    private void DrawDash(Canvas canvas, Offset origin, double t)
     {
         if (MarkSquare() is not { } square)
         {
@@ -989,7 +989,7 @@ internal sealed class CheckboxPainter : ToggleablePainter
         var end = new Offset(square.Left + (square.Width * 0.80), square.Top + (square.Height * 0.50));
         Offset drawStart = LerpPoint(start, middle, 1.0 - t);
         Offset drawEnd = LerpPoint(middle, end, t);
-        context.Canvas.DrawLine(
+        canvas.DrawLine(
             origin + (Offset)drawStart,
             origin + (Offset)drawEnd,
             CreateStrokePaint(square));

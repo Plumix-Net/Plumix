@@ -353,7 +353,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
         harness.Pump(new Size(500, 360));
 
         var positionLayout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
-        RelativeRect position = Assert.IsType<PopupMenuRouteLayout>(positionLayout.LayoutDelegate).Position;
+        RelativeRect position = Assert.IsType<PopupMenuRouteLayout>(positionLayout.Delegate).Position;
         Assert.Equal(5, position.Left, precision: 3);
         Assert.Equal(39, position.Top, precision: 3);
         var expandedSemantics = harness.PumpAndGetSemantics(new Size(500, 360));

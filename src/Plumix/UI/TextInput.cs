@@ -23,7 +23,7 @@ public interface ITextInputClient
     void UpdateEditingValue(TextEditingValue value);
 
     /// <summary>Requests that this client perform the given action.</summary>
-    void PerformAction(TextInputActionType action);
+    void PerformAction(TextInputAction action);
 
     /// <summary>Requests that this client perform the given private command.</summary>
     void PerformPrivateCommand(string action, IDictionary data);

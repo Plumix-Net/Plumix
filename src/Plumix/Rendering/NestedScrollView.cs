@@ -365,7 +365,7 @@ public class RenderSliverOverlapInjector : RenderSliver
         for (int index = -2; index <= 2; index += 1)
         {
             var shift = new Offset(delta.Dx * index, delta.Dy * index);
-            PaintUtilities.PaintZigZag(context, paint, start - shift, end - shift, 10, 10.0);
+            PaintUtilities.PaintZigZag(context.Canvas, paint, start - shift, end - shift, 10, 10.0);
         }
     }
 

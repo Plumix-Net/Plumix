@@ -24,24 +24,24 @@ public static class PaintUtilities
     /// reverses the zigging polarity.
     /// </remarks>
     public static void PaintZigZag(
-        PaintingContext context,
+        Canvas canvas,
         Paint paint,
         Offset start,
         Offset end,
         int zigs,
         double width)
     {
-        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(canvas);
         ArgumentOutOfRangeException.ThrowIfLessThan(zigs, 1);
 
         Offset delta = end - start;
-        context.Canvas.Save();
-        context.Canvas.Translate(start.Dx, start.Dy);
-        context.Canvas.Rotate(Math.Atan2(delta.Dx, delta.Dy));
-        context.Canvas.DrawPath(
+        canvas.Save();
+        canvas.Translate(start.Dx, start.Dy);
+        canvas.Rotate(Math.Atan2(delta.Dx, delta.Dy));
+        canvas.DrawPath(
             BuildZigZagPath(Math.Sqrt((delta.Dx * delta.Dx) + (delta.Dy * delta.Dy)), zigs, width),
             paint);
-        context.Canvas.Restore();
+        canvas.Restore();
     }
 
     /// <summary>The path <see cref="PaintZigZag"/> strokes, in the rotated local space.</summary>

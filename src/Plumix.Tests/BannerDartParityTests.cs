@@ -47,7 +47,7 @@ public sealed class BannerDartParityTests
             layoutDirection: layoutDirection);
         var context = new TestRecordingPaintingContext();
 
-        bannerPainter.Paint(context, new Size(1000.0, 1000.0));
+        bannerPainter.Paint(context.Canvas, new Size(1000.0, 1000.0));
 
         CanvasCall translateCommand = context.Calls.First(call => call.Method == "translate");
         if (right)
@@ -186,11 +186,11 @@ public sealed class BannerDartParityTests
             textDirection: TextDirection.Rtl,
             location: BannerLocation.TopStart,
             layoutDirection: TextDirection.Ltr);
-        bannerPainter.Paint(new TestRecordingPaintingContext(), new Size(100.0, 100.0));
+        bannerPainter.Paint(new TestRecordingPaintingContext().Canvas, new Size(100.0, 100.0));
         bannerPainter.Dispose();
 
         Assert.Throws<ObjectDisposedException>(
-            () => bannerPainter.Paint(new TestRecordingPaintingContext(), new Size(100.0, 100.0)));
+            () => bannerPainter.Paint(new TestRecordingPaintingContext().Canvas, new Size(100.0, 100.0)));
     }
 
     private static PaintPattern ExpectedTopEndBanner(double width) => PaintPattern.Paints

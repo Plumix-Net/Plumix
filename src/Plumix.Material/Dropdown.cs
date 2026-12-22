@@ -45,7 +45,7 @@ internal sealed class DropdownMenuPainter : CustomPainter
         _painter = new BoxDecoration(
             Color: color,
             BorderRadius: borderRadius ?? Rendering.BorderRadius.Circular(2.0),
-            BoxShadows: elevation.HasValue ? MaterialShadows.ForElevation(elevation.Value) : null)
+            BoxShadow: elevation.HasValue ? MaterialShadows.ForElevation(elevation.Value) : null)
             .CreateBoxPainter();
     }
 
@@ -56,10 +56,10 @@ internal sealed class DropdownMenuPainter : CustomPainter
     public Animation<double> Resize { get; }
     public Func<double> GetSelectedItemOffset { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         Rect rect = ResolveRect(GetSelectedItemOffset(), size, Resize.Value);
-        _painter.Paint(context, rect.TopLeft, new ImageConfiguration(Size: rect.Size));
+        _painter.Paint(canvas, rect.TopLeft, new ImageConfiguration(Size: rect.Size));
     }
 
     /// <summary>

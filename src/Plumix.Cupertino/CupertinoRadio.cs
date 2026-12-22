@@ -482,16 +482,16 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
         }
     }
 
-    private void DrawPressedOverlay(PaintingContext context, Offset center, double radius)
+    private void DrawPressedOverlay(Canvas canvas, Offset center, double radius)
     {
         Color pressedColor = _brightness == Plumix.UI.Brightness.Light
             ? WithOpacity(CupertinoColors.Black, KPressedOverlayOpacity)
             : WithOpacity(CupertinoColors.White, KPressedOverlayOpacity);
-        context.Canvas.DrawCircle(center, radius, new Paint { Color = pressedColor });
+        canvas.DrawCircle(center, radius, new Paint { Color = pressedColor });
     }
 
     private static void DrawFillGradient(
-        PaintingContext context,
+        Canvas canvas,
         Offset center,
         double radius,
         Color topColor,
@@ -504,10 +504,10 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
         Rect circleRect = Rect.FromCircle(center, radius);
         var path = new Plumix.UI.Path();
         path.AddOval(circleRect);
-        context.Canvas.DrawPath(path, new Paint { Shader = fillGradient.CreateShader(circleRect) });
+        canvas.DrawPath(path, new Paint { Shader = fillGradient.CreateShader(circleRect) });
     }
 
-    private void DrawOuterBorder(PaintingContext context, Offset center)
+    private void DrawOuterBorder(Canvas canvas, Offset center)
     {
         var borderPaint = new Paint
         {
@@ -515,10 +515,10 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             Style = PaintingStyle.Stroke,
             StrokeWidth = KBorderOutlineStrokeWidth,
         };
-        context.Canvas.DrawCircle(center, KOuterRadius, borderPaint);
+        canvas.DrawCircle(center, KOuterRadius, borderPaint);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var center = new Offset(size.Width / 2.0, size.Height / 2.0);
 
@@ -541,10 +541,10 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
                 var end = new Offset(width * 0.85, width * 0.29);
                 path.MoveTo(origin.Dx + start.Dx, origin.Dy + start.Dy);
                 path.LineTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
-                context.Canvas.DrawPath(path, checkPaint);
+                canvas.DrawPath(path, checkPaint);
                 path.MoveTo(origin.Dx + mid.Dx, origin.Dy + mid.Dy);
                 path.LineTo(origin.Dx + end.Dx, origin.Dy + end.Dy);
-                context.Canvas.DrawPath(path, checkPaint);
+                canvas.DrawPath(path, checkPaint);
             }
         }
         else if (_value ?? false)
@@ -554,7 +554,7 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             if (_brightness == Plumix.UI.Brightness.Dark && !IsActive)
             {
                 DrawFillGradient(
-                    context,
+                    canvas,
                     center,
                     KOuterRadius,
                     WithOpacity(
@@ -566,18 +566,18 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             }
             else
             {
-                context.Canvas.DrawCircle(center, KOuterRadius, new Paint { Color = outerColor });
+                canvas.DrawCircle(center, KOuterRadius, new Paint { Color = outerColor });
             }
             // The outer circle's opacity changes when the radio is pressed.
             if (DownPosition is not null)
             {
-                DrawPressedOverlay(context, center, KOuterRadius);
+                DrawPressedOverlay(canvas, center, KOuterRadius);
             }
-            context.Canvas.DrawCircle(center, KInnerRadius, new Paint { Color = FillColor });
+            canvas.DrawCircle(center, KInnerRadius, new Paint { Color = FillColor });
             // Draw an outer border if the radio is disabled and selected.
             if (!IsActive)
             {
-                DrawOuterBorder(context, center);
+                DrawOuterBorder(canvas, center);
             }
         }
         else
@@ -586,7 +586,7 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             if (_brightness == Plumix.UI.Brightness.Dark)
             {
                 DrawFillGradient(
-                    context,
+                    canvas,
                     center,
                     KOuterRadius,
                     WithOpacity(
@@ -598,14 +598,14 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             }
             else
             {
-                context.Canvas.DrawCircle(center, KOuterRadius, new Paint { Color = paintColor });
+                canvas.DrawCircle(center, KOuterRadius, new Paint { Color = paintColor });
             }
             // The entire circle's opacity changes when the radio is pressed.
             if (DownPosition is not null)
             {
-                DrawPressedOverlay(context, center, KOuterRadius);
+                DrawPressedOverlay(canvas, center, KOuterRadius);
             }
-            DrawOuterBorder(context, center);
+            DrawOuterBorder(canvas, center);
         }
 
         if (IsFocused)
@@ -616,7 +616,7 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
                 Style = PaintingStyle.Stroke,
                 StrokeWidth = KFocusOutlineStrokeWidth,
             };
-            context.Canvas.DrawCircle(center, KOuterRadius + (KFocusOutlineStrokeWidth / 2.0), focusPaint);
+            canvas.DrawCircle(center, KOuterRadius + (KFocusOutlineStrokeWidth / 2.0), focusPaint);
         }
     }
 

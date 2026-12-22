@@ -38,7 +38,7 @@ public sealed class GeometryDartParityTests
         Assert.Equal(EdgeInsetsDirectional.FromSTEB(2.0, 4.0, 6.0, 10.0), a * 2.0);
         Assert.Equal(EdgeInsetsDirectional.FromSTEB(0.5, 1.0, 1.5, 2.5), a / 2.0);
         Assert.Equal(EdgeInsetsDirectional.FromSTEB(1.0, 0.0, 1.0, 1.0), a % 2.0);
-        Assert.Equal(EdgeInsetsDirectional.FromSTEB(0.0, 1.0, 1.0, 2.0), a.TruncatingDivide(2.0));
+        Assert.Equal(EdgeInsetsDirectional.FromSTEB(0.0, 1.0, 1.0, 2.0), a.TruncateDivide(2.0));
         Assert.Equal(a * 2.0, a + a);
         Assert.Equal(EdgeInsetsDirectional.Zero, a - a);
         Assert.Equal((EdgeInsetsGeometry)(a * 2.0), a.Add(a));
@@ -56,7 +56,7 @@ public sealed class GeometryDartParityTests
         Assert.Equal(EdgeInsetsGeometry.FromSTEB(2.0, 4.0, 6.0, 10.0), a * 2.0);
         Assert.Equal(EdgeInsetsGeometry.FromSTEB(0.5, 1.0, 1.5, 2.5), a / 2.0);
         Assert.Equal(EdgeInsetsGeometry.FromSTEB(1.0, 0.0, 1.0, 1.0), a % 2.0);
-        Assert.Equal(EdgeInsetsGeometry.FromSTEB(0.0, 1.0, 1.0, 2.0), a.TruncatingDivide(2.0));
+        Assert.Equal(EdgeInsetsGeometry.FromSTEB(0.0, 1.0, 1.0, 2.0), a.TruncateDivide(2.0));
         Assert.Equal(a * 2.0, a.Add(a));
         Assert.Equal((EdgeInsetsGeometry)EdgeInsets.Zero, a - a);
         Assert.Equal(EdgeInsetsGeometry.FromSTEB(-1.0, -2.0, -3.0, -5.0), -a);

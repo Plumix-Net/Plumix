@@ -66,7 +66,7 @@ public sealed record BeveledRectangleBorder : OutlinedBorder
         return GetPath(BorderRadius.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect));
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (rect.Width <= 0.0 || rect.Height <= 0.0)
         {
@@ -82,7 +82,7 @@ public sealed record BeveledRectangleBorder : OutlinedBorder
         RRect adjustedRect = borderRect.Inflate(Side.StrokeOutset);
         Path path = GetPath(adjustedRect);
         path.AddPath(GetInnerPath(rect, textDirection));
-        context.Canvas.DrawPath(path, Side.ToPaint());
+        canvas.DrawPath(path, Side.ToPaint());
     }
 
     public override string ToString()

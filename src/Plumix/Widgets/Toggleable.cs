@@ -525,7 +525,7 @@ public abstract class ToggleablePainter : CustomPainter
     }
 
     protected void PaintRadialReaction(
-        PaintingContext context,
+        Canvas canvas,
         Offset origin,
         Offset offset = default)
     {
@@ -547,7 +547,7 @@ public abstract class ToggleablePainter : CustomPainter
             return;
         }
 
-        context.Canvas.DrawCircle(
+        canvas.DrawCircle(
             new Offset(origin.Dx + offset.Dx, origin.Dy + offset.Dy),
             reactionRadius,
             new Paint { Color = color });

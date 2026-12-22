@@ -477,8 +477,8 @@ internal sealed class DecoyChildState : State<DecoyChild>
             parent: Widget.Controller,
             curve: new Interval(0.0, CupertinoContextMenu.AnimationOpensAt));
         _boxDecoration = new DecorationTween(
-            begin: new BoxDecoration(BoxShadows: []),
-            end: new BoxDecoration(BoxShadows: CupertinoContextMenu.KEndBoxShadow))
+            begin: new BoxDecoration(BoxShadow: []),
+            end: new BoxDecoration(BoxShadow: CupertinoContextMenu.KEndBoxShadow))
             .Animate(_boxDecorationCurvedAnimation);
     }
 

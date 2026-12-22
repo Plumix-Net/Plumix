@@ -67,7 +67,7 @@ public sealed record ContinuousRectangleBorder : OutlinedBorder
         return GetPath(BorderRadius.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect));
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (rect.Width <= 0.0 || rect.Height <= 0.0)
         {
@@ -79,7 +79,7 @@ public sealed record ContinuousRectangleBorder : OutlinedBorder
             return;
         }
 
-        context.Canvas.DrawPath(GetOuterPath(rect, textDirection), Side.ToPaint());
+        canvas.DrawPath(GetOuterPath(rect, textDirection), Side.ToPaint());
     }
 
     public override string ToString()

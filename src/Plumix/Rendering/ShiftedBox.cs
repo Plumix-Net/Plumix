@@ -305,7 +305,7 @@ public sealed class RenderPadding : RenderShiftedBox
         base.DebugPaintSize(context, offset);
         var outerRect = offset & Size;
         RenderingDebug.PaintPadding(
-            context,
+            context.Canvas,
             outerRect,
             Child is null ? null : _resolvedPaddingCache!.Value.DeflateRect(outerRect));
     }

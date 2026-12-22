@@ -2037,7 +2037,7 @@ public sealed class BackdropFilterLayer : ContainerLayer
     private BlendMode _blendMode;
     private BackdropKey? _backdropKey;
 
-    public BackdropFilterLayer(ImageFilter? filter = null, BlendMode blendMode = BlendMode.SourceOver)
+    public BackdropFilterLayer(ImageFilter? filter = null, BlendMode blendMode = BlendMode.SrcOver)
     {
         _imageFilter = filter;
         _blendMode = blendMode;

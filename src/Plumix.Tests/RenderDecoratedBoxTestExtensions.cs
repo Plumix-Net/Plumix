@@ -41,7 +41,7 @@ internal static class RenderDecoratedBoxTestExtensions
             Gradient: decoration.Gradient,
             Border: border,
             BorderRadius: shape == BoxShape.Circle ? null : radius,
-            BoxShadows: decoration.Shadows is { Count: > 0 } ? decoration.Shadows : null,
+            BoxShadow: decoration.Shadows is { Count: > 0 } ? decoration.Shadows : null,
             Image: decoration.Image,
             Shape: shape);
     }

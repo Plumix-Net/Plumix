@@ -777,7 +777,7 @@ internal sealed class GlowController : ChangeNotifier
         }
     }
 
-    public void Paint(PaintingContext context, Size size)
+    public void Paint(Canvas canvas, Size size)
     {
         if (GlowOpacity == 0.0)
         {
@@ -791,12 +791,12 @@ internal sealed class GlowController : ChangeNotifier
         var clipRect = Rect.FromLTWH(0.0, 0.0, size.Width, height);
         var center = new Offset(size.Width / 2.0 * (0.5 + _displacement), height - radius);
         var paint = new Paint { Color = Color.WithOpacity(GlowOpacity) };
-        context.Canvas.Save();
-        context.Canvas.Translate(0.0, PaintOffset + PaintOffsetScrollPixels);
-        context.Canvas.Scale(1.0, scaleY);
-        context.Canvas.ClipRect(clipRect, doAntiAlias: false);
-        context.Canvas.DrawCircle(center, radius, paint);
-        context.Canvas.Restore();
+        canvas.Save();
+        canvas.Translate(0.0, PaintOffset + PaintOffsetScrollPixels);
+        canvas.Scale(1.0, scaleY);
+        canvas.ClipRect(clipRect, doAntiAlias: false);
+        canvas.DrawCircle(center, radius, paint);
+        canvas.Restore();
     }
 
     public override void Dispose()
@@ -889,10 +889,10 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
     public override string ToString() =>
         $"_GlowingOverscrollIndicatorPainter({LeadingController}, {TrailingController})";
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        PaintSide(context, size, LeadingController, leading: true);
-        PaintSide(context, size, TrailingController, leading: false);
+        PaintSide(canvas, size, LeadingController, leading: true);
+        PaintSide(canvas, size, TrailingController, leading: false);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)
@@ -903,7 +903,7 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
     }
 
     private void PaintSide(
-        PaintingContext context,
+        Canvas canvas,
         Size size,
         GlowController? controller,
         bool leading)
@@ -916,11 +916,11 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
         AxisDirection edge = ResolveEdge(AxisDirection, leading);
         if (edge == AxisDirection.Up)
         {
-            controller.Paint(context, size);
+            controller.Paint(canvas, size);
             return;
         }
 
-        PaintTransformed(context, EdgeTransform(edge, size), controller, EdgeSize(edge, size));
+        PaintTransformed(canvas, EdgeTransform(edge, size), controller, EdgeSize(edge, size));
     }
 
     /// <summary>The canvas transform that rotates the up-edge glow onto <paramref name="edge"/>.</summary>
@@ -958,15 +958,15 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
 
     /// <remarks>Dart brackets each edge with <c>canvas.save()</c>/<c>canvas.restore()</c>.</remarks>
     private static void PaintTransformed(
-        PaintingContext context,
+        Canvas canvas,
         Matrix4 transform,
         GlowController controller,
         Size size)
     {
-        context.Canvas.Save();
-        context.Canvas.Transform(transform);
-        controller.Paint(context, size);
-        context.Canvas.Restore();
+        canvas.Save();
+        canvas.Transform(transform);
+        controller.Paint(canvas, size);
+        canvas.Restore();
     }
 
     private static AxisDirection ResolveEdge(AxisDirection direction, bool leading)

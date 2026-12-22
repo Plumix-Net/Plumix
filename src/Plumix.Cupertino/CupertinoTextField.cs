@@ -70,7 +70,7 @@ public sealed class CupertinoTextField : StatefulWidget
         OverlayVisibilityMode clearButtonMode = OverlayVisibilityMode.Never,
         string? clearButtonSemanticLabel = null,
         TextInputType? keyboardType = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextCapitalization textCapitalization = TextCapitalization.None,
         TextStyle? style = null,
         StrutStyle? strutStyle = null,
@@ -221,7 +221,7 @@ public sealed class CupertinoTextField : StatefulWidget
         OverlayVisibilityMode clearButtonMode = OverlayVisibilityMode.Never,
         string? clearButtonSemanticLabel = null,
         TextInputType? keyboardType = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextCapitalization textCapitalization = TextCapitalization.None,
         TextStyle? style = null,
         StrutStyle? strutStyle = null,
@@ -374,7 +374,7 @@ public sealed class CupertinoTextField : StatefulWidget
         OverlayVisibilityMode clearButtonMode,
         string? clearButtonSemanticLabel,
         TextInputType? keyboardType,
-        TextInputActionType? textInputAction,
+        TextInputAction? textInputAction,
         TextCapitalization textCapitalization,
         TextStyle? style,
         StrutStyle? strutStyle,
@@ -535,7 +535,7 @@ public sealed class CupertinoTextField : StatefulWidget
     public OverlayVisibilityMode ClearButtonMode { get; }
     public string? ClearButtonSemanticLabel { get; }
     public TextInputType KeyboardType { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public TextCapitalization TextCapitalization { get; }
     public TextStyle? Style { get; }
     public StrutStyle? StrutStyle { get; }
@@ -729,7 +729,7 @@ public sealed class CupertinoTextField : StatefulWidget
         bool expands,
         bool obscureText,
         int? maxLength,
-        TextInputActionType? textInputAction,
+        TextInputAction? textInputAction,
         TextInputType? keyboardType)
     {
         if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
@@ -752,7 +752,7 @@ public sealed class CupertinoTextField : StatefulWidget
             throw new ArgumentException("Obscured fields cannot be multiline.", nameof(obscureText));
         }
         if (maxLength.HasValue && maxLength.Value <= 0) throw new ArgumentOutOfRangeException(nameof(maxLength));
-        if (textInputAction == TextInputActionType.Newline
+        if (textInputAction == UI.TextInputAction.Newline
             && maxLines != 1
             && keyboardType == TextInputType.Text)
         {

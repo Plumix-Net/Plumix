@@ -1340,7 +1340,7 @@ internal abstract class CupertinoChevronPainter : CustomPainter
             new Offset(iconSize / 2.0, iconSize) + centerOffset);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         (Offset firstPoint, Offset middlePoint, Offset lowerPoint) = ChevronPoints(size);
 
@@ -1355,8 +1355,8 @@ internal abstract class CupertinoChevronPainter : CustomPainter
 
         // `drawLine` is used here because it's testable. When using `drawPath`,
         // there's no way to test that the chevron points to the correct side.
-        context.Canvas.DrawLine(firstPoint, middlePoint, paint);
-        context.Canvas.DrawLine(middlePoint, lowerPoint, paint);
+        canvas.DrawLine(firstPoint, middlePoint, paint);
+        canvas.DrawLine(middlePoint, lowerPoint, paint);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

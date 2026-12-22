@@ -204,8 +204,8 @@ public sealed record MaterialShapeBorder : OutlinedBorder
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null) =>
         PathFromRect(Shape.Cubics, Squash, rect.Inflate(Side.StrokeOutset));
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null) =>
-        PaintSide(context.Canvas, rect, Side, Shape.Cubics, Squash);
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null) =>
+        PaintSide(canvas, rect, Side, Shape.Cubics, Squash);
 
     public bool Equals(MaterialShapeBorder? other)
     {
@@ -356,8 +356,8 @@ public sealed record MaterialShapeBorder : OutlinedBorder
         public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null) =>
             PathFromRect(Cubics, Squash, rect.Inflate(Side.StrokeOutset));
 
-        public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null) =>
-            PaintSide(context.Canvas, rect, Side, Cubics, Squash);
+        public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null) =>
+            PaintSide(canvas, rect, Side, Cubics, Squash);
 
         public bool Equals(MorphingShapeBorder? other)
         {

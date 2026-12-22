@@ -9,22 +9,22 @@ namespace Plumix.Widgets;
 public sealed class CustomSingleChildLayout : SingleChildRenderObjectWidget
 {
     public CustomSingleChildLayout(
-        SingleChildLayoutDelegate layoutDelegate,
+        SingleChildLayoutDelegate @delegate,
         Widget? child = null,
         Key? key = null) : base(child, key)
     {
-        LayoutDelegate = layoutDelegate ?? throw new ArgumentNullException(nameof(layoutDelegate));
+        Delegate = @delegate ?? throw new ArgumentNullException(nameof(@delegate));
     }
 
-    public SingleChildLayoutDelegate LayoutDelegate { get; }
+    public SingleChildLayoutDelegate Delegate { get; }
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        return new RenderCustomSingleChildLayoutBox(LayoutDelegate);
+        return new RenderCustomSingleChildLayoutBox(Delegate);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        ((RenderCustomSingleChildLayoutBox)renderObject).LayoutDelegate = LayoutDelegate;
+        ((RenderCustomSingleChildLayoutBox)renderObject).Delegate = Delegate;
     }
 }

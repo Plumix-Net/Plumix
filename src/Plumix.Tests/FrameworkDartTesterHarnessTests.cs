@@ -178,7 +178,7 @@ public sealed class FrameworkDartTesterHarnessTests : IDisposable
         Assert.Equal("hello", controller.Text);
         Finds.OneWidget(Find.Text("hello"));
 
-        tester.TestTextInput.ReceiveAction(TextInputActionType.Done);
+        tester.TestTextInput.ReceiveAction(TextInputAction.Done);
         tester.Pump();
         Assert.Equal("hello", submitted);
     }

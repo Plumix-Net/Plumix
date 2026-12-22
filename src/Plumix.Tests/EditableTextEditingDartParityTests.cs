@@ -652,7 +652,7 @@ public sealed class EditableTextEditingDartParityTests : IDisposable
         _focusNode.RequestFocus();
         tester.Pump();
 
-        State(tester).PerformAction(TextInputActionType.Done);
+        State(tester).PerformAction(TextInputAction.Done);
         tester.Pump();
 
         Assert.Equal("value", submitted);
@@ -665,7 +665,7 @@ public sealed class EditableTextEditingDartParityTests : IDisposable
         int completed = 0;
         using FrameworkDartTester tester = Pump(Field(onEditingComplete: () => completed++));
 
-        State(tester).PerformAction(TextInputActionType.Newline);
+        State(tester).PerformAction(TextInputAction.Newline);
 
         Assert.Equal(0, completed);
         Assert.True(_focusNode.HasFocus);
@@ -677,7 +677,7 @@ public sealed class EditableTextEditingDartParityTests : IDisposable
         int completed = 0;
         using FrameworkDartTester tester = Pump(Field(multiline: false, onEditingComplete: () => completed++));
 
-        State(tester).PerformAction(TextInputActionType.Done);
+        State(tester).PerformAction(TextInputAction.Done);
         tester.Pump();
 
         Assert.Equal(1, completed);

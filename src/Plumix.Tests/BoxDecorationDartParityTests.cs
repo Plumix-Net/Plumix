@@ -19,7 +19,7 @@ public sealed class BoxDecorationDartParityTests
         ImageConfiguration configuration)
     {
         var context = new TestRecordingPaintingContext();
-        painter.Paint(context, offset, configuration);
+        painter.Paint(context.Canvas, offset, configuration);
         return context.Calls;
     }
 
@@ -199,7 +199,7 @@ public sealed class BoxDecorationDartParityTests
         var decoration = new BoxDecoration(
             Color: new Color(0xFF00FF00),
             BorderRadius: BorderRadius.Circular(8.0),
-            BoxShadows: [shadow],
+            BoxShadow: [shadow],
             Border: Plumix.Rendering.Border.All(color: new Color(0xFF0000FF), width: 2.0));
         IReadOnlyList<CanvasCall> calls = PaintDecoration(
             decoration.CreateBoxPainter(),
@@ -258,7 +258,7 @@ public sealed class BoxDecorationDartParityTests
         var decoration = new BoxDecoration(
             Color: new Color(0xFF123456),
             Shape: BoxShape.Circle,
-            BoxShadows: [new BoxShadow(color: new Color(0x40000000), offset: new Offset(0.0, 3.0), blurRadius: 4.0)]);
+            BoxShadow: [new BoxShadow(color: new Color(0x40000000), offset: new Offset(0.0, 3.0), blurRadius: 4.0)]);
         IReadOnlyList<CanvasCall> calls = PaintDecoration(
             decoration.CreateBoxPainter(),
             new Offset(10.0, 10.0),
@@ -300,7 +300,7 @@ public sealed class BoxDecorationDartParityTests
             new BoxDecoration(Color: new Color(0xFF123456)).CreateBoxPainter(),
             default,
             new ImageConfiguration(Size: new Size(10.0, 10.0)));
-        Assert.Equal(BlendMode.SourceOver, Assert.Single(plain).BlendMode);
+        Assert.Equal(BlendMode.SrcOver, Assert.Single(plain).BlendMode);
     }
 
     [Fact]
@@ -337,7 +337,7 @@ public sealed class BoxDecorationDartParityTests
         try
         {
             var decoration = new BoxDecoration(
-                BoxShadows: [new BoxShadow(offset: new Offset(1.0, 1.0), blurRadius: 4.0, blurStyle: BlurStyle.Outer)]);
+                BoxShadow: [new BoxShadow(offset: new Offset(1.0, 1.0), blurRadius: 4.0, blurStyle: BlurStyle.Outer)]);
             IReadOnlyList<CanvasCall> calls = PaintDecoration(
                 decoration.CreateBoxPainter(),
                 default,
@@ -399,14 +399,14 @@ public sealed class BoxDecorationDartParityTests
         Assert.Equal(original.Color, copy.Color);
         Assert.Equal(original.BorderRadius, copy.BorderRadius);
         Assert.Equal(BlendMode.Screen, copy.BackgroundBlendMode);
-        Assert.Single(copy.BoxShadows!);
+        Assert.Single(copy.BoxShadow!);
         Assert.Equal(original, original.CopyWith());
     }
 
     [Fact]
     public void IsComplex_IsTrueForAnyNonNullShadowList()
     {
-        Assert.True(new BoxDecoration(BoxShadows: []).IsComplex);
+        Assert.True(new BoxDecoration(BoxShadow: []).IsComplex);
         Assert.False(new BoxDecoration().IsComplex);
         Assert.True(new ShapeDecoration(new CircleBorder(), Shadows: []).IsComplex);
     }

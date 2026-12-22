@@ -1437,7 +1437,7 @@ internal sealed class RenderSlidingSegmentedControl<T> : RenderBox,
                 width: unscaledThumbRect.Width * ThumbScale,
                 height: unscaledThumbRect.Height * ThumbScale);
 
-            PaintThumb(context, offset, thumbRect);
+            PaintThumb(context.Canvas, offset, thumbRect);
         }
         else
         {
@@ -1466,7 +1466,7 @@ internal sealed class RenderSlidingSegmentedControl<T> : RenderBox,
         context.PaintChild(child, childParentData.offset + offset);
     }
 
-    private void PaintThumb(PaintingContext context, Offset offset, Rect thumbRect)
+    private void PaintThumb(Canvas canvas, Offset offset, Rect thumbRect)
     {
         RSuperellipse thumbShape = RSuperellipse.FromRectAndRadius(
             thumbRect.Shift(offset),
@@ -1474,12 +1474,12 @@ internal sealed class RenderSlidingSegmentedControl<T> : RenderBox,
 
         foreach (BoxShadow shadow in ThumbShadow)
         {
-            context.Canvas.DrawRSuperellipse(thumbShape.Shift(shadow.Offset), shadow.ToPaint());
+            canvas.DrawRSuperellipse(thumbShape.Shift(shadow.Offset), shadow.ToPaint());
         }
 
-        context.Canvas.DrawRSuperellipse(thumbShape.Inflate(0.5), new Paint { Color = new Color(0x0A000000) });
+        canvas.DrawRSuperellipse(thumbShape.Inflate(0.5), new Paint { Color = new Color(0x0A000000) });
 
-        context.Canvas.DrawRSuperellipse(thumbShape, new Paint { Color = ThumbColor });
+        canvas.DrawRSuperellipse(thumbShape, new Paint { Color = ThumbColor });
     }
 
     protected override bool HitTestChildren(BoxHitTestResult result, Offset position)

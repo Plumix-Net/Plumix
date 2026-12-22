@@ -109,7 +109,7 @@ internal sealed class UnderlinePainter : BoxPainter
         _borderRadius = borderRadius;
     }
 
-    public override void Paint(PaintingContext context, Offset offset, ImageConfiguration configuration)
+    public override void Paint(Canvas canvas, Offset offset, ImageConfiguration configuration)
     {
         Size size = configuration.Size
             ?? throw new InvalidOperationException("UnderlineTabIndicator requires a configured size.");
@@ -119,7 +119,7 @@ internal sealed class UnderlinePainter : BoxPainter
         if (_borderRadius is { } borderRadius)
         {
             Rect rounded = _decoration.IndicatorRectFor(rect, textDirection);
-            context.Canvas.DrawRRect(
+            canvas.DrawRRect(
                 Plumix.UI.RRect.FromRectAndCorners(rounded, borderRadius),
                 new Paint { Color = _decoration.BorderSide.Color });
             return;
@@ -135,7 +135,7 @@ internal sealed class UnderlinePainter : BoxPainter
         // Dart deflates the strip by half the stroke width and draws its bottom edge; the strip is
         // exactly `width` tall, so the deflated bottom edge sits on the strip's vertical centre.
         double y = strip.Bottom - (width / 2.0);
-        context.Canvas.DrawLine(
+        canvas.DrawLine(
             new Offset(strip.Left + (width / 2.0), y),
             new Offset(strip.Right - (width / 2.0), y),
             new Paint

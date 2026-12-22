@@ -82,7 +82,7 @@ public sealed class RenderDecoratedSliver : RenderProxySliver
         {
             _painter ??= _decoration.CreateBoxPainter(MarkNeedsPaint);
             _painter.Paint(
-                context,
+                context.Canvas,
                 offset + paintRect.TopLeft,
                 _configuration.CopyWith(size: paintRect.Size));
         }

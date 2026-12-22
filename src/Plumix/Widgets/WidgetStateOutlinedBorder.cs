@@ -49,13 +49,13 @@ public abstract record WidgetStateOutlinedBorder : OutlinedBorder, IWidgetStateP
     public override bool PreferPaintInterior => Fallback.PreferPaintInterior;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
-        TextDirection? textDirection = null) => Fallback.PaintInterior(context, rect, paint, textDirection);
+        TextDirection? textDirection = null) => Fallback.PaintInterior(canvas, rect, paint, textDirection);
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null) =>
-        Fallback.Paint(context, rect, textDirection);
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null) =>
+        Fallback.Paint(canvas, rect, textDirection);
 
     /// <remarks>Dart's <c>_WidgetStateOutlinedBorder</c>.</remarks>
     private sealed record ResolvingBorder(

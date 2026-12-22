@@ -190,7 +190,7 @@ public sealed class ShapeBorderTests
             bottom: new BorderSide(Green, 2.0),
             left: new BorderSide(Green, 2.0));
         Assert.Throws<InvalidOperationException>(() => mixedAlign.Paint(
-            harness.Context,
+            harness.Context.Canvas,
             Rect.FromLTWH(0, 0, 40, 40),
             TextDirection.Ltr,
             BoxShape.Rectangle,
@@ -198,7 +198,7 @@ public sealed class ShapeBorderTests
 
         var mixedColors = new Border(top: new BorderSide(Green, 2.0), bottom: new BorderSide(Blue, 2.0));
         Assert.Throws<InvalidOperationException>(() => mixedColors.Paint(
-            harness.Context,
+            harness.Context.Canvas,
             Rect.FromLTWH(0, 0, 40, 40),
             TextDirection.Ltr,
             BoxShape.Rectangle,

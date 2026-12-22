@@ -157,9 +157,9 @@ internal sealed class CupertinoTextSelectionHandlePainter : CustomPainter
 
     internal Color Color { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        context.Canvas.DrawPath(BuildPath(size), new Paint { Color = Color });
+        canvas.DrawPath(BuildPath(size), new Paint { Color = Color });
     }
 
     internal static Plumix.UI.Path BuildPath(Size size)

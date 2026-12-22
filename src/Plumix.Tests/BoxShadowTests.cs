@@ -147,13 +147,13 @@ public sealed class BoxShadowTests
     [Fact]
     public void BoxDecoration_LerpsShadowListsInsteadOfSnapping()
     {
-        var from = new BoxDecoration(BoxShadows: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
-        var to = new BoxDecoration(BoxShadows: [new BoxShadow(color: Colors.Red, blurRadius: 6.0)]);
+        var from = new BoxDecoration(BoxShadow: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
+        var to = new BoxDecoration(BoxShadow: [new BoxShadow(color: Colors.Red, blurRadius: 6.0)]);
 
         var middle = Assert.IsType<BoxDecoration>(BoxDecoration.Lerp(from, to, 0.5));
 
-        Assert.NotNull(middle.BoxShadows);
-        Assert.Equal(4.0, middle.BoxShadows[0].BlurRadius);
+        Assert.NotNull(middle.BoxShadow);
+        Assert.Equal(4.0, middle.BoxShadow[0].BlurRadius);
     }
 
     [Fact]
@@ -175,13 +175,13 @@ public sealed class BoxShadowTests
     [Fact]
     public void BoxDecoration_ComparesShadowListsStructurally()
     {
-        var first = new BoxDecoration(BoxShadows: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
-        var second = new BoxDecoration(BoxShadows: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
+        var first = new BoxDecoration(BoxShadow: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
+        var second = new BoxDecoration(BoxShadow: [new BoxShadow(color: Colors.Red, blurRadius: 2.0)]);
 
         Assert.Equal(first, second);
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
         Assert.NotEqual(
             first,
-            new BoxDecoration(BoxShadows: [new BoxShadow(color: Colors.Red, blurRadius: 3.0)]));
+            new BoxDecoration(BoxShadow: [new BoxShadow(color: Colors.Red, blurRadius: 3.0)]));
     }
 }

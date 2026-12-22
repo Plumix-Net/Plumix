@@ -106,7 +106,7 @@ public sealed class MaterialTextSelectionControlsTests : IDisposable
 
         var root = new ContainerLayer();
         var context = new PaintingContext(root);
-        painter.Paint(context, new Size(22, 22));
+        painter.Paint(context.Canvas, new Size(22, 22));
         context.DebugStopRecordingIfNeeded();
         var picture = Assert.IsType<PictureLayer>(Assert.Single(root.Children));
         Assert.False(picture.IsEmpty);

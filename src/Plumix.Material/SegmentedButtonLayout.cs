@@ -518,12 +518,12 @@ internal sealed class RenderSegmentedButton : RenderBox,
         Rect paintedRect = offset + (Offset)borderRect.TopLeft & borderRect.Size;
         if (allEnabled)
         {
-            EnabledBorder.Paint(context, paintedRect, TextDirection);
+            EnabledBorder.Paint(context.Canvas, paintedRect, TextDirection);
             return;
         }
         if (allDisabled)
         {
-            DisabledBorder.Paint(context, paintedRect, TextDirection);
+            DisabledBorder.Paint(context.Canvas, paintedRect, TextDirection);
             return;
         }
 
@@ -547,7 +547,7 @@ internal sealed class RenderSegmentedButton : RenderBox,
             OutlinedBorder border = SegmentEnabled[index] ? EnabledBorder : DisabledBorder;
             context.Canvas.Save();
             context.Canvas.ClipRect(clipRect, doAntiAlias: false);
-            border.Paint(context, paintedRect, TextDirection);
+            border.Paint(context.Canvas, paintedRect, TextDirection);
             context.Canvas.Restore();
         }
     }

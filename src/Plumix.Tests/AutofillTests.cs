@@ -681,7 +681,7 @@ public sealed class AutofillTests : IDisposable
 
         public void UpdateEditingValue(TextEditingValue value) => LatestAutofill = value;
 
-        public void PerformAction(TextInputActionType action)
+        public void PerformAction(TextInputAction action)
         {
         }
 

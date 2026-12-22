@@ -134,6 +134,10 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
 - Breaking: about 215 C#-only helpers that Flutter does not have are no longer public in `Plumix`.
 - Breaking: `EdgeInsetsGeometry`/`BorderRadiusGeometry.DirectionalOnly` are now `Directional`, as in Flutter.
+- Breaking: `CustomPainter`, `ShapeBorder`, `BoxBorder` and `BoxPainter` paint on a `Canvas`, not a `PaintingContext`.
+- Breaking: `TextInputActionType` is `TextInputAction`; `BlendMode` members use Dart names (`SrcOver`, `DstIn`…).
+- Breaking: `Container.PaddingInsets` is `Padding`; `BoxDecoration.BoxShadows` is `BoxShadow`.
+- Breaking: `CustomSingleChildLayout.LayoutDelegate` is `Delegate`; every `TruncatingDivide` is `TruncateDivide`.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

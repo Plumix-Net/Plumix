@@ -24,7 +24,7 @@ internal sealed class GridPaperPainter : CustomPainter
 
     internal int Subdivisions { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         double allDivisions = Divisions * Subdivisions;
         double step = Interval / allDivisions;
@@ -33,13 +33,13 @@ internal sealed class GridPaperPainter : CustomPainter
         for (double x = 0.0; x <= size.Width; x += step)
         {
             linePaint.StrokeWidth = StrokeWidthAt(x);
-            context.Canvas.DrawLine(new Offset(x, 0.0), new Offset(x, size.Height), linePaint);
+            canvas.DrawLine(new Offset(x, 0.0), new Offset(x, size.Height), linePaint);
         }
 
         for (double y = 0.0; y <= size.Height; y += step)
         {
             linePaint.StrokeWidth = StrokeWidthAt(y);
-            context.Canvas.DrawLine(new Offset(0.0, y), new Offset(size.Width, y), linePaint);
+            canvas.DrawLine(new Offset(0.0, y), new Offset(size.Width, y), linePaint);
         }
     }
 

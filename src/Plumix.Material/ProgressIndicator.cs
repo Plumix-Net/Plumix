@@ -175,9 +175,8 @@ internal sealed class LinearProgressIndicatorPainter(
 
     public double? TrackGap { get; } = trackGap;
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        Canvas canvas = context.Canvas;
         double effectiveTrackGap = TrackGap ?? 0.0;
 
         void DrawLinearIndicator(double startFraction, double endFraction, Color color)
@@ -579,9 +578,8 @@ internal class CircularProgressIndicatorPainter : CustomPainter
 
     public bool Year2023 { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        Canvas canvas = context.Canvas;
         var paint = new Paint
         {
             Color = ValueColor,
@@ -1042,12 +1040,12 @@ internal sealed class RefreshProgressIndicatorPainter(
         canvas.DrawPath(path, paint);
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        base.Paint(context, size);
+        base.Paint(canvas, size);
         if (ArrowheadScale > 0.0)
         {
-            PaintArrowhead(context.Canvas, size);
+            PaintArrowhead(canvas, size);
         }
     }
 }

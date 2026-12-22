@@ -65,7 +65,7 @@ public sealed class BoxConstraintsTests
         Assert.Equal(22.0, copy.MinHeight);
         Assert.Equal(34.0, copy.MaxHeight);
         Assert.Equal(Constraints, copy / 2.0);
-        copy = Constraints.TruncatingDivide(2.0);
+        copy = Constraints.TruncateDivide(2.0);
         Assert.Equal(1.0, copy.MinWidth);
         Assert.Equal(3.0, copy.MaxWidth);
         Assert.Equal(5.0, copy.MinHeight);
@@ -89,8 +89,8 @@ public sealed class BoxConstraintsTests
         Assert.True(double.IsNaN((BoxConstraints.Unbounded % 3.0).MaxWidth));
 
         // `double ~/ double` truncates toward zero and throws on an infinite quotient.
-        Assert.Equal(-1.0, new BoxConstraints(0.0, 3.0, 0.0, 3.0).TruncatingDivide(-2.0).MaxWidth);
-        Assert.Throws<NotSupportedException>(() => BoxConstraints.Unbounded.TruncatingDivide(2.0));
+        Assert.Equal(-1.0, new BoxConstraints(0.0, 3.0, 0.0, 3.0).TruncateDivide(-2.0).MaxWidth);
+        Assert.Throws<NotSupportedException>(() => BoxConstraints.Unbounded.TruncateDivide(2.0));
     }
 
     [Fact]

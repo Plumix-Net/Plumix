@@ -1,5 +1,6 @@
 using System;
 using Plumix.Rendering;
+using Plumix.UI;
 using Plumix.Widgets;
 
 // Dart parity source (reference): dart_sample/lib/demos/general/decorated_box_demo_page.dart (exact sample parity)
@@ -88,7 +89,7 @@ internal sealed class DecoratedBoxDemoPageState : State
                                     Border: Plumix.Rendering.Border.FromBorderSide(
                                         new BorderSide(borderColor, _borderWidth)),
                                     BorderRadius: BorderRadius.Circular(_radius),
-                                    BoxShadows:
+                                    BoxShadow:
                                     [
                                         new Plumix.Rendering.BoxShadow(
                                             color: new Color(0x99000000),
@@ -245,18 +246,18 @@ internal sealed class GeometryProbePainter(bool continuous, bool outer) : Custom
         ? Plumix.UI.RSuperellipse.FromLTRBXY(0, 0, 100, 100, 5, 5).Contains(Probe(outer))
         : Plumix.UI.RRect.FromLTRBXY(0, 0, 100, 100, 5, 5).Contains(Probe(outer));
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         var paint = new Plumix.UI.Paint { Color = new Color(0xFF9DC4FF) };
         if (continuous)
         {
-            context.Canvas.DrawRSuperellipse(Plumix.UI.RSuperellipse.FromLTRBXY(5, 5, 105, 105, 5, 5), paint);
+            canvas.DrawRSuperellipse(Plumix.UI.RSuperellipse.FromLTRBXY(5, 5, 105, 105, 5, 5), paint);
         }
         else
         {
-            context.Canvas.DrawRRect(Plumix.UI.RRect.FromLTRBXY(5, 5, 105, 105, 5, 5), paint);
+            canvas.DrawRRect(Plumix.UI.RRect.FromLTRBXY(5, 5, 105, 105, 5, 5), paint);
         }
-        context.Canvas.DrawCircle(Probe(outer) + new Offset(5, 5), 2,
+        canvas.DrawCircle(Probe(outer) + new Offset(5, 5), 2,
             new Plumix.UI.Paint
             {
                 Color = Contains(continuous, outer) ? new Color(0xFF1B5E20) : new Color(0xFFB71C1C),

@@ -114,7 +114,7 @@ public sealed class DropdownMenu<T> : StatefulWidget
         IReadOnlyList<TextInputFormatter>? inputFormatters = null,
         DropdownMenuCloseBehavior closeBehavior = DropdownMenuCloseBehavior.All,
         int? maxLines = 1,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         double? cursorHeight = null,
         string? restorationId = null,
         MenuController? menuController = null,
@@ -213,7 +213,7 @@ public sealed class DropdownMenu<T> : StatefulWidget
     public IReadOnlyList<TextInputFormatter>? InputFormatters { get; }
     public DropdownMenuCloseBehavior CloseBehavior { get; }
     public int? MaxLines { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public double? CursorHeight { get; }
     public string? RestorationId { get; }
     public MenuController? MenuController { get; }

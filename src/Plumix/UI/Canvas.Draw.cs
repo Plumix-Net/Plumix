@@ -138,7 +138,7 @@ public partial class Canvas
         ArgumentNullException.ThrowIfNull(paint);
         var stroke = new Paint(paint) { Style = PaintingStyle.Stroke };
         if (paint.StrokeWidth == 0.0 && paint.Shader is null
-            && paint.MaskFilter is null && paint.BlendMode == BlendMode.SourceOver)
+            && paint.MaskFilter is null && paint.BlendMode == BlendMode.SrcOver)
         {
             DebugRecordCall(new CanvasCall(
                 "drawLine",
@@ -241,7 +241,7 @@ public partial class Canvas
                 });
         }
 
-        Paint effective = filter ? new Paint(paint) { BlendMode = BlendMode.SourceOver } : paint;
+        Paint effective = filter ? new Paint(paint) { BlendMode = BlendMode.SrcOver } : paint;
         DrawShape("drawTextGeometry", call => call, CanvasShapeKind.BackendShape, effective,
             op => op.BackendShape = shape);
         if (filter)

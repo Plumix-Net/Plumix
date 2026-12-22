@@ -75,7 +75,7 @@ public sealed class MaterialIconsDemoPage : StatelessWidget
                                 new Icon(Icons.Favorite, color: MaterialColors.Teal, applyTextScaling: false,
                                     semanticLabel: "Unscaled favorite"),
                                 new Icon(null, semanticLabel: "Empty icon slot"),
-                                new Icon(Icons.Favorite, blendMode: BlendMode.SourceOver,
+                                new Icon(Icons.Favorite, blendMode: BlendMode.SrcOver,
                                     semanticLabel: "Blended favorite"),
                             ]))),
                 new Text(

@@ -130,7 +130,7 @@ public abstract class BoxPainter : IDisposable
     protected Action? OnChanged { get; }
 
     public abstract void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Offset offset,
         ImageConfiguration configuration);
 
@@ -436,7 +436,7 @@ public sealed record ShapeDecoration : Decoration
             Color: source.Color,
             Gradient: source.Gradient,
             Image: source.Image,
-            Shadows: source.BoxShadows);
+            Shadows: source.BoxShadow);
     }
 
     public override EdgeInsetsGeometry Padding => Shape.Dimensions;
@@ -517,7 +517,7 @@ public sealed record ShapeDecoration : Decoration
             Color: gradient is null ? BoxDecoration.LerpColor(a?.Color, b?.Color, t) : null,
             Gradient: gradient,
             Image: DecorationImage.Lerp(a?.Image, b?.Image, t),
-            Shadows: BoxShadow.LerpList(a?.Shadows, b?.Shadows, t));
+            Shadows: Rendering.BoxShadow.LerpList(a?.Shadows, b?.Shadows, t));
     }
 
     public bool Equals(ShapeDecoration? other)
@@ -645,7 +645,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
         rect.Right + shadow.Offset.Dx + shadow.SpreadRadius,
         rect.Bottom + shadow.Offset.Dy + shadow.SpreadRadius);
 
-    private void PaintShadows(Canvas canvas, PaintingContext context, Rect rect, TextDirection? textDirection)
+    private void PaintShadows(Canvas canvas, Rect rect, TextDirection? textDirection)
     {
         // The DebugHandleDisabledShadowStart and DebugHandleDisabledShadowEnd methods are used in
         // debug mode only to support BlurStyle.outer when RenderingDebug.DisableShadows is set.
@@ -685,7 +685,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
                 DebugHandleDisabledShadowStart(
                     shadows[index],
                     _decoration.Shape.GetOuterPath(_shadowBounds[index], textDirection));
-                _decoration.Shape.PaintInterior(context, _shadowBounds[index], _shadowPaints[index], textDirection);
+                _decoration.Shape.PaintInterior(canvas, _shadowBounds[index], _shadowPaints[index], textDirection);
                 DebugHandleDisabledShadowEnd(shadows[index]);
             }
         }
@@ -700,7 +700,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
         }
     }
 
-    private void PaintInterior(Canvas canvas, PaintingContext context, Rect rect, TextDirection? textDirection)
+    private void PaintInterior(Canvas canvas, Rect rect, TextDirection? textDirection)
     {
         if (_interiorPaint is null)
         {
@@ -712,7 +712,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
             // When border is filled, the rect is reduced to avoid anti-aliasing
             // rounding error leaking the background color around the clipped shape.
             Rect adjustedRect = AdjustedRectOnOutlinedBorder(rect);
-            _decoration.Shape.PaintInterior(context, adjustedRect, _interiorPaint, textDirection);
+            _decoration.Shape.PaintInterior(canvas, adjustedRect, _interiorPaint, textDirection);
         }
         else
         {
@@ -739,7 +739,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
         return rect;
     }
 
-    private void PaintImage(PaintingContext context, ImageConfiguration configuration)
+    private void PaintImage(Canvas canvas, ImageConfiguration configuration)
     {
         if (_decoration.Image is null)
         {
@@ -747,7 +747,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
         }
 
         _imagePainter ??= _decoration.Image.CreatePainter(HandleImageChanged);
-        _imagePainter.Paint(context.Canvas, _lastRect!.Value, _innerPath, configuration);
+        _imagePainter.Paint(canvas, _lastRect!.Value, _innerPath, configuration);
     }
 
     public override void Dispose()
@@ -756,7 +756,7 @@ internal sealed class ShapeDecorationPainter : BoxPainter
         _imagePainter = null;
     }
 
-    public override void Paint(PaintingContext context, Offset offset, ImageConfiguration configuration)
+    public override void Paint(Canvas canvas, Offset offset, ImageConfiguration configuration)
     {
         if (Constants.KDebugMode && configuration.Size is null)
         {
@@ -765,12 +765,11 @@ internal sealed class ShapeDecorationPainter : BoxPainter
 
         var rect = offset & (configuration.Size ?? default);
         TextDirection? textDirection = configuration.TextDirection;
-        Canvas canvas = context.Canvas;
         Precache(rect, textDirection);
-        PaintShadows(canvas, context, rect, textDirection);
-        PaintInterior(canvas, context, rect, textDirection);
-        PaintImage(context, configuration);
-        _decoration.Shape.Paint(context, rect, textDirection);
+        PaintShadows(canvas, rect, textDirection);
+        PaintInterior(canvas, rect, textDirection);
+        PaintImage(canvas, configuration);
+        _decoration.Shape.Paint(canvas, rect, textDirection);
     }
 
     // Dart's `Rect.largest`.
@@ -796,7 +795,7 @@ public sealed record BoxDecoration : Decoration
         Gradient? Gradient = null,
         BoxBorder? Border = null,
         BorderRadiusGeometry? BorderRadius = null,
-        IReadOnlyList<BoxShadow>? BoxShadows = null,
+        IReadOnlyList<BoxShadow>? BoxShadow = null,
         DecorationImage? Image = null,
         BoxShape Shape = BoxShape.Rectangle,
         BlendMode? BackgroundBlendMode = null)
@@ -812,7 +811,7 @@ public sealed record BoxDecoration : Decoration
         this.Gradient = Gradient;
         this.Border = Border;
         this.BorderRadius = BorderRadius;
-        this.BoxShadows = BoxShadows;
+        this.BoxShadow = BoxShadow;
         this.Image = Image;
         this.Shape = Shape;
         this.BackgroundBlendMode = BackgroundBlendMode;
@@ -834,7 +833,7 @@ public sealed record BoxDecoration : Decoration
             Image: image ?? Image,
             Border: border ?? Border,
             BorderRadius: borderRadius ?? BorderRadius,
-            BoxShadows: boxShadow ?? BoxShadows,
+            BoxShadow: boxShadow ?? BoxShadow,
             Gradient: gradient ?? Gradient,
             BackgroundBlendMode: backgroundBlendMode ?? BackgroundBlendMode,
             Shape: shape ?? Shape);
@@ -870,7 +869,7 @@ public sealed record BoxDecoration : Decoration
     public BorderRadiusGeometry? BorderRadius { get; init; }
 
     /// <summary>A list of shadows cast by this box behind the box (Dart's <c>boxShadow</c>).</summary>
-    public IReadOnlyList<BoxShadow>? BoxShadows { get; init; }
+    public IReadOnlyList<BoxShadow>? BoxShadow { get; init; }
 
     /// <summary>A gradient to use when filling the box.</summary>
     public Gradient? Gradient { get; init; }
@@ -882,7 +881,7 @@ public sealed record BoxDecoration : Decoration
     public BlendMode? BackgroundBlendMode { get; init; }
 
     /// <summary>The shape to fill the background <see cref="Color"/>, <see cref="Gradient"/>, and
-    /// <see cref="Image"/> into and to cast as the <see cref="BoxShadows"/>.</summary>
+    /// <see cref="Image"/> into and to cast as the <see cref="BoxShadow"/>.</summary>
     public BoxShape Shape { get; init; }
 
     public override EdgeInsetsGeometry Padding => Border?.Dimensions ?? EdgeInsetsGeometry.Zero;
@@ -918,12 +917,12 @@ public sealed record BoxDecoration : Decoration
             Image: DecorationImage.Lerp(null, Image, factor),
             Border: BoxBorder.Lerp(null, Border, factor),
             BorderRadius: BorderRadiusGeometry.Lerp(null, BorderRadius, factor),
-            BoxShadows: BoxShadow.LerpList(null, BoxShadows, factor),
+            BoxShadow: Rendering.BoxShadow.LerpList(null, BoxShadow, factor),
             Gradient: Gradient?.Scale(factor),
             Shape: Shape);
     }
 
-    public override bool IsComplex => BoxShadows is not null;
+    public override bool IsComplex => BoxShadow is not null;
 
     public override Decoration? LerpFrom(Decoration? a, double t) => a switch
     {
@@ -974,7 +973,7 @@ public sealed record BoxDecoration : Decoration
             Image: DecorationImage.Lerp(a.Image, b.Image, t),
             Border: BoxBorder.Lerp(a.Border, b.Border, t),
             BorderRadius: BorderRadiusGeometry.Lerp(a.BorderRadius, b.BorderRadius, t),
-            BoxShadows: BoxShadow.LerpList(a.BoxShadows, b.BoxShadows, t),
+            BoxShadow: Rendering.BoxShadow.LerpList(a.BoxShadow, b.BoxShadow, t),
             Gradient: Plumix.Rendering.Gradient.Lerp(a.Gradient, b.Gradient, t),
             Shape: t < 0.5 ? a.Shape : b.Shape);
     }
@@ -991,7 +990,7 @@ public sealed record BoxDecoration : Decoration
                && Equals(other.Image, Image)
                && Equals(other.Border, Border)
                && Nullable.Equals(other.BorderRadius, BorderRadius)
-               && ShadowList.Equals(other.BoxShadows, BoxShadows)
+               && ShadowList.Equals(other.BoxShadow, BoxShadow)
                && Equals(other.Gradient, Gradient)
                && other.BackgroundBlendMode == BackgroundBlendMode
                && other.Shape == Shape;
@@ -1004,7 +1003,7 @@ public sealed record BoxDecoration : Decoration
             Image,
             Border,
             BorderRadius,
-            BoxShadows is null ? (int?)null : ShadowList.GetHashCode(BoxShadows),
+            BoxShadow is null ? (int?)null : ShadowList.GetHashCode(BoxShadow),
             Gradient,
             BackgroundBlendMode,
             Shape);
@@ -1035,7 +1034,7 @@ public sealed record BoxDecoration : Decoration
             defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new IterableProperty<BoxShadow>(
             "boxShadow",
-            BoxShadows,
+            BoxShadow,
             defaultValue: DiagnosticsDefaults.NullValue,
             style: DiagnosticsTreeStyle.Whitespace));
         properties.Add(new DiagnosticsProperty<Gradient>(
@@ -1162,7 +1161,7 @@ internal sealed class BoxDecorationPainter : BoxPainter
 
     private void PaintShadows(Canvas canvas, Rect rect, TextDirection? textDirection)
     {
-        if (_decoration.BoxShadows is not { } boxShadows)
+        if (_decoration.BoxShadow is not { } boxShadows)
         {
             return;
         }
@@ -1239,7 +1238,7 @@ internal sealed class BoxDecorationPainter : BoxPainter
     private static Rect Deflate(Rect rect, double left, double top, double right, double bottom) =>
         Rect.FromLTRB(rect.Left + left, rect.Top + top, rect.Right - right, rect.Bottom - bottom);
 
-    private void PaintBackgroundImage(PaintingContext context, Rect rect, ImageConfiguration configuration)
+    private void PaintBackgroundImage(Canvas canvas, Rect rect, ImageConfiguration configuration)
     {
         if (_decoration.Image is null)
         {
@@ -1272,7 +1271,7 @@ internal sealed class BoxDecorationPainter : BoxPainter
                 break;
         }
 
-        _imagePainter.Paint(context.Canvas, rect, clipPath, configuration);
+        _imagePainter.Paint(canvas, rect, clipPath, configuration);
     }
 
     public override void Dispose()
@@ -1283,7 +1282,7 @@ internal sealed class BoxDecorationPainter : BoxPainter
 
     /// <summary>Paint the box decoration into the given location on the given canvas.</summary>
     public override void Paint(
-        PaintingContext context,
+        Canvas canvas,
         Offset offset,
         ImageConfiguration configuration)
     {
@@ -1294,12 +1293,11 @@ internal sealed class BoxDecorationPainter : BoxPainter
 
         var rect = offset & (configuration.Size ?? default);
         TextDirection? textDirection = configuration.TextDirection;
-        Canvas canvas = context.Canvas;
         PaintShadows(canvas, rect, textDirection);
         PaintBackgroundColor(canvas, rect, textDirection);
-        PaintBackgroundImage(context, rect, configuration);
+        PaintBackgroundImage(canvas, rect, configuration);
         _decoration.Border?.Paint(
-            context,
+            canvas,
             rect,
             configuration.TextDirection,
             _decoration.Shape,

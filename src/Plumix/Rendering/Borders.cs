@@ -68,7 +68,7 @@ public abstract record ShapeBorder
 
     /// Paints the interior of the shape; only valid when [PreferPaintInterior] is true.
     public virtual void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
@@ -79,7 +79,7 @@ public abstract record ShapeBorder
     }
 
     /// Paints the border within the given [Rect].
-    public abstract void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null);
+    public abstract void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null);
 }
 
 /// Represents the addition of two otherwise-incompatible borders.
@@ -217,21 +217,21 @@ internal sealed record CompoundBorder : ShapeBorder
     }
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
-        Borders[0].PaintInterior(context, rect, paint, textDirection);
+        Borders[0].PaintInterior(canvas, rect, paint, textDirection);
     }
 
     public override bool PreferPaintInterior => Borders.All(static border => border.PreferPaintInterior);
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         foreach (ShapeBorder border in Borders)
         {
-            border.Paint(context, rect, textDirection);
+            border.Paint(canvas, rect, textDirection);
             rect = border.Dimensions.Resolve(textDirection ?? TextDirection.Ltr).DeflateRect(rect);
         }
     }
@@ -304,19 +304,6 @@ public abstract record OutlinedBorder : ShapeBorder
 /// Paints a border around the given rectangle, one side at a time.
 internal static class BorderPainting
 {
-    // Dart parity source: flutter/packages/flutter/lib/src/painting/borders.dart paintBorder.
-    public static void PaintBorder(
-        PaintingContext context,
-        Rect rect,
-        BorderSide? top = null,
-        BorderSide? right = null,
-        BorderSide? bottom = null,
-        BorderSide? left = null)
-    {
-        // Dart's paintBorder: a zero-width side is a stroked hairline path, not a zero-width pen.
-        PaintBorder(context.Canvas, rect, top, right, bottom, left);
-    }
-
     /// <summary>Dart's <c>paintBorder</c>, drawing filled sides or hairline paths on a canvas.</summary>
     public static void PaintBorder(
         Canvas canvas,

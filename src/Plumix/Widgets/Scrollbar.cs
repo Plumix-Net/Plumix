@@ -304,7 +304,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         Radius = nextRadius;
     }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         ScrollbarGeometry? geometry = ComputeGeometry(size);
         Geometry = geometry;
@@ -328,39 +328,39 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         var trackPaint = new Paint { Color = ApplyOpacity(TrackColor, opacity) };
         if (TrackRadius is { } trackRadius)
         {
-            context.Canvas.DrawRRect(RRect.FromRectAndRadius(value.TrackRect, trackRadius), trackPaint);
+            canvas.DrawRRect(RRect.FromRectAndRadius(value.TrackRect, trackRadius), trackPaint);
         }
         else
         {
-            context.Canvas.DrawRect(value.TrackRect, trackPaint);
+            canvas.DrawRect(value.TrackRect, trackPaint);
         }
 
         Color borderColor = ApplyOpacity(TrackBorderColor, opacity);
         var borderPaint = new Paint { Color = borderColor, Style = PaintingStyle.Stroke, StrokeWidth = 1 };
         (Offset start, Offset end) = TrackBorderLine(value);
-        context.Canvas.DrawLine(start, end, borderPaint);
+        canvas.DrawLine(start, end, borderPaint);
 
         Color thumbColor = ApplyOpacity(Color, opacity);
         var thumbPaint = new Paint { Color = thumbColor };
         if (Radius is { } radius)
         {
-            context.Canvas.DrawRRect(RRect.FromRectAndRadius(value.ThumbRect, radius), thumbPaint);
+            canvas.DrawRRect(RRect.FromRectAndRadius(value.ThumbRect, radius), thumbPaint);
         }
         else if (Shape is null)
         {
-            context.Canvas.DrawRect(value.ThumbRect, thumbPaint);
+            canvas.DrawRect(value.ThumbRect, thumbPaint);
         }
         else
         {
             if (Shape.PreferPaintInterior)
             {
-                Shape.PaintInterior(context, value.ThumbRect, new Plumix.UI.Paint { Color = thumbColor });
+                Shape.PaintInterior(canvas, value.ThumbRect, new Plumix.UI.Paint { Color = thumbColor });
             }
             else
             {
-                context.Canvas.DrawPath(Shape.GetOuterPath(value.ThumbRect), thumbPaint);
+                canvas.DrawPath(Shape.GetOuterPath(value.ThumbRect), thumbPaint);
             }
-            Shape.Paint(context, value.ThumbRect);
+            Shape.Paint(canvas, value.ThumbRect);
         }
     }
 

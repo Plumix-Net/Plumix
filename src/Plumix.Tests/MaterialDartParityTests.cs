@@ -1272,10 +1272,10 @@ public sealed class MaterialDartParityTests : IDisposable
 
     private sealed class PaintRecorder(List<Size> log) : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             log.Add(size);
-            context.Canvas.DrawRect((new Offset(0, 0) & size), new Paint { Color = new Color(0xFF0000FF) });
+            canvas.DrawRect((new Offset(0, 0) & size), new Paint { Color = new Color(0xFF0000FF) });
         }
 
         public override bool ShouldRepaint(CustomPainter oldDelegate) => false;
@@ -1300,7 +1300,7 @@ public sealed class MaterialDartParityTests : IDisposable
             return new Path();
         }
 
-        public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+        public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
         {
             OnLog($"paint {DescribeRect(rect)} {DescribeTextDirection(textDirection)}");
         }

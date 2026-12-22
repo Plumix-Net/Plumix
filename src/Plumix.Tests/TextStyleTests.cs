@@ -786,7 +786,7 @@ public sealed class TextStyleTests
                 StrokeCap = StrokeCap.Round,
                 StrokeJoin = StrokeJoin.Bevel,
                 IsAntiAlias = false,
-                BlendMode = BlendMode.SourceIn,
+                BlendMode = BlendMode.SrcIn,
                 MaskFilter = MaskFilter.Blur(BlurStyle.Normal, 1.5),
                 InvertColors = true,
             }.ToString());

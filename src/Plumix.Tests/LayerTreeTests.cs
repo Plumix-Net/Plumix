@@ -401,7 +401,7 @@ public sealed class LayerTreeTests
 
         var shaderMaskLayer = new ShaderMaskLayer { MaskRect = Rect.FromLTWH(0, 0, 10, 10) };
         CheckNeedsAddToScene(shaderMaskLayer, () => shaderMaskLayer.MaskRect = Rect.FromLTWH(1, 1, 10, 10));
-        CheckNeedsAddToScene(shaderMaskLayer, () => shaderMaskLayer.BlendMode = BlendMode.Source);
+        CheckNeedsAddToScene(shaderMaskLayer, () => shaderMaskLayer.BlendMode = BlendMode.Src);
         CheckNeedsAddToScene(
             shaderMaskLayer,
             () => shaderMaskLayer.Shader = TestShaders.Solid(Colors.Red));

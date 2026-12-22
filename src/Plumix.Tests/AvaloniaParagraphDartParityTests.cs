@@ -320,14 +320,14 @@ public sealed class AvaloniaParagraphDartParityTests
         using AvaloniaParagraph filtered = Build("A", style: new ParagraphTextStyle(Foreground: new Paint
         {
             Color = new Color(0xFFFF0000),
-            ColorFilter = new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.SourceIn),
+            ColorFilter = new ColorFilter.Mode(new Color(0xFF00FF00), BlendMode.SrcIn),
         }));
         filtered.Layout(new ParagraphConstraints(100));
         using Bitmap image = Render(filtered);
         Assert.Equal(((byte)0, (byte)255, (byte)0, (byte)255), RasterBackend.PixelAt(image, 10, 10));
         using AvaloniaParagraph erase = Build("A", style: new ParagraphTextStyle(Foreground: new Paint
         {
-            BlendMode = BlendMode.DestinationOut,
+            BlendMode = BlendMode.DstOut,
         }));
         erase.Layout(new ParagraphConstraints(100));
         var recorder = new PictureRecorder();

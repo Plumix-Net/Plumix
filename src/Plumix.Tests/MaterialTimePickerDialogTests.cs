@@ -314,7 +314,7 @@ public sealed partial class MaterialTimePickerDialogTests : IDisposable
             textDirection: TextDirection.Ltr,
             selectedValue: minute);
         var context = new TestRecordingPaintingContext();
-        painter.Paint(context, new Size(256, 256));
+        painter.Paint(context.Canvas, new Size(256, 256));
 
         Assert.Equal(
             expectDot,

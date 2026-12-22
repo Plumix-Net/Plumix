@@ -63,7 +63,7 @@ public sealed class CupertinoTextSelectionToolbarTests : IDisposable
         harness.Pump(new Size(800.0, 600.0));
 
         CustomSingleChildLayout layout = Assert.Single(harness.FindWidgets<CustomSingleChildLayout>());
-        var toolbarDelegate = Assert.IsType<TextSelectionToolbarLayoutDelegate>(layout.LayoutDelegate);
+        var toolbarDelegate = Assert.IsType<TextSelectionToolbarLayoutDelegate>(layout.Delegate);
 
         // paddingAbove = padding.top + kToolbarScreenPadding.
         Assert.Equal(500.0 + 8.0 - 20.0, toolbarDelegate.AnchorBelow.Dy);

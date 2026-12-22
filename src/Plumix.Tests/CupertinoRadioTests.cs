@@ -551,7 +551,7 @@ public sealed class CupertinoRadioTests
     {
         var root = new ContainerLayer();
         var context = new PaintingContext(root);
-        painter.Paint(context, size);
+        painter.Paint(context.Canvas, size);
         context.DebugStopRecordingIfNeeded();
         return root.Children.Count == 0
                || root.Children.All(child => child is PictureLayer { IsEmpty: true });

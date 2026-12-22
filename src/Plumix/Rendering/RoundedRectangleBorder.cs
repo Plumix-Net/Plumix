@@ -88,21 +88,21 @@ public sealed record RoundedRectangleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
         if (BorderRadius.IsZero)
         {
-            context.Canvas.DrawRect(rect, paint);
+            canvas.DrawRect(rect, paint);
             return;
         }
 
-        context.Canvas.DrawRRect(BorderRadius.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect), paint);
+        canvas.DrawRRect(BorderRadius.Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -112,14 +112,14 @@ public sealed record RoundedRectangleBorder : OutlinedBorder
         BorderRadius resolved = BorderRadius.Resolve(textDirection ?? TextDirection.Ltr);
         if (Side.Width == 0.0)
         {
-            context.Canvas.DrawRRect(resolved.ToRRect(rect), Side.ToPaint());
+            canvas.DrawRRect(resolved.ToRRect(rect), Side.ToPaint());
             return;
         }
 
         RRect borderRect = resolved.ToRRect(rect);
         RRect inner = borderRect.Deflate(Side.StrokeInset);
         RRect outer = borderRect.Inflate(Side.StrokeOutset);
-        context.Canvas.DrawDRRect(outer, inner, new Paint { Color = Side.Color });
+        canvas.DrawDRRect(outer, inner, new Paint { Color = Side.Color });
     }
 
     public override string ToString()
@@ -229,7 +229,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
@@ -237,14 +237,14 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
         BorderRadius adjustedRadius = AdjustBorderRadius(rect, textDirection);
         if (adjustedRadius == Rendering.BorderRadius.Zero)
         {
-            context.Canvas.DrawRect(AdjustRect(rect), paint);
+            canvas.DrawRect(AdjustRect(rect), paint);
             return;
         }
 
-        context.Canvas.DrawRRect(adjustedRadius.ToRRect(AdjustRect(rect)), paint);
+        canvas.DrawRRect(adjustedRadius.ToRRect(AdjustRect(rect)), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -252,7 +252,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
         }
 
         DrawShape(
-            context,
+            canvas,
             AdjustRect(rect),
             AdjustBorderRadius(rect, textDirection),
             Side.ToPaint(),
@@ -299,7 +299,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
     }
 
     private static void DrawShape(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         BorderRadius radius,
         Paint paint,
@@ -311,7 +311,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
             rrect = rrect.Inflate(amount);
         }
 
-        context.Canvas.DrawRRect(rrect, paint);
+        canvas.DrawRRect(rrect, paint);
     }
 
     private Rect AdjustRect(Rect rect)

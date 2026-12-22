@@ -27,27 +27,27 @@ public abstract class SingleChildLayoutDelegate
 /// <summary>Defers its size and child placement to a <see cref="SingleChildLayoutDelegate"/>.</summary>
 public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
 {
-    private SingleChildLayoutDelegate _layoutDelegate;
+    private SingleChildLayoutDelegate _delegate;
 
     public RenderCustomSingleChildLayoutBox(
-        SingleChildLayoutDelegate layoutDelegate,
+        SingleChildLayoutDelegate @delegate,
         RenderBox? child = null) : base(child)
     {
-        _layoutDelegate = layoutDelegate ?? throw new ArgumentNullException(nameof(layoutDelegate));
+        _delegate = @delegate ?? throw new ArgumentNullException(nameof(@delegate));
     }
 
-    public SingleChildLayoutDelegate LayoutDelegate
+    public SingleChildLayoutDelegate Delegate
     {
-        get => _layoutDelegate;
+        get => _delegate;
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            if (ReferenceEquals(_layoutDelegate, value))
+            if (ReferenceEquals(_delegate, value))
             {
                 return;
             }
 
-            SingleChildLayoutDelegate oldDelegate = _layoutDelegate;
+            SingleChildLayoutDelegate oldDelegate = _delegate;
             if (value.GetType() != oldDelegate.GetType() || value.ShouldRelayout(oldDelegate))
             {
                 MarkNeedsLayout();
@@ -59,23 +59,23 @@ public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
                 value.Relayout?.AddListener(MarkNeedsLayout);
             }
 
-            _layoutDelegate = value;
+            _delegate = value;
         }
     }
 
     protected override void OnAttach()
     {
         base.OnAttach();
-        _layoutDelegate.Relayout?.AddListener(MarkNeedsLayout);
+        _delegate.Relayout?.AddListener(MarkNeedsLayout);
     }
 
     protected override void OnDetach()
     {
-        _layoutDelegate.Relayout?.RemoveListener(MarkNeedsLayout);
+        _delegate.Relayout?.RemoveListener(MarkNeedsLayout);
         base.OnDetach();
     }
 
-    private Size GetSize(BoxConstraints constraints) => constraints.Constrain(_layoutDelegate.GetSize(constraints));
+    private Size GetSize(BoxConstraints constraints) => constraints.Constrain(_delegate.GetSize(constraints));
 
     protected override double ComputeMinIntrinsicWidth(double height) => FiniteOrZero(
         GetSize(BoxConstraints.TightForFinite(height: height)).Width);
@@ -101,7 +101,7 @@ public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
             return null;
         }
 
-        BoxConstraints childConstraints = _layoutDelegate.GetConstraintsForChild(constraints);
+        BoxConstraints childConstraints = _delegate.GetConstraintsForChild(constraints);
         double? result = child.GetDryBaseline(childConstraints, baseline);
         if (result is null)
         {
@@ -111,7 +111,7 @@ public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
         Size childSize = childConstraints.IsTight
             ? childConstraints.Smallest
             : child.GetDryLayout(childConstraints);
-        return result + _layoutDelegate.GetPositionForChild(GetSize(constraints), childSize).Dy;
+        return result + _delegate.GetPositionForChild(GetSize(constraints), childSize).Dy;
     }
 
     protected override void PerformLayout()
@@ -122,7 +122,7 @@ public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
             return;
         }
 
-        BoxConstraints childConstraints = _layoutDelegate.GetConstraintsForChild(Constraints);
+        BoxConstraints childConstraints = _delegate.GetConstraintsForChild(Constraints);
         if (!childConstraints.IsNormalized)
         {
             throw new InvalidOperationException("SingleChildLayoutDelegate returned non-normalized child constraints.");
@@ -130,6 +130,6 @@ public sealed class RenderCustomSingleChildLayoutBox : RenderShiftedBox
 
         Child.Layout(childConstraints, parentUsesSize: !childConstraints.IsTight);
         Size childSize = childConstraints.IsTight ? childConstraints.Smallest : Child.Size;
-        ((BoxParentData)Child.parentData!).offset = _layoutDelegate.GetPositionForChild(Size, childSize);
+        ((BoxParentData)Child.parentData!).offset = _delegate.GetPositionForChild(Size, childSize);
     }
 }

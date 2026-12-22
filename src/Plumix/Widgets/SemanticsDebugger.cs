@@ -195,9 +195,8 @@ internal sealed class SemanticsDebuggerPainter : CustomPainter
     /// <summary>The style of the labels.</summary>
     internal TextStyle LabelStyle { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        Canvas canvas = context.Canvas;
         SemanticsNode? rootNode = _owner.SemanticsOwner?.RootNode;
         canvas.Save();
         canvas.Scale(1.0 / _devicePixelRatio, 1.0 / _devicePixelRatio);

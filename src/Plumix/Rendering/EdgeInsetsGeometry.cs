@@ -211,7 +211,7 @@ public readonly record struct EdgeInsetsGeometry
             end: GeometryMath.Modulo(value.End, divisor));
 
     /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
-    public EdgeInsetsGeometry TruncatingDivide(double divisor) =>
+    public EdgeInsetsGeometry TruncateDivide(double divisor) =>
         new(
             left: GeometryMath.TruncateQuotient(Left, divisor),
             top: GeometryMath.TruncateQuotient(Top, divisor),
@@ -312,7 +312,7 @@ public readonly record struct EdgeInsetsGeometry
 /// An immutable set of offsets in each of the four cardinal directions.
 /// </summary>
 /// <remarks>
-/// Dart's <c>EdgeInsets</c>. Dart's <c>operator ~/</c> is <see cref="TruncatingDivide"/>, since C#
+/// Dart's <c>EdgeInsets</c>. Dart's <c>operator ~/</c> is <see cref="TruncateDivide"/>, since C#
 /// cannot declare it.
 /// </remarks>
 public readonly record struct EdgeInsets(double Left, double Top, double Right, double Bottom)
@@ -557,7 +557,7 @@ public readonly record struct EdgeInsets(double Left, double Top, double Right, 
     /// Integer-divides the insets in each dimension by the given factor, truncating toward zero.
     /// </summary>
     /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
-    public EdgeInsets TruncatingDivide(double factor)
+    public EdgeInsets TruncateDivide(double factor)
     {
         return new EdgeInsets(
             GeometryMath.TruncateQuotient(Left, factor),
@@ -680,7 +680,7 @@ public readonly record struct EdgeInsetsDirectional(double Start, double Top, do
             GeometryMath.Modulo(value.Bottom, divisor));
 
     /// <remarks>Dart's <c>operator ~/</c>, which C# cannot declare.</remarks>
-    public EdgeInsetsDirectional TruncatingDivide(double divisor) =>
+    public EdgeInsetsDirectional TruncateDivide(double divisor) =>
         new(
             GeometryMath.TruncateQuotient(Start, divisor),
             GeometryMath.TruncateQuotient(Top, divisor),

@@ -87,21 +87,21 @@ public record CircleBorder : OutlinedBorder
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
-        PaintingContext context,
+        Canvas canvas,
         Rect rect,
         Paint paint,
         TextDirection? textDirection = null)
     {
         if (Eccentricity == 0.0)
         {
-            context.Canvas.DrawCircle(rect.Center, BoxBorder.ShortestSide(rect) / 2.0, paint);
+            canvas.DrawCircle(rect.Center, BoxBorder.ShortestSide(rect) / 2.0, paint);
             return;
         }
 
-        context.Canvas.DrawOval(AdjustRect(rect), paint);
+        canvas.DrawOval(AdjustRect(rect), paint);
     }
 
-    public override void Paint(PaintingContext context, Rect rect, TextDirection? textDirection = null)
+    public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
         if (Side.Style == BorderStyle.None)
         {
@@ -110,14 +110,14 @@ public record CircleBorder : OutlinedBorder
 
         if (Eccentricity == 0.0)
         {
-            context.Canvas.DrawCircle(
+            canvas.DrawCircle(
                 rect.Center,
                 (BoxBorder.ShortestSide(rect) + Side.StrokeOffset) / 2.0,
                 Side.ToPaint());
             return;
         }
 
-        context.Canvas.DrawOval(AdjustRect(rect).Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
+        canvas.DrawOval(AdjustRect(rect).Inflate(Side.StrokeOffset / 2.0), Side.ToPaint());
     }
 
     public override string ToString()

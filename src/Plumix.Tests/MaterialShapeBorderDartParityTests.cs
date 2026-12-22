@@ -317,7 +317,7 @@ public sealed class MaterialShapeBorderDartParityTests
             squash: 1);
         var context = new TestRecordingPaintingContext();
 
-        border.Paint(context, Rect.FromLTWH(0, 0, 100, 100));
+        border.Paint(context.Canvas, Rect.FromLTWH(0, 0, 100, 100));
 
         PaintAssert.Paints(context.Calls, PaintPattern.Paints.Path(
             color: new Color(0xFF00FF00),
@@ -334,9 +334,9 @@ public sealed class MaterialShapeBorderDartParityTests
     {
         var context = new TestRecordingPaintingContext();
 
-        new MaterialShapeBorder(UnitSquare).Paint(context, Rect.FromLTWH(0, 0, 100, 100));
+        new MaterialShapeBorder(UnitSquare).Paint(context.Canvas, Rect.FromLTWH(0, 0, 100, 100));
         new MaterialShapeBorder(UnitSquare, SideOf(4, style: BorderStyle.None))
-            .Paint(context, Rect.FromLTWH(0, 0, 100, 100));
+            .Paint(context.Canvas, Rect.FromLTWH(0, 0, 100, 100));
 
         Assert.Empty(context.Calls);
     }

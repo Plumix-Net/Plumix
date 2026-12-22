@@ -291,9 +291,8 @@ internal sealed class FlutterLogoPainter : BoxPainter
         canvas.Restore();
     }
 
-    public override void Paint(PaintingContext context, Offset offset, ImageConfiguration configuration)
+    public override void Paint(Canvas canvas, Offset offset, ImageConfiguration configuration)
     {
-        Canvas canvas = context.Canvas;
         double position = _config.Position;
         double opacity = _config.Opacity;
         offset += _config.Margin.TopLeft;

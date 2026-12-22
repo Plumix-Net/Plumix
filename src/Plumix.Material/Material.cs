@@ -791,9 +791,9 @@ internal sealed class ShapeBorderPainter(ShapeBorder border, TextDirection? text
 
     public TextDirection? TextDirection { get; } = textDirection;
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
-        Border.Paint(context, (new Offset(0, 0) & size), textDirection: TextDirection);
+        Border.Paint(canvas, (new Offset(0, 0) & size), textDirection: TextDirection);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

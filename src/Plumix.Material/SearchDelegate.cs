@@ -21,7 +21,7 @@ public abstract class SearchDelegate<T> : IDisposable
         TextStyle? searchFieldStyle = null,
         InputDecorationThemeData? searchFieldDecorationTheme = null,
         TextInputType? keyboardType = null,
-        TextInputActionType textInputAction = TextInputActionType.Search,
+        TextInputAction textInputAction = TextInputAction.Search,
         bool autocorrect = true,
         bool enableSuggestions = true)
     {
@@ -49,7 +49,7 @@ public abstract class SearchDelegate<T> : IDisposable
 
     public TextInputType? KeyboardType { get; }
 
-    public TextInputActionType TextInputAction { get; }
+    public TextInputAction TextInputAction { get; }
 
     public bool Autocorrect { get; }
 

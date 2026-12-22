@@ -187,12 +187,12 @@ internal sealed class CupertinoActivityIndicatorPainter : CustomPainter
 
     public RRect TickFundamentalShape { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         int tickCount = AlphaValues.Count;
 
-        context.Canvas.Save();
-        context.Canvas.Translate(size.Width / 2.0, size.Height / 2.0);
+        canvas.Save();
+        canvas.Translate(size.Width / 2.0, size.Height / 2.0);
         int activeTick = (int)Math.Floor(tickCount * Position.Value);
 
         for (int i = 0; i < tickCount * Progress; ++i)
@@ -204,13 +204,13 @@ internal sealed class CupertinoActivityIndicatorPainter : CustomPainter
                 ActiveColor.Red,
                 ActiveColor.Green,
                 ActiveColor.Blue);
-            context.Canvas.Save();
-            context.Canvas.Rotate(i * TwoPi / tickCount);
-            context.Canvas.DrawRRect(TickFundamentalShape, new Paint { Color = tickColor });
-            context.Canvas.Restore();
+            canvas.Save();
+            canvas.Rotate(i * TwoPi / tickCount);
+            canvas.DrawRRect(TickFundamentalShape, new Paint { Color = tickColor });
+            canvas.Restore();
         }
 
-        context.Canvas.Restore();
+        canvas.Restore();
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)
@@ -313,17 +313,17 @@ internal sealed class CupertinoLinearActivityIndicatorPainter : CustomPainter
     /// </summary>
     public Paint ProgressPaint { get; }
 
-    public override void Paint(PaintingContext context, Size size)
+    public override void Paint(Canvas canvas, Size size)
     {
         // Draw the background of the progress bar.
-        context.Canvas.DrawRRect(
+        canvas.DrawRRect(
             RRect.FromRectAndRadius((Offset.Zero & size), Radius.Circular(size.Height / 2)),
             BackgroundPaint);
 
         // Draw the progress portion of the bar.
         if (Progress > 0)
         {
-            context.Canvas.DrawRRect(
+            canvas.DrawRRect(
                 RRect.FromRectAndRadius(
                     (Offset.Zero & new Size(Math.Clamp(Progress, 0.0, 1.0) * size.Width, size.Height)),
                     Radius.Circular(size.Height / 2)),

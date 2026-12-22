@@ -57,6 +57,11 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   every project binds the unqualified name with `global using Color = Plumix.UI.Color;` in its
   `GlobalUsings.cs`. `ColorSwatch`, `CupertinoDynamicColor` and `WidgetStateColor` derive from it
   (`ColorTests.cs`, `ColorSubtypeTests.cs`).
+- M3 Expressive buttons: variant defaults in `ElevatedButtonDefaultsM3E.cs`/`IconButtonDefaultsM3E.cs`, springs in
+  `Motion.cs` (`ElevatedButtonM3EDartParityTests.cs`, `IconButtonM3EDartParityTests.cs`).
+- Shape morphing: `MaterialShapes.cs` (presets), `MaterialShapeBorder.cs`, geometry in `Shapes/*.cs`
+  (`RoundedPolygon`, `Morph`), covered by `RoundedPolygonDartParityTests.cs`, `ShapeGeometryDartParityTests.cs`,
+  `MaterialShapeBorderDartParityTests.cs`.
 - Badges enter through `Badge.cs` + `BadgeTheme.cs`; physical/logical alignment resolution uses core
   `Rendering/AlignmentGeometry.cs`, with focused coverage in `MaterialBadgeTests.cs`.
 - Paired composition controls such as `GridTile` + `GridTileBar` share one focused test/demo surface when their Flutter implementations are directly coupled.
@@ -177,6 +182,12 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   - `src/Plumix.Tests/MaterialScaffoldTests.cs`
   - `src/Plumix.Tests/MaterialButtonsTests.cs`
   - Control-specific `src/Plumix.Tests/Material<Control>Tests.cs`
+- Small core pieces: `Rendering/BorderRadius.cs` and `FractionalOffset.cs`, `Physics/GravitySimulation.cs`,
+  `Rendering/SemanticsLabelBuilder.cs`, `Widgets/OrientationBuilder.cs`, `ScrollAwareImageProvider.cs`,
+  `WidgetStateOutlinedBorder.cs`, `SemanticsDebugger.cs`, `FlutterLogo.cs` (widget and painting); Cupertino debug
+  checks are in `CupertinoDebug.cs`.
+- The macOS menu bar (`PlatformMenuBar`) is served by `src/Plumix.Avalonia/HostMenuPlugin.cs`
+  (`HostMenuPluginTests.cs`); Android system UI modes and orientations by `AndroidPlatformChannel.cs`.
 
 ### Cupertino Layer
 

@@ -319,7 +319,7 @@ internal sealed class CupertinoSearchTextFieldState : RestorationState<Cupertino
             smartQuotesType: Current.SmartQuotesType,
             smartDashesType: Current.SmartDashesType,
             enableIMEPersonalizedLearning: Current.EnableIMEPersonalizedLearning,
-            textInputAction: TextInputActionType.Search);
+            textInputAction: TextInputAction.Search);
     }
 
     private void RegisterController()

@@ -52,7 +52,7 @@ public sealed class MaterialMergeableMaterialTests
             decoration => Assert.Equal(2, decoration.BorderRadius!.Value.Resolve(null).TopLeft.X));
         Assert.DoesNotContain(
             FindDescendants<RenderDecoratedBox>(harness.RenderView),
-            box => box.AsBoxDecoration.BoxShadows is not null);
+            box => box.AsBoxDecoration.BoxShadow is not null);
 
         harness.Update(Build([Slice("A", 100, FirstColor)], elevation: 0));
         harness.Pump(ViewSize);

@@ -51,9 +51,9 @@ public sealed class CupertinoThumbPainter
             useSwitchShadows: true);
     }
 
-    public void Paint(PaintingContext context, Rect rect)
+    public void Paint(Canvas canvas, Rect rect)
     {
-        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(canvas);
         // Paint RRects instead of RSuperellipses here, because practically
         // [CupertinoSlider] only draws circular thumbs.
         double radius = Math.Min(rect.Width, rect.Height) / 2.0;
@@ -61,13 +61,13 @@ public sealed class CupertinoThumbPainter
 
         foreach (BoxShadow shadow in Shadows)
         {
-            context.Canvas.DrawRRect(thumbShape.Shift(shadow.Offset), shadow.ToPaint());
+            canvas.DrawRRect(thumbShape.Shift(shadow.Offset), shadow.ToPaint());
         }
 
-        context.Canvas.DrawRRect(
+        canvas.DrawRRect(
             RRect.FromRectAndRadius(rect.Inflate(0.5), radius + 0.5),
             new Paint { Color = ThumbBorderColor });
-        context.Canvas.DrawRRect(
+        canvas.DrawRRect(
             RRect.FromRectAndRadius(rect, radius),
             new Paint { Color = Color });
     }

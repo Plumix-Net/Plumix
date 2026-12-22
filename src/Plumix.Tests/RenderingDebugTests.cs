@@ -172,7 +172,7 @@ public sealed class RenderingDebugTests : IDisposable
     {
         var probe = new PaintCallbackRenderBox(
             new Size(60.0, 40.0),
-            (context, offset) => RenderingDebug.PaintPadding(context, (offset & new Size(60.0, 40.0)), null));
+            (context, offset) => RenderingDebug.PaintPadding(context.Canvas, (offset & new Size(60.0, 40.0)), null));
 
         OffsetLayer layer = Paint(probe, new Size(60.0, 40.0));
 
@@ -198,7 +198,7 @@ public sealed class RenderingDebugTests : IDisposable
         var probe = new PaintCallbackRenderBox(
             new Size(60.0, 40.0),
             (context, offset) => RenderingDebug.PaintPadding(
-                context,
+                context.Canvas,
                 (offset & new Size(60.0, 40.0)),
                 default(Rect)));
 
@@ -636,7 +636,7 @@ public sealed class RenderingDebugTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(
             () => PaintUtilities.BuildZigZagPath(length: 10.0, zigs: 0, width: 4.0));
         Assert.Throws<ArgumentOutOfRangeException>(() => PaintUtilities.PaintZigZag(
-            new PaintingContext(new ContainerLayer()),
+            new PaintingContext(new ContainerLayer()).Canvas,
             new Paint { Color = Colors.Red, Style = PaintingStyle.Stroke },
             new Offset(0.0, 0.0),
             new Offset(10.0, 0.0),
@@ -665,7 +665,7 @@ public sealed class RenderingDebugTests : IDisposable
         var context = new PaintingContext(root);
 
         PaintUtilities.PaintZigZag(
-            context,
+            context.Canvas,
             new Paint { Color = Colors.Red, Style = PaintingStyle.Stroke },
             new Offset(5.0, 5.0),
             new Offset(5.0, 25.0),

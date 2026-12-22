@@ -315,7 +315,7 @@ internal sealed class ProxyWidgetsDemoPageState : State
 
     private sealed class PathProbePainter(PathOperation operation, int step) : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             var left = new Path();
             left.MoveTo(10, 90);
@@ -326,17 +326,17 @@ internal sealed class ProxyWidgetsDemoPageState : State
             Path result = Path.Combine(operation, left, right);
             // A boolean result can be extended and measured like any other path.
             result.AddRect(Rect.FromLTWH(195, 15, 20, 20));
-            context.Canvas.DrawPath(result, new Paint { Color = new Color(0xFF6750A4) });
+            canvas.DrawPath(result, new Paint { Color = new Color(0xFF6750A4) });
             PathMetric metric = result.ComputeMetrics().First();
             double distance = metric.Length * step / 4.0;
-            context.Canvas.DrawPath(metric.ExtractPath(0, distance), new Paint
+            canvas.DrawPath(metric.ExtractPath(0, distance), new Paint
             {
                 Color = new Color(0xFFFFB300), Style = PaintingStyle.Stroke, StrokeWidth = 3,
             });
             Tangent? tangent = metric.GetTangentForOffset(distance);
             if (tangent is not null)
             {
-                context.Canvas.DrawCircle(tangent.Position, 4, new Paint { Color = new Color(0xFFB3261E) });
+                canvas.DrawCircle(tangent.Position, 4, new Paint { Color = new Color(0xFFB3261E) });
             }
         }
 

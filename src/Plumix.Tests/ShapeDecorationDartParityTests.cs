@@ -20,7 +20,7 @@ public sealed class ShapeDecorationDartParityTests
         ImageConfiguration configuration)
     {
         var context = new TestRecordingPaintingContext();
-        painter.Paint(context, offset, configuration);
+        painter.Paint(context.Canvas, offset, configuration);
         return context.Calls;
     }
 

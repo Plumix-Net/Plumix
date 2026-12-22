@@ -1112,7 +1112,7 @@ public sealed partial class EditableText : StatefulWidget
         TextAlign textAlign = TextAlign.Start,
         TextDirection? textDirection = null,
         TextInputType? keyboardType = null,
-        TextInputActionType? textInputAction = null,
+        TextInputAction? textInputAction = null,
         TextCapitalization textCapitalization = TextCapitalization.None,
         SmartDashesType? smartDashesType = null,
         SmartQuotesType? smartQuotesType = null,
@@ -1432,7 +1432,7 @@ public sealed partial class EditableText : StatefulWidget
     public TextAlign TextAlign { get; }
     public TextDirection? TextDirection { get; }
     public TextInputType KeyboardType { get; }
-    public TextInputActionType? TextInputAction { get; }
+    public TextInputAction? TextInputAction { get; }
     public TextCapitalization TextCapitalization { get; }
     public SmartDashesType SmartDashesType { get; }
     public SmartQuotesType SmartQuotesType { get; }
@@ -1875,8 +1875,8 @@ public sealed partial class EditableText : StatefulWidget
                     enableInteractiveSelection: Widget.UserSelectionEnabled,
                     inputAction: Widget.TextInputAction
                                  ?? (Equals(Widget.KeyboardType, TextInputType.Multiline)
-                                     ? TextInputActionType.Newline
-                                     : TextInputActionType.Done),
+                                     ? UI.TextInputAction.Newline
+                                     : UI.TextInputAction.Done),
                     textCapitalization: Widget.TextCapitalization,
                     keyboardAppearance: Widget.KeyboardAppearance,
                     autofillConfiguration: autofillConfiguration,
@@ -1891,11 +1891,11 @@ public sealed partial class EditableText : StatefulWidget
         public void Autofill(TextEditingValue newEditingValue) => UpdateEditingValue(newEditingValue);
 
         /// <inheritdoc/>
-        public void PerformAction(TextInputActionType action)
+        public void PerformAction(TextInputAction action)
         {
             switch (action)
             {
-                case TextInputActionType.Newline:
+                case UI.TextInputAction.Newline:
                     // If this is a multiline EditableText, do nothing for a "newline" action; the
                     // newline is already inserted. Otherwise, finalize editing.
                     if (!IsMultiline)
@@ -1904,20 +1904,20 @@ public sealed partial class EditableText : StatefulWidget
                     }
 
                     break;
-                case TextInputActionType.Done:
-                case TextInputActionType.Go:
-                case TextInputActionType.Next:
-                case TextInputActionType.Previous:
-                case TextInputActionType.Search:
-                case TextInputActionType.Send:
+                case UI.TextInputAction.Done:
+                case UI.TextInputAction.Go:
+                case UI.TextInputAction.Next:
+                case UI.TextInputAction.Previous:
+                case UI.TextInputAction.Search:
+                case UI.TextInputAction.Send:
                     FinalizeEditing(action, shouldUnfocus: true);
                     break;
-                case TextInputActionType.ContinueAction:
-                case TextInputActionType.EmergencyCall:
-                case TextInputActionType.Join:
-                case TextInputActionType.None:
-                case TextInputActionType.Route:
-                case TextInputActionType.Unspecified:
+                case UI.TextInputAction.ContinueAction:
+                case UI.TextInputAction.EmergencyCall:
+                case UI.TextInputAction.Join:
+                case UI.TextInputAction.None:
+                case UI.TextInputAction.Route:
+                case UI.TextInputAction.Unspecified:
                     // Finalize editing, but don't give up focus because this keyboard action does
                     // not imply the user is done inputting information.
                     FinalizeEditing(action, shouldUnfocus: false);
@@ -1925,7 +1925,7 @@ public sealed partial class EditableText : StatefulWidget
             }
         }
 
-        private void FinalizeEditing(TextInputActionType action, bool shouldUnfocus)
+        private void FinalizeEditing(TextInputAction action, bool shouldUnfocus)
         {
             // Take any actions necessary now that the user has completed editing.
             if (Widget.OnEditingComplete is { } onEditingComplete)
@@ -1952,10 +1952,10 @@ public sealed partial class EditableText : StatefulWidget
                 {
                     switch (action)
                     {
-                        case TextInputActionType.Next:
+                        case UI.TextInputAction.Next:
                             _ = _focusNode!.NextFocus();
                             break;
-                        case TextInputActionType.Previous:
+                        case UI.TextInputAction.Previous:
                             _ = _focusNode!.PreviousFocus();
                             break;
                         default:

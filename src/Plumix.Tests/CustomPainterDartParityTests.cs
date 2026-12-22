@@ -408,7 +408,7 @@ public sealed class CustomPainterDartParityTests
             return [semantics];
         };
 
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
         }
 
@@ -423,7 +423,7 @@ public sealed class CustomPainterDartParityTests
 
     private sealed class PainterWithoutSemantics : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
         }
 
@@ -440,7 +440,7 @@ public sealed class CustomPainterDartParityTests
                 key: label.EndsWith("-k", StringComparison.Ordinal) ? new ValueKey<string>(label) : null)),
         ];
 
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
         }
 
@@ -449,15 +449,15 @@ public sealed class CustomPainterDartParityTests
 
     private sealed class UnbalancedPainter(bool save) : CustomPainter
     {
-        public override void Paint(PaintingContext context, Size size)
+        public override void Paint(Canvas canvas, Size size)
         {
             if (save)
             {
-                context.Canvas.Save();
+                canvas.Save();
             }
             else
             {
-                context.Canvas.Restore();
+                canvas.Restore();
             }
         }
 

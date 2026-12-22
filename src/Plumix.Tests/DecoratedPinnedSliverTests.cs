@@ -1,5 +1,6 @@
 using Plumix.Foundation;
 using Plumix.Rendering;
+using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
 
@@ -242,7 +243,7 @@ public sealed class DecoratedPinnedSliverTests
         Action? onChanged) : BoxPainter(onChanged)
     {
         public override void Paint(
-            PaintingContext context,
+            Canvas canvas,
             Offset offset,
             ImageConfiguration configuration)
         {

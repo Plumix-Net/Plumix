@@ -266,11 +266,11 @@ public sealed class TextInputServiceTests : IDisposable
     [Fact]
     public void TextInputAction_RoundTripsThroughTheWireName()
     {
-        Assert.Equal("TextInputAction.continueAction", TextInputActionType.ContinueAction.ToDartName());
-        Assert.Equal("TextInputAction.emergencyCall", TextInputActionType.EmergencyCall.ToDartName());
-        Assert.Equal("TextInputAction.newline", TextInputActionType.Newline.ToDartName());
+        Assert.Equal("TextInputAction.continueAction", TextInputAction.ContinueAction.ToDartName());
+        Assert.Equal("TextInputAction.emergencyCall", TextInputAction.EmergencyCall.ToDartName());
+        Assert.Equal("TextInputAction.newline", TextInputAction.Newline.ToDartName());
 
-        foreach (TextInputActionType action in Enum.GetValues<TextInputActionType>())
+        foreach (TextInputAction action in Enum.GetValues<TextInputAction>())
         {
             Assert.Equal(action, TextInputActions.Parse(action.ToDartName()));
         }
@@ -480,7 +480,7 @@ public sealed class TextInputServiceTests : IDisposable
     public void TextInput_RespondsToReattachWithSetClient()
     {
         var client = new FakeTextInputClient(new TextEditingValue("test1"));
-        var configuration = new TextInputConfiguration(inputAction: TextInputActionType.Done);
+        var configuration = new TextInputConfiguration(inputAction: TextInputAction.Done);
         UI.TextInput.Attach(client, configuration);
 
         MethodCall attach = Assert.Single(_log);
@@ -589,7 +589,7 @@ public sealed class TextInputServiceTests : IDisposable
             new List<object?> { 1, "TextInputAction.emergencyCall" }));
 
         Assert.Equal("performAction", client.LatestMethodCall);
-        Assert.Equal(TextInputActionType.EmergencyCall, client.LatestAction);
+        Assert.Equal(TextInputAction.EmergencyCall, client.LatestAction);
     }
 
     [Fact]
@@ -1382,7 +1382,7 @@ public sealed class TextInputServiceTests : IDisposable
 
         public TextEditingValue? LatestValue { get; private set; }
 
-        public TextInputActionType? LatestAction { get; private set; }
+        public TextInputAction? LatestAction { get; private set; }
 
         public KeyboardInsertedContent? LatestContent { get; private set; }
 
@@ -1406,7 +1406,7 @@ public sealed class TextInputServiceTests : IDisposable
             LatestValue = value;
         }
 
-        public void PerformAction(TextInputActionType action)
+        public void PerformAction(TextInputAction action)
         {
             LatestMethodCall = "performAction";
             LatestAction = action;

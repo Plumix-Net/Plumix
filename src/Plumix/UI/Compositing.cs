@@ -561,7 +561,7 @@ public class SceneBuilder
     /// </remarks>
     public virtual BackdropFilterEngineLayer PushBackdropFilter(
         ImageFilter filter,
-        BlendMode blendMode = BlendMode.SourceOver,
+        BlendMode blendMode = BlendMode.SrcOver,
         BackdropFilterEngineLayer? oldLayer = null,
         int? backdropId = null)
     {
