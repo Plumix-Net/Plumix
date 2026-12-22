@@ -4190,7 +4190,6 @@ public sealed class MaterialScaffoldTests
         Assert.False(appBar.UseDefaultSemanticsOrder);
         Assert.Equal(Clip.AntiAlias, appBar.ClipBehavior);
         Assert.True(appBar.AnimateColor);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AppBar(elevation: -1));
     }
 
     /// <summary>

@@ -216,8 +216,8 @@ internal sealed class TabStyle : AnimatedWidget
             : TextStyle.Lerp(unselectedStyle, selectedStyle, Animation.Value)!;
 
         Color defaultIconColor = themeData.ColorScheme.Brightness == Brightness.Light
-            ? DefaultIconDarkColor
-            : DefaultIconLightColor;
+            ? MaterialConstants.DefaultIconDarkColor
+            : MaterialConstants.DefaultIconLightColor;
         IconThemeData ambientIconTheme = IconTheme.Of(context);
         IconThemeData? customIconTheme = ambientIconTheme.Color != defaultIconColor
             ? ambientIconTheme
@@ -233,11 +233,6 @@ internal sealed class TabStyle : AnimatedWidget
                 data: new IconThemeData(Color: iconColor, Size: customIconTheme?.Size ?? 24.0),
                 child: Child));
     }
-
-    // Mirrors Flutter's `kDefaultIconLightColor`/`kDefaultIconDarkColor` from `material/constants.dart`.
-    internal static readonly Color DefaultIconLightColor = Color.FromARGB(0xFF, 0xFF, 0xFF, 0xFF);
-
-    internal static readonly Color DefaultIconDarkColor = Color.FromARGB(0xDD, 0x00, 0x00, 0x00);
 
     private WidgetStateColor ResolveWithLabelColor(
         BuildContext context,

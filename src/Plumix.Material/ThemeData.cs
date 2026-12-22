@@ -578,8 +578,8 @@ public sealed record ThemeData : IDiagnosticable
         IconTheme = iconTheme
                     ?? new IconThemeData(
                         Color: effectiveBrightness == Brightness.Dark
-                            ? Colors.White
-                            : Color.FromARGB(0xDD, 0x00, 0x00, 0x00));
+                            ? MaterialConstants.DefaultIconLightColor
+                            : MaterialConstants.DefaultIconDarkColor);
         PrimaryIconTheme = primaryIconTheme
                            ?? new IconThemeData(
                                Color: EstimateBrightnessForColor(PrimaryColor) == Brightness.Dark

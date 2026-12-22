@@ -73,13 +73,7 @@ internal sealed class RenderAppBarTitleBox : RenderAligningShiftedBox
     protected override void PerformLayout()
     {
         BoxConstraints innerConstraints = Constraints with { MaxHeight = double.PositiveInfinity };
-        if (Child is null)
-        {
-            Size = Constraints.Constrain(default);
-            return;
-        }
-
-        Child.Layout(innerConstraints, parentUsesSize: true);
+        Child!.Layout(innerConstraints, parentUsesSize: true);
         Size = Constraints.Constrain(Child.Size);
         AlignChild();
     }
@@ -87,8 +81,23 @@ internal sealed class RenderAppBarTitleBox : RenderAligningShiftedBox
     protected override Size ComputeDryLayout(BoxConstraints constraints)
     {
         BoxConstraints innerConstraints = constraints with { MaxHeight = double.PositiveInfinity };
-        Size childSize = Child?.GetDryLayout(innerConstraints) ?? default;
+        Size childSize = Child!.GetDryLayout(innerConstraints);
         return constraints.Constrain(childSize);
+    }
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        BoxConstraints innerConstraints = constraints with { MaxHeight = double.PositiveInfinity };
+        if (Child?.GetDryBaseline(innerConstraints, baseline) is not { } result)
+        {
+            return null;
+        }
+
+        Size childSize = Child.GetDryLayout(innerConstraints);
+        Size size = GetDryLayout(constraints);
+        return result
+               + ResolvedAlignment.AlongOffset(
+                   new Offset(size.Width - childSize.Width, size.Height - childSize.Height)).Dy;
     }
 }
 
@@ -154,13 +163,13 @@ internal static class AppBarDefaults
 }
 
 /// <summary>A Material Design app bar.</summary>
-public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
+public class AppBar : StatefulWidget, IPreferredSizeWidget
 {
     // Mirrors Flutter's `_kLeadingWidth` — "so the leading button is square".
     private const double LeadingWidthDefault = MaterialConstants.ToolbarHeight;
 
     // Mirrors Flutter's `_kMaxTitleTextScaleFactor`.
-    private const double MaxTitleTextScaleFactor = 1.34;
+    internal const double MaxTitleTextScaleFactor = 1.34;
 
     public AppBar(
         Widget? leading = null,
@@ -198,11 +207,7 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
         bool animateColor = false,
         Key? key = null) : base(key)
     {
-        if (elevation.HasValue && (double.IsNaN(elevation.Value) || elevation.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation), "Elevation must be non-negative.");
-        }
-
+        DebugAssertions.Assert(elevation is null || elevation >= 0.0);
         Leading = leading;
         AutomaticallyImplyLeading = automaticallyImplyLeading;
         Title = title;
@@ -407,9 +412,10 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
 
         public override Widget Build(BuildContext context)
         {
-            DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
             AppBar widget = CurrentWidget;
-            var theme = Theme.Of(context);
+            DebugAssertions.Assert(!widget.Primary || WidgetsDebug.DebugCheckHasMediaQuery(context));
+            DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+            ThemeData theme = Theme.Of(context);
             IconButtonThemeData iconButtonTheme = IconButtonTheme.Of(context);
             AppBarThemeData appBarTheme = AppBarTheme.Of(context);
             AppBarThemeData defaults = AppBarDefaults.Of(context, theme);
@@ -422,7 +428,7 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
 
             bool hasDrawer = scaffold?.HasDrawer ?? false;
             bool hasEndDrawer = scaffold?.HasEndDrawer ?? false;
-            bool useCloseButton = parentRoute is PageRoute { FullscreenDialog: true };
+            bool useCloseButton = parentRoute?.FullscreenDialog ?? false;
 
             var states = new HashSet<WidgetState>();
             bool isScrolledUnder = settings?.IsScrolledUnder ?? _scrolledUnder;
@@ -488,13 +494,13 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
                 if (titleTextStyle.Color != null)
                 {
                     titleTextStyle = titleTextStyle.CopyWith(
-                        color: WithOpacity(titleTextStyle.Color!, opacity));
+                        color: titleTextStyle.Color!.WithOpacity(opacity));
                 }
 
                 if (toolbarTextStyle.Color != null)
                 {
                     toolbarTextStyle = toolbarTextStyle.CopyWith(
-                        color: WithOpacity(toolbarTextStyle.Color!, opacity));
+                        color: toolbarTextStyle.Color!.WithOpacity(opacity));
                 }
 
                 overallIconTheme = overallIconTheme.CopyWith(
@@ -544,8 +550,11 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
                 {
                     title = new Semantics(
                         header: true,
-                        namesRoute: PlatformDefaults.TargetPlatform
-                            is not (TargetPlatform.IOS or TargetPlatform.MacOS),
+                        namesRoute: PlatformDefaults.TargetPlatform switch
+                        {
+                            TargetPlatform.IOS or TargetPlatform.MacOS => null,
+                            _ => true,
+                        },
                         child: title);
                 }
 
@@ -690,9 +699,9 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
             Color? themeColor,
             Color defaultColor)
         {
-            return WidgetStateProperty<Color?>.ResolveAs(
-                widgetColor,
-                states) ?? WidgetStateProperty<Color?>.ResolveAs(themeColor, states) ?? defaultColor;
+            return WidgetStateProperty<Color?>.ResolveAs(widgetColor, states)
+                   ?? WidgetStateProperty<Color?>.ResolveAs(themeColor, states)
+                   ?? WidgetStateProperty<Color>.ResolveAs(defaultColor, states);
         }
 
         /// <summary>
@@ -714,14 +723,10 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
                 foregroundColor: iconTheme.Color,
                 iconSize: iconTheme.Size);
             return new IconButtonThemeData(
-                iconButtonTheme.Style is { } style
-                    ? style with
-                    {
-                        ForegroundColor = overriddenStyle.ForegroundColor,
-                        OverlayColor = overriddenStyle.OverlayColor,
-                        IconSize = overriddenStyle.IconSize,
-                    }
-                    : null);
+                iconButtonTheme.Style?.CopyWith(
+                    foregroundColor: overriddenStyle.ForegroundColor,
+                    overlayColor: overriddenStyle.OverlayColor,
+                    iconSize: overriddenStyle.IconSize));
         }
 
         /// <summary>Ports Dart's private <c>_systemOverlayStyleForBrightness</c>.</summary>
@@ -740,7 +745,5 @@ public sealed class AppBar : StatefulWidget, IPreferredSizeWidget
                 statusBarIconBrightness: style.StatusBarIconBrightness,
                 systemStatusBarContrastEnforced: style.SystemStatusBarContrastEnforced);
         }
-
-        private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
     }
 }
