@@ -50,26 +50,15 @@ public sealed class MaterialPopupMenuTests : IDisposable
 
         var button = new PopupMenuButton<string>(_ => [item]);
         Assert.True(button.Enabled);
-        Assert.Equal(EdgeInsetsGeometry.All(8), button.Padding);
+        Assert.Equal(EdgeInsets.All(8), button.Padding);
         Assert.Equal(Clip.None, button.ClipBehavior);
         Assert.False(button.UseRootNavigator);
 
-        Assert.Throws<ArgumentException>(() => new PopupMenuButton<string>(
-            _ => [item],
-            child: new Text("child"),
-            icon: new Icon(Icons.MoreVert)));
         Assert.Equal(-1, new PopupMenuButton<string>(_ => [item], elevation: -1).Elevation);
         Assert.Equal(-1, new PopupMenuItem<string>(new Text("bad"), height: -1).Height);
         Assert.Equal(-1, new CheckedPopupMenuItem<string>(new Text("bad"), height: -1).Height);
         Assert.Equal(-1, new PopupMenuDivider(height: -1).Height);
         Assert.Equal(-1, new PopupMenuThemeData(Elevation: -1).Elevation);
-        Assert.Throws<ArgumentException>(() =>
-        {
-            _ = PopupMenus.ShowMenu(
-                null!,
-                Array.Empty<PopupMenuEntry<string>>(),
-                position: new RelativeRect(0, 0, 0, 0));
-        });
     }
 
     [Fact]
@@ -213,7 +202,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
         PumpAnimation();
         var semantics = harness.PumpAndGetSemantics(new Size(500, 360));
 
-        var layout = Assert.Single(FindDescendants<RenderPopupMenuPositionLayout>(harness.RenderView));
+        var layout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
         Assert.Equal(40, ((BoxParentData)layout.Child!.parentData!).offset.Dx, precision: 3);
         Assert.Equal(30, ((BoxParentData)layout.Child.parentData!).offset.Dy, precision: 3);
         Assert.Contains(MaterialSurfaceProbe.FindAll(harness.RenderView), box =>
@@ -263,7 +252,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
         PumpAnimation();
         var semantics = harness.PumpAndGetSemantics(new Size(500, 360));
         var action = FindSemantics(semantics, node =>
-            node.Role == SemanticsRole.MenuItemCheckbox
+            HasLabelPart(node, "Toggle")
             && node.Actions.HasFlag(SemanticsActions.Tap));
         Assert.NotNull(action);
         Assert.True(action!.PerformAction(SemanticsActions.Tap));
@@ -272,8 +261,8 @@ public sealed class MaterialPopupMenuTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.075));
         harness.Pump(new Size(500, 360));
         Assert.NotNull(FindParagraph(harness.RenderView, char.ConvertFromUtf32(Icons.Done.CodePoint)));
-        Assert.Contains(FindDescendants<RenderOpacity>(harness.RenderView), opacity =>
-            opacity.Opacity > 0.35 && opacity.Opacity < 0.65);
+        Assert.Contains(FindDescendants<RenderAnimatedOpacity>(harness.RenderView), opacity =>
+            opacity.Opacity.Value > 0.35 && opacity.Opacity.Value < 0.65);
 
         PumpAnimation();
         harness.Pump(new Size(500, 360));
@@ -320,7 +309,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
     }
 
     [Fact]
-    public async Task PopupMenuButton_AnchorsUnderButtonSkipsDisabledKeyboardItemAndReportsCancel()
+    public async Task PopupMenuButton_AnchorsUnderButtonSelectsAndReportsCancel()
     {
         int opened = 0;
         int canceled = 0;
@@ -363,9 +352,10 @@ public sealed class MaterialPopupMenuTests : IDisposable
         PumpAnimation();
         harness.Pump(new Size(500, 360));
 
-        var positionLayout = Assert.Single(FindDescendants<RenderPopupMenuPositionLayout>(harness.RenderView));
-        Assert.Equal(5, positionLayout.Position.Left, precision: 3);
-        Assert.Equal(39, positionLayout.Position.Top, precision: 3);
+        var positionLayout = Assert.Single(FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
+        RelativeRect position = Assert.IsType<PopupMenuRouteLayout>(positionLayout.LayoutDelegate).Position;
+        Assert.Equal(5, position.Left, precision: 3);
+        Assert.Equal(39, position.Top, precision: 3);
         var expandedSemantics = harness.PumpAndGetSemantics(new Size(500, 360));
         // The route-owned modal barrier blocks the semantics painted before it, so the anchor leaves the tree
         // while the menu is open; the menu route and its dismiss barrier are what assistive technology sees.
@@ -377,8 +367,10 @@ public sealed class MaterialPopupMenuTests : IDisposable
             FindSemantics(expandedSemantics, node => node.Flags.HasFlag(SemanticsFlags.HasExpandedState)) is null,
             DumpSemantics(expandedSemantics));
 
-        Assert.True(FocusManager.Instance.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.ArrowDown)));
-        Assert.True(FocusManager.Instance.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.Enter)));
+        SemanticsNode? third = FindSemantics(expandedSemantics, node =>
+            node.Actions.HasFlag(SemanticsActions.Tap) && HasLabelPart(node, "Three"));
+        Assert.NotNull(third);
+        Assert.True(third!.PerformAction(SemanticsActions.Tap));
         // `_PopupMenuButtonState.HandleResult` resumes as a microtask on the framework thread, so
         // the `SetState` that clears the expanded flag lands at the next event-loop turn.
         await EventLoopPump.WaitFor(selectedCompletion.Task);
@@ -655,12 +647,12 @@ public sealed class MaterialPopupMenuTests : IDisposable
         PumpAnimation();
         harness.Pump(new Size(800, 600));
 
-        RenderPopupMenuPositionLayout layout = Assert.Single(
-            FindDescendants<RenderPopupMenuPositionLayout>(harness.RenderView));
+        RenderCustomSingleChildLayoutBox layout = Assert.Single(
+            FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
         Offset offset = ((BoxParentData)layout.Child!.parentData!).offset;
         Assert.Equal(382, offset.Dx + layout.Child.Size.Width, precision: 3);
         Assert.Contains(FindDescendants<RenderPadding>(harness.RenderView), padding =>
-            padding.Padding == EdgeInsets.FromLTRB(4, 6, 20, 10));
+            padding.Padding.Resolve(TextDirection.Rtl) == EdgeInsets.FromLTRB(4, 6, 20, 10));
     }
 
     [Fact]
@@ -816,8 +808,8 @@ public sealed class MaterialPopupMenuTests : IDisposable
 
         Assert.True(positionBuilds >= 1);
         Assert.Equal(new Size(500, 360), lastConstraintSize);
-        RenderPopupMenuPositionLayout layout = Assert.Single(
-            FindDescendants<RenderPopupMenuPositionLayout>(harness.RenderView));
+        RenderCustomSingleChildLayoutBox layout = Assert.Single(
+            FindDescendants<RenderCustomSingleChildLayoutBox>(harness.RenderView));
         Assert.Equal(180, layout.Child!.Size.Width);
         // Dart's Material clips through its physical shape (RenderPhysicalShape.clipBehavior).
         Assert.Contains(

@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -8,35 +9,60 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/popup_menu.dart
 
+/// <summary>Creates the entries of a <see cref="PopupMenuButton{T}"/>'s menu when it is opened.</summary>
 public delegate IReadOnlyList<PopupMenuEntry> PopupMenuItemBuilder<T>(BuildContext context);
+
+/// <summary>Positions a popup menu; called with the constraints of the menu's overlay.</summary>
 public delegate RelativeRect PopupMenuPositionBuilder(BuildContext context, BoxConstraints constraints);
 
+/// <summary>popup_menu.dart's file-level constants.</summary>
+internal static class PopupMenuConstants
+{
+    public static readonly TimeSpan MenuDuration = TimeSpan.FromMilliseconds(300);
+    public const double MenuCloseIntervalEnd = 2.0 / 3.0;
+    public const double MenuDividerHeight = 16.0;
+    public const double MenuMaxWidth = 5.0 * MenuWidthStep;
+    public const double MenuMinWidth = 2.0 * MenuWidthStep;
+    public const double MenuWidthStep = 56.0;
+    public const double MenuScreenPadding = 8.0;
+}
+
+/// <summary>
+/// The non-generic part of <see cref="PopupMenuEntry{T}"/>. C#-only: Dart's <c>PopupMenuDivider</c> is a
+/// <c>PopupMenuEntry&lt;Never&gt;</c>, which its covariant generics accept in every menu.
+/// </summary>
 public abstract class PopupMenuEntry : StatefulWidget
 {
-    protected PopupMenuEntry(Key? key = null) : base(key) { }
+    protected PopupMenuEntry(Key? key = null) : base(key)
+    {
+    }
 
+    /// <summary>The amount of vertical space occupied by this entry.</summary>
     public abstract double Height { get; }
+
+    /// <summary>Whether this entry represents a particular value.</summary>
     public abstract bool Represents(object? value);
-    internal virtual bool IsEnabled => true;
 }
 
+/// <summary>A base class for entries in a Material Design popup menu.</summary>
 public abstract class PopupMenuEntry<T> : PopupMenuEntry
 {
-    protected PopupMenuEntry(Key? key = null) : base(key) { }
+    protected PopupMenuEntry(Key? key = null) : base(key)
+    {
+    }
 
+    /// <summary>Whether this entry represents a particular value.</summary>
     public abstract bool Represents(T? value);
 
-    public sealed override bool Represents(object? value)
-    {
-        if (value is null) return Represents(default);
-        return value is T typed && Represents(typed);
-    }
+    public sealed override bool Represents(object? value) =>
+        value is null ? Represents(default) : value is T typed && Represents(typed);
 }
 
+/// <summary>A horizontal divider in a Material Design popup menu.</summary>
 public sealed class PopupMenuDivider : PopupMenuEntry
 {
     public PopupMenuDivider(
-        double height = 16,
+        double height = PopupMenuConstants.MenuDividerHeight,
         double? thickness = null,
         double? indent = null,
         double? endIndent = null,
@@ -53,31 +79,83 @@ public sealed class PopupMenuDivider : PopupMenuEntry
     }
 
     public override double Height { get; }
+
     public double? Thickness { get; }
+
     public double? Indent { get; }
+
     public double? EndIndent { get; }
+
     public BorderRadiusGeometry? Radius { get; }
+
     public Color? Color { get; }
-    internal override bool IsEnabled => false;
 
     public override bool Represents(object? value) => false;
 
     public override State CreateState() => new PopupMenuDividerState();
+}
 
-    private sealed class PopupMenuDividerState : State<PopupMenuDivider>
+internal sealed class PopupMenuDividerState : State<PopupMenuDivider>
+{
+    public override Widget Build(BuildContext context) => new Divider(
+        height: Widget.Height,
+        thickness: Widget.Thickness,
+        indent: Widget.Indent,
+        color: Widget.Color,
+        endIndent: Widget.EndIndent,
+        radius: Widget.Radius);
+}
+
+// This widget only exists to enable PopupMenuRoute to save the sizes of each menu item. The sizes are used by
+// PopupMenuRouteLayout to decide whether the menu must be laid out again.
+internal sealed class PopupMenuSizedItem : SingleChildRenderObjectWidget
+{
+    public PopupMenuSizedItem(Action<Size> onLayout, Widget? child) : base(child)
     {
-        private PopupMenuDivider CurrentWidget => (PopupMenuDivider)StateWidget;
+        OnLayout = onLayout;
+    }
 
-        public override Widget Build(BuildContext context) => new Divider(
-            height: CurrentWidget.Height,
-            thickness: CurrentWidget.Thickness,
-            indent: CurrentWidget.Indent,
-            endIndent: CurrentWidget.EndIndent,
-            radius: CurrentWidget.Radius,
-            color: CurrentWidget.Color);
+    public Action<Size> OnLayout { get; }
+
+    public override RenderObject CreateRenderObject(BuildContext context) => new RenderPopupMenuSizedItem(OnLayout);
+
+    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject) =>
+        ((RenderPopupMenuSizedItem)renderObject).OnLayout = OnLayout;
+}
+
+internal sealed class RenderPopupMenuSizedItem : RenderShiftedBox
+{
+    public RenderPopupMenuSizedItem(Action<Size> onLayout, RenderBox? child = null) : base(child)
+    {
+        OnLayout = onLayout;
+    }
+
+    public Action<Size> OnLayout { get; set; }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        Child?.GetDryLayout(constraints) ?? default;
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+        Child?.GetDryBaseline(constraints, baseline);
+
+    protected override void PerformLayout()
+    {
+        if (Child is null)
+        {
+            Size = default;
+        }
+        else
+        {
+            Child.Layout(Constraints, parentUsesSize: true);
+            Size = Constraints.Constrain(Child.Size);
+            ((BoxParentData)Child.parentData!).offset = default;
+        }
+
+        OnLayout(Size);
     }
 }
 
+/// <summary>An item in a Material Design popup menu.</summary>
 public class PopupMenuItem<T> : PopupMenuEntry<T>
 {
     public PopupMenuItem(
@@ -85,7 +163,7 @@ public class PopupMenuItem<T> : PopupMenuEntry<T>
         T? value = default,
         Action? onTap = null,
         bool enabled = true,
-        double height = 48,
+        double height = WidgetConstants.MinInteractiveDimension,
         EdgeInsets? padding = null,
         TextStyle? textStyle = null,
         IWidgetStateProperty<TextStyle?>? labelTextStyle = null,
@@ -103,147 +181,115 @@ public class PopupMenuItem<T> : PopupMenuEntry<T>
         MouseCursor = mouseCursor;
     }
 
-    public Widget? Child { get; }
     public T? Value { get; }
+
     public Action? OnTap { get; }
+
     public bool Enabled { get; }
+
     public override double Height { get; }
+
     public EdgeInsets? Padding { get; }
+
     public TextStyle? TextStyle { get; }
+
     public IWidgetStateProperty<TextStyle?>? LabelTextStyle { get; }
+
     public MouseCursor? MouseCursor { get; }
-    internal override bool IsEnabled => Enabled;
+
+    public Widget? Child { get; }
 
     public override bool Represents(T? value) => EqualityComparer<T?>.Default.Equals(value, Value);
 
-    public override State CreateState() => new PopupMenuItemState<T>();
-
-    internal void InvokeOnTap() => OnTap?.Invoke();
-
+    public override State CreateState() => new PopupMenuItemState<T, PopupMenuItem<T>>();
 }
 
-public class PopupMenuItemState<T> : State<PopupMenuItem<T>>
+/// <summary>The <see cref="State"/> for <see cref="PopupMenuItem{T}"/> subclasses.</summary>
+public class PopupMenuItemState<T, W> : State<W> where W : PopupMenuItem<T>
 {
-    protected PopupMenuItem<T> CurrentWidget => (PopupMenuItem<T>)StateWidget;
+    /// <summary>The menu item contents.</summary>
+    protected virtual Widget? BuildChild() => Widget.Child;
 
-    protected virtual Widget? BuildChild() => CurrentWidget.Child;
+    /// <summary>The handler for when the user selects the menu item.</summary>
+    protected virtual void HandleTap()
+    {
+        // Need to pop the navigator first in case onTap may push new route onto navigator.
+        Navigator.Pop(Context, Widget.Value);
+
+        Widget.OnTap?.Invoke();
+    }
 
     public override Widget Build(BuildContext context)
     {
-        PopupMenuItem<T> widget = CurrentWidget;
         ThemeData theme = Theme.Of(context);
-        PopupMenuThemeData popupTheme = PopupMenuTheme.Of(context);
-        IReadOnlySet<WidgetState> states = widget.Enabled
-            ? new HashSet<WidgetState>()
-            : new HashSet<WidgetState> { WidgetState.Disabled };
-        TextStyle style;
-        if (theme.UseMaterial3)
+        PopupMenuThemeData popupMenuTheme = PopupMenuTheme.Of(context);
+        PopupMenuThemeData defaults = PopupMenuDefaults.For(theme);
+        var states = new HashSet<WidgetState>();
+        if (!Widget.Enabled)
         {
-            style = widget.LabelTextStyle?.Resolve(states)
-                    ?? popupTheme.LabelTextStyle?.Resolve(states)
-                    ?? theme.TextTheme.LabelLarge.CopyWith(
-                        color: widget.Enabled
-                            ? theme.ColorScheme.OnSurface
-                            : ApplyOpacity(theme.ColorScheme.OnSurface, 0.38));
-        }
-        else
-        {
-            style = widget.TextStyle ?? popupTheme.TextStyle ?? theme.TextTheme.TitleMedium;
-            if (!widget.Enabled)
-            {
-                style = style.CopyWith(color: theme.DisabledColor);
-            }
+            states.Add(WidgetState.Disabled);
         }
 
-        EdgeInsets padding = widget.Padding
-                             ?? (theme.UseMaterial3
-                                 ? EdgeInsets.Symmetric(horizontal: 12)
-                                 : EdgeInsets.Symmetric(horizontal: 16));
-        Alignment alignment = Directionality.Of(context) == TextDirection.Rtl
-            ? Alignment.CenterRight
-            : Alignment.CenterLeft;
+        TextStyle style = theme.UseMaterial3
+            ? Widget.LabelTextStyle?.Resolve(states)
+              ?? popupMenuTheme.LabelTextStyle?.Resolve(states)
+              ?? defaults.LabelTextStyle!.Resolve(states)!
+            : Widget.TextStyle ?? popupMenuTheme.TextStyle ?? defaults.TextStyle!;
+
+        if (!Widget.Enabled && !theme.UseMaterial3)
+        {
+            style = style.CopyWith(color: theme.DisabledColor);
+        }
+
+        EdgeInsetsGeometry padding = Widget.Padding
+                                     ?? (theme.UseMaterial3
+                                         ? PopupMenuDefaults.M3MenuItemPadding
+                                         : PopupMenuDefaults.M2MenuItemPadding);
+
         Widget item = new AnimatedDefaultTextStyle(
             style: style,
             duration: MaterialConstants.ThemeAnimationDuration,
             child: new ConstrainedBox(
-                new BoxConstraints(MinHeight: widget.Height),
-                new Padding(
+                constraints: new BoxConstraints(MinHeight: Widget.Height),
+                child: new Padding(
                     padding,
-                    new Align(
-                        alignment: alignment,
-                        widthFactor: 1,
-                        child: BuildChild() ?? new SizedBox()))));
-        if (!widget.Enabled)
+                    child: new Align(alignment: AlignmentDirectional.CenterStart, child: BuildChild()))));
+
+        if (!Widget.Enabled)
         {
-            double opacity = theme.Brightness == Brightness.Dark ? 0.5 : 0.38;
-            item = IconTheme.Merge(
-                new IconThemeData(Color: null, Size: null, Opacity: opacity),
-                item);
+            bool isDark = theme.Brightness == Brightness.Dark;
+            item = IconTheme.Merge(data: new IconThemeData(Opacity: isDark ? 0.5 : 0.38), child: item);
         }
-        item = ListTileTheme.Merge(
-            child: item,
-            contentPadding: EdgeInsetsGeometry.Zero,
-            titleTextStyle: style);
-        item = new InkWell(
-            onTap: widget.Enabled ? HandleTap : null,
-            canRequestFocus: widget.Enabled,
-            mouseCursor: ResolveMouseCursor(widget, popupTheme),
-            child: item);
-        return new MergeSemantics(BuildSemantics(item));
+
+        return new MergeSemantics(child: BuildSemantics(
+            child: new InkWell(
+                onTap: Widget.Enabled ? HandleTap : null,
+                canRequestFocus: Widget.Enabled,
+                mouseCursor: new PopupMenuEffectiveMouseCursor(Widget.MouseCursor, popupMenuTheme.MouseCursor),
+                child: ListTileTheme.Merge(
+                    contentPadding: EdgeInsets.Zero,
+                    titleTextStyle: style,
+                    child: item))));
     }
 
+    /// <summary>Builds the semantics wrapper of the menu item around <paramref name="child"/>.</summary>
     protected virtual Widget BuildSemantics(Widget child) => new Semantics(
         role: SemanticsRole.MenuItem,
+        enabled: Widget.Enabled,
         button: true,
-        enabled: CurrentWidget.Enabled ? true : null,
-        onTap: CurrentWidget.Enabled ? HandleTap : null,
         child: child);
-
-    protected virtual void HandleTap()
-    {
-        var widget = CurrentWidget;
-        Navigator.Pop(Context, widget.Value);
-        widget.InvokeOnTap();
-    }
-
-    private static MouseCursor ResolveMouseCursor(
-        PopupMenuItem<T> widget,
-        PopupMenuThemeData theme)
-    {
-        return WidgetStateMouseCursor.ResolveWith(states =>
-        {
-            var effectiveStates = new HashSet<WidgetState>(states);
-            if (widget.Enabled)
-            {
-                effectiveStates.Remove(WidgetState.Disabled);
-            }
-            else
-            {
-                effectiveStates.Add(WidgetState.Disabled);
-            }
-            MouseCursor? widgetCursor = widget.MouseCursor is WidgetStateMouseCursor stateCursor
-                ? stateCursor.Resolve(effectiveStates)
-                : widget.MouseCursor;
-            return widgetCursor
-                   ?? theme.MouseCursor?.Resolve(effectiveStates)
-                   ?? (effectiveStates.Contains(WidgetState.Disabled)
-                       ? SystemMouseCursors.Basic
-                       : SystemMouseCursors.Click);
-        });
-    }
-
-    private static Color ApplyOpacity(Color color, double opacity) => color.WithOpacity(opacity);
 }
 
+/// <summary>An item with a checkmark in a Material Design popup menu.</summary>
 public sealed class CheckedPopupMenuItem<T> : PopupMenuItem<T>
 {
     public CheckedPopupMenuItem(
-        Widget? child,
+        Widget? child = null,
         T? value = default,
         bool @checked = false,
         Action? onTap = null,
         bool enabled = true,
-        double height = 48,
+        double height = WidgetConstants.MinInteractiveDimension,
         EdgeInsets? padding = null,
         IWidgetStateProperty<TextStyle?>? labelTextStyle = null,
         MouseCursor? mouseCursor = null,
@@ -262,95 +308,704 @@ public sealed class CheckedPopupMenuItem<T> : PopupMenuItem<T>
         Checked = @checked;
     }
 
+    /// <summary>Whether to display a checkmark next to the menu item.</summary>
     public bool Checked { get; }
 
     public override State CreateState() => new CheckedPopupMenuItemState<T>();
 }
 
-internal sealed class CheckedPopupMenuItemState<T> : PopupMenuItemState<T>
+internal sealed class CheckedPopupMenuItemState<T> : PopupMenuItemState<T, CheckedPopupMenuItem<T>>
 {
     private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(150);
-    private AnimationController? _controller;
-    private double _opacity;
 
-    private CheckedPopupMenuItem<T> CheckedWidget => (CheckedPopupMenuItem<T>)StateWidget;
+    private AnimationController _controller = null!;
+
+    private Animation<double> Opacity => _controller.View;
 
     public override void InitState()
     {
-        _opacity = CheckedWidget.Checked ? 1 : 0;
+        base.InitState();
         _controller = new AnimationController(duration: FadeDuration, vsync: this);
-        _controller.SetValue(_opacity);
-        _controller.Changed += HandleAnimationChanged;
+        _controller.SetValue(Widget.Checked ? 1.0 : 0.0);
+        _controller.AddListener(() => SetState(() =>
+        {
+            // animation changed
+        }));
     }
 
     public override void Dispose()
     {
-        if (_controller is not null)
-        {
-            _controller.Changed -= HandleAnimationChanged;
-            _controller.Dispose();
-            _controller = null;
-        }
-
+        _controller.Dispose();
         base.Dispose();
     }
 
     protected override void HandleTap()
     {
-        if (CheckedWidget.Checked)
+        // This fades the checkmark in or out when tapped.
+        if (Widget.Checked)
         {
-            _controller!.Reverse();
+            _controller.Reverse();
         }
         else
         {
-            _controller!.Forward();
+            _controller.Forward();
         }
+
         base.HandleTap();
     }
 
     protected override Widget BuildSemantics(Widget child) => new Semantics(
         role: SemanticsRole.MenuItemCheckbox,
+        enabled: Widget.Enabled,
+        @checked: Widget.Checked,
         button: true,
-        enabled: CheckedWidget.Enabled ? true : null,
-        onTap: CheckedWidget.Enabled ? HandleTap : null,
-        @checked: CheckedWidget.Checked,
         child: child);
 
-    protected override Widget? BuildChild()
+    protected override Widget BuildChild()
     {
-        ThemeData theme = Theme.Of(Context);
-        PopupMenuThemeData popupTheme = PopupMenuTheme.Of(Context);
-        IReadOnlySet<WidgetState> states = CheckedWidget.Checked
-            ? new HashSet<WidgetState> { WidgetState.Selected }
-            : new HashSet<WidgetState>();
-        TextStyle effectiveLabelTextStyle = CheckedWidget.LabelTextStyle?.Resolve(states)
-                                            ?? popupTheme.LabelTextStyle?.Resolve(states)
-                                            ?? (theme.UseMaterial3
-                                                ? theme.TextTheme.LabelLarge.CopyWith(
-                                                    color: theme.ColorScheme.OnSurface)
-                                                : theme.TextTheme.TitleMedium);
-        Widget leading = new Opacity(
-            _opacity,
-            new Icon(_opacity <= 0 ? null : Icons.Done));
+        PopupMenuThemeData popupMenuTheme = PopupMenuTheme.Of(Context);
+        PopupMenuThemeData defaults = PopupMenuDefaults.For(Theme.Of(Context));
+        var states = new HashSet<WidgetState>();
+        if (Widget.Checked)
+        {
+            states.Add(WidgetState.Selected);
+        }
+
+        IWidgetStateProperty<TextStyle?>? effectiveLabelTextStyle =
+            Widget.LabelTextStyle ?? popupMenuTheme.LabelTextStyle ?? defaults.LabelTextStyle;
         return new IgnorePointer(
             child: ListTileTheme.Merge(
-                contentPadding: EdgeInsetsGeometry.Zero,
+                contentPadding: EdgeInsets.Zero,
                 child: new ListTile(
-                    enabled: CheckedWidget.Enabled,
-                    title: CheckedWidget.Child,
-                    leading: leading,
-                    titleTextStyle: effectiveLabelTextStyle,
-                    textColor: effectiveLabelTextStyle.Color,
-                    contentPadding: EdgeInsetsGeometry.Zero)));
-    }
-
-    private void HandleAnimationChanged()
-    {
-        if (_controller is null) return;
-        SetState(() => _opacity = _controller.Value);
+                    enabled: Widget.Enabled,
+                    titleTextStyle: effectiveLabelTextStyle?.Resolve(states),
+                    leading: new FadeTransition(
+                        opacity: Opacity,
+                        child: new Icon(_controller.Status.IsDismissed() ? null : Icons.Done)),
+                    title: Widget.Child)));
     }
 }
 
+internal sealed class PopupMenu<T> : StatefulWidget
+{
+    public PopupMenu(
+        IReadOnlyList<GlobalKey> itemKeys,
+        PopupMenuRoute<T> route,
+        string? semanticLabel,
+        Clip clipBehavior,
+        BoxConstraints? constraints = null)
+    {
+        ItemKeys = itemKeys;
+        Route = route;
+        SemanticLabel = semanticLabel;
+        ClipBehavior = clipBehavior;
+        Constraints = constraints;
+    }
+
+    public IReadOnlyList<GlobalKey> ItemKeys { get; }
+
+    public PopupMenuRoute<T> Route { get; }
+
+    public string? SemanticLabel { get; }
+
+    public BoxConstraints? Constraints { get; }
+
+    public Clip ClipBehavior { get; }
+
+    public override State CreateState() => new PopupMenuState<T>();
+}
+
+internal sealed class PopupMenuState<T> : State<PopupMenu<T>>
+{
+    private List<CurvedAnimation> _opacities = [];
+
+    // 1.0 for the width and 0.5 for the last item's fade.
+    private double Unit => 1.0 / (Widget.Route.Items.Count + 1.5);
+
+    public override void InitState()
+    {
+        base.InitState();
+        SetOpacities();
+    }
+
+    public override void DidUpdateWidget(PopupMenu<T> old)
+    {
+        base.DidUpdateWidget(old);
+        if (old.Route.Items.Count != Widget.Route.Items.Count
+            || !ReferenceEquals(old.Route.Animation, Widget.Route.Animation))
+        {
+            SetOpacities();
+        }
+    }
+
+    private void SetOpacities()
+    {
+        DisposeOpacities();
+        var newOpacities = new List<CurvedAnimation>();
+        for (int i = 0; i < Widget.Route.Items.Count; i++)
+        {
+            double start = (i + 1) * Unit;
+            double end = Math.Clamp(start + (1.5 * Unit), 0.0, 1.0);
+            newOpacities.Add(new CurvedAnimation(parent: Widget.Route.Animation, curve: new Interval(start, end)));
+        }
+
+        _opacities = newOpacities;
+    }
+
+    private void DisposeOpacities()
+    {
+        foreach (CurvedAnimation opacity in _opacities)
+        {
+            opacity.Dispose();
+        }
+    }
+
+    public override void Dispose()
+    {
+        DisposeOpacities();
+        base.Dispose();
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        PopupMenuRoute<T> route = Widget.Route;
+        var children = new List<Widget>();
+        ThemeData theme = Theme.Of(context);
+        PopupMenuThemeData popupMenuTheme = PopupMenuTheme.Of(context);
+        PopupMenuThemeData defaults = PopupMenuDefaults.For(theme);
+
+        for (int i = 0; i < route.Items.Count; i++)
+        {
+            int index = i;
+            Widget item = route.Items[i];
+            if (route.InitialValue is not null && route.Items[i].Represents(route.InitialValue))
+            {
+                item = new ColoredBox(color: theme.HighlightColor, child: item);
+            }
+
+            children.Add(new PopupMenuSizedItem(
+                onLayout: size => route.ItemSizes[index] = size,
+                child: new FadeTransition(key: Widget.ItemKeys[i], opacity: _opacities[i], child: item)));
+        }
+
+        var opacity = new CurveTween(curve: new Interval(0.0, 1.0 / 3.0));
+        var width = new CurveTween(curve: new Interval(0.0, Unit));
+        var height = new CurveTween(curve: new Interval(0.0, Unit * route.Items.Count));
+
+        Widget child = new ConstrainedBox(
+            constraints: Widget.Constraints ?? new BoxConstraints(
+                MinWidth: PopupMenuConstants.MenuMinWidth,
+                MaxWidth: PopupMenuConstants.MenuMaxWidth),
+            child: new IntrinsicWidth(
+                stepWidth: PopupMenuConstants.MenuWidthStep,
+                child: new Semantics(
+                    role: SemanticsRole.Menu,
+                    scopesRoute: true,
+                    namesRoute: true,
+                    explicitChildNodes: true,
+                    label: Widget.SemanticLabel,
+                    child: new SingleChildScrollView(
+                        padding: route.MenuPadding ?? popupMenuTheme.MenuPadding ?? defaults.MenuPadding,
+                        child: new ListBody(children: children)))));
+
+        return new AnimatedBuilder(
+            animation: route.Animation,
+            builder: (_, menu) => new FadeTransition(
+                opacity: opacity.Animate(route.Animation),
+                child: new Material(
+                    shape: route.Shape ?? popupMenuTheme.Shape ?? defaults.Shape,
+                    color: route.Color ?? popupMenuTheme.Color ?? defaults.Color,
+                    clipBehavior: Widget.ClipBehavior,
+                    type: MaterialType.Card,
+                    elevation: route.Elevation ?? popupMenuTheme.Elevation ?? defaults.Elevation!.Value,
+                    shadowColor: route.ShadowColor ?? popupMenuTheme.ShadowColor ?? defaults.ShadowColor,
+                    surfaceTintColor: route.SurfaceTintColor
+                                      ?? popupMenuTheme.SurfaceTintColor
+                                      ?? defaults.SurfaceTintColor,
+                    child: new Align(
+                        alignment: AlignmentDirectional.TopEnd,
+                        widthFactor: width.Transform(route.Animation.Value),
+                        heightFactor: height.Transform(route.Animation.Value),
+                        child: menu))),
+            child: child);
+    }
+}
+
+/// <summary>Positioning of the menu on the screen.</summary>
+internal sealed class PopupMenuRouteLayout : SingleChildLayoutDelegate
+{
+    public PopupMenuRouteLayout(
+        RelativeRect position,
+        IReadOnlyList<Size?> itemSizes,
+        int? selectedItemIndex,
+        TextDirection textDirection,
+        EdgeInsets padding,
+        IReadOnlySet<Rect> avoidBounds)
+    {
+        Position = position;
+        ItemSizes = itemSizes;
+        SelectedItemIndex = selectedItemIndex;
+        TextDirection = textDirection;
+        Padding = padding;
+        AvoidBounds = avoidBounds;
+    }
+
+    // Rectangle of underlying button, relative to the overlay's dimensions.
+    public RelativeRect Position { get; }
+
+    // The sizes of each item are computed when the menu is laid out, and before the route is laid out.
+    public IReadOnlyList<Size?> ItemSizes { get; }
+
+    // The index of the selected item, or null if PopupMenuButton.InitialValue was not specified.
+    public int? SelectedItemIndex { get; }
+
+    // Whether to prefer going to the left or to the right.
+    public TextDirection TextDirection { get; }
+
+    // The padding of unsafe area.
+    public EdgeInsets Padding { get; }
+
+    // List of rectangles that we should avoid overlapping. Unusable screen area.
+    public IReadOnlySet<Rect> AvoidBounds { get; }
+
+    // We put the child wherever position specifies, so long as it will fit within the specified parent size padded
+    // (inset) by 8. If necessary, we adjust the child's position so that it fits.
+
+    public override BoxConstraints GetConstraintsForChild(BoxConstraints constraints) =>
+        // The menu can be at most the size of the overlay minus 8.0 pixels in each direction.
+        BoxConstraints.Loose(constraints.Biggest)
+            .Deflate(EdgeInsets.All(PopupMenuConstants.MenuScreenPadding) + Padding);
+
+    public override Offset GetPositionForChild(Size size, Size childSize)
+    {
+        double y = Position.Top;
+
+        // Find the ideal horizontal position.
+        // size: The size of the overlay.
+        // childSize: The size of the menu, when fully open, as determined by GetConstraintsForChild.
+        double x;
+        if (Position.Left > Position.Right)
+        {
+            // Menu button is closer to the right edge, so grow to the left, aligned to the right edge.
+            x = size.Width - Position.Right - childSize.Width;
+        }
+        else if (Position.Left < Position.Right)
+        {
+            // Menu button is closer to the left edge, so grow to the right, aligned to the left edge.
+            x = Position.Left;
+        }
+        else
+        {
+            // Menu button is equidistant from both edges, so grow in reading direction.
+            x = TextDirection == TextDirection.Rtl
+                ? size.Width - Position.Right - childSize.Width
+                : Position.Left;
+        }
+
+        var wantedPosition = new Offset(x, y);
+        Offset originCenter = Position.ToRect(Offset.Zero & size).Center;
+        List<Rect> subScreens = DisplayFeatureSubScreen.SubScreensInBounds(Offset.Zero & size, AvoidBounds);
+        Rect subScreen = ClosestScreen(subScreens, originCenter);
+        return FitInsideScreen(subScreen, childSize, wantedPosition);
+    }
+
+    private static Rect ClosestScreen(IReadOnlyList<Rect> screens, Offset point)
+    {
+        Rect closest = screens[0];
+        foreach (Rect screen in screens)
+        {
+            if ((screen.Center - point).Distance < (closest.Center - point).Distance)
+            {
+                closest = screen;
+            }
+        }
+
+        return closest;
+    }
+
+    private Offset FitInsideScreen(Rect screen, Size childSize, Offset wantedPosition)
+    {
+        const double screenPadding = PopupMenuConstants.MenuScreenPadding;
+        double x = wantedPosition.Dx;
+        double y = wantedPosition.Dy;
+
+        // Avoid going outside an area defined as the rectangle 8.0 pixels from the edge of the screen in every
+        // direction.
+        if (x < screen.Left + screenPadding + Padding.Left)
+        {
+            x = screen.Left + screenPadding + Padding.Left;
+        }
+        else if (x + childSize.Width > screen.Right - screenPadding - Padding.Right)
+        {
+            x = screen.Right - childSize.Width - screenPadding - Padding.Right;
+        }
+
+        if (y < screen.Top + screenPadding + Padding.Top)
+        {
+            y = screenPadding + Padding.Top;
+        }
+        else if (y + childSize.Height > screen.Bottom - screenPadding - Padding.Bottom)
+        {
+            y = screen.Bottom - childSize.Height - screenPadding - Padding.Bottom;
+        }
+
+        return new Offset(x, y);
+    }
+
+    public override bool ShouldRelayout(SingleChildLayoutDelegate oldDelegate)
+    {
+        var old = (PopupMenuRouteLayout)oldDelegate;
+
+        // If called when the old and new itemSizes have been initialized then we expect them to have the same length
+        // because there's no practical way to change length of the items list once the menu has been shown.
+        DebugAssertions.Assert(ItemSizes.Count == old.ItemSizes.Count);
+
+        return Position != old.Position
+               || SelectedItemIndex != old.SelectedItemIndex
+               || TextDirection != old.TextDirection
+               || !ItemSizes.SequenceEqual(old.ItemSizes)
+               || Padding != old.Padding
+               || !AvoidBounds.SetEquals(old.AvoidBounds);
+    }
+}
+
+internal sealed class PopupMenuRoute<T> : PopupRoute
+{
+    private CurvedAnimation? _animation;
+
+    public PopupMenuRoute(
+        IReadOnlyList<PopupMenuEntry> items,
+        IReadOnlyList<GlobalKey> itemKeys,
+        string barrierLabel,
+        CapturedThemes capturedThemes,
+        Clip clipBehavior,
+        RelativeRect? position = null,
+        PopupMenuPositionBuilder? positionBuilder = null,
+        T? initialValue = default,
+        double? elevation = null,
+        Color? surfaceTintColor = null,
+        Color? shadowColor = null,
+        string? semanticLabel = null,
+        ShapeBorder? shape = null,
+        EdgeInsetsGeometry? menuPadding = null,
+        Color? color = null,
+        BoxConstraints? constraints = null,
+        RouteSettings? settings = null,
+        bool? requestFocus = null,
+        AnimationStyle? popUpAnimationStyle = null) : base(settings, requestFocus: requestFocus)
+    {
+        DebugAssertions.Assert(
+            position is not null != (positionBuilder is not null),
+            "Either position or positionBuilder must be provided.");
+        Items = items;
+        ItemKeys = itemKeys;
+        ItemSizes = new Size?[items.Count];
+        BarrierLabel = barrierLabel;
+        CapturedThemes = capturedThemes;
+        ClipBehavior = clipBehavior;
+        Position = position;
+        PositionBuilder = positionBuilder;
+        InitialValue = initialValue;
+        Elevation = elevation;
+        SurfaceTintColor = surfaceTintColor;
+        ShadowColor = shadowColor;
+        SemanticLabel = semanticLabel;
+        Shape = shape;
+        MenuPadding = menuPadding;
+        Color = color;
+        Constraints = constraints;
+        PopUpAnimationStyle = popUpAnimationStyle;
+
+        // Menus always cycle focus through their items irrespective of the focus traversal edge behavior set in the
+        // Navigator.
+        TraversalEdgeBehavior = Plumix.Widgets.TraversalEdgeBehavior.ClosedLoop;
+    }
+
+    public RelativeRect? Position { get; }
+
+    public PopupMenuPositionBuilder? PositionBuilder { get; }
+
+    public IReadOnlyList<PopupMenuEntry> Items { get; }
+
+    public IReadOnlyList<GlobalKey> ItemKeys { get; }
+
+    public Size?[] ItemSizes { get; }
+
+    public T? InitialValue { get; }
+
+    public double? Elevation { get; }
+
+    public Color? SurfaceTintColor { get; }
+
+    public Color? ShadowColor { get; }
+
+    public string? SemanticLabel { get; }
+
+    public ShapeBorder? Shape { get; }
+
+    public EdgeInsetsGeometry? MenuPadding { get; }
+
+    public Color? Color { get; }
+
+    public CapturedThemes CapturedThemes { get; }
+
+    public BoxConstraints? Constraints { get; }
+
+    public Clip ClipBehavior { get; }
+
+    public AnimationStyle? PopUpAnimationStyle { get; }
+
+    /// <summary>The menu's result as a <typeparamref name="T"/>.</summary>
+    public Task<T?> PoppedResult => ResultAs<T>(Popped);
+
+    protected override Animation<double> CreateAnimation()
+    {
+        if (PopUpAnimationStyle != AnimationStyle.NoAnimation)
+        {
+            return _animation ??= new CurvedAnimation(
+                parent: base.CreateAnimation(),
+                curve: PopUpAnimationStyle?.Curve ?? Curves.Linear,
+                reverseCurve: PopUpAnimationStyle?.ReverseCurve
+                              ?? new Interval(0.0, PopupMenuConstants.MenuCloseIntervalEnd));
+        }
+
+        return base.CreateAnimation();
+    }
+
+    private void ScrollTo(int selectedItemIndex) => SchedulerBinding.Instance.AddPostFrameCallback(timeStamp =>
+    {
+        if (ItemKeys[selectedItemIndex].CurrentContext is { } itemContext)
+        {
+            _ = Scrollable.EnsureVisible(itemContext);
+        }
+    });
+
+    public override TimeSpan TransitionDuration =>
+        PopUpAnimationStyle?.Duration ?? PopupMenuConstants.MenuDuration;
+
+    public override bool BarrierDismissible => true;
+
+    public override Color? BarrierColor => null;
+
+    public override string? BarrierLabel { get; }
+
+    public override Widget BuildPage(BuildContext context)
+    {
+        int? selectedItemIndex = null;
+        if (InitialValue is not null)
+        {
+            for (int index = 0; selectedItemIndex is null && index < Items.Count; index++)
+            {
+                if (Items[index].Represents(InitialValue))
+                {
+                    selectedItemIndex = index;
+                }
+            }
+        }
+
+        if (selectedItemIndex is { } selected)
+        {
+            ScrollTo(selected);
+        }
+
+        Widget menu = new PopupMenu<T>(
+            route: this,
+            itemKeys: ItemKeys,
+            semanticLabel: SemanticLabel,
+            constraints: Constraints,
+            clipBehavior: ClipBehavior);
+        MediaQueryData mediaQuery = MediaQuery.Of(context);
+        return MediaQuery.RemovePadding(
+            context: context,
+            removeTop: true,
+            removeBottom: true,
+            removeLeft: true,
+            removeRight: true,
+            child: new LayoutBuilder((layoutContext, constraints) => new CustomSingleChildLayout(
+                layoutDelegate: new PopupMenuRouteLayout(
+                    PositionBuilder?.Invoke(layoutContext, constraints) ?? Position!.Value,
+                    ItemSizes,
+                    selectedItemIndex,
+                    Directionality.Of(layoutContext),
+                    mediaQuery.Padding,
+                    AvoidBounds(mediaQuery)),
+                child: CapturedThemes.Wrap(menu))));
+    }
+
+    private static HashSet<Rect> AvoidBounds(MediaQueryData mediaQuery) =>
+        [.. DisplayFeatureSubScreen.AvoidBounds(mediaQuery)];
+
+    public override void Dispose()
+    {
+        _animation?.Dispose();
+        base.Dispose();
+    }
+}
+
+/// <summary>Dart's top-level <c>showMenu</c>.</summary>
+public static class PopupMenus
+{
+    /// <summary>
+    /// Shows a popup menu that contains the <paramref name="items"/> at <paramref name="position"/> or at the
+    /// position <paramref name="positionBuilder"/> returns, and completes with the selected value.
+    /// </summary>
+    /// <remarks>This overload infers <typeparamref name="T"/> from a list without dividers.</remarks>
+    public static Task<T?> ShowMenu<T>(
+        BuildContext context,
+        IReadOnlyList<PopupMenuEntry<T>> items,
+        RelativeRect? position = null,
+        PopupMenuPositionBuilder? positionBuilder = null,
+        T? initialValue = default,
+        double? elevation = null,
+        Color? shadowColor = null,
+        Color? surfaceTintColor = null,
+        string? semanticLabel = null,
+        ShapeBorder? shape = null,
+        EdgeInsetsGeometry? menuPadding = null,
+        Color? color = null,
+        bool useRootNavigator = false,
+        BoxConstraints? constraints = null,
+        Clip clipBehavior = Clip.None,
+        RouteSettings? routeSettings = null,
+        AnimationStyle? popUpAnimationStyle = null,
+        bool? requestFocus = null) => ShowMenu(
+        context,
+        (IReadOnlyList<PopupMenuEntry>)items,
+        position,
+        positionBuilder,
+        initialValue,
+        elevation,
+        shadowColor,
+        surfaceTintColor,
+        semanticLabel,
+        shape,
+        menuPadding,
+        color,
+        useRootNavigator,
+        constraints,
+        clipBehavior,
+        routeSettings,
+        popUpAnimationStyle,
+        requestFocus);
+
+    /// <summary>
+    /// Shows a popup menu that contains the <paramref name="items"/> at <paramref name="position"/> or at the
+    /// position <paramref name="positionBuilder"/> returns, and completes with the selected value.
+    /// </summary>
+    public static Task<T?> ShowMenu<T>(
+        BuildContext context,
+        IReadOnlyList<PopupMenuEntry> items,
+        RelativeRect? position = null,
+        PopupMenuPositionBuilder? positionBuilder = null,
+        T? initialValue = default,
+        double? elevation = null,
+        Color? shadowColor = null,
+        Color? surfaceTintColor = null,
+        string? semanticLabel = null,
+        ShapeBorder? shape = null,
+        EdgeInsetsGeometry? menuPadding = null,
+        Color? color = null,
+        bool useRootNavigator = false,
+        BoxConstraints? constraints = null,
+        Clip clipBehavior = Clip.None,
+        RouteSettings? routeSettings = null,
+        AnimationStyle? popUpAnimationStyle = null,
+        bool? requestFocus = null) => PushMenu(
+        context,
+        items,
+        position,
+        positionBuilder,
+        initialValue,
+        elevation,
+        shadowColor,
+        surfaceTintColor,
+        semanticLabel,
+        shape,
+        menuPadding,
+        color,
+        useRootNavigator,
+        constraints,
+        clipBehavior,
+        routeSettings,
+        popUpAnimationStyle,
+        requestFocus).PoppedResult;
+
+    /// <summary>
+    /// The body of <c>showMenu</c>. It returns the route so that <see cref="PopupMenuButtonState{T}"/> can tell a
+    /// dismissed menu from the zero value of a value type <typeparamref name="T"/>.
+    /// </summary>
+    internal static PopupMenuRoute<T> PushMenu<T>(
+        BuildContext context,
+        IReadOnlyList<PopupMenuEntry> items,
+        RelativeRect? position,
+        PopupMenuPositionBuilder? positionBuilder,
+        T? initialValue,
+        double? elevation,
+        Color? shadowColor,
+        Color? surfaceTintColor,
+        string? semanticLabel,
+        ShapeBorder? shape,
+        EdgeInsetsGeometry? menuPadding,
+        Color? color,
+        bool useRootNavigator,
+        BoxConstraints? constraints,
+        Clip clipBehavior,
+        RouteSettings? routeSettings,
+        AnimationStyle? popUpAnimationStyle,
+        bool? requestFocus)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        DebugAssertions.Assert(items.Count > 0);
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        DebugAssertions.Assert(
+            position is not null != (positionBuilder is not null),
+            "Either position or positionBuilder must be provided.");
+
+        switch (PlatformDefaults.TargetPlatform)
+        {
+            case TargetPlatform.IOS:
+            case TargetPlatform.MacOS:
+                break;
+            default:
+                semanticLabel ??= MaterialLocalizations.Of(context).PopupMenuLabel;
+                break;
+        }
+
+        GlobalKey[] menuItemKeys = [.. items.Select(_ => new LabeledGlobalKey<State>(null))];
+        NavigatorState navigator = Navigator.Of(context, rootNavigator: useRootNavigator);
+        var route = new PopupMenuRoute<T>(
+            position: position,
+            positionBuilder: positionBuilder,
+            items: items,
+            itemKeys: menuItemKeys,
+            initialValue: initialValue,
+            elevation: elevation,
+            shadowColor: shadowColor,
+            surfaceTintColor: surfaceTintColor,
+            semanticLabel: semanticLabel,
+            barrierLabel: MaterialLocalizations.Of(context).MenuDismissLabel,
+            shape: shape,
+            menuPadding: menuPadding,
+            color: color,
+            capturedThemes: InheritedTheme.Capture(from: context, to: navigator.Context),
+            constraints: constraints,
+            clipBehavior: clipBehavior,
+            settings: routeSettings,
+            popUpAnimationStyle: popUpAnimationStyle,
+            requestFocus: requestFocus);
+        navigator.Push(route);
+        return route;
+    }
+}
+
+/// <summary>
+/// Displays a menu when pressed and calls <c>onSelected</c> when the menu is dismissed because an item was selected.
+/// </summary>
+/// <remarks>
+/// The menu's result is <see langword="null"/> when it is dismissed, so with a value type <typeparamref name="T"/> use
+/// its nullable form (<c>PopupMenuButton&lt;MyEnum?&gt;</c>) to leave <see cref="InitialValue"/> unset: C#'s
+/// <c>default</c> of an unconstrained <c>T?</c> is the zero value, not null.
+/// </remarks>
 public sealed class PopupMenuButton<T> : StatefulWidget
 {
     public PopupMenuButton(
@@ -386,10 +1041,9 @@ public sealed class PopupMenuButton<T> : StatefulWidget
         bool? requestFocus = null,
         Key? key = null) : base(key)
     {
-        if (child is not null && icon is not null)
-        {
-            throw new ArgumentException("Only one of child and icon may be provided.");
-        }
+        DebugAssertions.Assert(
+            !(child is not null && icon is not null),
+            "You can only pass [child] or [icon], not both.");
         ItemBuilder = itemBuilder ?? throw new ArgumentNullException(nameof(itemBuilder));
         InitialValue = initialValue;
         OnOpened = onOpened;
@@ -399,7 +1053,7 @@ public sealed class PopupMenuButton<T> : StatefulWidget
         Elevation = elevation;
         ShadowColor = shadowColor;
         SurfaceTintColor = surfaceTintColor;
-        Padding = padding ?? EdgeInsetsGeometry.All(8);
+        Padding = padding ?? EdgeInsets.All(8.0);
         MenuPadding = menuPadding;
         Child = child;
         BorderRadius = borderRadius;
@@ -456,737 +1110,267 @@ public sealed class PopupMenuButton<T> : StatefulWidget
     public override State CreateState() => new PopupMenuButtonState<T>();
 }
 
+/// <summary>The <see cref="State"/> for a <see cref="PopupMenuButton{T}"/>.</summary>
 public sealed class PopupMenuButtonState<T> : State<PopupMenuButton<T>>
 {
     private bool _isMenuExpanded;
+
+    // Cache the last known button position to handle cases when button is scrolled off-screen.
     private RelativeRect? _lastPosition;
-    private PopupMenuThemeData _popupMenuTheme = new();
-    private RenderBox? _navigatorBox;
 
-    private PopupMenuButton<T> CurrentWidget => (PopupMenuButton<T>)StateWidget;
+    // Cache theme data and render objects.
+    private PopupMenuThemeData _popupMenuTheme = null!;
+    private RenderBox? _cachedButtonRenderBox;
+    private RenderBox? _cachedOverlayRenderBox;
 
-    public override Widget Build(BuildContext context)
+    public override void DidChangeDependencies()
     {
-        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        PopupMenuButton<T> widget = CurrentWidget;
-        _popupMenuTheme = PopupMenuTheme.Of(context);
-        MaterialLocalizations localizations = MaterialLocalizations.Of(context);
-        string tooltip = widget.Tooltip ?? localizations.ShowMenuTooltip;
-        bool feedback = widget.EnableFeedback ?? _popupMenuTheme.EnableFeedback ?? true;
-        Widget button;
-        if (widget.Child is not null)
-        {
-            bool canRequestFocus = widget.Enabled
-                                   || MediaQuery.Of(context).NavigationMode == NavigationMode.Directional;
-            button = new Tooltip(
-                message: tooltip,
-                child: new InkWell(
-                    onTap: widget.Enabled ? ShowButtonMenu : null,
-                    borderRadius: widget.BorderRadius,
-                    radius: widget.SplashRadius,
-                    canRequestFocus: canRequestFocus,
-                    enableFeedback: feedback,
-                    child: widget.Child));
-            if (widget.Style?.TapTargetSize == MaterialTapTargetSize.Padded)
-            {
-                button = new ConstrainedBox(
-                    new BoxConstraints(MinWidth: 48, MinHeight: 48),
-                    button);
-            }
-            button = new Semantics(
-                button: true,
-                enabled: widget.Enabled,
-                expanded: _isMenuExpanded,
-                child: button);
-        }
-        else
-        {
-            IconThemeData iconTheme = IconTheme.Of(context);
-            Widget icon = widget.Icon ?? new Icon(
-                PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS
-                    ? Icons.MoreHoriz
-                    : Icons.MoreVert);
-            button = new IconButton(
-                icon: new Semantics(expanded: _isMenuExpanded, child: icon),
-                onPressed: widget.Enabled ? ShowButtonMenu : null,
-                padding: widget.Padding,
-                iconSize: widget.IconSize ?? _popupMenuTheme.IconSize ?? iconTheme.Size,
-                color: widget.IconColor ?? _popupMenuTheme.IconColor ?? iconTheme.Color,
-                splashRadius: widget.SplashRadius,
-                enableFeedback: feedback,
-                tooltip: tooltip,
-                style: widget.Style);
-        }
-
-        return button;
+        base.DidChangeDependencies();
+        UpdateCachedObjects();
     }
 
-    public void ShowButtonMenu()
+    private void UpdateCachedObjects()
     {
-        PopupMenuButton<T> widget = CurrentWidget;
-        IReadOnlyList<PopupMenuEntry> items = widget.ItemBuilder(Context);
-        if (items.Count == 0) return;
-        NavigatorState navigator = Navigator.Of(Context, rootNavigator: widget.UseRootNavigator);
-        _navigatorBox = navigator.Context.FindRenderObject() as RenderBox;
+        if (!Mounted)
+        {
+            return;
+        }
+
         _popupMenuTheme = PopupMenuTheme.Of(Context);
-        widget.OnOpened?.Invoke();
-        Size overlaySize = _navigatorBox?.HasSize == true
-            ? _navigatorBox.Size
-            : MediaQuery.Of(Context).Size;
-        _lastPosition = ResolvePosition(BoxConstraints.Tight(overlaySize));
-        Task<T?> task = PopupMenus.ShowMenu(
-            context: Context,
-            items: items,
-            initialValue: widget.InitialValue,
-            elevation: widget.Elevation,
-            shadowColor: widget.ShadowColor,
-            surfaceTintColor: widget.SurfaceTintColor,
-            positionBuilder: (_, constraints) => ResolvePosition(constraints),
-            shape: widget.Shape,
-            menuPadding: widget.MenuPadding,
-            color: widget.Color,
-            useRootNavigator: widget.UseRootNavigator,
-            constraints: widget.Constraints,
-            clipBehavior: widget.ClipBehavior,
-            routeSettings: widget.RouteSettings,
-            popUpAnimationStyle: widget.PopUpAnimationStyle,
-            requestFocus: widget.RequestFocus);
-        SetState(() => _isMenuExpanded = true);
-        EventLoop.RunAsync(() => HandleResult(task));
-    }
-
-    private async Task HandleResult(Task<T?> task)
-    {
-        var value = await task;
-        if (!Mounted) return;
-        SetState(() => _isMenuExpanded = false);
-        if (value is null) CurrentWidget.OnCanceled?.Invoke();
-        else CurrentWidget.OnSelected?.Invoke(value);
-    }
-
-    private RelativeRect ResolvePosition(BoxConstraints constraints)
-    {
-        if (!Mounted || Context.FindRenderObject() is not RenderBox button || !button.HasSize)
+        if (Context.FindRenderObject() is RenderBox button)
         {
-            return _lastPosition ?? RelativeRect.FromSize(Rect.Zero, constraints.Biggest);
+            _cachedButtonRenderBox = button;
         }
 
-        Rect bounds;
         try
         {
-            bounds = ResolveBounds(button, _navigatorBox);
-        }
-        catch (InvalidOperationException)
-        {
-            return _lastPosition ?? RelativeRect.FromSize(Rect.Zero, constraints.Biggest);
-        }
-
-        PopupMenuPosition position = CurrentWidget.Position
-                                     ?? _popupMenuTheme.Position
-                                     ?? PopupMenuPosition.Over;
-        Offset offset = CurrentWidget.Offset;
-        double yOffset = position == PopupMenuPosition.Under ? button.Size.Height : 0;
-        if (position == PopupMenuPosition.Under && CurrentWidget.Child is null)
-        {
-            EdgeInsets padding = CurrentWidget.Padding.Resolve(Directionality.Of(Context));
-            yOffset -= (padding.Top + padding.Bottom) / 2.0;
-        }
-        Rect shifted = bounds.Shift(new Offset(offset.Dx, offset.Dy + yOffset));
-        RelativeRect resolved = RelativeRect.FromSize(shifted, constraints.Biggest);
-        _lastPosition = resolved;
-        return resolved;
-    }
-
-    private static Rect ResolveBounds(RenderBox renderBox, RenderBox? ancestor)
-    {
-        Matrix4 transform = renderBox.GetTransformTo(ancestor);
-        Offset[] points =
-        {
-            MatrixUtils.TransformPoint(transform, new Offset(0, 0)),
-            MatrixUtils.TransformPoint(transform, new Offset(renderBox.Size.Width, 0)),
-            MatrixUtils.TransformPoint(transform, new Offset(0, renderBox.Size.Height)),
-            MatrixUtils.TransformPoint(transform, new Offset(renderBox.Size.Width, renderBox.Size.Height)),
-        };
-        double left = points.Min(p => p.Dx);
-        double top = points.Min(p => p.Dy);
-        double right = points.Max(p => p.Dx);
-        double bottom = points.Max(p => p.Dy);
-        return Rect.FromLTWH(left, top, right - left, bottom - top);
-    }
-}
-
-public static class PopupMenus
-{
-    public static Task<T?> ShowMenu<T>(
-        BuildContext context,
-        IReadOnlyList<PopupMenuEntry<T>> items,
-        RelativeRect? position = null,
-        PopupMenuPositionBuilder? positionBuilder = null,
-        T? initialValue = default,
-        double? elevation = null,
-        Color? shadowColor = null,
-        Color? surfaceTintColor = null,
-        string? semanticLabel = null,
-        ShapeBorder? shape = null,
-        EdgeInsetsGeometry? menuPadding = null,
-        Color? color = null,
-        bool useRootNavigator = false,
-        BoxConstraints? constraints = null,
-        Clip clipBehavior = Clip.None,
-        RouteSettings? routeSettings = null,
-        AnimationStyle? popUpAnimationStyle = null,
-        bool? requestFocus = null)
-    {
-        return ShowMenu(
-            context,
-            items.Cast<PopupMenuEntry>().ToArray(),
-            position,
-            positionBuilder,
-            initialValue,
-            elevation,
-            shadowColor,
-            surfaceTintColor,
-            semanticLabel,
-            shape,
-            menuPadding,
-            color,
-            useRootNavigator,
-            constraints,
-            clipBehavior,
-            routeSettings,
-            popUpAnimationStyle,
-            requestFocus);
-    }
-
-    public static Task<T?> ShowMenu<T>(
-        BuildContext context,
-        IReadOnlyList<PopupMenuEntry> items,
-        RelativeRect? position = null,
-        PopupMenuPositionBuilder? positionBuilder = null,
-        T? initialValue = default,
-        double? elevation = null,
-        Color? shadowColor = null,
-        Color? surfaceTintColor = null,
-        string? semanticLabel = null,
-        ShapeBorder? shape = null,
-        EdgeInsetsGeometry? menuPadding = null,
-        Color? color = null,
-        bool useRootNavigator = false,
-        BoxConstraints? constraints = null,
-        Clip clipBehavior = Clip.None,
-        RouteSettings? routeSettings = null,
-        AnimationStyle? popUpAnimationStyle = null,
-        bool? requestFocus = null)
-    {
-        if (items is null || items.Count == 0) throw new ArgumentException("Popup menu items must not be empty.", nameof(items));
-        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        if (position.HasValue == (positionBuilder is not null))
-            throw new ArgumentException("Exactly one of position and positionBuilder must be provided.");
-        if (semanticLabel is null
-            && PlatformDefaults.TargetPlatform is not (TargetPlatform.IOS or TargetPlatform.MacOS))
-        {
-            semanticLabel = MaterialLocalizations.Of(context).PopupMenuLabel;
-        }
-        NavigatorState navigator = Navigator.Of(context, rootNavigator: useRootNavigator);
-        CapturedThemes capturedThemes = InheritedTheme.Capture(context, navigator.Context);
-        var route = new PopupMenuRoute<T>(
-            context,
-            capturedThemes,
-            items,
-            position,
-            positionBuilder,
-            initialValue,
-            elevation,
-            shadowColor,
-            surfaceTintColor,
-            semanticLabel,
-            shape,
-            menuPadding,
-            color,
-            constraints,
-            clipBehavior,
-            routeSettings,
-            popUpAnimationStyle,
-            requestFocus);
-        navigator.Push(route);
-        return route.Popped;
-    }
-}
-
-internal sealed class PopupMenuRoute<T> : PageRoute
-{
-    private readonly IReadOnlyList<PopupMenuEntry> _items;
-    private readonly CapturedThemes _capturedThemes;
-    private readonly RelativeRect? _position;
-    private readonly PopupMenuPositionBuilder? _positionBuilder;
-    private readonly T? _initialValue;
-    private int _focusIndex;
-
-    public PopupMenuRoute(
-        BuildContext context,
-        CapturedThemes capturedThemes,
-        IReadOnlyList<PopupMenuEntry> items,
-        RelativeRect? position,
-        PopupMenuPositionBuilder? positionBuilder,
-        T? initialValue,
-        double? elevation,
-        Color? shadowColor,
-        Color? surfaceTintColor,
-        string? semanticLabel,
-        ShapeBorder? shape,
-        EdgeInsetsGeometry? menuPadding,
-        Color? color,
-        BoxConstraints? constraints,
-        Clip clipBehavior,
-        RouteSettings? settings,
-        AnimationStyle? animationStyle,
-        bool? requestFocus) : base(settings)
-    {
-        _capturedThemes = capturedThemes ?? throw new ArgumentNullException(nameof(capturedThemes));
-        _items = items;
-        _position = position;
-        _positionBuilder = positionBuilder;
-        _initialValue = initialValue;
-        Elevation = elevation;
-        ShadowColor = shadowColor;
-        SurfaceTintColor = surfaceTintColor;
-        SemanticLabel = semanticLabel;
-        Shape = shape;
-        MenuPadding = menuPadding;
-        Color = color;
-        Constraints = constraints;
-        ClipBehavior = clipBehavior;
-        RequestFocus = requestFocus;
-        BarrierLabel = MaterialLocalizations.Of(context).MenuDismissLabel;
-        AnimationStyle = animationStyle;
-        _focusIndex = ResolveInitialIndex();
-    }
-
-    public override bool Opaque => false;
-    public override TimeSpan TransitionDuration =>
-        AnimationStyle?.Duration ?? TimeSpan.FromMilliseconds(300);
-    public override TimeSpan ReverseTransitionDuration =>
-        AnimationStyle?.ReverseDuration
-        ?? AnimationStyle?.Duration
-        ?? TimeSpan.FromMilliseconds(300);
-    public double? Elevation { get; }
-    public Color? ShadowColor { get; }
-    public Color? SurfaceTintColor { get; }
-    public string? SemanticLabel { get; }
-    public ShapeBorder? Shape { get; }
-    public EdgeInsetsGeometry? MenuPadding { get; }
-    public Color? Color { get; }
-    public BoxConstraints? Constraints { get; }
-    public Clip ClipBehavior { get; }
-    public bool? RequestFocus { get; }
-    public override bool BarrierDismissible => true;
-    public override string? BarrierLabel { get; }
-    public AnimationStyle? AnimationStyle { get; }
-    private Task<T?>? _typedCompleted;
-    private Task<T?>? _typedPopped;
-
-    /// <summary>Completes after the reverse transition and overlay disposal.</summary>
-    public new Task<T?> Completed => _typedCompleted ??= ResultAs<T>(base.Completed);
-    public new Task<T?> Popped => _typedPopped ??= ResultAs<T>(base.Popped);
-
-    public override Widget BuildPage(BuildContext context)
-    {
-        MediaQueryData mediaQuery = MediaQuery.Of(context);
-        BoxConstraints constraints = BoxConstraints.Tight(mediaQuery.Size);
-        RelativeRect position = _positionBuilder?.Invoke(context, constraints)
-                                ?? _position
-                                ?? RelativeRect.FromSize(Rect.Zero, mediaQuery.Size);
-        Widget menu = new PopupMenuPanel<T>(this, _items, _initialValue);
-        menu = _capturedThemes.Wrap(menu);
-        menu = new PopupMenuPositionLayout(
-            position,
-            mediaQuery.Padding,
-            mediaQuery.DisplayFeatures,
-            menu);
-        // The dismissal barrier is owned by ModalRoute and painted below this page.
-        Widget page = new Stack(
-            fit: StackFit.Expand,
-            children:
-            [
-                new Positioned(left: 0, top: 0, right: 0, bottom: 0, child: menu),
-            ]);
-        page = new Focus(
-            autofocus: RequestFocus ?? true,
-            onKeyEvent: HandleKeyEvent,
-            child: page);
-        page = MediaQuery.RemovePadding(context, page, true, true, true, true);
-        return page;
-    }
-
-    internal double Progress
-    {
-        get
-        {
-            double value = Math.Clamp(Animation.Value, 0, 1);
-            Curve curve = Animation.Status == AnimationStatus.Reverse
-                ? AnimationStyle?.ReverseCurve ?? DefaultReverseCurve
-                : AnimationStyle?.Curve ?? Curves.Linear;
-            return Math.Clamp(curve.Transform(value), 0, 1);
-        }
-    }
-
-    private int ResolveInitialIndex()
-    {
-        if (_initialValue is not null)
-        {
-            for (int i = 0; i < _items.Count; i++) if (_items[i].Represents(_initialValue)) return i;
-        }
-        for (int i = 0; i < _items.Count; i++) if (_items[i].IsEnabled) return i;
-        return -1;
-    }
-
-    private KeyEventResult HandleKeyEvent(FocusNode node, KeyEvent @event)
-    {
-        if (@event is not KeyDownEvent) return KeyEventResult.Ignored;
-        if (@event.LogicalKey.Equals(LogicalKeyboardKey.Escape))
-        {
-            Navigator?.MaybePop();
-            return KeyEventResult.Handled;
-        }
-        if (@event.LogicalKey.Equals(LogicalKeyboardKey.ArrowDown))
-        {
-            MoveFocus(1);
-            return KeyEventResult.Handled;
-        }
-        if (@event.LogicalKey.Equals(LogicalKeyboardKey.ArrowUp))
-        {
-            MoveFocus(-1);
-            return KeyEventResult.Handled;
-        }
-        if ((@event.LogicalKey.Equals(LogicalKeyboardKey.Enter)
-    || @event.LogicalKey.Equals(LogicalKeyboardKey.NumpadEnter)
-    || @event.LogicalKey.Equals(LogicalKeyboardKey.Space)))
-        {
-            ActivateFocused();
-            return KeyEventResult.Handled;
-        }
-        return KeyEventResult.Ignored;
-    }
-
-    private void MoveFocus(int delta)
-    {
-        if (_items.Count == 0) return;
-        int next = _focusIndex;
-        for (int i = 0; i < _items.Count; i++)
-        {
-            next = (next + delta + _items.Count) % _items.Count;
-            if (_items[next].IsEnabled)
+            NavigatorState navigator = Navigator.Of(Context, rootNavigator: Widget.UseRootNavigator);
+            if (navigator.Overlay?.Context.FindRenderObject() is RenderBox overlay)
             {
-                _focusIndex = next;
-                NotifyRouteChanged();
-                return;
+                _cachedOverlayRenderBox = overlay;
             }
         }
-    }
-
-    private void ActivateFocused()
-    {
-        if (_focusIndex < 0 || _focusIndex >= _items.Count || !_items[_focusIndex].IsEnabled) return;
-        if (_items[_focusIndex] is PopupMenuItem<T> item)
+        catch (Exception)
         {
-            Navigator?.MaybePop(item.Value);
-            item.InvokeOnTap();
+            // Dart's `catch (e)`: Navigator.Of throws when no navigator encloses the button.
+            _cachedButtonRenderBox = null;
+            _cachedOverlayRenderBox = null;
         }
     }
 
-    private static readonly Curve DefaultReverseCurve = new Interval(0.0, 2.0 / 3.0);
-}
+    private RelativeRect GetDefaultPosition(BoxConstraints constraints) =>
+        _lastPosition ?? RelativeRect.FromSize(Rect.Zero, constraints.Biggest);
 
-internal sealed class PopupMenuPanel<T> : StatelessWidget
-{
-    private readonly PopupMenuRoute<T> _route;
-    private readonly IReadOnlyList<PopupMenuEntry> _items;
-    private readonly T? _initialValue;
-
-    public PopupMenuPanel(
-        PopupMenuRoute<T> route,
-        IReadOnlyList<PopupMenuEntry> items,
-        T? initialValue)
+    private RelativeRect PositionBuilder(BuildContext context, BoxConstraints constraints)
     {
-        _route = route;
-        _items = items;
-        _initialValue = initialValue;
+        if (!Mounted)
+        {
+            // When the route is displayed, the `PositionBuilder` closure is stored. Even after the button has been
+            // unmounted and the context becomes invalid, the route might keep displaying, and `PositionBuilder` must
+            // continue to work in that case.
+            return GetDefaultPosition(constraints);
+        }
+
+        // Use cached render objects if available.
+        RenderBox? button = _cachedButtonRenderBox;
+        RenderBox? overlay = _cachedOverlayRenderBox;
+
+        // Check if cached render objects are available and still attached.
+        if (button is null || overlay is null || !button.Attached || !overlay.Attached)
+        {
+            // Render objects are not available or detached, return cached position or default.
+            return GetDefaultPosition(constraints);
+        }
+
+        PopupMenuPosition popupMenuPosition =
+            Widget.Position ?? _popupMenuTheme.Position ?? PopupMenuPosition.Over;
+        Offset offset = Widget.Offset;
+        if (popupMenuPosition == PopupMenuPosition.Under)
+        {
+            offset = new Offset(0.0, button.Size.Height) + Widget.Offset;
+            if (Widget.Child is null)
+            {
+                // Remove the padding of the icon button.
+                offset -= new Offset(0.0, Widget.Padding.Vertical / 2);
+            }
+        }
+
+        RelativeRect position = RelativeRect.FromRect(
+            Rect.FromPoints(
+                button.LocalToGlobal(offset, ancestor: overlay),
+                button.LocalToGlobal(button.Size.BottomRight(Offset.Zero) + offset, ancestor: overlay)),
+            Offset.Zero & overlay.Size);
+        _lastPosition = position;
+        return position;
     }
+
+    /// <summary>
+    /// Shows a popup menu with the items supplied to <see cref="PopupMenuButton{T}.ItemBuilder"/> at the position of
+    /// the button.
+    /// </summary>
+    public void ShowButtonMenu()
+    {
+        // Ensure cached render objects are initialized
+        UpdateCachedObjects();
+
+        IReadOnlyList<PopupMenuEntry> items = Widget.ItemBuilder(Context);
+
+        // Only show the menu if there is something to show
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        Widget.OnOpened?.Invoke();
+        SetState(() => _isMenuExpanded = true);
+        PopupMenuRoute<T> route = PopupMenus.PushMenu(
+            context: Context,
+            items: items,
+            position: null,
+            positionBuilder: PositionBuilder,
+            initialValue: Widget.InitialValue,
+            elevation: Widget.Elevation,
+            shadowColor: Widget.ShadowColor,
+            surfaceTintColor: Widget.SurfaceTintColor,
+            semanticLabel: null,
+            shape: Widget.Shape,
+            menuPadding: Widget.MenuPadding,
+            color: Widget.Color,
+            useRootNavigator: Widget.UseRootNavigator,
+            constraints: Widget.Constraints,
+            clipBehavior: Widget.ClipBehavior,
+            routeSettings: Widget.RouteSettings,
+            popUpAnimationStyle: Widget.PopUpAnimationStyle,
+            requestFocus: Widget.RequestFocus);
+        EventLoop.RunAsync(async () =>
+        {
+            object? newValue = await route.Popped;
+            // Dart's `then` always runs as a microtask. This continuation may run inline, inside the pop itself, while
+            // the navigator still refuses the new routes that the callbacks may push.
+            EventLoop.ScheduleMicrotask(() => HandleMenuResult(newValue));
+        });
+    }
+
+    private void HandleMenuResult(object? newValue)
+    {
+        if (!Mounted)
+        {
+            return;
+        }
+
+        SetState(() => _isMenuExpanded = false);
+        if (newValue is null)
+        {
+            Widget.OnCanceled?.Invoke();
+            return;
+        }
+
+        Widget.OnSelected?.Invoke((T)newValue);
+    }
+
+    private bool CanRequestFocus =>
+        (MediaQuery.MaybeNavigationModeOf(Context) ?? NavigationMode.Traditional) switch
+        {
+            NavigationMode.Directional => true,
+            _ => Widget.Enabled,
+        };
 
     public override Widget Build(BuildContext context)
     {
-        ThemeData theme = Theme.Of(context);
-        PopupMenuThemeData popupTheme = PopupMenuTheme.Of(context);
-        bool useM3 = theme.UseMaterial3;
-        double elevation = _route.Elevation ?? popupTheme.Elevation ?? (useM3 ? 3 : 8);
-        Color? color = _route.Color
-                       ?? popupTheme.Color
-                       ?? (useM3 ? theme.ColorScheme.SurfaceContainer : null);
-        Color? surfaceTint = _route.SurfaceTintColor
-                             ?? popupTheme.SurfaceTintColor
-                             ?? (useM3 ? Colors.Transparent : null);
-        Color? shadow = _route.ShadowColor
-                        ?? popupTheme.ShadowColor
-                        ?? (useM3 ? theme.ColorScheme.Shadow : null);
-        ShapeBorder? shape = _route.Shape
-                             ?? popupTheme.Shape
-                             ?? (useM3 ? new RoundedRectangleBorder(borderRadius:
-                                 Plumix.Rendering.BorderRadius.Circular(4)) : null);
-        var children = new List<Widget>(_items.Count);
-        bool selectedItemWrapped = false;
-        double unit = 1.0 / (_items.Count + 1.5);
-        for (int i = 0; i < _items.Count; i++)
+        IconThemeData iconTheme = IconTheme.Of(context);
+        PopupMenuThemeData popupMenuTheme = PopupMenuTheme.Of(context);
+        bool enableFeedback = Widget.EnableFeedback ?? popupMenuTheme.EnableFeedback ?? true;
+
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+
+        if (Widget.Child is not null)
         {
-            Widget item = _items[i];
-            if (_initialValue is not null && _items[i].Represents(_initialValue))
+            Widget result = new Tooltip(
+                message: Widget.Tooltip ?? MaterialLocalizations.Of(context).ShowMenuTooltip,
+                child: new InkWell(
+                    borderRadius: Widget.BorderRadius,
+                    onTap: Widget.Enabled ? ShowButtonMenu : null,
+                    canRequestFocus: CanRequestFocus,
+                    radius: Widget.SplashRadius,
+                    enableFeedback: enableFeedback,
+                    child: Widget.Child));
+            MaterialTapTargetSize tapTargetSize = Widget.Style?.TapTargetSize ?? MaterialTapTargetSize.ShrinkWrap;
+            if (tapTargetSize == MaterialTapTargetSize.Padded)
             {
-                item = new ColoredBox(theme.HighlightColor, child: item);
-                if (!selectedItemWrapped)
-                {
-                    item = new PopupMenuEnsureVisible(item);
-                    selectedItemWrapped = true;
-                }
+                result = new ConstrainedBox(
+                    constraints: new BoxConstraints(
+                        MinWidth: WidgetConstants.MinInteractiveDimension,
+                        MinHeight: WidgetConstants.MinInteractiveDimension),
+                    child: result);
             }
-            double start = (i + 1) * unit;
-            double end = Math.Min(1, start + (1.5 * unit));
-            children.Add(new Opacity(Interval(_route.Progress, start, end), item));
+
+            // The button semantics are added here rather than by the InkWell so that assistive technologies describe
+            // the popup menu button the same way regardless of whether it is built from Child or from Icon, in which
+            // case the semantics come from the IconButton.
+            return new Semantics(
+                button: true,
+                enabled: Widget.Enabled,
+                expanded: _isMenuExpanded,
+                child: result);
         }
 
-        EdgeInsetsGeometry menuPaddingGeometry = _route.MenuPadding
-                                                 ?? popupTheme.MenuPadding
-                                                 ?? EdgeInsetsGeometry.Symmetric(vertical: 8);
-        Widget content = new SingleChildScrollView(
-            padding: menuPaddingGeometry.Resolve(Directionality.Of(context)),
-            child: new ListBody(children: children));
-        content = new Semantics(
-            role: SemanticsRole.Menu,
-            label: _route.SemanticLabel,
-            scopesRoute: true,
-            namesRoute: true,
-            explicitChildNodes: true,
-            child: content);
-        content = new IntrinsicWidth(stepWidth: 56, child: content);
-        content = new ConstrainedBox(
-            _route.Constraints ?? new BoxConstraints(MinWidth: 112, MaxWidth: 280),
-            content);
-        Alignment alignment = Directionality.Of(context) == TextDirection.Rtl
-            ? Alignment.TopLeft
-            : Alignment.TopRight;
-        content = new Align(
-            alignment: alignment,
-            widthFactor: Interval(_route.Progress, 0, unit),
-            heightFactor: Interval(_route.Progress, 0, unit * _items.Count),
-            child: content);
-        content = new Material(
-            type: MaterialType.Card,
-            elevation: elevation,
-            color: color,
-            shadowColor: shadow,
-            surfaceTintColor: surfaceTint,
-            shape: shape,
-            clipBehavior: _route.ClipBehavior,
-            child: content);
-        return new Opacity(Interval(_route.Progress, 0, 1.0 / 3.0), content);
-    }
-
-    private static double Interval(double value, double start, double end)
-    {
-        if (end <= start) return value >= end ? 1 : 0;
-        return Math.Clamp((value - start) / (end - start), 0, 1);
+        return new Semantics(
+            child: new IconButton(
+                key: StandardComponentType.MoreButton.Key(),
+                icon: new Semantics(
+                    expanded: _isMenuExpanded,
+                    child: Widget.Icon ?? new Icon(Icons.Adaptive.More)),
+                padding: Widget.Padding,
+                splashRadius: Widget.SplashRadius,
+                iconSize: Widget.IconSize ?? popupMenuTheme.IconSize ?? iconTheme.Size,
+                color: Widget.IconColor ?? popupMenuTheme.IconColor ?? iconTheme.Color,
+                tooltip: Widget.Tooltip ?? MaterialLocalizations.Of(context).ShowMenuTooltip,
+                onPressed: Widget.Enabled ? ShowButtonMenu : null,
+                enableFeedback: enableFeedback,
+                style: Widget.Style));
     }
 }
 
-internal sealed class PopupMenuEnsureVisible : StatefulWidget
+/// <summary>
+/// The cursor of a menu item's <see cref="InkWell"/>, which resolves it against <see cref="WidgetState.Disabled"/>,
+/// <see cref="WidgetState.Hovered"/> and <see cref="WidgetState.Focused"/>.
+/// </summary>
+internal sealed class PopupMenuEffectiveMouseCursor(
+    MouseCursor? widgetCursor,
+    IWidgetStateProperty<MouseCursor?>? themeCursor)
+    : WidgetStateMouseCursor("WidgetStateMouseCursor(PopupMenuItemState)")
 {
-    public PopupMenuEnsureVisible(Widget child, Key? key = null) : base(key)
-    {
-        Child = child ?? throw new ArgumentNullException(nameof(child));
-    }
-
-    public Widget Child { get; }
-
-    public override State CreateState() => new PopupMenuEnsureVisibleState();
-
-    private sealed class PopupMenuEnsureVisibleState : State<PopupMenuEnsureVisible>
-    {
-        private int _attempts;
-
-        private PopupMenuEnsureVisible CurrentWidget => (PopupMenuEnsureVisible)StateWidget;
-
-        public override void InitState()
-        {
-            SchedulerBinding.Instance.AddPostFrameCallback(EnsureVisible);
-        }
-
-        public override Widget Build(BuildContext context) => CurrentWidget.Child;
-
-        private void EnsureVisible(TimeSpan timestamp)
-        {
-            _attempts++;
-            if (!Mounted)
-            {
-                return;
-            }
-
-            // The menu's scrollable only exists once the route's list has been laid out, so retry a
-            // couple of frames before giving up.
-            if (Scrollable.MaybeOf(Context) != null)
-            {
-                _ = Scrollable.EnsureVisible(Context);
-                return;
-            }
-
-            if (_attempts < 3)
-            {
-                SchedulerBinding.Instance.AddPostFrameCallback(EnsureVisible);
-            }
-        }
-    }
+    public override MouseCursor Resolve(IReadOnlySet<WidgetState> states) =>
+        WidgetStateProperty<MouseCursor?>.ResolveAs(widgetCursor, states)
+        ?? themeCursor?.Resolve(states)
+        ?? AdaptiveClickable.Resolve(states);
 }
 
-internal sealed class PopupMenuPositionLayout : SingleChildRenderObjectWidget
+/// <summary>Dart's <c>_PopupMenuDefaultsM2</c> and the generated <c>_PopupMenuDefaultsM3</c>.</summary>
+internal static class PopupMenuDefaults
 {
-    public PopupMenuPositionLayout(
-        RelativeRect position,
-        EdgeInsets safePadding,
-        IReadOnlyList<DisplayFeature>? displayFeatures,
-        Widget child)
-        : base(child)
+    public static readonly EdgeInsets M2MenuItemPadding = EdgeInsets.Symmetric(horizontal: 16.0);
+
+    public static readonly EdgeInsets M3MenuItemPadding = EdgeInsets.Symmetric(horizontal: 12.0);
+
+    public static PopupMenuThemeData For(ThemeData theme) => theme.UseMaterial3 ? M3(theme) : M2(theme);
+
+    public static PopupMenuThemeData M2(ThemeData theme) => new(
+        Elevation: 8.0,
+        TextStyle: theme.TextTheme.TitleMedium,
+        MenuPadding: EdgeInsets.Symmetric(vertical: 8.0));
+
+    public static PopupMenuThemeData M3(ThemeData theme)
     {
-        Position = position;
-        SafePadding = safePadding;
-        DisplayFeatures = displayFeatures ?? [];
-    }
-
-    public RelativeRect Position { get; }
-    public EdgeInsets SafePadding { get; }
-    public IReadOnlyList<DisplayFeature> DisplayFeatures { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context) =>
-        new RenderPopupMenuPositionLayout(
-            Position,
-            SafePadding,
-            DisplayFeatures,
-            Directionality.Of(context));
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var layout = (RenderPopupMenuPositionLayout)renderObject;
-        layout.Position = Position;
-        layout.SafePadding = SafePadding;
-        layout.DisplayFeatures = DisplayFeatures;
-        layout.TextDirection = Directionality.Of(context);
-    }
-}
-
-internal sealed class RenderPopupMenuPositionLayout : RenderShiftedBox
-{
-    private RelativeRect _position;
-    private EdgeInsets _safePadding;
-    private IReadOnlyList<DisplayFeature> _displayFeatures;
-    private TextDirection _textDirection;
-
-    public RenderPopupMenuPositionLayout(
-        RelativeRect position,
-        EdgeInsets safePadding,
-        IReadOnlyList<DisplayFeature> displayFeatures,
-        TextDirection textDirection) : base(null)
-    {
-        _position = position;
-        _safePadding = safePadding;
-        _displayFeatures = displayFeatures;
-        _textDirection = textDirection;
-    }
-
-    public RelativeRect Position { get => _position; set { if (_position != value) { _position = value; MarkNeedsLayout(); } } }
-    public EdgeInsets SafePadding
-    {
-        get => _safePadding;
-        set
-        {
-            if (_safePadding != value)
-            {
-                _safePadding = value;
-                MarkNeedsLayout();
-            }
-        }
-    }
-    public IReadOnlyList<DisplayFeature> DisplayFeatures
-    {
-        get => _displayFeatures;
-        set
-        {
-            if (_displayFeatures.SequenceEqual(value)) return;
-            _displayFeatures = value;
-            MarkNeedsLayout();
-        }
-    }
-    public TextDirection TextDirection { get => _textDirection; set { if (_textDirection != value) { _textDirection = value; MarkNeedsLayout(); } } }
-
-    protected override void PerformLayout()
-    {
-        Size = Constraints.Constrain(Constraints.Biggest);
-        if (Child is null) return;
-        double horizontalInset = 16 + SafePadding.Left + SafePadding.Right;
-        double verticalInset = 16 + SafePadding.Top + SafePadding.Bottom;
-        Child.Layout(new BoxConstraints(
-            MaxWidth: Math.Max(0, Size.Width - horizontalInset),
-            MaxHeight: Math.Max(0, Size.Height - verticalInset)), parentUsesSize: true);
-        Rect availableRegion = ResolveAvailableRegion();
-        double x = Position.Left > Position.Right
-            ? Size.Width - Position.Right - Child.Size.Width
-            : Position.Left < Position.Right
-                ? Position.Left
-                : TextDirection == TextDirection.Rtl
-                    ? Size.Width - Position.Right - Child.Size.Width
-                    : Position.Left;
-        double y = Position.Top;
-        double leftLimit = availableRegion.Left + 8 + SafePadding.Left;
-        double rightLimit = availableRegion.Right - 8 - SafePadding.Right;
-        double topLimit = availableRegion.Top + 8 + SafePadding.Top;
-        double bottomLimit = availableRegion.Bottom - 8 - SafePadding.Bottom;
-        x = Math.Clamp(x, leftLimit, Math.Max(leftLimit, rightLimit - Child.Size.Width));
-        y = Math.Clamp(y, topLimit, Math.Max(topLimit, bottomLimit - Child.Size.Height));
-        ((BoxParentData)Child.parentData!).offset = new Offset(x, y);
-    }
-
-    private Rect ResolveAvailableRegion()
-    {
-        var regions = new List<Rect> { (Offset.Zero & Size) };
-        foreach (DisplayFeature feature in DisplayFeatures)
-        {
-            var next = new List<Rect>();
-            foreach (Rect region in regions)
-            {
-                Rect bounds = feature.Bounds.Intersect(region);
-                if (bounds.Width <= 0 || bounds.Height <= 0)
-                {
-                    next.Add(region);
-                }
-                else if (bounds.Height >= region.Height && bounds.Width < region.Width)
-                {
-                    next.Add(Rect.FromLTWH(region.Left, region.Top, bounds.Left - region.Left, region.Height));
-                    next.Add(Rect.FromLTWH(bounds.Right, region.Top, region.Right - bounds.Right, region.Height));
-                }
-                else if (bounds.Width >= region.Width && bounds.Height < region.Height)
-                {
-                    next.Add(Rect.FromLTWH(region.Left, region.Top, region.Width, bounds.Top - region.Top));
-                    next.Add(Rect.FromLTWH(region.Left, bounds.Bottom, region.Width, region.Bottom - bounds.Bottom));
-                }
-                else
-                {
-                    next.Add(region);
-                }
-            }
-            regions = next.Where(region => region.Width > 0 && region.Height > 0).ToList();
-        }
-
-        Rect anchor = Position.ToRect(Offset.Zero & Size);
-        return regions.MinBy(region =>
-        {
-            double dx = region.Center.Dx - anchor.Center.Dx;
-            double dy = region.Center.Dy - anchor.Center.Dy;
-            return (dx * dx) + (dy * dy);
-        });
+        ColorScheme colors = theme.ColorScheme;
+        return new PopupMenuThemeData(
+            Elevation: 3.0,
+            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states => theme.TextTheme.LabelLarge.Apply(
+                color: states.Contains(WidgetState.Disabled) ? colors.OnSurface.WithOpacity(0.38) : colors.OnSurface)),
+            Color: colors.SurfaceContainer,
+            ShadowColor: colors.Shadow,
+            SurfaceTintColor: Colors.Transparent,
+            Shape: new RoundedRectangleBorder(borderRadius: BorderRadius.All(Radius.Circular(4.0))),
+            MenuPadding: EdgeInsets.Symmetric(vertical: 8.0));
     }
 }
