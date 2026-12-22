@@ -82,301 +82,79 @@ public sealed class DrawerController : StatefulWidget
 
 public sealed class DrawerControllerState : State<DrawerController>
 {
-    private const double DefaultWidth = 304.0;
-    private const double DefaultEdgeDragWidth = 20.0;
-    private const double MinFlingVelocityPixelsPerSecond = 365.0;
+    private const double Width = 304.0;
+    private const double EdgeDragWidth = 20.0;
+    private const double MinFlingVelocity = 365.0;
     private static readonly TimeSpan BaseSettleDuration = TimeSpan.FromMilliseconds(246);
-    private readonly LabeledGlobalKey<State> _drawerKey = new("drawer");
+
     private readonly FocusScopeNode _focusScopeNode = new();
+    private readonly LabeledGlobalKey<State> _drawerKey = new("drawer");
+    private readonly LabeledGlobalKey<State> _gestureDetectorKey = new("drawer gesture detector");
     private AnimationController _controller = null!;
     private LocalHistoryEntry? _historyEntry;
-    private ModalRoute? _historyRoute;
-    private bool _isDragging;
+    private bool _disposed;
     private bool _previouslyOpened;
-
-    private DrawerController CurrentWidget => (DrawerController)StateWidget;
-
-    public double Progress => _controller.Value;
-
-    public bool IsOpen => _controller.Value >= 0.5;
 
     public override void InitState()
     {
+        base.InitState();
         _controller = new AnimationController(duration: BaseSettleDuration, vsync: this);
-        _controller.Changed += HandleAnimationChanged;
-        _controller.AddStatusListener(HandleAnimationStatusChanged);
-        _controller.SetValue(CurrentWidget.IsDrawerOpen ? 1.0 : 0.0);
+        _controller.SetValue(Widget.IsDrawerOpen ? 1.0 : 0.0);
+        _controller.AddListener(AnimationChanged);
+        _controller.AddStatusListener(AnimationStatusChanged);
+    }
+
+    public override void Dispose()
+    {
+        _disposed = true;
+        RemoveHistoryEntry();
+        _controller.Dispose();
+        _focusScopeNode.Dispose();
+        base.Dispose();
     }
 
     public override void DidUpdateWidget(DrawerController oldWidget)
     {
-        var oldController = (DrawerController)oldWidget;
-        if (_controller.Status.IsAnimating() || _isDragging)
+        base.DidUpdateWidget(oldWidget);
+        if (_controller.Status.IsAnimating())
         {
             // Don't snap the drawer open or shut while the user is dragging.
             return;
         }
 
-        if (CurrentWidget.IsDrawerOpen != oldController.IsDrawerOpen)
+        if (Widget.IsDrawerOpen != oldWidget.IsDrawerOpen)
         {
-            _controller.SetValue(CurrentWidget.IsDrawerOpen ? 1.0 : 0.0);
+            _controller.SetValue(Widget.IsDrawerOpen ? 1.0 : 0.0);
         }
     }
 
-    public override void Dispose()
+    private void AnimationChanged()
     {
-        RemoveHistoryEntry();
-        _controller.Changed -= HandleAnimationChanged;
-        _controller.RemoveStatusListener(HandleAnimationStatusChanged);
-        _controller.Dispose();
-        _focusScopeNode.Dispose();
-
-        base.Dispose();
-    }
-
-    public void Open()
-    {
-        _controller.Fling();
-        CurrentWidget.DrawerCallback?.Invoke(true);
-    }
-
-    public void Close()
-    {
-        _controller.Fling(velocity: -1.0);
-        CurrentWidget.DrawerCallback?.Invoke(false);
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        Widget result = _controller.Value <= 0
-            ? BuildClosedDrawer(context)
-            : BuildOpenDrawer(context);
-        return new ListTileTheme(
-            data: ListTileTheme.Of(context) with { Style = ListTileStyle.Drawer },
-            child: result);
-    }
-
-    private Widget BuildClosedDrawer(BuildContext context)
-    {
-        if (!CurrentWidget.EnableOpenDragGesture || IsDesktopPlatform(Theme.Of(context).Platform))
+        SetState(() =>
         {
-            return new SizedBox();
-        }
-
-        TextDirection textDirection = Directionality.Of(context);
-        bool isOnLeft = IsOnLeft(CurrentWidget.Alignment, textDirection);
-        double dragAreaWidth = ResolveEdgeDragWidth(context, textDirection);
-        return new Stack(
-            fit: StackFit.Expand,
-            children:
-            [
-                new Positioned(
-                    left: isOnLeft ? 0 : null,
-                    top: 0,
-                    right: isOnLeft ? null : 0,
-                    bottom: 0,
-                    width: dragAreaWidth,
-                    child: new GestureDetector(
-                        excludeFromSemantics: true,
-                        behavior: HitTestBehavior.Translucent,
-                        onHorizontalDragStart: _ => HandleDragStart(),
-                        onHorizontalDragUpdate: HandleDragUpdate,
-                        onHorizontalDragEnd: HandleDragEnd,
-                        onHorizontalDragCancel: HandleDragCancel,
-                        dragStartBehavior: CurrentWidget.DragStartBehavior,
-                        child: new SizedBox())),
-            ]);
-    }
-
-    private Widget BuildOpenDrawer(BuildContext context)
-    {
-        TextDirection textDirection = Directionality.Of(context);
-        bool isOnLeft = IsOnLeft(CurrentWidget.Alignment, textDirection);
-        double drawerWidth = ResolveDrawerWidth(context);
-        double offset = -(1.0 - _controller.Value) * drawerWidth;
-        var drawerTheme = DrawerTheme.Of(context);
-        Color baseScrimColor = CurrentWidget.ScrimColor
-                               ?? drawerTheme.ScrimColor
-                               ?? Color.FromARGB(0x8A, 0, 0, 0);
-        Color scrimColor = ApplyOpacity(baseScrimColor, _controller.Value);
-        bool platformHasBackButton = PlatformDefaults.TargetPlatform == TargetPlatform.Android;
-        var localizations = MaterialLocalizations.Of(context);
-
-        Widget child = new DrawerControllerScope(
-            controller: CurrentWidget,
-            child: new RepaintBoundary(
-                child: new Stack(
-                    fit: StackFit.Expand,
-                    children:
-                    [
-                        new BlockSemantics(
-                            child: new ExcludeSemantics(
-                                excluding: platformHasBackButton,
-                                child: new GestureDetector(
-                                    excludeFromSemantics: true,
-                                    behavior: HitTestBehavior.Opaque,
-                                    onTap: CurrentWidget.DrawerBarrierDismissible ? Close : null,
-                                    child: new Semantics(
-                                        label: localizations.ModalBarrierDismissLabel,
-                                        child: new ColoredBox(
-                                            color: scrimColor,
-                                            child: new SizedBox()))))),
-                        new Positioned(
-                            left: isOnLeft ? offset : null,
-                            top: 0,
-                            right: isOnLeft ? null : offset,
-                            bottom: 0,
-                                child: new RepaintBoundary(
-                                    child: new FocusScope(
-                                        key: _drawerKey,
-                                        focusScopeNode: _focusScopeNode,
-                                        child: CurrentWidget.Child))),
-                    ])));
-
-        if (IsDesktopPlatform(Theme.Of(context).Platform))
-        {
-            return child;
-        }
-
-        return new GestureDetector(
-            excludeFromSemantics: true,
-            behavior: HitTestBehavior.Opaque,
-            onHorizontalDragStart: _ => HandleDragStart(),
-            onHorizontalDragUpdate: HandleDragUpdate,
-            onHorizontalDragEnd: HandleDragEnd,
-            onHorizontalDragCancel: HandleDragCancel,
-            dragStartBehavior: CurrentWidget.DragStartBehavior,
-            child: child);
-    }
-
-    private void HandleDragStart()
-    {
-        _controller.Stop();
-        _isDragging = true;
-        EnsureHistoryEntry();
-    }
-
-    private void HandleDragUpdate(DragUpdateDetails details)
-    {
-        if (!_isDragging)
-        {
-            return;
-        }
-
-        double drawerWidth = ResolveDrawerWidth(Context);
-        TextDirection textDirection = Directionality.Of(Context);
-        double directionFactor = IsOnLeft(CurrentWidget.Alignment, textDirection) ? 1.0 : -1.0;
-        _controller.SetValue(
-            _controller.Value + ((details.PrimaryDelta ?? 0.0) / drawerWidth * directionFactor));
-
-        bool opened = _controller.Value > 0.5;
-        if (opened != _previouslyOpened)
-        {
-            CurrentWidget.DrawerCallback?.Invoke(opened);
-        }
-
-        _previouslyOpened = opened;
-    }
-
-    private void HandleDragEnd(DragEndDetails details)
-    {
-        if (!_isDragging)
-        {
-            return;
-        }
-
-        _isDragging = false;
-        double drawerWidth = ResolveDrawerWidth(Context);
-        TextDirection textDirection = Directionality.Of(Context);
-        double directionFactor = IsOnLeft(CurrentWidget.Alignment, textDirection) ? 1.0 : -1.0;
-        double velocity = (details.PrimaryVelocity ?? 0.0) * directionFactor;
-        if (Math.Abs(velocity) >= MinFlingVelocityPixelsPerSecond)
-        {
-            double visualVelocity = velocity / drawerWidth;
-            Settle(visualVelocity > 0, Math.Abs(visualVelocity));
-            return;
-        }
-
-        Settle(_controller.Value >= 0.5);
-    }
-
-    private void HandleDragCancel()
-    {
-        if (!_isDragging)
-        {
-            return;
-        }
-
-        _isDragging = false;
-        Settle(_controller.Value >= 0.5);
-    }
-
-    private void Settle(bool open, double? normalizedVelocity = null)
-    {
-        if (open)
-        {
-            EnsureHistoryEntry();
-            _controller.Fling(Math.Max(1.0, normalizedVelocity ?? 1.0));
-        }
-        else
-        {
-            RemoveHistoryEntry();
-            _controller.Fling(-Math.Max(1.0, normalizedVelocity ?? 1.0));
-        }
-
-        CurrentWidget.DrawerCallback?.Invoke(open);
+            // The animation controller's state is our build state, and it changed already.
+        });
     }
 
     private void EnsureHistoryEntry()
     {
-        var route = ModalRoute.MaybeOf(Context);
-        if (route is null)
+        if (_historyEntry is not null || ModalRoute.MaybeOf(Context) is not { } route)
         {
             return;
         }
 
-        if (_historyEntry is not null && ReferenceEquals(_historyRoute, route))
-        {
-            return;
-        }
-
-        RemoveHistoryEntry();
-        var entry = new LocalHistoryEntry(
-            onRemove: HandleHistoryEntryRemoved,
-            impliesAppBarDismissal: false);
-        route.AddLocalHistoryEntry(entry);
-        _historyEntry = entry;
-        _historyRoute = route;
-        _focusScopeNode.RequestFocus();
+        _historyEntry = new LocalHistoryEntry(onRemove: HandleHistoryEntryRemoved, impliesAppBarDismissal: false);
+        route.AddLocalHistoryEntry(_historyEntry);
+        FocusScope.Of(Context).SetFirstFocus(_focusScopeNode);
     }
 
     private void RemoveHistoryEntry()
     {
-        var entry = _historyEntry;
+        _historyEntry?.Remove();
         _historyEntry = null;
-        _historyRoute = null;
-        entry?.Remove();
     }
 
-    private void HandleHistoryEntryRemoved()
-    {
-        _historyEntry = null;
-        _historyRoute = null;
-        Close();
-    }
-
-    private void HandleAnimationChanged()
-    {
-        if (Mounted)
-        {
-            SetState(() => { });
-        }
-    }
-
-    // The history entry follows the animation's direction: an opening drawer owns a pop target, a
-    // closing one gives it up. The terminal statuses leave it alone.
-    private void HandleAnimationStatusChanged(AnimationStatus status)
+    private void AnimationStatusChanged(AnimationStatus status)
     {
         switch (status)
         {
@@ -384,53 +162,228 @@ public sealed class DrawerControllerState : State<DrawerController>
                 EnsureHistoryEntry();
                 break;
             case AnimationStatus.Reverse:
+            case AnimationStatus.Dismissed:
                 RemoveHistoryEntry();
                 break;
-            default:
-                break;
         }
     }
 
-    private double ResolveDrawerWidth(BuildContext context)
+    private void HandleHistoryEntryRemoved()
     {
-        if (_drawerKey.CurrentContext?.FindRenderObject() is RenderBox { HasSize: true } renderBox)
+        _historyEntry = null;
+        if (_disposed || !Mounted)
         {
-            return renderBox.Size.Width;
+            return;
         }
 
-        return CurrentWidget.Child is Drawer drawer
-            ? drawer.ResolveEffectiveWidthForScaffold(context)
-            : DefaultWidth;
+        if (_controller.Status is not (AnimationStatus.Dismissed or AnimationStatus.Reverse))
+        {
+            Close();
+        }
     }
 
-    private double ResolveEdgeDragWidth(BuildContext context, TextDirection textDirection)
+    private void HandleDragDown(DragDownDetails details)
     {
-        if (CurrentWidget.EdgeDragWidth.HasValue)
+        _ = details;
+        _controller.Stop();
+        EnsureHistoryEntry();
+    }
+
+    private void HandleDragCancel()
+    {
+        if (_controller.Status == AnimationStatus.Dismissed || _controller.IsAnimating)
         {
-            return CurrentWidget.EdgeDragWidth.Value;
+            return;
         }
 
-        EdgeInsets padding = MediaQuery.MaybePaddingOf(context) ?? default;
-        bool isOnLeft = IsOnLeft(CurrentWidget.Alignment, textDirection);
-        return DefaultEdgeDragWidth + (isOnLeft ? padding.Left : padding.Right);
-    }
-
-    private static bool IsOnLeft(DrawerAlignment alignment, TextDirection textDirection)
-    {
-        return alignment switch
+        if (_controller.Value < 0.5)
         {
-            DrawerAlignment.Start => textDirection == TextDirection.Ltr,
-            DrawerAlignment.End => textDirection == TextDirection.Rtl,
-            _ => true,
-        };
+            Close();
+        }
+        else
+        {
+            Open();
+        }
     }
 
-    private static bool IsDesktopPlatform(TargetPlatform platform)
+    // The width is only an estimate until the drawer has been laid out.
+    private double DrawerWidth => _drawerKey.CurrentContext?.FindRenderObject() is RenderBox box
+        ? box.Size.Width
+        : Width;
+
+    private int DirectionFactor => (Directionality.Of(Context), Widget.Alignment) switch
     {
-        return platform is TargetPlatform.Windows or TargetPlatform.Linux or TargetPlatform.MacOS;
+        (TextDirection.Rtl, DrawerAlignment.Start) => -1,
+        (TextDirection.Rtl, _) => 1,
+        (_, DrawerAlignment.Start) => 1,
+        _ => -1,
+    };
+
+    private void Move(DragUpdateDetails details)
+    {
+        _controller.SetValue(_controller.Value + (details.PrimaryDelta!.Value / DrawerWidth * DirectionFactor));
+
+        bool opened = _controller.Value > 0.5;
+        if (opened != _previouslyOpened)
+        {
+            Widget.DrawerCallback?.Invoke(opened);
+        }
+
+        _previouslyOpened = opened;
     }
 
-    private static Color ApplyOpacity(Color color, double opacity) => color.WithValues(alpha: color.A * opacity);
+    private void Settle(DragEndDetails details)
+    {
+        if (_controller.Status == AnimationStatus.Dismissed)
+        {
+            return;
+        }
+
+        double xVelocity = details.Velocity.PixelsPerSecond.Dx;
+        if (Math.Abs(xVelocity) >= MinFlingVelocity)
+        {
+            double visualVelocity = xVelocity / DrawerWidth * DirectionFactor;
+            _controller.Fling(visualVelocity);
+            if (visualVelocity < 0.0)
+            {
+                // We explicitly remove the history entry here because the drawer may already be animating closed
+                // (AnimationStatus.Reverse) when the drag begins. In that case, flinging it closed again does not
+                // change the animation status, so the status listener will not fire.
+                RemoveHistoryEntry();
+            }
+
+            Widget.DrawerCallback?.Invoke(visualVelocity > 0.0);
+        }
+        else if (_controller.Value < 0.5)
+        {
+            Close();
+        }
+        else
+        {
+            Open();
+        }
+    }
+
+    /// <summary>
+    /// Starts an animation to open the drawer. Typically called by <see cref="ScaffoldState.OpenDrawer"/>.
+    /// </summary>
+    public void Open()
+    {
+        _controller.Fling();
+        Widget.DrawerCallback?.Invoke(true);
+    }
+
+    /// <summary>Starts an animation to close the drawer.</summary>
+    public void Close()
+    {
+        _controller.Fling(velocity: -1.0);
+        // Explicitly removed here for the same reason as in Settle.
+        RemoveHistoryEntry();
+        Widget.DrawerCallback?.Invoke(false);
+    }
+
+    private AlignmentDirectional DrawerOuterAlignment => Widget.Alignment == DrawerAlignment.Start
+        ? AlignmentDirectional.CenterStart
+        : AlignmentDirectional.CenterEnd;
+
+    private AlignmentDirectional DrawerInnerAlignment => Widget.Alignment == DrawerAlignment.Start
+        ? AlignmentDirectional.CenterEnd
+        : AlignmentDirectional.CenterStart;
+
+    private double ResolveDragAreaWidth(BuildContext context)
+    {
+        if (Widget.EdgeDragWidth is { } edgeDragWidth)
+        {
+            return edgeDragWidth;
+        }
+
+        EdgeInsets padding = MediaQuery.PaddingOf(context);
+        bool isOnLeft = (Widget.Alignment == DrawerAlignment.Start)
+                        == (Directionality.Of(context) == TextDirection.Ltr);
+        return EdgeDragWidth + (isOnLeft ? padding.Left : padding.Right);
+    }
+
+    private Widget BuildDrawer(BuildContext context)
+    {
+        bool isDesktop = Theme.Of(context).Platform
+            is TargetPlatform.MacOS or TargetPlatform.Linux or TargetPlatform.Windows;
+        double dragAreaWidth = ResolveDragAreaWidth(context);
+
+        if (_controller.Status == AnimationStatus.Dismissed)
+        {
+            if (!Widget.EnableOpenDragGesture || isDesktop)
+            {
+                return SizedBox.Shrink();
+            }
+
+            return new Align(
+                alignment: DrawerOuterAlignment,
+                child: new GestureDetector(
+                    key: _gestureDetectorKey,
+                    onHorizontalDragUpdate: Move,
+                    onHorizontalDragEnd: Settle,
+                    behavior: HitTestBehavior.Translucent,
+                    excludeFromSemantics: true,
+                    dragStartBehavior: Widget.DragStartBehavior,
+                    child: new LimitedBox(
+                        maxHeight: 0.0,
+                        child: new SizedBox(width: dragAreaWidth, height: double.PositiveInfinity))));
+        }
+
+        bool platformHasBackButton = PlatformDefaults.TargetPlatform == TargetPlatform.Android;
+        Color scrimColor = Widget.ScrimColor ?? DrawerTheme.Of(context).ScrimColor ?? Colors.Black54;
+        Widget drawerScrim = new ColoredBox(
+            color: scrimColor.WithValues(alpha: scrimColor.A * _controller.Value),
+            child: new LimitedBox(maxWidth: 0.0, maxHeight: 0.0, child: SizedBox.Expand()));
+
+        Widget child = new DrawerControllerScope(
+            controller: Widget,
+            child: new RepaintBoundary(
+                child: new Stack(
+                    children:
+                    [
+                        new BlockSemantics(
+                            // On Android, the back button is used to dismiss a modal.
+                            child: new ExcludeSemantics(
+                                excluding: platformHasBackButton,
+                                child: new GestureDetector(
+                                    onTap: Widget.DrawerBarrierDismissible ? Close : null,
+                                    child: new Semantics(
+                                        label: MaterialLocalizations.Of(context).ModalBarrierDismissLabel,
+                                        child: drawerScrim)))),
+                        new Align(
+                            alignment: DrawerOuterAlignment,
+                            child: new Align(
+                                alignment: DrawerInnerAlignment,
+                                widthFactor: _controller.Value,
+                                child: new RepaintBoundary(
+                                    child: new FocusScope(
+                                        key: _drawerKey,
+                                        focusScopeNode: _focusScopeNode,
+                                        child: Widget.Child)))),
+                    ])));
+
+        if (isDesktop)
+        {
+            return child;
+        }
+
+        return new GestureDetector(
+            key: _gestureDetectorKey,
+            onHorizontalDragDown: HandleDragDown,
+            onHorizontalDragUpdate: Move,
+            onHorizontalDragEnd: Settle,
+            onHorizontalDragCancel: HandleDragCancel,
+            excludeFromSemantics: true,
+            dragStartBehavior: Widget.DragStartBehavior,
+            child: child);
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
+        return ListTileTheme.Merge(style: ListTileStyle.Drawer, child: BuildDrawer(context));
+    }
 }
 
 internal sealed class DrawerControllerScope : InheritedWidget

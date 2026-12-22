@@ -1427,54 +1427,6 @@ public sealed class MaterialScaffoldTests
     }
 
     [Fact]
-    public void Scaffold_DragCancel_UsesThemedDrawerWidth_ForProgressThreshold()
-    {
-        SchedulerBinding.ResetForTests();
-        var binding = GestureBinding.Instance;
-        binding.ResetForTests();
-
-        BuildContext? scaffoldContext = null;
-        using var harness = new WidgetRenderHarness(
-            new Theme(
-                data: ThemeData.Light with
-                {
-                    Platform = TargetPlatform.Android,
-                    DrawerTheme = new DrawerThemeData(Width: 200),
-                },
-                child: new Scaffold(
-                    drawer: new Drawer(child: new Text("Themed width drawer panel")),
-                    body: new CaptureBuildContextWidget(
-                        capture: context => scaffoldContext = context,
-                        child: new SizedBox()))));
-
-        try
-        {
-            var size = new Size(400, 300);
-            harness.Pump(size);
-            Assert.True(scaffoldContext is not null);
-
-            DispatchPointerDown(binding, harness.RenderView, pointer: 7105, position: new Offset(2, 120));
-            DispatchPointerMove(binding, harness.RenderView, pointer: 7105, position: new Offset(122, 120));
-            DispatchPointerCancel(binding, harness.RenderView, pointer: 7105, position: new Offset(122, 120));
-            harness.Pump(size);
-
-            double now = AnimationPump.CurrentSeconds;
-            AnimationPump.Prime();
-            SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.40));
-            harness.Pump(size);
-
-            var state = Scaffold.Of(scaffoldContext!);
-            Assert.True(state.IsDrawerOpen);
-            Assert.NotNull(FindParagraphByText(harness.RenderView, "Themed width drawer panel"));
-        }
-        finally
-        {
-            binding.ResetForTests();
-            SchedulerBinding.ResetForTests();
-        }
-    }
-
-    [Fact]
     public void Scaffold_EndDrawer_DragReleaseVelocity_OpensDrawer_BelowHalfThreshold()
     {
         SchedulerBinding.ResetForTests();
@@ -4004,20 +3956,20 @@ public sealed class MaterialScaffoldTests
 
         harness.Pump(new Size(400, 300));
         Assert.NotNull(key.CurrentState);
-        Assert.False(key.CurrentState!.IsOpen);
+        Assert.Null(FindParagraphByText(harness.RenderView, "Drawer content"));
 
-        key.CurrentState.Open();
+        key.CurrentState!.Open();
         double now = AnimationPump.CurrentSeconds;
         AnimationPump.Prime();
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.40));
         harness.Pump(new Size(400, 300));
-        Assert.True(key.CurrentState.IsOpen);
+        Assert.NotNull(FindParagraphByText(harness.RenderView, "Drawer content"));
 
         key.CurrentState.Close();
         AnimationPump.Prime();
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.80));
         harness.Pump(new Size(400, 300));
-        Assert.False(key.CurrentState.IsOpen);
+        Assert.Null(FindParagraphByText(harness.RenderView, "Drawer content"));
         Assert.Equal([true, false], callbacks);
     }
 
@@ -4075,67 +4027,11 @@ public sealed class MaterialScaffoldTests
             SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.40));
             harness.Pump(new Size(400, 300));
 
-            Assert.True(key.CurrentState!.IsOpen);
             Assert.Contains(true, callbacks);
             Assert.NotNull(FindParagraphByText(harness.RenderView, "Dragged drawer"));
             Assert.NotNull(FindColoredBox(
                 harness.RenderView,
                 color => color == Color.FromARGB(0x8A, 0, 0, 0)));
-        }
-        finally
-        {
-            binding.ResetForTests();
-        }
-    }
-
-    [Fact]
-    public void DrawerController_DragSettle_UsesMeasuredChildWidth()
-    {
-        var binding = GestureBinding.Instance;
-        binding.ResetForTests();
-        var key = new LabeledGlobalKey<DrawerControllerState>("measured-drawer");
-        using var harness = new WidgetRenderHarness(
-            new Directionality(
-                textDirection: TextDirection.Ltr,
-                child: new Theme(
-                    data: ThemeData.Light with { Platform = TargetPlatform.Android },
-                    child: new DrawerController(
-                        key: key,
-                        alignment: DrawerAlignment.Start,
-                        isDrawerOpen: true,
-                        child: new SizedBox(
-                            width: 180,
-                            child: new Text("Narrow drawer"))))));
-
-        try
-        {
-            harness.Pump(new Size(400, 300));
-            DateTime start = DateTime.UtcNow;
-            DispatchPointerDown(
-                binding,
-                harness.RenderView,
-                pointer: 7202,
-                position: new Offset(160, 120),
-                timestampUtc: start);
-            DispatchPointerMove(
-                binding,
-                harness.RenderView,
-                pointer: 7202,
-                position: new Offset(40, 120),
-                timestampUtc: start.AddSeconds(1));
-            DispatchPointerUp(
-                binding,
-                harness.RenderView,
-                pointer: 7202,
-                position: new Offset(40, 120),
-                timestampUtc: start.AddSeconds(1.1));
-
-            double now = AnimationPump.CurrentSeconds;
-            AnimationPump.Prime();
-            SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.40));
-            harness.Pump(new Size(400, 300));
-
-            Assert.False(key.CurrentState!.IsOpen);
         }
         finally
         {

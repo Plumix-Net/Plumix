@@ -108,11 +108,6 @@ public sealed class Drawer : StatelessWidget
                     child: Child)));
     }
 
-    internal double ResolveEffectiveWidthForScaffold(BuildContext context)
-    {
-        return Width ?? DrawerTheme.Of(context).Width ?? DefaultWidth;
-    }
-
     private static ShapeBorder? ResolveDefaultShape(
         bool useMaterial3,
         bool isDrawerStart,

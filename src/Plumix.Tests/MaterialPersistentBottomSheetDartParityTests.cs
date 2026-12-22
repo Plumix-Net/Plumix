@@ -287,5 +287,6 @@ public sealed class MaterialPersistentBottomSheetDartParityTests
         scaffoldKey.CurrentState.OpenEndDrawer();
         tester.PumpAndSettle();
         AssertExpanded(start: false, end: true);
+        handle.Dispose();
     }
 }

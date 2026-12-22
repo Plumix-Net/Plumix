@@ -240,12 +240,13 @@ internal sealed class NavigationRailState : State<NavigationRail>
             mainChildren.Add(new SizedBox(height: 8));
         }
 
+        var destinationTiles = new List<Widget>();
         for (int index = 0; index < widget.Destinations.Count; index++)
         {
             var destination = widget.Destinations[index];
             bool selected = widget.SelectedIndex == index;
             int capturedIndex = index;
-            mainChildren.Add(new NavigationRailDestinationTile(
+            destinationTiles.Add(new NavigationRailDestinationTile(
                 destination: destination,
                 selected: selected,
                 onTap: widget.OnDestinationSelected is null ? () => { } : () => widget.OnDestinationSelected(capturedIndex),
@@ -262,6 +263,12 @@ internal sealed class NavigationRailState : State<NavigationRail>
                 useMaterial3: theme.UseMaterial3,
                 key: new ValueKey<int>(index)));
         }
+
+        mainChildren.Add(new Semantics(
+            role: SemanticsRole.TabBar,
+            explicitChildNodes: true,
+            container: true,
+            child: new Column(mainAxisSize: MainAxisSize.Min, children: destinationTiles)));
 
         if (!widget.TrailingAtBottom && widget.Trailing is not null)
         {
@@ -622,9 +629,10 @@ internal sealed class NavigationRailDestinationTileState : State<NavigationRailD
         Color hoverColor = primaryAlphaModified
             ? primary
             : NavigationSurfaceUtilities.WithOpacity(primary, 0.04);
-        return new Semantics(
-            container: true,
+        return new MergeSemantics(child: new Semantics(
+            role: SemanticsRole.Tab,
             selected: widget.Selected,
+            enabled: destination.Disabled ? false : null,
             child: new Stack(
                 children:
                 [
@@ -641,8 +649,8 @@ internal sealed class NavigationRailDestinationTileState : State<NavigationRailD
                             applyXOffset: applyXOffset,
                             textDirection: Directionality.Of(context),
                             child: content)),
-                    new Semantics(label: widget.IndexLabel)
-                ]));
+                    .. Constants.KIsWeb ? (Widget[])[] : [new Semantics(label: widget.IndexLabel)],
+                ])));
     }
 
     private static Widget BuildIndicator(

@@ -102,9 +102,13 @@ internal static class PageTransitionTestHelpers
             ["swipeEdge"] = 0,
         }));
 
-    private static void Send(MethodChannel channel, MethodCall call) =>
+    // Upstream awaits the message, which also runs the microtasks an asynchronous pop needs.
+    private static void Send(MethodChannel channel, MethodCall call)
+    {
         _ = channel.BinaryMessenger.HandlePlatformMessage(
             channel.Name,
             channel.Codec.EncodeMethodCall(call),
             _ => { });
+        EventLoop.FlushMicrotasks();
+    }
 }

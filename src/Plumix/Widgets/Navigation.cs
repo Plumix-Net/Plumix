@@ -736,7 +736,6 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
         }
 
         _secondaryAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
-        StopPopGestureIfNeeded();
         base.Uninstall();
     }
 
@@ -906,9 +905,9 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
             {
                 // Typically, HandleUpdateBackGestureProgress will have already completed the animation. If not,
                 // animate to completion.
-                if (!_controller!.IsCompleted)
+                if (_controller!.Status != AnimationStatus.Completed)
                 {
-                    _ = _controller.Forward();
+                    _ = _controller!.Forward();
                 }
             }
             else

@@ -633,6 +633,7 @@ internal sealed class IndicatorPainter : CustomPainter
         TabController controller,
         Decoration indicator,
         TabBarIndicatorSize indicatorSize,
+        double? minimumIndicatorWidth,
         EdgeInsetsGeometry indicatorPadding,
         IReadOnlyList<GlobalKey> tabKeys,
         IReadOnlyList<EdgeInsetsGeometry> labelPaddings,
@@ -648,6 +649,7 @@ internal sealed class IndicatorPainter : CustomPainter
         Controller = controller;
         Indicator = indicator;
         IndicatorSize = indicatorSize;
+        MinimumIndicatorWidth = minimumIndicatorWidth;
         IndicatorPadding = indicatorPadding;
         TabKeys = tabKeys;
         LabelPaddings = labelPaddings;
@@ -672,6 +674,7 @@ internal sealed class IndicatorPainter : CustomPainter
         TabController controller,
         Decoration indicator,
         TabBarIndicatorSize indicatorSize,
+        double? minimumIndicatorWidth,
         EdgeInsetsGeometry indicatorPadding,
         IReadOnlyList<GlobalKey> tabKeys,
         IReadOnlyList<EdgeInsetsGeometry> labelPaddings,
@@ -687,6 +690,7 @@ internal sealed class IndicatorPainter : CustomPainter
             controller,
             indicator,
             indicatorSize,
+            minimumIndicatorWidth,
             indicatorPadding,
             tabKeys,
             labelPaddings,
@@ -705,6 +709,8 @@ internal sealed class IndicatorPainter : CustomPainter
     public Decoration Indicator { get; }
 
     public TabBarIndicatorSize IndicatorSize { get; }
+
+    public double? MinimumIndicatorWidth { get; }
 
     public EdgeInsetsGeometry IndicatorPadding { get; }
 
@@ -776,6 +782,13 @@ internal sealed class IndicatorPainter : CustomPainter
             tabRight = tabLeft + tabWidth;
         }
 
+        if (MinimumIndicatorWidth is { } minimumWidth && tabRight - tabLeft < minimumWidth)
+        {
+            double tabCenter = (tabLeft + tabRight) / 2.0;
+            tabLeft = tabCenter - (minimumWidth / 2.0);
+            tabRight = tabCenter + (minimumWidth / 2.0);
+        }
+
         EdgeInsets indicatorInsets = IndicatorPadding
             .Resolve(_currentTextDirection ?? Plumix.UI.TextDirection.Ltr);
         var rect = Rect.FromLTWH(tabLeft, 0.0, tabRight - tabLeft, tabBarSize.Height);
@@ -830,6 +843,7 @@ internal sealed class IndicatorPainter : CustomPainter
         return _needsPaint
                || !ReferenceEquals(Controller, old.Controller)
                || !Equals(Indicator, old.Indicator)
+               || MinimumIndicatorWidth != old.MinimumIndicatorWidth
                || TabKeys.Count != old.TabKeys.Count
                || !OffsetsEqual(_currentTabOffsets, old._currentTabOffsets)
                || _currentTextDirection != old._currentTextDirection;
@@ -1253,11 +1267,6 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
         Key? key) : base(key)
     {
         Tabs = tabs ?? throw new ArgumentNullException(nameof(tabs));
-        if (indicator is null && (!double.IsFinite(indicatorWeight) || indicatorWeight <= 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(indicatorWeight));
-        }
-
         if (dividerHeight.HasValue && !double.IsFinite(dividerHeight.Value))
         {
             throw new ArgumentOutOfRangeException(nameof(dividerHeight));
@@ -1896,6 +1905,8 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             _currentIndex = _controller.Index;
         }
 
+        private const double MinPrimaryTabIndicatorWidth = 24.0;
+
         private void InitIndicatorPainter()
         {
             var theme = Theme.Of(Context);
@@ -1909,6 +1920,12 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                     ? TabIndicatorAnimation.Elastic
                     : TabIndicatorAnimation.Linear;
 
+            bool usesDefaultPrimaryLabelIndicator = theme.UseMaterial3
+                                                    && Current.IsPrimary
+                                                    && indicatorSize == TabBarIndicatorSize.Label
+                                                    && Current.Indicator is null
+                                                    && tabBarTheme.Indicator is null;
+
             IndicatorPainter? oldPainter = _indicatorPainter;
             _indicatorPainter = !ControllerIsValid
                 ? null
@@ -1916,6 +1933,7 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
                     controller: _controller!,
                     indicator: GetIndicator(indicatorSize, theme, tabBarTheme, defaults),
                     indicatorSize: indicatorSize,
+                    minimumIndicatorWidth: usesDefaultPrimaryLabelIndicator ? MinPrimaryTabIndicatorWidth : null,
                     indicatorPadding: Current.IndicatorPadding,
                     tabKeys: _tabKeys,
                     labelPaddings: _labelPaddings,
@@ -1945,6 +1963,20 @@ public sealed class TabBar : StatefulWidget, IPreferredSizeWidget
             if (tabBarTheme.Indicator is { } themeIndicator)
             {
                 return themeIndicator;
+            }
+
+            if (Constants.KDebugMode && Current.IndicatorWeight <= 0.0)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary("Invalid indicatorWeight for TabBar."),
+                    new ErrorDescription(
+                        "The indicatorWeight must be greater than zero when the TabBar draws its default underline "
+                        + "indicator, that is when no indicator is provided by the TabBar or the TabBarTheme."),
+                    new ErrorHint(
+                        "To fix this, set indicatorWeight to a value greater than zero, or provide an indicator with "
+                        + "the TabBar.indicator or TabBarThemeData.indicator property."),
+                ]);
             }
 
             Color color = Current.IndicatorColor

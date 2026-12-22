@@ -222,7 +222,7 @@ public sealed class PredictiveBackPageTransitionsBuilderDartParityTests
         tester.Pump();
         ExpectTransitions(fullscreen, 1, 0);
         Finds.OneWidget(Find.ByWidgetPredicate(
-            widget => widget is ClipRRect clip && Equals(clip.BorderRadius, displayCornerRadii)));
+            widget => widget is ClipRRect clip && clip.BorderRadius == displayCornerRadii));
     }
 
     [Theory]

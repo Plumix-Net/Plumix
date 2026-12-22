@@ -222,9 +222,9 @@ public sealed class MaterialDrawerTests
         Widget child,
         TextDirection direction = TextDirection.Ltr)
     {
-        return new Directionality(
+        return new MediaQuery(new MediaQueryData(), new Directionality(
             textDirection: direction,
-            child: new Theme(data: theme, child: child));
+            child: new Theme(data: theme, child: child)));
     }
 
     private static IReadOnlyList<T> FindDescendants<T>(RenderObject root) where T : RenderObject

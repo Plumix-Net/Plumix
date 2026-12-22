@@ -134,14 +134,17 @@ public class Dialog : StatelessWidget
         Widget dialogChild;
         if (IsFullscreen)
         {
+            // The Material keeps covering the whole screen, including the area behind the keyboard, so that a
+            // translucent keyboard shows the dialog's surface rather than the modal barrier behind it. Only the
+            // content is kept above the keyboard.
             dialogChild = new Material(
                 color: BackgroundColor ?? dialogTheme.BackgroundColor ?? defaults.BackgroundColor!,
-                child: Child);
+                child: Child is null ? null : AvoidViewInsets(context, effectivePadding, Child));
         }
         else
         {
             var constraints = Constraints ?? dialogTheme.Constraints ?? new BoxConstraints(MinWidth: 280);
-            dialogChild = new Align(
+            dialogChild = AvoidViewInsets(context, effectivePadding, new Align(
                 alignment: Alignment ?? dialogTheme.Alignment ?? defaults.Alignment!.Value,
                 child: new ConstrainedBox(
                     constraints,
@@ -155,23 +158,25 @@ public class Dialog : StatelessWidget
                         shape: Shape ?? dialogTheme.Shape ?? defaults.Shape!,
                         type: MaterialType.Card,
                         clipBehavior: ClipBehavior ?? dialogTheme.ClipBehavior ?? defaults.ClipBehavior ?? Clip.None,
-                        child: Child)));
+                        child: Child))));
         }
 
-        dialogChild = MediaQuery.RemoveViewInsets(
+        return new Semantics(role: SemanticsRole, child: dialogChild);
+    }
+
+    // Keeps the child out of the view insets, such as the software keyboard, which the child then no longer needs to
+    // account for. The padding is the view insets plus the dialog's inset padding.
+    private AnimatedPadding AvoidViewInsets(BuildContext context, EdgeInsets padding, Widget child) => new(
+        padding: padding,
+        duration: InsetAnimationDuration,
+        curve: InsetAnimationCurve,
+        child: MediaQuery.RemoveViewInsets(
             context,
-            dialogChild,
+            child,
             removeLeft: true,
             removeTop: true,
             removeRight: true,
-            removeBottom: true);
-        dialogChild = new AnimatedPadding(
-            duration: InsetAnimationDuration,
-            curve: InsetAnimationCurve,
-            padding: effectivePadding,
-            child: dialogChild);
-        return new Semantics(role: SemanticsRole, child: dialogChild);
-    }
+            removeBottom: true));
 
     internal static DialogThemeData ResolveDefaults(ThemeData theme, bool fullscreen = false)
     {
