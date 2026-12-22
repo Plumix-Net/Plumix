@@ -10,13 +10,13 @@ full list is in `CHANGELOG.md` under the `Breaking:` prefix.
 | Before | After |
 |---|---|
 | `CustomPainter.Paint(PaintingContext context, Size size)` | `Paint(Canvas canvas, Size size)`; also `ShapeBorder`, `BoxBorder`, `BoxPainter` |
-| `TextInputActionType` | `TextInputAction` |
-| `BlendMode.SourceOver`, `SourceIn`, `DestinationOut`, ... | `BlendMode.SrcOver`, `SrcIn`, `DstOut`, ... |
-| `Container.PaddingInsets` | `Container.Padding` |
-| `BoxDecoration.BoxShadows` | `BoxDecoration.BoxShadow` |
+| `TextInputAction` | `TextInputAction` |
+| `BlendMode.SrcOver`, `SourceIn`, `DestinationOut`, ... | `BlendMode.SrcOver`, `SrcIn`, `DstOut`, ... |
+| `Container.Padding` | `Container.Padding` |
+| `BoxDecoration.BoxShadow` | `BoxDecoration.BoxShadow` |
 | `EdgeInsetsGeometry.DirectionalOnly(...)` | `EdgeInsetsGeometry.Directional(...)`; same for `BorderRadiusGeometry` |
 | `CustomSingleChildLayout.LayoutDelegate` | `Delegate` |
-| `TruncatingDivide` | `TruncateDivide` |
+| `TruncateDivide` | `TruncateDivide` |
 | `BorderRadius.TopLeft` and the other corners as `double` | as `Radius` |
 | `Scaffold.HasDrawerOf` | `Scaffold.HasDrawer` |
 | `AnimationController.Behavior` | `AnimationController.AnimationBehavior` |

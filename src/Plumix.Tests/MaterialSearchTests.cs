@@ -563,10 +563,10 @@ public sealed class MaterialSearchTests : IDisposable
         harness.Pump(new Size(640, 420));
 
         Assert.Contains(harness.FindWidgets<AnimatedOpacity>(), widget => widget.Opacity == 0.38);
-        Assert.Contains(harness.FindWidgets<Opacity>(), widget => widget.Value == 0.38);
+        // `_SearchAnchorWithSearchBar` leaves its SearchBar enabled, so only the anchor dims it.
+        Assert.DoesNotContain(harness.FindWidgets<Opacity>(), widget => widget.Value == 0.38);
         Assert.Contains(harness.FindWidgets<IgnorePointer>(), widget => widget.Ignoring);
-        TextField field = Assert.Single(harness.FindWidgets<TextField>());
-        Assert.False(field.Enabled ?? true);
+        Assert.True(Assert.Single(harness.FindWidgets<SearchBar>()).Enabled);
     }
 
     [Fact]

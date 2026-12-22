@@ -63,11 +63,11 @@ public enum DropdownMenuCloseBehavior
     None,
 }
 
-internal sealed class DropdownMenuArrowUpIntent : Intent;
+internal sealed class ArrowUpIntent : Intent;
 
-internal sealed class DropdownMenuArrowDownIntent : Intent;
+internal sealed class ArrowDownIntent : Intent;
 
-internal sealed class DropdownMenuEnterIntent : Intent;
+internal sealed class EnterIntent : Intent;
 
 /// <summary>
 /// A dropdown menu that can be opened from a <see cref="TextField"/>. The selected menu item is
@@ -75,10 +75,6 @@ internal sealed class DropdownMenuEnterIntent : Intent;
 /// </summary>
 public sealed class DropdownMenu<T> : StatefulWidget
 {
-    internal const double MinimumWidth = 112.0;
-    internal const double DefaultHorizontalPadding = 12.0;
-    internal const double InputStartGap = 4.0;
-
     public DropdownMenu(
         IReadOnlyList<DropdownMenuEntry<T>> dropdownMenuEntries,
         bool enabled = true,
@@ -168,7 +164,7 @@ public sealed class DropdownMenu<T> : StatefulWidget
         ExpandedInsets = expandedInsets;
         FilterCallback = filterCallback;
         SearchCallback = searchCallback;
-        AlignmentOffset = alignmentOffset ?? default;
+        AlignmentOffset = alignmentOffset;
         InputFormatters = inputFormatters;
         CloseBehavior = closeBehavior;
         MaxLines = maxLines;
@@ -209,7 +205,7 @@ public sealed class DropdownMenu<T> : StatefulWidget
     public EdgeInsetsGeometry? ExpandedInsets { get; }
     public DropdownMenuFilterCallback<T>? FilterCallback { get; }
     public DropdownMenuSearchCallback<T>? SearchCallback { get; }
-    public Offset AlignmentOffset { get; }
+    public Offset? AlignmentOffset { get; }
     public IReadOnlyList<TextInputFormatter>? InputFormatters { get; }
     public DropdownMenuCloseBehavior CloseBehavior { get; }
     public int? MaxLines { get; }
@@ -222,7 +218,7 @@ public sealed class DropdownMenu<T> : StatefulWidget
     public override State CreateState() => new DropdownMenuState<T>();
 }
 
-public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
+internal sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
 {
     private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> EditableShortcuts =
         new Dictionary<ShortcutActivator, Intent>
@@ -231,16 +227,16 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 new ExtendSelectionByCharacterIntent(forward: false, collapseSelection: true),
             [new SingleActivator(LogicalKeyboardKey.ArrowRight)] =
                 new ExtendSelectionByCharacterIntent(forward: true, collapseSelection: true),
-            [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new DropdownMenuArrowUpIntent(),
-            [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new DropdownMenuArrowDownIntent(),
+            [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new ArrowUpIntent(),
+            [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new ArrowDownIntent(),
         };
 
     private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> SelectOnlyShortcuts =
         new Dictionary<ShortcutActivator, Intent>
         {
-            [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new DropdownMenuArrowUpIntent(),
-            [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new DropdownMenuArrowDownIntent(),
-            [new SingleActivator(LogicalKeyboardKey.Enter)] = new DropdownMenuEnterIntent(),
+            [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new ArrowUpIntent(),
+            [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new ArrowDownIntent(),
+            [new SingleActivator(LogicalKeyboardKey.Enter)] = new EnterIntent(),
         };
 
     private readonly GlobalKey _anchorKey = new GlobalObjectKey<State>(new object());
@@ -260,13 +256,11 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     private WidgetStatesController? _highlightedItemStatesController;
     private FocusNode? _localTrailingIconButtonFocusNode;
 
-    private DropdownMenu<T> Current => (DropdownMenu<T>)StateWidget;
-
     private TextEditingController EffectiveTextEditingController =>
-        Current.Controller ?? (_localTextEditingController ??= new TextEditingController());
+        Widget.Controller ?? (_localTextEditingController ??= new TextEditingController());
 
     private FocusNode TrailingIconButtonFocusNode =>
-        Current.TrailingIconFocusNode ?? (_localTrailingIconButtonFocusNode ??= new FocusNode());
+        Widget.TrailingIconFocusNode ?? (_localTrailingIconButtonFocusNode ??= new FocusNode());
 
     /// <summary>The highlighted entry index; exposed for parity tests only.</summary>
     internal int? DebugCurrentHighlight => _currentHighlight;
@@ -275,20 +269,21 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     internal IReadOnlyList<DropdownMenuEntry<T>> DebugFilteredEntries => _filteredEntries;
 
     /// <summary>Flutter's `_DropdownMenuState.selectOnly`.</summary>
-    private bool SelectOnly => Current.SelectOnly;
+    private bool SelectOnly => Widget.SelectOnly;
 
     /// <summary>Flutter's `_DropdownMenuState.isButton`.</summary>
     private bool IsButton => !CanRequestFocus() || SelectOnly;
 
     public override void InitState()
     {
-        _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
-        _enableSearch = Current.EnableSearch;
-        _filteredEntries = Current.DropdownMenuEntries;
+        base.InitState();
+        _focusNodeCanRequestFocus = Widget.FocusNode?.CanRequestFocus;
+        _enableSearch = Widget.EnableSearch;
+        _filteredEntries = Widget.DropdownMenuEntries;
         _buttonItemKeys = CreateButtonItemKeys(_filteredEntries.Count);
         _menuHasEnabledItem = _filteredEntries.Any(entry => entry.Enabled);
 
-        int index = IndexOfValue(_filteredEntries, Current.InitialSelection);
+        int index = IndexOfValue(_filteredEntries, Widget.InitialSelection);
         if (index != -1)
         {
             string label = _filteredEntries[index].Label;
@@ -296,7 +291,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         }
 
         RefreshLeadingPadding();
-        _controller = Current.MenuController ?? new MenuController();
+        _controller = Widget.MenuController ?? new MenuController();
     }
 
     public override void Dispose()
@@ -312,40 +307,40 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
 
     public override void DidUpdateWidget(DropdownMenu<T> oldWidget)
     {
-        var old = (DropdownMenu<T>)oldWidget;
-        if (!ReferenceEquals(old.Controller, Current.Controller))
+        base.DidUpdateWidget(oldWidget);
+        if (!ReferenceEquals(oldWidget.Controller, Widget.Controller))
         {
             _localTextEditingController?.Dispose();
             _localTextEditingController = null;
         }
 
-        if (old.EnableFilter != Current.EnableFilter && !Current.EnableFilter)
+        if (oldWidget.EnableFilter != Widget.EnableFilter && !Widget.EnableFilter)
         {
             _enableFilter = false;
         }
 
-        if (old.EnableSearch != Current.EnableSearch && !Current.EnableSearch)
+        if (oldWidget.EnableSearch != Widget.EnableSearch && !Widget.EnableSearch)
         {
-            _enableSearch = Current.EnableSearch;
+            _enableSearch = Widget.EnableSearch;
             _currentHighlight = null;
         }
 
-        if (!ReferenceEquals(old.DropdownMenuEntries, Current.DropdownMenuEntries))
+        if (!ReferenceEquals(oldWidget.DropdownMenuEntries, Widget.DropdownMenuEntries))
         {
             _currentHighlight = null;
-            _filteredEntries = Current.DropdownMenuEntries;
+            _filteredEntries = Widget.DropdownMenuEntries;
             _buttonItemKeys = CreateButtonItemKeys(_filteredEntries.Count);
             _menuHasEnabledItem = _filteredEntries.Any(entry => entry.Enabled);
         }
 
-        if (!ReferenceEquals(old.LeadingIcon, Current.LeadingIcon))
+        if (!ReferenceEquals(oldWidget.LeadingIcon, Widget.LeadingIcon))
         {
             RefreshLeadingPadding();
         }
 
-        if (!EqualityComparer<T?>.Default.Equals(old.InitialSelection, Current.InitialSelection))
+        if (!EqualityComparer<T?>.Default.Equals(oldWidget.InitialSelection, Widget.InitialSelection))
         {
-            int index = IndexOfValue(_filteredEntries, Current.InitialSelection);
+            int index = IndexOfValue(_filteredEntries, Widget.InitialSelection);
             if (index != -1)
             {
                 string label = _filteredEntries[index].Label;
@@ -354,26 +349,26 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             }
         }
 
-        if (!ReferenceEquals(old.MenuController, Current.MenuController))
+        if (!ReferenceEquals(oldWidget.MenuController, Widget.MenuController))
         {
-            _controller = Current.MenuController ?? new MenuController();
+            _controller = Widget.MenuController ?? new MenuController();
         }
 
-        if (!ReferenceEquals(Current.FocusNode, old.FocusNode))
+        if (!ReferenceEquals(Widget.FocusNode, oldWidget.FocusNode))
         {
-            _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
+            _focusNodeCanRequestFocus = Widget.FocusNode?.CanRequestFocus;
         }
 
-        if (old.Enabled && !Current.Enabled)
+        if (oldWidget.Enabled && !Widget.Enabled)
         {
-            _focusNodeCanRequestFocus = Current.FocusNode?.CanRequestFocus;
+            _focusNodeCanRequestFocus = Widget.FocusNode?.CanRequestFocus;
         }
 
-        if (!old.Enabled && Current.Enabled)
+        if (!oldWidget.Enabled && Widget.Enabled)
         {
-            if (Current.FocusNode != null && _focusNodeCanRequestFocus != null)
+            if (Widget.FocusNode != null && _focusNodeCanRequestFocus != null)
             {
-                Current.FocusNode.CanRequestFocus = _focusNodeCanRequestFocus.Value;
+                Widget.FocusNode.CanRequestFocus = _focusNodeCanRequestFocus.Value;
             }
         }
     }
@@ -381,8 +376,8 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     /// <summary>Flutter's `_DropdownMenuState.canRequestFocus`.</summary>
     private bool CanRequestFocus()
     {
-        if (Current.FocusNode is { } node) return node.CanRequestFocus;
-        if (Current.RequestFocusOnTap is { } requested) return requested;
+        if (Widget.FocusNode is { } node) return node.CanRequestFocus;
+        if (Widget.RequestFocusOnTap is { } requested) return requested;
         return Theme.Of(Context).Platform switch
         {
             TargetPlatform.IOS or TargetPlatform.Android or TargetPlatform.Fuchsia => false,
@@ -419,26 +414,18 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         {
             if (!Mounted) return;
             SetState(() => _leadingPadding = GetWidth(_leadingKey));
-        });
+        }, debugLabel: "DropdownMenu.refreshLeadingPadding");
     }
 
     private void ScrollToHighlight()
     {
         SchedulerBinding.Instance.AddPostFrameCallback(timestamp =>
         {
-            if (_currentHighlight is not { } highlight
-                || highlight < 0
-                || highlight >= _buttonItemKeys.Count)
+            if (_buttonItemKeys[_currentHighlight!.Value].CurrentContext is { } highlightContext)
             {
-                return;
+                _ = Scrollable.Of(highlightContext).Position.EnsureVisible(highlightContext.FindRenderObject()!);
             }
-
-            if (_buttonItemKeys[highlight].CurrentContext is not { } highlightContext) return;
-            if (highlightContext.FindRenderObject() is not { } renderObject) return;
-            // Dart uses `Scrollable.of(context).position.ensureVisible(...)`, i.e. the *nearest*
-            // scrollable only, so an ancestor list never scrolls along with the menu.
-            _ = Scrollable.MaybeOf(highlightContext)?.Position.EnsureVisible(renderObject);
-        });
+        }, debugLabel: "DropdownMenu.scrollToHighlight");
     }
 
     private static IReadOnlyList<DropdownMenuEntry<T>> Filter(
@@ -480,7 +467,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         bool useMaterial3 = true)
     {
         var result = new List<Widget>(filteredEntries.Count);
-        double effectiveInputStartGap = useMaterial3 ? DropdownMenu<T>.InputStartGap : 0.0;
+        double effectiveInputStartGap = useMaterial3 ? DropdownMenuMetrics.InputStartGap : 0.0;
         for (int i = 0; i < filteredEntries.Count; i++)
         {
             var entry = filteredEntries[i];
@@ -489,13 +476,12 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             // The leading padding is the width of the field's leading icon, so the entry labels line
             // up with the field text; entries with their own leading icon keep the default padding.
             double padding = entry.LeadingIcon is null
-                ? _leadingPadding ?? DropdownMenu<T>.DefaultHorizontalPadding
-                : DropdownMenu<T>.DefaultHorizontalPadding;
-            EdgeInsetsGeometry itemPadding = EdgeInsetsGeometry
-                .Directional(start: padding, end: DropdownMenu<T>.DefaultHorizontalPadding);
-            var effectiveStyle = entry.Style
-                                 ?? new ButtonStyle(
-                                     Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(itemPadding));
+                ? _leadingPadding ?? DropdownMenuMetrics.DefaultHorizontalPadding
+                : DropdownMenuMetrics.DefaultHorizontalPadding;
+            ButtonStyle effectiveStyle = entry.Style
+                ?? MenuItemButton.StyleFrom(padding: EdgeInsetsGeometry.Directional(
+                    start: padding,
+                    end: DropdownMenuMetrics.DefaultHorizontalPadding));
 
             var themeStyle = MenuButtonTheme.Of(Context).Style;
             var effectiveForegroundColor = entry.Style?.ForegroundColor ?? themeStyle?.ForegroundColor;
@@ -547,27 +533,28 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             }
 
             Widget label = entry.LabelWidget ?? new Text(entry.Label);
-            if (Current.Width is { } menuWidth)
+            if (Widget.Width is { } menuWidth)
             {
-                double horizontalPadding = padding + DropdownMenu<T>.DefaultHorizontalPadding + effectiveInputStartGap;
+                double horizontalPadding =
+                    padding + DropdownMenuMetrics.DefaultHorizontalPadding + effectiveInputStartGap;
                 label = new ConstrainedBox(
-                    constraints: new BoxConstraints(MaxWidth: Math.Max(0.0, menuWidth - horizontalPadding)),
+                    constraints: new BoxConstraints(MaxWidth: menuWidth - horizontalPadding),
                     child: label);
             }
 
             Widget menuItemButton = new MenuItemButton(
                 // A custom `filterCallback` may return more entries than the source list, so the key
                 // list is only used while it covers the index.
-                key: enableScrollToHighlight && index < _buttonItemKeys.Count ? _buttonItemKeys[index] : null,
+                key: enableScrollToHighlight ? _buttonItemKeys[index] : null,
                 statesController: entryIsSelected ? _highlightedItemStatesController : null,
                 style: effectiveStyle,
                 leadingIcon: entry.LeadingIcon,
                 trailingIcon: entry.TrailingIcon,
-                closeOnActivate: Current.CloseBehavior == DropdownMenuCloseBehavior.All,
-                onPressed: entry.Enabled && Current.Enabled ? () => HandleEntryPressed(entry, index) : null,
+                closeOnActivate: Widget.CloseBehavior == DropdownMenuCloseBehavior.All,
+                onPressed: entry.Enabled && Widget.Enabled ? () => HandleEntryPressed(entry, index) : null,
                 requestFocusOnHover: false,
                 child: new Padding(
-                    insets: EdgeInsetsGeometry.Directional(start: effectiveInputStartGap).Resolve(textDirection),
+                    insets: EdgeInsetsGeometry.Directional(start: effectiveInputStartGap),
                     child: label));
 
             result.Add(new ExcludeFocus(
@@ -581,68 +568,77 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     {
         if (!Mounted)
         {
-            if (Current.Controller is { } external)
+            if (Widget.Controller is { } external)
             {
                 external.Value = new TextEditingValue(entry.Label, TextSelection.Collapsed(entry.Label.Length));
             }
 
-            Current.OnSelected?.Invoke(entry.Value);
+            Widget.OnSelected?.Invoke(entry.Value);
             return;
         }
 
         EffectiveTextEditingController.Value =
             new TextEditingValue(entry.Label, TextSelection.Collapsed(entry.Label.Length));
-        _currentHighlight = Current.EnableSearch ? index : null;
-        Current.OnSelected?.Invoke(entry.Value);
+        _currentHighlight = Widget.EnableSearch ? index : null;
+        Widget.OnSelected?.Invoke(entry.Value);
         _enableFilter = false;
-        if (Current.CloseBehavior == DropdownMenuCloseBehavior.Self)
+        if (Widget.CloseBehavior == DropdownMenuCloseBehavior.Self)
         {
             _controller.Close();
         }
     }
 
-    private void HandleUpKey()
+    /// <summary>Flutter's `_DropdownMenuState.handleUpKey`.</summary>
+    private void HandleUpKey(ArrowUpIntent _) => SetState(() =>
     {
-        SetState(() =>
+        if (!Widget.Enabled || !_menuHasEnabledItem || !_controller.IsOpen)
         {
-            if (!Current.Enabled || !_menuHasEnabledItem || !_controller.IsOpen) return;
-            MoveHighlight(-1);
-        });
-    }
+            return;
+        }
 
-    private void HandleDownKey()
-    {
-        SetState(() =>
-        {
-            if (!Current.Enabled || !_menuHasEnabledItem || !_controller.IsOpen) return;
-            MoveHighlight(1);
-        });
-    }
-
-    private void MoveHighlight(int delta)
-    {
         _enableFilter = false;
         _enableSearch = false;
         int count = _filteredEntries.Count;
-        if (count == 0) return;
-        int highlight = _currentHighlight ?? (delta < 0 ? 0 : -1);
-        highlight = Modulo(highlight + delta, count);
-        int guard = 0;
-        while (!_filteredEntries[highlight].Enabled && guard++ < count)
+        int highlight = _currentHighlight ?? 0;
+        do
         {
-            highlight = Modulo(highlight + delta, count);
+            // Dart's `%` is never negative.
+            highlight = (highlight - 1 + count) % count;
+        }
+        while (!_filteredEntries[highlight].Enabled);
+
+        HighlightEntry(highlight);
+    });
+
+    /// <summary>Flutter's `_DropdownMenuState.handleDownKey`.</summary>
+    private void HandleDownKey(ArrowDownIntent _) => SetState(() =>
+    {
+        if (!Widget.Enabled || !_menuHasEnabledItem || !_controller.IsOpen)
+        {
+            return;
         }
 
+        _enableFilter = false;
+        _enableSearch = false;
+        int highlight = _currentHighlight ?? -1;
+        do
+        {
+            highlight = (highlight + 1) % _filteredEntries.Count;
+        }
+        while (!_filteredEntries[highlight].Enabled);
+
+        HighlightEntry(highlight);
+    });
+
+    private void HighlightEntry(int highlight)
+    {
         _currentHighlight = highlight;
         string currentLabel = _filteredEntries[highlight].Label;
         EffectiveTextEditingController.Value =
             new TextEditingValue(currentLabel, TextSelection.Collapsed(currentLabel.Length));
     }
 
-    /// <summary>Dart's `%` never returns a negative result; C#'s does, so it is normalized here.</summary>
-    private static int Modulo(int value, int count) => ((value % count) + count) % count;
-
-    private void HandleEnterKey()
+    private void HandleEnterKey(EnterIntent _)
     {
         if (SelectOnly && !_controller.IsOpen)
         {
@@ -662,7 +658,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         }
         else
         {
-            _filteredEntries = Current.DropdownMenuEntries;
+            _filteredEntries = Widget.DropdownMenuEntries;
             if (EffectiveTextEditingController.Text.Length > 0) _enableFilter = false;
             controller.Open();
             if (focusForKeyboard) _internalFocusNode.RequestFocus();
@@ -673,22 +669,22 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
 
     private void HandleSubmitted()
     {
-        if (_currentHighlight is { } highlight && highlight >= 0 && highlight < _filteredEntries.Count)
+        if (_currentHighlight is { } highlight)
         {
             var entry = _filteredEntries[highlight];
             if (entry.Enabled)
             {
                 EffectiveTextEditingController.Value =
                     new TextEditingValue(entry.Label, TextSelection.Collapsed(entry.Label.Length));
-                Current.OnSelected?.Invoke(entry.Value);
+                Widget.OnSelected?.Invoke(entry.Value);
             }
         }
         else if (_controller.IsOpen)
         {
-            Current.OnSelected?.Invoke(default);
+            Widget.OnSelected?.Invoke(default);
         }
 
-        if (!Current.EnableSearch) _currentHighlight = null;
+        if (!Widget.EnableSearch) _currentHighlight = null;
         _controller.Close();
     }
 
@@ -696,21 +692,27 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     {
         var theme = Theme.Of(context);
         TextDirection textDirection = Directionality.Of(context);
+        _initialMenu ??= BuildButtons(
+            Widget.DropdownMenuEntries,
+            textDirection,
+            enableScrollToHighlight: false,
+            excludeSemantics: true,
+            useMaterial3: theme.UseMaterial3);
         var dropdownMenuTheme = DropdownMenuTheme.Of(context);
         var defaults = DropdownMenuTheme.Defaults(context);
         double? anchorWidth = GetWidth(_anchorKey);
 
         if (_enableFilter)
         {
-            _filteredEntries = Current.FilterCallback?.Invoke(_filteredEntries, EffectiveTextEditingController.Text)
-                               ?? Filter(Current.DropdownMenuEntries, EffectiveTextEditingController);
+            _filteredEntries = Widget.FilterCallback?.Invoke(_filteredEntries, EffectiveTextEditingController.Text)
+                               ?? Filter(Widget.DropdownMenuEntries, EffectiveTextEditingController);
         }
 
         _menuHasEnabledItem = _filteredEntries.Any(entry => entry.Enabled);
 
         if (_enableSearch)
         {
-            if (Current.SearchCallback is { } searchCallback)
+            if (Widget.SearchCallback is { } searchCallback)
             {
                 _currentHighlight = searchCallback(_filteredEntries, EffectiveTextEditingController.Text);
             }
@@ -727,15 +729,8 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             textDirection,
             focusedIndex: _currentHighlight,
             useMaterial3: theme.UseMaterial3);
-        _initialMenu ??= BuildButtons(
-            Current.DropdownMenuEntries,
-            textDirection,
-            enableScrollToHighlight: false,
-            excludeSemantics: true,
-            useMaterial3: theme.UseMaterial3);
-
-        var effectiveMenuStyle = Current.MenuStyle ?? dropdownMenuTheme.MenuStyle ?? defaults.MenuStyle!;
-        if (Current.Width is { } requestedWidth)
+        var effectiveMenuStyle = Widget.MenuStyle ?? dropdownMenuTheme.MenuStyle ?? defaults.MenuStyle!;
+        if (Widget.Width is { } requestedWidth)
         {
             effectiveMenuStyle = WithMinimumWidth(effectiveMenuStyle, requestedWidth);
         }
@@ -744,24 +739,24 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             effectiveMenuStyle = WithMinimumWidth(effectiveMenuStyle, resolvedAnchorWidth);
         }
 
-        if (Current.MenuHeight is { } menuHeight)
+        if (Widget.MenuHeight is { } menuHeight)
         {
             effectiveMenuStyle = effectiveMenuStyle.CopyWith(
                 maximumSize: WidgetStateProperty<Size?>.All(new Size(double.PositiveInfinity, menuHeight)));
         }
 
-        var baseTextStyle = Current.TextStyle ?? dropdownMenuTheme.TextStyle ?? defaults.TextStyle;
+        var baseTextStyle = Widget.TextStyle ?? dropdownMenuTheme.TextStyle ?? defaults.TextStyle;
         Color? disabledColor = dropdownMenuTheme.DisabledColor ?? defaults.DisabledColor;
-        var effectiveTextStyle = Current.Enabled
+        var effectiveTextStyle = Widget.Enabled
             ? baseTextStyle
             : baseTextStyle?.CopyWith(color: disabledColor) ?? new TextStyle(Color: disabledColor);
-        var effectiveInputDecorationTheme = Current.InputDecorationTheme
+        var effectiveInputDecorationTheme = Widget.InputDecorationTheme
                                             ?? dropdownMenuTheme.InputDecorationTheme
                                             ?? defaults.InputDecorationTheme!;
 
         Widget menuAnchor = new MenuAnchor(
             style: effectiveMenuStyle,
-            alignmentOffset: Current.AlignmentOffset,
+            alignmentOffset: Widget.AlignmentOffset,
             reservedPadding: EdgeInsetsGeometry.Zero,
             controller: _controller,
             menuChildren: menu,
@@ -769,7 +764,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             builder: (anchorContext, controller, _) =>
                 BuildAnchorChild(anchorContext, controller, effectiveTextStyle, effectiveInputDecorationTheme));
 
-        if (Current.ExpandedInsets is { } expandedInsets)
+        if (Widget.ExpandedInsets is { } expandedInsets)
         {
             // Clamping to zero vertically is what makes `expandedInsets`' top/bottom no-ops.
             var clamped = expandedInsets.Clamp(
@@ -790,12 +785,12 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         return new Actions(
             actions: new Dictionary<Type, FlutterAction>
             {
-                [typeof(DropdownMenuArrowUpIntent)] =
-                    new CallbackAction<DropdownMenuArrowUpIntent>(_ => { HandleUpKey(); return null; }),
-                [typeof(DropdownMenuArrowDownIntent)] =
-                    new CallbackAction<DropdownMenuArrowDownIntent>(_ => { HandleDownKey(); return null; }),
-                [typeof(DropdownMenuEnterIntent)] =
-                    new CallbackAction<DropdownMenuEnterIntent>(_ => { HandleEnterKey(); return null; }),
+                [typeof(ArrowUpIntent)] =
+                    new CallbackAction<ArrowUpIntent>(intent => { HandleUpKey(intent); return null; }),
+                [typeof(ArrowDownIntent)] =
+                    new CallbackAction<ArrowDownIntent>(intent => { HandleDownKey(intent); return null; }),
+                [typeof(EnterIntent)] =
+                    new CallbackAction<EnterIntent>(intent => { HandleEnterKey(intent); return null; }),
                 [typeof(DismissIntent)] = new DismissMenuAction(_controller),
             },
             child: new Stack(children:
@@ -803,15 +798,15 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 new Shortcuts(
                     shortcuts: new Dictionary<ShortcutActivator, Intent>
                     {
-                        [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new DropdownMenuArrowUpIntent(),
-                        [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new DropdownMenuArrowDownIntent(),
-                        [new SingleActivator(LogicalKeyboardKey.Enter)] = new DropdownMenuEnterIntent(),
+                        [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new ArrowUpIntent(),
+                        [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new ArrowDownIntent(),
+                        [new SingleActivator(LogicalKeyboardKey.Enter)] = new EnterIntent(),
                         [new SingleActivator(LogicalKeyboardKey.Escape)] = new DismissIntent(),
                     },
                     child: new Focus(
                         focusNode: _internalFocusNode,
                         skipTraversal: true,
-                        child: new SizedBox(width: 0, height: 0))),
+                        child: SizedBox.Shrink())),
                 menuAnchor,
             ]));
     }
@@ -834,7 +829,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         InputDecorationThemeData effectiveInputDecorationTheme)
     {
         bool isButton = IsButton;
-        var decorationBuilder = Current.DecorationBuilder ?? BuildDefaultDecoration;
+        var decorationBuilder = Widget.DecorationBuilder ?? BuildDefaultDecoration;
         var decoration = decorationBuilder(context, controller);
         if (decoration.SuffixIcon is null)
         {
@@ -851,7 +846,7 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
         var localizations = MaterialLocalizations.Of(context);
 
         Widget textField = new Semantics(
-            button: isButton ? true : null,
+            button: isButton,
             hint: Theme.Of(context).Platform == TargetPlatform.IOS
                 ? controller.IsOpen ? localizations.CollapsedHint : localizations.ExpandedHint
                 : null,
@@ -862,24 +857,24 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 excluding: isButton && PlatformDefaults.IsWeb,
                 child: new TextField(
                     key: _anchorKey,
-                    enabled: Current.Enabled,
-                    mouseCursor: Current.Enabled
+                    enabled: Widget.Enabled,
+                    mouseCursor: Widget.Enabled
                         ? isButton ? SystemMouseCursors.Click : SystemMouseCursors.Text
                         : null,
-                    focusNode: Current.FocusNode,
+                    focusNode: Widget.FocusNode,
                     canRequestFocus: CanRequestFocus(),
                     enableInteractiveSelection: !isButton,
                     readOnly: isButton,
-                    keyboardType: Current.KeyboardType,
-                    textAlign: Current.TextAlign,
+                    keyboardType: Widget.KeyboardType,
+                    textAlign: Widget.TextAlign,
                     textAlignVertical: Plumix.Rendering.TextAlignVertical.Center,
-                    maxLines: Current.MaxLines,
-                    textInputAction: Current.TextInputAction,
-                    cursorHeight: Current.CursorHeight,
+                    maxLines: Widget.MaxLines,
+                    textInputAction: Widget.TextInputAction,
+                    cursorHeight: Widget.CursorHeight,
                     style: effectiveTextStyle,
                     controller: EffectiveTextEditingController,
                     onSubmitted: _ => HandleSubmitted(),
-                    onTap: !Current.Enabled
+                    onTap: !Widget.Enabled
                         ? null
                         : () => HandlePressed(controller, focusForKeyboard: !CanRequestFocus()),
                     onChanged: _ =>
@@ -887,21 +882,21 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                         controller.Open();
                         SetState(() =>
                         {
-                            _filteredEntries = Current.DropdownMenuEntries;
-                            _enableFilter = Current.EnableFilter;
-                            _enableSearch = Current.EnableSearch;
+                            _filteredEntries = Widget.DropdownMenuEntries;
+                            _enableFilter = Widget.EnableFilter;
+                            _enableSearch = Widget.EnableSearch;
                         });
                     },
-                    inputFormatters: Current.InputFormatters,
+                    inputFormatters: Widget.InputFormatters,
                     decoration: textFieldDecoration,
-                    restorationId: Current.RestorationId,
-                    scrollPadding: Current.ScrollPadding)));
+                    restorationId: Widget.RestorationId,
+                    scrollPadding: Widget.ScrollPadding)));
 
         Widget? effectiveLabel = effectiveDecoration.Label
                                  ?? (effectiveDecoration.LabelText is { } labelText ? new Text(labelText) : null);
 
         Widget body;
-        if (Current.ExpandedInsets is not null)
+        if (Widget.ExpandedInsets is not null)
         {
             body = textField;
         }
@@ -913,14 +908,14 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             {
                 children.Add(new ExcludeSemantics(child: new Padding(
                     insets: EdgeInsets.Symmetric(horizontal: 4.0),
-                    child: new DefaultTextStyle(effectiveTextStyle ?? new TextStyle(), effectiveLabel))));
+                    child: new DefaultTextStyle(effectiveTextStyle!, effectiveLabel))));
             }
 
-            children.Add(effectiveDecoration.SuffixIcon ?? new SizedBox(width: 0, height: 0));
+            children.Add(effectiveDecoration.SuffixIcon ?? SizedBox.Shrink());
             children.Add(new Padding(
                 insets: EdgeInsets.All(8.0),
-                child: effectiveDecoration.PrefixIcon ?? new SizedBox(width: 0, height: 0)));
-            body = new DropdownMenuBody(Current.Width, children);
+                child: effectiveDecoration.PrefixIcon ?? SizedBox.Shrink()));
+            body = new DropdownMenuBody(Widget.Width, children);
         }
 
         return new Shortcuts(
@@ -932,19 +927,19 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
     {
         return new InputDecoration
         {
-            Label = Current.Label,
-            HintText = Current.HintText,
-            HelperText = Current.HelperText,
-            ErrorText = Current.ErrorText,
-            PrefixIcon = Current.LeadingIcon,
+            Label = Widget.Label,
+            HintText = Widget.HintText,
+            HelperText = Widget.HelperText,
+            ErrorText = Widget.ErrorText,
+            PrefixIcon = Widget.LeadingIcon,
             SuffixIcon = BuildDefaultSuffixIcon(controller),
         };
     }
 
     private Widget? BuildDefaultSuffixIcon(MenuController controller)
     {
-        if (!Current.ShowTrailingIcon) return null;
-        bool isCollapsed = Current.InputDecorationTheme?.IsCollapsed ?? false;
+        if (!Widget.ShowTrailingIcon) return null;
+        bool isCollapsed = Widget.InputDecorationTheme?.IsCollapsed ?? false;
         return new Padding(
             insets: isCollapsed ? EdgeInsets.Zero : EdgeInsets.All(4.0),
             child: new ExcludeSemantics(
@@ -952,11 +947,11 @@ public sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                 child: new IconButton(
                     focusNode: TrailingIconButtonFocusNode,
                     isSelected: controller.IsOpen,
-                    constraints: Current.InputDecorationTheme?.SuffixIconConstraints,
+                    constraints: Widget.InputDecorationTheme?.SuffixIconConstraints,
                     padding: isCollapsed ? EdgeInsetsGeometry.Zero : null,
-                    icon: Current.TrailingIcon ?? new Icon(Icons.ArrowDropDown),
-                    selectedIcon: Current.SelectedTrailingIcon ?? new Icon(Icons.ArrowDropUp),
-                    onPressed: !Current.Enabled ? null : () => HandlePressed(controller))));
+                    icon: Widget.TrailingIcon ?? new Icon(Icons.ArrowDropDown),
+                    selectedIcon: Widget.SelectedTrailingIcon ?? new Icon(Icons.ArrowDropUp),
+                    onPressed: !Widget.Enabled ? null : () => HandlePressed(controller))));
     }
 }
 
@@ -1047,7 +1042,7 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
             child = childParentData.nextSibling as RenderBox;
         }
 
-        maxWidth = Math.Max(DropdownMenuBodyMetrics.MinimumWidth, maxWidth);
+        maxWidth = Math.Max(DropdownMenuMetrics.MinimumWidth, maxWidth);
         Size = constraints.Constrain(new Size(Width ?? maxWidth, maxHeight ?? 0.0));
     }
 
@@ -1086,7 +1081,7 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
             child = ChildAfter(child);
         }
 
-        maxWidth = Math.Max(DropdownMenuBodyMetrics.MinimumWidth, maxWidth);
+        maxWidth = Math.Max(DropdownMenuMetrics.MinimumWidth, maxWidth);
         return constraints.Constrain(new Size(Width ?? maxWidth, maxHeight ?? 0.0));
     }
 
@@ -1115,7 +1110,7 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
             child = ChildAfter(child);
         }
 
-        return Math.Max(width, DropdownMenuBodyMetrics.MinimumWidth);
+        return Math.Max(width, DropdownMenuMetrics.MinimumWidth);
     }
 
     protected override double ComputeMinIntrinsicHeight(double width) => ComputeIntrinsicHeight(max: false);
@@ -1172,8 +1167,14 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
     void IRenderObjectContainer.Remove(RenderObject child) => Remove((RenderBox)child);
 }
 
-internal static class DropdownMenuBodyMetrics
+internal static class DropdownMenuMetrics
 {
     /// <summary>Dart's `_kMinimumWidth`.</summary>
     public const double MinimumWidth = 112.0;
+
+    /// <summary>Dart's `_kDefaultHorizontalPadding`.</summary>
+    public const double DefaultHorizontalPadding = 12.0;
+
+    /// <summary>Dart's `_kInputStartGap`.</summary>
+    public const double InputStartGap = 4.0;
 }

@@ -318,7 +318,7 @@ internal sealed class RadioRegistry<T>(RadioState<T> state) : RadioGroupRegistry
 
 /// <summary>Dart's private <c>_RadioPaint</c>.</summary>
 internal sealed class RadioPaint<T>(
-    RawRadioState<T> toggleableState,
+    ToggleableState toggleableState,
     Color? activeColor,
     IWidgetStateProperty<Color?>? fillColor,
     Color? hoverColor,
@@ -331,7 +331,7 @@ internal sealed class RadioPaint<T>(
     WidgetStateBorderSide? side,
     IWidgetStateProperty<double?>? innerRadius) : StatefulWidget
 {
-    public RawRadioState<T> ToggleableState { get; } = toggleableState;
+    public ToggleableState ToggleableState { get; } = toggleableState;
 
     public Color? ActiveColor { get; } = activeColor;
 
@@ -366,20 +366,7 @@ internal sealed class RadioPaintState<T> : State<RadioPaint<T>>
     private const double DefaultInnerRadius = 4.5;
     private const double MinInteractiveDimension = 48.0;
 
-    // Dart assigns the four animations to the painter in build; here the painter takes them when it is created. The
-    // toggleable state is the one that builds this widget, so it never changes.
-    private RadioPainter _painter = null!;
-
-    public override void InitState()
-    {
-        base.InitState();
-        RawRadioState<T> state = Widget.ToggleableState;
-        _painter = new RadioPainter(
-            state.PositionAnimation,
-            state.ReactionAnimation,
-            state.ReactionHoverFadeAnimation,
-            state.ReactionFocusFadeAnimation);
-    }
+    private readonly RadioPainter _painter = new();
 
     public override void Dispose()
     {
@@ -444,7 +431,7 @@ internal sealed class RadioPaintState<T> : State<RadioPaint<T>>
                                                      ?? inactiveColor?.WithAlpha(RadioDefaults.RadialReactionAlpha)
                                                      ?? defaults.OverlayColor!.Resolve(inactivePressedStates)!;
 
-        if (Widget.ToggleableState.PressPosition is not null)
+        if (Widget.ToggleableState.DownPosition is not null)
         {
             effectiveHoverOverlayColor = Widget.ToggleableState.States.Contains(WidgetState.Selected)
                 ? effectiveActivePressedOverlayColor
@@ -482,12 +469,16 @@ internal sealed class RadioPaintState<T> : State<RadioPaint<T>>
                              ?? radioTheme.InnerRadius?.Resolve(activeStates)
                              ?? DefaultInnerRadius;
 
+        _painter.Position = Widget.ToggleableState.Position;
+        _painter.Reaction = Widget.ToggleableState.Reaction;
+        _painter.ReactionFocusFade = Widget.ToggleableState.ReactionFocusFade;
+        _painter.ReactionHoverFade = Widget.ToggleableState.ReactionHoverFade;
         _painter.InactiveReactionColor = effectiveInactivePressedOverlayColor;
         _painter.ReactionColor = effectiveActivePressedOverlayColor;
         _painter.HoverColor = effectiveHoverOverlayColor;
         _painter.FocusColor = effectiveFocusOverlayColor;
         _painter.SplashRadius = Widget.SplashRadius ?? radioTheme.SplashRadius ?? RadialReactionRadius;
-        _painter.DownPosition = Widget.ToggleableState.PressPosition;
+        _painter.DownPosition = Widget.ToggleableState.DownPosition;
         _painter.IsFocused = Widget.ToggleableState.States.Contains(WidgetState.Focused);
         _painter.IsHovered = Widget.ToggleableState.States.Contains(WidgetState.Hovered);
         _painter.ActiveColor = effectiveActiveColor;
@@ -502,12 +493,7 @@ internal sealed class RadioPaintState<T> : State<RadioPaint<T>>
 }
 
 /// <summary>Dart's private <c>_RadioPainter</c>.</summary>
-internal sealed class RadioPainter(
-    Animation<double> position,
-    Animation<double> reaction,
-    Animation<double> reactionHoverFade,
-    Animation<double> reactionFocusFade)
-    : ToggleablePainter(position, reaction, reactionHoverFade, reactionFocusFade)
+internal sealed class RadioPainter : ToggleablePainter
 {
     private const double OuterRadius = 8.0;
 
@@ -520,31 +506,31 @@ internal sealed class RadioPainter(
     public Color InactiveBackgroundColor
     {
         get => _inactiveBackgroundColor!;
-        set => SetValue(ref _inactiveBackgroundColor, value);
+        set => SetField(ref _inactiveBackgroundColor, value);
     }
 
     public Color ActiveBackgroundColor
     {
         get => _activeBackgroundColor!;
-        set => SetValue(ref _activeBackgroundColor, value);
+        set => SetField(ref _activeBackgroundColor, value);
     }
 
     public BorderSide InactiveSide
     {
         get => _inactiveSide!.Value;
-        set => SetValue(ref _inactiveSide, value);
+        set => SetField(ref _inactiveSide, value);
     }
 
     public BorderSide ActiveSide
     {
         get => _activeSide!.Value;
-        set => SetValue(ref _activeSide, value);
+        set => SetField(ref _activeSide, value);
     }
 
     public double InnerRadius
     {
         get => _innerRadius!.Value;
-        set => SetValue(ref _innerRadius, value);
+        set => SetField(ref _innerRadius, value);
     }
 
     public override void Paint(Canvas canvas, Size size)
@@ -570,7 +556,7 @@ internal sealed class RadioPainter(
         new CircleBorder(side: side).Paint(canvas, effectiveRect);
 
         // Inner circle.
-        if (!Position.Status.IsDismissed())
+        if (!Position.IsDismissed)
         {
             canvas.DrawCircle(
                 center,
@@ -581,19 +567,6 @@ internal sealed class RadioPainter(
                     Color = Color.Lerp(InactiveColor, ActiveColor, Position.Value),
                 });
         }
-    }
-
-    public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
-
-    private void SetValue<TValue>(ref TValue field, TValue value)
-    {
-        if (EqualityComparer<TValue>.Default.Equals(field, value))
-        {
-            return;
-        }
-
-        field = value;
-        NotifyPainterChanged();
     }
 }
 

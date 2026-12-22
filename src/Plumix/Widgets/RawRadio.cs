@@ -333,7 +333,11 @@ internal sealed class WidgetStateMapper<T> : WidgetStateProperty<T>, IWidgetStat
         $"WidgetStateMapper<{Foundation.Diagnostics.DescribeType(typeof(T))}>({_map.Count} entries)";
 }
 
-public delegate Widget RadioBuilder<T>(BuildContext context, RawRadioState<T> state);
+/// <summary>
+/// Signature for <see cref="RawRadio{T}.Builder"/>: <paramref name="state"/> gives access to the animations and states
+/// of the radio.
+/// </summary>
+public delegate Widget RadioBuilder(BuildContext context, ToggleableState state);
 
 public sealed class RawRadio<T> : StatefulWidget
 {
@@ -345,7 +349,7 @@ public sealed class RawRadio<T> : StatefulWidget
         bool autofocus,
         RadioGroupRegistry<T>? groupRegistry,
         bool enabled,
-        RadioBuilder<T> builder,
+        RadioBuilder builder,
         Key? key = null) : base(key)
     {
         if (enabled && groupRegistry is null)
@@ -377,138 +381,120 @@ public sealed class RawRadio<T> : StatefulWidget
 
     public bool Enabled { get; }
 
-    public RadioBuilder<T> Builder { get; }
+    public RadioBuilder Builder { get; }
 
-    public override State CreateState()
-    {
-        return new RawRadioState<T>();
-    }
+    public override State CreateState() => new RawRadioState<T>();
 }
 
-public sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClient<T>
+/// <summary>Dart's private <c>_RawRadioState</c>.</summary>
+internal sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClient<T>
 {
     private RadioGroupRegistry<T>? _registry;
 
-    private RawRadio<T> CurrentWidget => (RawRadio<T>)StateWidget;
+    public FocusNode FocusNode => Widget.FocusNode;
 
-    protected override bool IsInteractive => CurrentWidget.Enabled && _registry is not null;
+    public bool Enabled => IsInteractive;
 
-    protected override bool IsValueSelected => Selected;
+    public T RadioValue => Widget.Value;
 
-    public IReadOnlySet<WidgetState> States => CurrentWidgetStates;
+    // Dart's RadioClient.registry setter.
+    private RadioGroupRegistry<T>? Registry
+    {
+        get => _registry;
+        set
+        {
+            if (ReferenceEquals(_registry, value))
+            {
+                return;
+            }
 
-    public new double Position => base.Position.Value;
-
-    public new double Reaction => base.Reaction.Value;
-
-    public double HoverFade => ReactionHoverFade.Value;
-
-    public double FocusFade => ReactionFocusFade.Value;
-
-    public Offset? PressPosition => DownPosition;
-
-    internal new Animation<double> PositionAnimation => base.Position;
-
-    internal Animation<double> ReactionAnimation => base.Reaction;
-
-    internal Animation<double> ReactionHoverFadeAnimation => ReactionHoverFade;
-
-    internal Animation<double> ReactionFocusFadeAnimation => ReactionFocusFade;
-
-    public bool Selected => EqualityComparer<T?>.Default.Equals(
-        CurrentWidget.Value,
-        _registry is null ? default : _registry.GroupValue);
-
-    public bool Hovered => States.Contains(WidgetState.Hovered);
-
-    public bool Focused => States.Contains(WidgetState.Focused);
-
-    public bool Pressed => DownPosition.HasValue;
-
-    public bool Tristate => CurrentWidget.Toggleable;
-
-    public T RadioValue => CurrentWidget.Value;
-
-    public bool Enabled => CurrentWidget.Enabled;
-
-    public FocusNode FocusNode => CurrentWidget.FocusNode;
+            _registry?.UnregisterClient(this);
+            _registry = value;
+            _registry?.RegisterClient(this);
+        }
+    }
 
     public override void InitState()
     {
-        SetRegistry(CurrentWidget.GroupRegistry);
+        // This has to be before the init state because the ToggleableState expects the Value to be up-to-date when it
+        // initializes its state.
+        Registry = Widget.GroupRegistry;
         base.InitState();
+    }
+
+    private void HandleChanged(bool? selected)
+    {
+        DebugAssertions.Assert(Registry is not null);
+        if (!(selected ?? true))
+        {
+            return;
+        }
+
+        if (selected ?? false)
+        {
+            Registry!.OnChanged(Widget.Value);
+        }
+        else
+        {
+            Registry!.OnChanged(default);
+        }
     }
 
     public override void DidUpdateWidget(RawRadio<T> oldWidget)
     {
-        var oldRadio = (RawRadio<T>)oldWidget;
-        SetRegistry(CurrentWidget.GroupRegistry);
         base.DidUpdateWidget(oldWidget);
-        AnimateToValue();
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        Widget result = BuildToggleableChild(
-            child: CurrentWidget.Builder(context, this),
-            mouseCursor: CurrentWidget.MouseCursor,
-            onTap: HandleTap,
-            focusNode: FocusNode,
-            onFocusChange: null,
-            autofocus: CurrentWidget.Autofocus);
-
-        bool applePlatform = PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS;
-        string? hint = applePlatform && !Selected
-            ? Localizations.MaybeOf<WidgetsLocalizations>(context)?.RadioButtonUnselectedLabel
-            : null;
-        return new Semantics(
-            child: result,
-            inMutuallyExclusiveGroup: true,
-            hint: hint,
-            @checked: Selected,
-            selected: applePlatform ? Selected : null);
+        Registry = Widget.GroupRegistry;
+        AnimateToValue(); // The registry's group value may have changed.
     }
 
     public override void Dispose()
     {
-        SetRegistry(null);
         base.Dispose();
+        Registry = null;
     }
 
-    public void AnimateToValue()
+    public override Action<bool?>? OnChanged => Registry is not null ? HandleChanged : null;
+
+    public override bool Tristate => Widget.Toggleable;
+
+    public override bool? Value => EqualityComparer<T?>.Default.Equals(
+        Widget.Value,
+        Registry is null ? default : Registry.GroupValue);
+
+    public override bool IsInteractive => Widget.Enabled;
+
+    public override Widget Build(BuildContext context)
     {
-        AnimateToValue(Selected, CurrentWidget.Toggleable);
-    }
+        bool? accessibilitySelected;
+        string? semanticsHint = null;
 
-    private void SetRegistry(RadioGroupRegistry<T>? registry)
-    {
-        if (ReferenceEquals(_registry, registry))
+        switch (PlatformDefaults.TargetPlatform)
         {
-            return;
+            case TargetPlatform.IOS:
+            case TargetPlatform.MacOS:
+                accessibilitySelected = Value;
+                // Only provide hint for unselected radio buttons to avoid duplication of the selected state
+                // announcement: iOS already announces it via the 'selected' property.
+                if (!(Value ?? false))
+                {
+                    semanticsHint = WidgetsLocalizations.Of(context).RadioButtonUnselectedLabel;
+                }
+
+                break;
+            default:
+                accessibilitySelected = null;
+                break;
         }
 
-        _registry?.UnregisterClient(this);
-        _registry = registry;
-        _registry?.RegisterClient(this);
-    }
-
-    private void HandleTap()
-    {
-        if (!IsInteractive || _registry is null)
-        {
-            return;
-        }
-
-        if (!Selected)
-        {
-            _registry.OnChanged(CurrentWidget.Value);
-        }
-        else if (CurrentWidget.Toggleable)
-        {
-            _registry.OnChanged(default);
-        }
-
-        // Dart's `_handleTap` reports the tap whether or not the value changed.
-        Context.FindRenderObject()?.SendSemanticsEvent(new TapSemanticEvent());
+        return new Semantics(
+            inMutuallyExclusiveGroup: true,
+            @checked: Value,
+            selected: accessibilitySelected,
+            hint: semanticsHint,
+            child: BuildToggleableWithChild(
+                focusNode: FocusNode,
+                autofocus: Widget.Autofocus,
+                mouseCursor: Widget.MouseCursor,
+                child: Widget.Builder(context, this)));
     }
 }

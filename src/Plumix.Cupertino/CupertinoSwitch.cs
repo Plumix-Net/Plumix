@@ -138,174 +138,184 @@ public sealed class CupertinoSwitch : StatefulWidget
 
     private sealed class CupertinoSwitchState : ToggleableState<CupertinoSwitch>
     {
-        private const double TrackInnerLength = 20.0;
+        private const double DisabledOpacity = 0.5;
+        private const double TrackWidth = 51.0;
+        // The fraction of the track width a drag has to cover before the switch commits to the other value.
         private const double DragCommitThreshold = 0.7;
+        // The same fraction for a drag that goes back after the value changed while dragging.
         private const double DragReverseThreshold = 0.2;
         private static readonly Size SwitchSize = new(59.0, 39.0);
-        private static readonly Color OffLabelColor = new Color(0xFFB3B3B3);
-        private static readonly Color OffLabelHighContrastColor = CupertinoColors.White;
+        private static readonly CupertinoDynamicColor DefaultOffLabelColor =
+            CupertinoDynamicColor.WithBrightnessAndContrast(
+                debugLabel: "offSwitchLabel",
+                // Source: https://github.com/flutter/flutter/pull/39993#discussion_r321946033
+                color: Color.FromARGB(255, 179, 179, 179),
+                // Source: https://github.com/flutter/flutter/pull/39993#issuecomment-535196665
+                darkColor: Color.FromARGB(255, 179, 179, 179),
+                // Source: https://github.com/flutter/flutter/pull/127776#discussion_r1244208264
+                highContrastColor: Color.FromARGB(255, 255, 255, 255),
+                darkHighContrastColor: Color.FromARGB(255, 255, 255, 255));
 
-        private CupertinoSwitchPainter? _painter;
-        private Offset? _dragStartPosition;
+        private readonly CupertinoSwitchPainter _painter = new();
+
+        // The global position where the user first touched the screen. This value to
+        // calculate the initial drag delta.
+        private Offset _dragStartPosition = Offset.Zero;
+
+        // The cumulative horizontal drag delta, normalized as a fraction of the
+        // track width.
         private double _dragDelta;
+
+        // The transient value of the switch determined by _dragDelta during a
+        // drag.
         private bool? _dragValue;
         private bool _needsPositionAnimation;
-
-        private CupertinoSwitch CurrentWidget => (CupertinoSwitch)StateWidget;
-
-        protected override bool IsInteractive => CurrentWidget.OnChanged is not null;
-
-        protected override bool IsValueSelected => CurrentWidget.Value;
 
         public override void InitState()
         {
             base.InitState();
-            PositionController.Duration = TimeSpan.FromMilliseconds(200.0);
-            ReactionController.Duration = TimeSpan.FromMilliseconds(300.0);
-            PositionAnimation.Curve = Curves.Ease;
-            PositionAnimation.ReverseCurve = new FlippedCurve(Curves.Ease);
-            _painter = new CupertinoSwitchPainter(
-                Position,
-                Reaction,
-                ReactionHoverFade,
-                ReactionFocusFade,
-                PositionController);
+            PositionController.Duration = TimeSpan.FromMilliseconds(200);
+            ReactionController.Duration = TimeSpan.FromMilliseconds(300);
+            Position.Curve = Curves.Ease;
+            Position.ReverseCurve = new FlippedCurve(Curves.Ease);
         }
 
         public override void DidUpdateWidget(CupertinoSwitch oldWidget)
         {
-            var oldSwitch = (CupertinoSwitch)oldWidget;
             base.DidUpdateWidget(oldWidget);
-            if (oldSwitch.Value != CurrentWidget.Value)
+            if (oldWidget.Value != Widget.Value)
             {
-                AnimateToValue(CurrentWidget.Value, tristate: false);
+                AnimateToValue();
             }
         }
 
+        public override void Dispose()
+        {
+            _painter.Dispose();
+            base.Dispose();
+        }
+
+        public override Action<bool?>? OnChanged => Widget.OnChanged is not null ? HandleChanged : null;
+
+        public override bool Tristate => false;
+
+        public override bool? Value => Widget.Value;
+
         public override Widget Build(BuildContext context)
         {
+            if (_needsPositionAnimation)
+            {
+                _needsPositionAnimation = false;
+                AnimateToValue();
+            }
+
             CupertinoThemeData theme = CupertinoTheme.Of(context);
-            IReadOnlySet<WidgetState> activeStates = States(selected: true);
-            IReadOnlySet<WidgetState> inactiveStates = States(selected: false);
+
+            // Colors need to be resolved in selected and non selected states separately
+            // so that they can be lerped between.
+            HashSet<WidgetState> activeStates = States;
+            activeStates.Add(WidgetState.Selected);
+            HashSet<WidgetState> inactiveStates = States;
+            inactiveStates.Remove(WidgetState.Selected);
             Color activeColor = CupertinoDynamicColor.Resolve(
-                CurrentWidget.ActiveTrackColor
-                ?? ((CurrentWidget.ApplyTheme ?? theme.ApplyThemeToAll) ? theme.PrimaryColor : null)
+                Widget.ActiveTrackColor
+                ?? ((Widget.ApplyTheme ?? theme.ApplyThemeToAll) ? theme.PrimaryColor : null)
                 ?? CupertinoColors.SystemGreen,
                 context);
-            Color activeThumbColor = ResolveThumbColor(CurrentWidget.ThumbColor, activeStates)
+            Color activeThumbColor = ResolveThumbColor(Widget.ThumbColor, activeStates)
                                      ?? WidgetThumbColor(activeStates)
                                      ?? CupertinoColors.White;
-            Color inactiveThumbColor = ResolveThumbColor(CurrentWidget.InactiveThumbColor, inactiveStates)
+            Color inactiveThumbColor = ResolveThumbColor(Widget.InactiveThumbColor, inactiveStates)
                                        ?? WidgetThumbColor(inactiveStates)
                                        ?? activeThumbColor;
             Color activeTrackColor = WidgetTrackColor(activeStates) ?? activeColor;
-            Color inactiveTrackColor = ResolveTrackColor(CurrentWidget.InactiveTrackColor, inactiveStates)
+            Color inactiveTrackColor = ResolveTrackColor(Widget.InactiveTrackColor, inactiveStates)
                                        ?? CupertinoDynamicColor.Resolve(CupertinoColors.SecondarySystemFill, context);
             var activePressedStates = new HashSet<WidgetState>(activeStates) { WidgetState.Pressed };
-            Color activePressedThumbColor = ResolveThumbColor(CurrentWidget.ThumbColor, activePressedStates)
+            Color activePressedThumbColor = ResolveThumbColor(Widget.ThumbColor, activePressedStates)
                                             ?? WidgetThumbColor(activePressedStates)
                                             ?? CupertinoColors.White;
             var inactivePressedStates = new HashSet<WidgetState>(inactiveStates) { WidgetState.Pressed };
-            Color inactivePressedThumbColor = ResolveThumbColor(CurrentWidget.ThumbColor, inactivePressedStates)
+            Color inactivePressedThumbColor = ResolveThumbColor(Widget.ThumbColor, inactivePressedStates)
                                               ?? WidgetThumbColor(inactivePressedStates)
                                               ?? CupertinoColors.White;
             Color focusColor = CupertinoDynamicColor.Resolve(
-                CurrentWidget.FocusColor
+                Widget.FocusColor
                 ?? HSLColor.FromColor(activeColor.WithOpacity(CupertinoConstants.CupertinoFocusColorOpacity))
                     .WithLightness(CupertinoConstants.CupertinoFocusColorBrightness)
                     .WithSaturation(CupertinoConstants.CupertinoFocusColorSaturation)
                     .ToColor(),
                 context);
-            bool showLabels = MediaQuery.MaybeOnOffSwitchLabelsOf(context) ?? false;
-            Color onLabelColor = CupertinoDynamicColor.MaybeResolve(
-                CurrentWidget.OnLabelColor,
-                context) ?? CupertinoColors.White;
-            Color offLabelColor = CupertinoDynamicColor.MaybeResolve(CurrentWidget.OffLabelColor, context)
-                                  ?? (MediaQuery.MaybeHighContrastOf(context) == true
-                                      ? OffLabelHighContrastColor
-                                      : OffLabelColor);
+            bool showLabels = MediaQuery.OnOffSwitchLabelsOf(context);
+            Color onLabelColor = CupertinoDynamicColor.Resolve(
+                Widget.OnLabelColor ?? CupertinoColors.White,
+                context);
+            Color offLabelColor = CupertinoDynamicColor.Resolve(
+                Widget.OffLabelColor ?? DefaultOffLabelColor,
+                context);
+            HashSet<WidgetState> currentStates = States;
 
-            _painter!.Configure(
+            _painter.Position = Position;
+            _painter.Reaction = Reaction;
+            _painter.ReactionFocusFade = ReactionFocusFade;
+            _painter.ReactionHoverFade = ReactionHoverFade;
+            _painter.DownPosition = DownPosition;
+            _painter.IsHovered = currentStates.Contains(WidgetState.Hovered);
+            _painter.PositionController = PositionController;
+            _painter.Configure(
                 textDirection: Directionality.Of(context),
-                focused: IsFocused,
+                focused: currentStates.Contains(WidgetState.Focused),
                 activeTrackColor: activeTrackColor,
                 inactiveTrackColor: inactiveTrackColor,
                 activeThumbColor: activeThumbColor,
                 inactiveThumbColor: inactiveThumbColor,
                 activePressedThumbColor: activePressedThumbColor,
                 inactivePressedThumbColor: inactivePressedThumbColor,
-                activeOutlineColor: CurrentWidget.TrackOutlineColor?.Resolve(activeStates),
-                inactiveOutlineColor: CurrentWidget.TrackOutlineColor?.Resolve(inactiveStates),
-                activeOutlineWidth: CurrentWidget.TrackOutlineWidth?.Resolve(activeStates),
-                inactiveOutlineWidth: CurrentWidget.TrackOutlineWidth?.Resolve(inactiveStates),
-                activeIcon: CurrentWidget.ThumbIcon?.Resolve(activeStates),
-                inactiveIcon: CurrentWidget.ThumbIcon?.Resolve(inactiveStates),
+                activeOutlineColor: Widget.TrackOutlineColor?.Resolve(activeStates),
+                inactiveOutlineColor: Widget.TrackOutlineColor?.Resolve(inactiveStates),
+                activeOutlineWidth: Widget.TrackOutlineWidth?.Resolve(activeStates),
+                inactiveOutlineWidth: Widget.TrackOutlineWidth?.Resolve(inactiveStates),
+                activeIcon: Widget.ThumbIcon?.Resolve(activeStates),
+                inactiveIcon: Widget.ThumbIcon?.Resolve(inactiveStates),
                 iconTheme: IconTheme.Of(context),
                 focusColor: focusColor,
                 showLabels: showLabels,
                 onLabelColor: onLabelColor,
                 offLabelColor: offLabelColor,
-                activeThumbImage: CurrentWidget.ActiveThumbImage,
-                onActiveThumbImageError: CurrentWidget.OnActiveThumbImageError,
-                inactiveThumbImage: CurrentWidget.InactiveThumbImage,
-                onInactiveThumbImageError: CurrentWidget.OnInactiveThumbImageError,
+                activeThumbImage: Widget.ActiveThumbImage,
+                onActiveThumbImageError: Widget.OnActiveThumbImageError,
+                inactiveThumbImage: Widget.InactiveThumbImage,
+                onInactiveThumbImageError: Widget.OnInactiveThumbImageError,
                 backgroundColor: theme.ScaffoldBackgroundColor,
                 imageConfiguration: ImageConfigurationUtils.CreateLocalImageConfiguration(context));
 
-            if (_needsPositionAnimation)
-            {
-                _needsPositionAnimation = false;
-                AnimateToValue(CurrentWidget.Value, tristate: false);
-            }
-
-            Widget result = BuildToggleable(
-                painter: _painter,
-                size: SwitchSize,
-                mouseCursor: CurrentWidget.MouseCursor ?? DefaultMouseCursor(),
-                onTap: HandleChanged,
-                focusNode: CurrentWidget.FocusNode,
-                onFocusChange: CurrentWidget.OnFocusChange,
-                autofocus: CurrentWidget.Autofocus);
-            result = new Opacity(IsInteractive ? 1.0 : 0.5, result);
-            result = new GestureDetector(
-                excludeFromSemantics: true,
-                onTapDown: IsInteractive ? HandleTapDown : null,
-                onHorizontalDragStart: IsInteractive ? HandleDragStart : null,
-                onHorizontalDragUpdate: IsInteractive ? HandleDragUpdate : null,
-                onHorizontalDragEnd: IsInteractive ? HandleDragEnd : null,
-                onHorizontalDragCancel: IsInteractive ? HandleDragCancel : null,
-                dragStartBehavior: CurrentWidget.DragStartBehavior,
-                child: result);
             return new Semantics(
-                toggled: CurrentWidget.Value,
-                child: result);
-        }
-
-        public override void Dispose()
-        {
-            _painter?.Dispose();
-            _painter = null;
-            base.Dispose();
-        }
-
-        private IReadOnlySet<WidgetState> States(bool selected)
-        {
-            var states = new HashSet<WidgetState>(CurrentWidgetStates);
-            states.Remove(WidgetState.Selected);
-            if (selected)
-            {
-                states.Add(WidgetState.Selected);
-            }
-            return states;
+                toggled: Widget.Value,
+                child: new GestureDetector(
+                    excludeFromSemantics: true,
+                    onTapDown: HandleOnTapDown,
+                    onHorizontalDragStart: HandleDragStart,
+                    onHorizontalDragUpdate: HandleDragUpdate,
+                    onHorizontalDragEnd: HandleDragEnd,
+                    dragStartBehavior: Widget.DragStartBehavior,
+                    child: new Opacity(
+                        OnChanged is null ? DisabledOpacity : 1.0,
+                        BuildToggleable(
+                            mouseCursor: Widget.MouseCursor ?? DefaultMouseCursor(),
+                            focusNode: Widget.FocusNode,
+                            onFocusChange: Widget.OnFocusChange,
+                            autofocus: Widget.Autofocus,
+                            size: SwitchSize,
+                            painter: _painter))));
         }
 
         // Dart's `_widgetThumbColor.resolve(states)`.
         private Color? WidgetThumbColor(IReadOnlySet<WidgetState> states) =>
-            states.Contains(WidgetState.Selected) ? CurrentWidget.ThumbColor : CurrentWidget.InactiveThumbColor;
+            states.Contains(WidgetState.Selected) ? Widget.ThumbColor : Widget.InactiveThumbColor;
 
         // Dart's `_widgetTrackColor.resolve(states)`.
         private Color? WidgetTrackColor(IReadOnlySet<WidgetState> states) =>
-            states.Contains(WidgetState.Selected) ? CurrentWidget.ActiveTrackColor : CurrentWidget.InactiveTrackColor;
+            states.Contains(WidgetState.Selected) ? Widget.ActiveTrackColor : Widget.InactiveTrackColor;
 
         // Dart's `_resolveTrackColor`.
         private static Color? ResolveTrackColor(Color? trackColor, IReadOnlySet<WidgetState> states) =>
@@ -329,86 +339,84 @@ public sealed class CupertinoSwitch : StatefulWidget
             });
         }
 
-        private void HandleChanged()
+        private void HandleOnTapDown(TapDownDetails details)
         {
-            CurrentWidget.OnChanged?.Invoke(!CurrentWidget.Value);
-            EmitHapticFeedback();
-        }
-
-        private void HandleTapDown(TapDownDetails details)
-        {
-            _dragStartPosition = details.GlobalPosition;
+            if (IsInteractive)
+            {
+                _dragStartPosition = details.GlobalPosition;
+            }
         }
 
         private void HandleDragStart(DragStartDetails details)
         {
-            ReactionController.Forward();
-            _dragValue = CurrentWidget.Value;
-            if (CurrentWidget.DragStartBehavior == DragStartBehavior.Start && _dragStartPosition.HasValue)
+            if (IsInteractive)
             {
-                double delta = details.GlobalPosition.Dx - _dragStartPosition.Value.Dx;
-                AddDragDelta(delta);
+                ReactionController.Forward();
+
+                if (_dragStartPosition != Offset.Zero)
+                {
+                    double delta = (details.GlobalPosition - _dragStartPosition).Dx / TrackWidth;
+                    _dragDelta = Directionality.Of(Context) == TextDirection.Rtl ? -delta : delta;
+                }
+
+                _dragValue = Value;
             }
         }
 
         private void HandleDragUpdate(DragUpdateDetails details)
         {
-            AddDragDelta(details.PrimaryDelta ?? 0.0);
-        }
+            if (IsInteractive)
+            {
+                double delta = details.PrimaryDelta!.Value / TrackWidth;
+                _dragDelta += Directionality.Of(Context) == TextDirection.Rtl ? -delta : delta;
 
-        private void AddDragDelta(double delta)
-        {
-            double directedDelta = Directionality.Of(Context) == TextDirection.Ltr ? delta : -delta;
-            _dragDelta += directedDelta / (TrackInnerLength + 31.0);
-            double threshold = _dragValue == CurrentWidget.Value
-                ? DragCommitThreshold
-                : DragReverseThreshold;
-            double effectiveThreshold = CurrentWidget.Value ? -threshold : threshold;
-            bool newValue = _dragDelta >= effectiveThreshold;
-            if (_dragValue == newValue)
-            {
-                return;
-            }
+                bool valueChangedWhileDragging = Widget.Value != _dragValue;
+                double threshold = valueChangedWhileDragging ? DragReverseThreshold : DragCommitThreshold;
+                double effectiveThreshold = Widget.Value ? -threshold : threshold;
 
-            _dragValue = newValue;
-            EmitHapticFeedback();
-            if (newValue)
-            {
-                PositionController.Forward();
-            }
-            else
-            {
-                PositionController.Reverse();
+                bool newDragValue = _dragDelta >= effectiveThreshold;
+                if (_dragValue != newDragValue)
+                {
+                    EmitVibration();
+                    if (newDragValue)
+                    {
+                        PositionController.Forward();
+                    }
+                    else
+                    {
+                        PositionController.Reverse();
+                    }
+
+                    _dragValue = newDragValue;
+                }
             }
         }
 
         private void HandleDragEnd(DragEndDetails details)
         {
-            _ = details;
-            if (_dragValue.HasValue && _dragValue.Value != CurrentWidget.Value)
+            if (_dragValue != Widget.Value)
             {
-                CurrentWidget.OnChanged?.Invoke(!CurrentWidget.Value);
+                Widget.OnChanged?.Invoke(!Widget.Value);
+                // Wait to finish the animation until Widget.Value has changed to
+                // !Widget.Value as part of the Widget.OnChanged call above.
+                SetState(() => _needsPositionAnimation = true);
             }
-            _needsPositionAnimation = true;
-            ResetDrag();
-            ReactionController.Reverse();
-        }
 
-        private void HandleDragCancel()
-        {
-            _needsPositionAnimation = true;
-            ResetDrag();
-            ReactionController.Reverse();
-        }
-
-        private void ResetDrag()
-        {
-            _dragStartPosition = null;
+            _dragStartPosition = Offset.Zero;
             _dragDelta = 0.0;
             _dragValue = null;
+            ReactionController.Reverse();
         }
 
-        private static void EmitHapticFeedback()
+        private void HandleChanged(bool? value)
+        {
+            DebugAssertions.Assert(value is not null);
+            DebugAssertions.Assert(Widget.OnChanged is not null);
+            Widget.OnChanged?.Invoke(value!.Value);
+            EmitVibration();
+        }
+
+        private static void EmitVibration()
         {
             if (PlatformDefaults.TargetPlatform == TargetPlatform.IOS)
             {
@@ -434,7 +442,8 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         new BoxShadow(color: new Color(0x0F000000), offset: new Offset(0, 3), blurRadius: 1.0),
     ];
 
-    private readonly AnimationController _positionController;
+    private AnimationController? _positionController;
+    private CurvedAnimation? _colorAnimation;
     private BoxPainter? _thumbPainter;
     private TextPainter? _textPainter;
     private Color? _cachedThumbColor;
@@ -465,15 +474,24 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
     private Color _backgroundColor = null!;
     private ImageConfiguration _imageConfiguration = ImageConfiguration.Empty;
 
-    public CupertinoSwitchPainter(
-        Animation<double> position,
-        Animation<double> reaction,
-        Animation<double> reactionHoverFade,
-        Animation<double> reactionFocusFade,
-        AnimationController positionController)
-        : base(position, reaction, reactionHoverFade, reactionFocusFade)
+    public AnimationController PositionController
     {
-        _positionController = positionController;
+        get => _positionController!;
+        set
+        {
+            if (ReferenceEquals(value, _positionController))
+            {
+                return;
+            }
+
+            _positionController = value;
+            _colorAnimation?.Dispose();
+            _colorAnimation = new CurvedAnimation(
+                parent: value,
+                curve: Curves.EaseOut,
+                reverseCurve: Curves.EaseIn);
+            NotifyListeners();
+        }
     }
 
     internal static Size TrackSize => new(TrackWidth, TrackHeight);
@@ -554,7 +572,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         _onInactiveThumbImageError = onInactiveThumbImageError;
         _backgroundColor = backgroundColor;
         _imageConfiguration = imageConfiguration;
-        NotifyPainterChanged();
+        NotifyListeners();
     }
 
     public override void Paint(Canvas canvas, Size size)
@@ -563,7 +581,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         double visualPosition = _textDirection == TextDirection.Ltr ? currentValue : 1.0 - currentValue;
         double pressedExtension = Reaction.Value * CupertinoThumbPainter.Extension;
         var thumbSize = new Size(ThumbDiameter + pressedExtension, ThumbDiameter);
-        double colorPosition = ColorAnimationValue();
+        double colorPosition = _colorAnimation!.Value;
         Color trackColor = Color.Lerp(_inactiveTrackColor, _activeTrackColor, currentValue);
         Color thumbColor = ResolveThumbColor(colorPosition);
         thumbColor = Color.AlphaBlend(thumbColor, _backgroundColor);
@@ -627,8 +645,6 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         }
     }
 
-    public override bool ShouldRepaint(CustomPainter oldDelegate) => true;
-
     public override void Dispose()
     {
         _thumbPainter?.Dispose();
@@ -638,15 +654,8 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
         _cachedThumbImageError = null;
         _textPainter?.Dispose();
         _textPainter = null;
+        _colorAnimation?.Dispose();
         base.Dispose();
-    }
-
-    private double ColorAnimationValue()
-    {
-        double value = Math.Clamp(_positionController.Value, 0.0, 1.0);
-        return _positionController.Status == AnimationStatus.Reverse
-            ? Curves.EaseIn.Transform(value)
-            : Curves.EaseOut.Transform(value);
     }
 
     private Color ResolveThumbColor(double currentValue)
@@ -658,11 +667,11 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
                 _activePressedThumbColor,
                 currentValue);
         }
-        if (_positionController.Status == AnimationStatus.Forward)
+        if (PositionController.Status == AnimationStatus.Forward)
         {
             return Color.Lerp(_inactivePressedThumbColor, _activeThumbColor, currentValue);
         }
-        if (_positionController.Status == AnimationStatus.Reverse)
+        if (PositionController.Status == AnimationStatus.Reverse)
         {
             return Color.Lerp(_inactiveThumbColor, _activePressedThumbColor, currentValue);
         }
@@ -783,7 +792,7 @@ internal sealed class CupertinoSwitchPainter : ToggleablePainter
     {
         if (!_isPainting)
         {
-            NotifyPainterChanged();
+            NotifyListeners();
         }
     }
 

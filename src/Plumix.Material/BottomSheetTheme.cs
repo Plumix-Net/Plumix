@@ -141,23 +141,3 @@ public sealed partial record BottomSheetThemeData
         }
     }
 }
-
-public sealed class BottomSheetTheme : InheritedTheme
-{
-    public BottomSheetTheme(BottomSheetThemeData data, Widget child, Key? key = null) : base(child, key)
-    {
-        Data = data ?? throw new ArgumentNullException(nameof(data));
-    }
-
-    public BottomSheetThemeData Data { get; }
-    public override Widget Wrap(BuildContext context, Widget child)
-    {
-        return new BottomSheetTheme(Data, child);
-    }
-
-    public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
-        !Equals(((BottomSheetTheme)oldWidget).Data, Data);
-
-    public static BottomSheetThemeData Of(BuildContext context) =>
-        context.DependOnInheritedWidgetOfExactType<BottomSheetTheme>()?.Data ?? Theme.Of(context).BottomSheetTheme;
-}
