@@ -618,6 +618,12 @@ internal sealed partial class SliderState : State<Slider>
     {
         DebugAssertions.Assert(value >= 0.0, "value >= 0.0");
         DebugAssertions.Assert(value <= 1.0, "value <= 1.0");
+        if (Widget.Divisions is { } divisions)
+        {
+            double division = Math.Round(value * divisions, MidpointRounding.AwayFromZero);
+            return Widget.Min + (division * (Widget.Max - Widget.Min) / divisions);
+        }
+
         return value * (Widget.Max - Widget.Min) + Widget.Min;
     }
 
@@ -1067,6 +1073,13 @@ internal sealed class RenderSlider : RenderBox
     // This value is the touch target, 48, multiplied by 3.
     private const double MinPreferredTrackWidth = 144.0;
 
+    // Buffer to account for the internal padding of standard Material value indicator shapes,
+    // preventing them from bleeding off the screen edges.
+    //
+    // The value 64.0 is a heuristic that covers the minimum size of the shape
+    // (padding + minimum label width) at a text scale factor of roughly 2.0.
+    private const double ValueIndicatorHorizontalBuffer = 64.0;
+
     private readonly SliderState _state;
     private readonly CurvedAnimation _overlayAnimation;
     private readonly CurvedAnimation _valueIndicatorAnimation;
@@ -1196,6 +1209,13 @@ internal sealed class RenderSlider : RenderBox
         parentBox: this,
         sliderTheme: _sliderTheme,
         isDiscrete: false);
+
+    // Tick marks and the thumb are painted in an adjusted coordinate space that
+    // reserves half a track height of padding on each end for discrete rounded
+    // tracks, so gesture math needs to account for that same padding to stay
+    // aligned with the visual tick positions.
+    private double DiscreteRoundedTrackPadding =>
+        IsDiscrete && _sliderTheme.TrackShape!.IsRounded ? TrackRect.Height : 0.0;
 
     public bool IsInteractive => OnChanged != null;
 
@@ -1560,7 +1580,12 @@ internal sealed class RenderSlider : RenderBox
             _labelPainter.TextDirection = TextDirection;
             // Dart's deprecated `textScaleFactor` setter, which assigns a linear scaler.
             _labelPainter.TextScaler = TextScaler.Linear(TextScaleFactor);
-            _labelPainter.Layout();
+            _labelPainter.MaxLines = 1;
+            _labelPainter.Ellipsis = "\u2026"; // Standard Unicode ellipsis
+            // Reserve space for the bubble's internal padding and screen margins.
+            _labelPainter.Layout(maxWidth: double.IsFinite(ScreenSize.Width) && ScreenSize.Width > 0
+                ? Math.Max(0.0, ScreenSize.Width - ValueIndicatorHorizontalBuffer)
+                : double.PositiveInfinity);
         }
         else
         {
@@ -1624,7 +1649,16 @@ internal sealed class RenderSlider : RenderBox
     private double GetValueFromGlobalPosition(Offset globalPosition)
     {
         Rect trackRect = TrackRect;
-        double visualPosition = (GlobalToLocal(globalPosition).Dx - trackRect.Left) / trackRect.Width;
+        double localDx = GlobalToLocal(globalPosition).Dx;
+        double padding = DiscreteRoundedTrackPadding;
+        double adjustedWidth = trackRect.Width - padding;
+        // Invert the padded track-geometry formula (see DiscreteRoundedTrackPadding)
+        // so tap coordinates align with the visual tick positions. Without this, the
+        // snap midpoints in tap space diverge from the visual midpoints between tick
+        // marks, biasing lower-half taps toward the wrong (lower) division.
+        double visualPosition = adjustedWidth <= 0.0
+            ? 0.5
+            : (localDx - trackRect.Left - (padding / 2)) / adjustedWidth;
         return GetValueFromVisualPosition(visualPosition);
     }
 
@@ -1735,7 +1769,15 @@ internal sealed class RenderSlider : RenderBox
             case SliderInteraction.SlideThumb:
                 if (_active && IsInteractive)
                 {
-                    double valueDelta = details.PrimaryDelta!.Value / TrackRect.Width;
+                    // Use the same coordinate width as GetValueFromGlobalPosition so
+                    // that dragging immediately after a tap does not jump.
+                    double effectiveWidth = TrackRect.Width - DiscreteRoundedTrackPadding;
+                    if (effectiveWidth <= 0.0)
+                    {
+                        break;
+                    }
+
+                    double valueDelta = details.PrimaryDelta!.Value / effectiveWidth;
                     _currentDragValue += TextDirection switch
                     {
                         TextDirection.Rtl => -valueDelta,

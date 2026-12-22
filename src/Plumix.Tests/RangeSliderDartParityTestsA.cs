@@ -1086,7 +1086,6 @@ public sealed class RangeSliderDartParityTestsA : IDisposable
         PaintAssert.Paints(
             sliderBox,
             PaintPattern.Paints
-                .Circle(color: sliderTheme.OverlayColor)
                 .Circle(color: sliderTheme.ThumbColor)
                 .Circle(color: sliderTheme.OverlappingShapeStrokeColor)
                 .Circle(color: sliderTheme.ThumbColor));

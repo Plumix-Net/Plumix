@@ -346,11 +346,6 @@ public class RoundedRectSliderTrackShape : BaseSliderTrackShape
             end: sliderTheme.InactiveTrackColor);
         var activePaint = new Paint { Color = activeTrackColorTween.Transform(enableAnimation.Value)! };
         var inactivePaint = new Paint { Color = inactiveTrackColorTween.Transform(enableAnimation.Value)! };
-        (Paint leftTrackPaint, Paint rightTrackPaint) = textDirection switch
-        {
-            TextDirection.Ltr => (activePaint, inactivePaint),
-            _ => (inactivePaint, activePaint),
-        };
 
         Rect trackRect = GetPreferredRect(
             parentBox: parentBox,
@@ -361,35 +356,44 @@ public class RoundedRectSliderTrackShape : BaseSliderTrackShape
         Radius trackRadius = Radius.Circular(trackRect.Height / 2);
         Radius activeTrackRadius = Radius.Circular((trackRect.Height + additionalActiveTrackHeight) / 2);
         bool isLTR = textDirection == TextDirection.Ltr;
-        bool isRTL = textDirection == TextDirection.Rtl;
-        double trackHeight = sliderTheme.TrackHeight.Value;
 
-        bool drawInactiveTrack = thumbCenter.Dx < (trackRect.Right - (trackHeight / 2));
-        if (drawInactiveTrack)
+        // Both segments extend past the thumb center by half of the track height.
+        double halfTrackHeight = sliderTheme.TrackHeight.Value / 2;
+        (bool Draw, double Left, double Right) leftTrack = (
+            thumbCenter.Dx > trackRect.Left + halfTrackHeight,
+            trackRect.Left,
+            thumbCenter.Dx + halfTrackHeight);
+        (bool Draw, double Left, double Right) rightTrack = (
+            thumbCenter.Dx < trackRect.Right - halfTrackHeight,
+            thumbCenter.Dx - halfTrackHeight,
+            trackRect.Right);
+        var (inactiveTrack, activeTrack) = isLTR ? (rightTrack, leftTrack) : (leftTrack, rightTrack);
+
+        // The segment painted last has its rounded end drawn on top of the other one,
+        // so paint the inactive segment first to keep the active one on top in both
+        // text directions.
+        if (inactiveTrack.Draw)
         {
-            // Draw the inactive track segment.
             context.Canvas.DrawRRect(
                 RRect.FromLTRBR(
-                    thumbCenter.Dx - (trackHeight / 2),
-                    isRTL ? trackRect.Top - (additionalActiveTrackHeight / 2) : trackRect.Top,
-                    trackRect.Right,
-                    isRTL ? trackRect.Bottom + (additionalActiveTrackHeight / 2) : trackRect.Bottom,
-                    isLTR ? trackRadius : activeTrackRadius),
-                rightTrackPaint);
+                    inactiveTrack.Left,
+                    trackRect.Top,
+                    inactiveTrack.Right,
+                    trackRect.Bottom,
+                    trackRadius),
+                inactivePaint);
         }
 
-        bool drawActiveTrack = thumbCenter.Dx > (trackRect.Left + (trackHeight / 2));
-        if (drawActiveTrack)
+        if (activeTrack.Draw)
         {
-            // Draw the active track segment.
             context.Canvas.DrawRRect(
                 RRect.FromLTRBR(
-                    trackRect.Left,
-                    isLTR ? trackRect.Top - (additionalActiveTrackHeight / 2) : trackRect.Top,
-                    thumbCenter.Dx + (trackHeight / 2),
-                    isLTR ? trackRect.Bottom + (additionalActiveTrackHeight / 2) : trackRect.Bottom,
-                    isLTR ? activeTrackRadius : trackRadius),
-                leftTrackPaint);
+                    activeTrack.Left,
+                    trackRect.Top - (additionalActiveTrackHeight / 2),
+                    activeTrack.Right,
+                    trackRect.Bottom + (additionalActiveTrackHeight / 2),
+                    activeTrackRadius),
+                activePaint);
         }
 
         bool showSecondaryTrack =
@@ -1071,14 +1075,14 @@ public class GappedSliderTrackShape : BaseSliderTrackShape
             {
                 context.Canvas.DrawRRect(
                     RRect.FromLTRBAndCorners(
-                        secondaryOffset!.Value.Dx - trackGap,
+                        secondaryOffset!.Value.Dx,
                         trackRect.Top,
-                        thumbCenter.Dx,
+                        thumbCenter.Dx - trackGap,
                         trackRect.Bottom,
-                        topLeft: trackInsideCornerRadius,
-                        bottomLeft: trackInsideCornerRadius,
-                        topRight: trackCornerRadius,
-                        bottomRight: trackCornerRadius),
+                        topLeft: trackCornerRadius,
+                        bottomLeft: trackCornerRadius,
+                        topRight: trackInsideCornerRadius,
+                        bottomRight: trackInsideCornerRadius),
                     secondaryTrackPaint);
             }
         }

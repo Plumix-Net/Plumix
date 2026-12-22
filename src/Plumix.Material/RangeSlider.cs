@@ -186,6 +186,57 @@ public class RangeSlider : StatefulWidget
 
         public FocusNode EndFocusNode { get; } = new FocusNode();
 
+        private readonly GlobalKey _renderObjectKey = new LabeledGlobalKey<State>(null);
+
+        // Whether the slider is currently in the value adjustment mode while using
+        // directional navigation (e.g. a TV remote or D-pad). When false, arrow keys
+        // are left unhandled so they can move the focus between views; when true,
+        // arrow keys adjust the slider value. Toggled by the enter key. This has no
+        // effect when using traditional navigation.
+        private bool _isEditingInDirectionalMode;
+
+        // The ambient navigation mode, cached so Build() doesn't have to re-read the
+        // MediaQuery (and re-pick a shortcut map) on every pass.
+        private NavigationMode _navigationMode = NavigationMode.Traditional;
+
+        // Keyboard mapping for a focused range slider.
+        private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> TraditionalNavShortcutMap =
+            new Dictionary<ShortcutActivator, Intent>
+            {
+                [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = AdjustSliderIntent.Up(),
+                [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = AdjustSliderIntent.Down(),
+                [new SingleActivator(LogicalKeyboardKey.ArrowLeft)] = AdjustSliderIntent.Left(),
+                [new SingleActivator(LogicalKeyboardKey.ArrowRight)] = AdjustSliderIntent.Right(),
+            };
+
+        // Keyboard mapping for a focused range slider when using directional
+        // navigation and not in the value adjustment mode. Only the enter key is
+        // handled, to enter the value adjustment mode. The arrow keys are left
+        // unhandled so they can move the focus between views.
+        private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> DirectionalNavShortcutMap =
+            new Dictionary<ShortcutActivator, Intent>
+            {
+                [new SingleActivator(LogicalKeyboardKey.Enter)] = new ToggleRangeSliderEditModeIntent(),
+            };
+
+        // Keyboard mapping for a focused range slider when using directional
+        // navigation and in the value adjustment mode. The horizontal inputs adjust
+        // the value and the enter key exits the value adjustment mode. The vertical
+        // inputs are not handled to allow navigating out of the slider.
+        private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> DirectionalNavEditingShortcutMap =
+            new Dictionary<ShortcutActivator, Intent>
+            {
+                [new SingleActivator(LogicalKeyboardKey.ArrowLeft)] = AdjustSliderIntent.Left(),
+                [new SingleActivator(LogicalKeyboardKey.ArrowRight)] = AdjustSliderIntent.Right(),
+                [new SingleActivator(LogicalKeyboardKey.Enter)] = new ToggleRangeSliderEditModeIntent(),
+            };
+
+        // Action mapping for the start thumb.
+        private IReadOnlyDictionary<Type, FlutterAction> _startActionMap = null!;
+
+        // Action mapping for the end thumb.
+        private IReadOnlyDictionary<Type, FlutterAction> _endActionMap = null!;
+
         // Animation controller that is run when the overlay (a.k.a radial reaction)
         // changes visibility in response to user interaction.
         public AnimationController OverlayController { get; private set; } = null!;
@@ -212,6 +263,26 @@ public class RangeSlider : StatefulWidget
         private bool Enabled => Widget.OnChanged != null;
 
         private bool _dragging;
+
+        private bool _showStartFocusHighlight;
+
+        private void HandleStartFocusHighlightChanged(bool showFocusHighlight)
+        {
+            if (showFocusHighlight != _showStartFocusHighlight)
+            {
+                SetState(() => _showStartFocusHighlight = showFocusHighlight);
+            }
+        }
+
+        private bool _showEndFocusHighlight;
+
+        private void HandleEndFocusHighlightChanged(bool showFocusHighlight)
+        {
+            if (showFocusHighlight != _showEndFocusHighlight)
+            {
+                SetState(() => _showEndFocusHighlight = showFocusHighlight);
+            }
+        }
 
         private bool _hovering;
 
@@ -244,6 +315,8 @@ public class RangeSlider : StatefulWidget
         public override void InitState()
         {
             base.InitState();
+            _startActionMap = CreateActionMap(Thumb.Start);
+            _endActionMap = CreateActionMap(Thumb.End);
             OverlayController = new AnimationController(duration: KRadialReactionDuration, vsync: this);
             ValueIndicatorController = new AnimationController(
                 duration: ValueIndicatorAnimationDuration,
@@ -260,6 +333,28 @@ public class RangeSlider : StatefulWidget
                 duration: TimeSpan.Zero,
                 vsync: this,
                 value: Unlerp(Widget.Values.End));
+        }
+
+        private Dictionary<Type, FlutterAction> CreateActionMap(Thumb thumb) => new()
+        {
+            [typeof(AdjustSliderIntent)] = new CallbackAction<AdjustSliderIntent>(
+                onInvoke: intent =>
+                {
+                    ActionHandler(intent, thumb);
+                    return null;
+                }),
+            [typeof(ToggleRangeSliderEditModeIntent)] = new CallbackAction<ToggleRangeSliderEditModeIntent>(
+                onInvoke: _ =>
+                {
+                    ToggleEditMode();
+                    return null;
+                }),
+        };
+
+        public override void DidChangeDependencies()
+        {
+            base.DidChangeDependencies();
+            _navigationMode = MediaQuery.NavigationModeOf(Context);
         }
 
         public override void DidUpdateWidget(RangeSlider oldWidget)
@@ -310,6 +405,52 @@ public class RangeSlider : StatefulWidget
             }
         }
 
+        private void ActionHandler(AdjustSliderIntent intent, Thumb thumb)
+        {
+            var slider = (RenderRangeSlider)_renderObjectKey.CurrentContext!.FindRenderObject()!;
+            TextDirection directionality = Directionality.Of(_renderObjectKey.CurrentContext!);
+            bool increase = intent.Type switch
+            {
+                SliderAdjustmentType.Up => true,
+                SliderAdjustmentType.Down => false,
+                SliderAdjustmentType.Left => directionality == TextDirection.Rtl,
+                SliderAdjustmentType.Right => directionality == TextDirection.Ltr,
+                _ => throw new ArgumentOutOfRangeException(nameof(intent)),
+            };
+            switch (thumb, increase)
+            {
+                case (Thumb.Start, true):
+                    slider.IncreaseStartAction();
+                    break;
+                case (Thumb.Start, false):
+                    slider.DecreaseStartAction();
+                    break;
+                case (Thumb.End, true):
+                    slider.IncreaseEndAction();
+                    break;
+                case (Thumb.End, false):
+                    slider.DecreaseEndAction();
+                    break;
+            }
+        }
+
+        // Toggles the value adjustment mode used by directional navigation. Entered
+        // and exited by pressing the enter key on a focused thumb.
+        private void ToggleEditMode()
+        {
+            SetState(() => _isEditingInDirectionalMode = !_isEditingInDirectionalMode);
+        }
+
+        // Exits the value adjustment mode when a thumb loses focus, so the slider
+        // does not stay in the editing state after the user navigates away.
+        private void HandleFocusChanged(bool hasFocus)
+        {
+            if (!hasFocus && _isEditingInDirectionalMode)
+            {
+                SetState(() => _isEditingInDirectionalMode = false);
+            }
+        }
+
         private void HandleDragStart(RangeValues values)
         {
             SetState(() => _dragging = true);
@@ -324,7 +465,18 @@ public class RangeSlider : StatefulWidget
 
         // Returns a number between min and max, proportional to value, which must
         // be between 0.0 and 1.0.
-        internal double Lerp(double value) => LerpDouble(Widget.Min, Widget.Max, value);
+        internal double Lerp(double value)
+        {
+            DebugAssertions.Assert(value >= 0.0, "value >= 0.0");
+            DebugAssertions.Assert(value <= 1.0, "value <= 1.0");
+            if (Widget.Divisions is { } divisions)
+            {
+                double division = Math.Round(value * divisions, MidpointRounding.AwayFromZero);
+                return Widget.Min + (division * (Widget.Max - Widget.Min) / divisions);
+            }
+
+            return LerpDouble(Widget.Min, Widget.Max, value);
+        }
 
         // Returns a new range value with the start and end lerped.
         private RangeValues LerpRangeValues(RangeValues values)
@@ -344,6 +496,21 @@ public class RangeSlider : StatefulWidget
         private RangeValues UnlerpRangeValues(RangeValues values)
         {
             return new RangeValues(Unlerp(values.Start), Unlerp(values.End));
+        }
+
+        private FocusableActionDetector BuildThumbFocusDetector(
+            FocusNode focusNode,
+            IReadOnlyDictionary<Type, FlutterAction> actions,
+            Action<bool> onShowFocusHighlight)
+        {
+            return new FocusableActionDetector(
+                focusNode: focusNode,
+                enabled: Enabled,
+                includeFocusSemantics: false,
+                actions: actions,
+                onShowFocusHighlight: onShowFocusHighlight,
+                onFocusChange: HandleFocusChanged,
+                child: SizedBox.Shrink());
         }
 
         // Finds the closest thumb. If both thumbs are close to each other and within
@@ -432,6 +599,11 @@ public class RangeSlider : StatefulWidget
             if (_hovering)
             {
                 states.Add(WidgetState.Hovered);
+            }
+
+            if (_showStartFocusHighlight || _showEndFocusHighlight)
+            {
+                states.Add(WidgetState.Focused);
             }
 
             if (_dragging)
@@ -528,6 +700,7 @@ public class RangeSlider : StatefulWidget
                     overlayChildBuilder: (BuildContext overlayContext) =>
                         BuildValueIndicator(effectiveSliderTheme.ShowValueIndicator!.Value),
                     child: new RangeSliderRenderObjectWidget(
+                        key: _renderObjectKey,
                         values: UnlerpRangeValues(Widget.Values),
                         divisions: Widget.Divisions,
                         labels: Widget.Labels,
@@ -539,7 +712,9 @@ public class RangeSlider : StatefulWidget
                         onChangeEnd: HandleDragEnd,
                         state: this,
                         semanticFormatterCallback: Widget.SemanticFormatterCallback,
-                        hovering: _showHoverHighlight)));
+                        hovering: _showHoverHighlight,
+                        startThumbShowFocusHighlight: _showStartFocusHighlight,
+                        endThumbShowFocusHighlight: _showEndFocusHighlight)));
 
             EdgeInsetsGeometry? padding = Widget.Padding ?? sliderTheme.Padding;
             if (padding != null)
@@ -547,19 +722,33 @@ public class RangeSlider : StatefulWidget
                 result = new Padding(padding.Value, child: result);
             }
 
+            IReadOnlyDictionary<ShortcutActivator, Intent> shortcutMap = _navigationMode switch
+            {
+                NavigationMode.Directional => _isEditingInDirectionalMode
+                    ? DirectionalNavEditingShortcutMap
+                    : DirectionalNavShortcutMap,
+                NavigationMode.Traditional => TraditionalNavShortcutMap,
+                _ => throw new InvalidOperationException(),
+            };
+
             return new Stack(
                 children:
                 [
                     // Adds two invisible focus nodes to the range slider for its two thumbs.
-                    new Row(
-                        children:
-                        [
-                            new Focus(
-                                focusNode: StartFocusNode,
-                                includeSemantics: false,
-                                child: SizedBox.Shrink()),
-                            new Focus(focusNode: EndFocusNode, includeSemantics: false, child: SizedBox.Shrink()),
-                        ]),
+                    new Shortcuts(
+                        shortcuts: shortcutMap,
+                        child: new Row(
+                            children:
+                            [
+                                BuildThumbFocusDetector(
+                                    focusNode: StartFocusNode,
+                                    actions: _startActionMap,
+                                    onShowFocusHighlight: HandleStartFocusHighlightChanged),
+                                BuildThumbFocusDetector(
+                                    focusNode: EndFocusNode,
+                                    actions: _endActionMap,
+                                    onShowFocusHighlight: HandleEndFocusHighlightChanged),
+                            ])),
                     new MouseRegion(
                         onEnter: _ => HandleHoverChanged(true),
                         onExit: _ => HandleHoverChanged(false),
@@ -698,7 +887,10 @@ internal sealed class RangeSliderRenderObjectWidget : LeafRenderObjectWidget
         Action<RangeValues>? onChangeEnd,
         RangeSlider.RangeSliderState state,
         SemanticFormatterCallback? semanticFormatterCallback,
-        bool hovering)
+        bool hovering,
+        bool startThumbShowFocusHighlight,
+        bool endThumbShowFocusHighlight,
+        Key? key = null) : base(key)
     {
         Values = values;
         Divisions = divisions;
@@ -712,6 +904,8 @@ internal sealed class RangeSliderRenderObjectWidget : LeafRenderObjectWidget
         State = state;
         SemanticFormatterCallback = semanticFormatterCallback;
         Hovering = hovering;
+        StartThumbShowFocusHighlight = startThumbShowFocusHighlight;
+        EndThumbShowFocusHighlight = endThumbShowFocusHighlight;
     }
 
     public RangeValues Values { get; }
@@ -738,6 +932,10 @@ internal sealed class RangeSliderRenderObjectWidget : LeafRenderObjectWidget
 
     public bool Hovering { get; }
 
+    public bool StartThumbShowFocusHighlight { get; }
+
+    public bool EndThumbShowFocusHighlight { get; }
+
     public override RenderObject CreateRenderObject(BuildContext context)
     {
         return new RenderRangeSlider(
@@ -756,6 +954,8 @@ internal sealed class RangeSliderRenderObjectWidget : LeafRenderObjectWidget
             semanticFormatterCallback: SemanticFormatterCallback,
             platform: Theme.Of(context).Platform,
             hovering: Hovering,
+            startThumbShowFocusHighlight: StartThumbShowFocusHighlight,
+            endThumbShowFocusHighlight: EndThumbShowFocusHighlight,
             gestureSettings: MediaQuery.GestureSettingsOf(context));
     }
 
@@ -778,6 +978,8 @@ internal sealed class RangeSliderRenderObjectWidget : LeafRenderObjectWidget
         slider.SemanticFormatterCallback = SemanticFormatterCallback;
         slider.Platform = Theme.Of(context).Platform;
         slider.Hovering = Hovering;
+        slider.StartThumbShowFocusHighlight = StartThumbShowFocusHighlight;
+        slider.EndThumbShowFocusHighlight = EndThumbShowFocusHighlight;
         slider.GestureSettings = MediaQuery.GestureSettingsOf(context);
     }
 }
@@ -802,6 +1004,8 @@ internal sealed class RenderRangeSlider : RenderBox
         RangeSlider.RangeSliderState state,
         TextDirection textDirection,
         bool hovering,
+        bool startThumbShowFocusHighlight,
+        bool endThumbShowFocusHighlight,
         DeviceGestureSettings? gestureSettings)
     {
         DebugAssertions.Assert(
@@ -823,6 +1027,8 @@ internal sealed class RenderRangeSlider : RenderBox
         _state = state;
         _textDirection = textDirection;
         _hovering = hovering;
+        _startThumbShowFocusHighlight = startThumbShowFocusHighlight;
+        _endThumbShowFocusHighlight = endThumbShowFocusHighlight;
         _systemFonts = new RelayoutWhenSystemFontsChangeMixin(this, SystemFontsDidChange);
         UpdateLabelPainters();
         var team = new GestureArenaTeam();
@@ -857,6 +1063,13 @@ internal sealed class RenderRangeSlider : RenderBox
 
     // This value is the touch target, 48, multiplied by 3.
     private const double MinPreferredTrackWidth = 144.0;
+
+    // Buffer to account for the internal padding of standard Material value indicator shapes,
+    // preventing them from bleeding off the screen edges.
+    //
+    // The value 64.0 is a heuristic that covers the minimum size of the shape
+    // (padding + minimum label width) at a text scale factor of roughly 2.0.
+    private const double ValueIndicatorHorizontalBuffer = 64.0;
 
     // Compute the largest width and height needed to paint the slider shapes,
     // other than the track shape. It is assumed that these shapes are vertically
@@ -1169,6 +1382,42 @@ internal sealed class RenderRangeSlider : RenderBox
 
     private bool _hovering;
 
+    /// <summary>True if the start thumb should show the focus highlight.</summary>
+    public bool StartThumbShowFocusHighlight
+    {
+        get => _startThumbShowFocusHighlight;
+        set
+        {
+            if (value == _startThumbShowFocusHighlight)
+            {
+                return;
+            }
+
+            _startThumbShowFocusHighlight = value;
+            MarkNeedsPaint();
+        }
+    }
+
+    private bool _startThumbShowFocusHighlight;
+
+    /// <summary>True if the end thumb should show the focus highlight.</summary>
+    public bool EndThumbShowFocusHighlight
+    {
+        get => _endThumbShowFocusHighlight;
+        set
+        {
+            if (value == _endThumbShowFocusHighlight)
+            {
+                return;
+            }
+
+            _endThumbShowFocusHighlight = value;
+            MarkNeedsPaint();
+        }
+    }
+
+    private bool _endThumbShowFocusHighlight;
+
     /// <summary>True if the slider is interactive and the start thumb is being hovered over by a pointer.</summary>
     private bool _hoveringStartThumb;
 
@@ -1212,8 +1461,10 @@ internal sealed class RenderRangeSlider : RenderBox
         {
             _state.OverlayController.Forward();
         }
-        else
+        else if (!_active)
         {
+            // Keep the active drag overlay visible even if the pointer moves outside
+            // the thumb bounds during an in-progress drag.
             _state.OverlayController.Reverse();
         }
     }
@@ -1279,7 +1530,13 @@ internal sealed class RenderRangeSlider : RenderBox
         labelPainter.Text = new TextSpan(style: _sliderTheme.ValueIndicatorTextStyle, text: text);
         labelPainter.TextDirection = TextDirection;
         labelPainter.TextScaler = TextScaler.Linear(TextScaleFactor);
-        labelPainter.Layout();
+        labelPainter.MaxLines = 1;
+        labelPainter.Ellipsis = "\u2026"; // Standard Unicode ellipsis
+        // Reserve space for the bubble's internal padding and screen margins.
+        labelPainter.Layout(maxWidth: double.IsFinite(ScreenSize.Width) && ScreenSize.Width > 0
+            ? Math.Max(0.0, ScreenSize.Width - ValueIndicatorHorizontalBuffer)
+            : double.PositiveInfinity);
+
         // Changing the textDirection can result in the layout changing, because the
         // bidi algorithm might line up the glyphs differently which can result in
         // different ligatures, different shapes, etc. So we always markNeedsLayout.
@@ -1349,7 +1606,24 @@ internal sealed class RenderRangeSlider : RenderBox
 
     private double GetValueFromGlobalPosition(Offset globalPosition)
     {
-        double visualPosition = (GlobalToLocal(globalPosition).Dx - TrackRect.Left) / TrackRect.Width;
+        double localDx = GlobalToLocal(globalPosition).Dx;
+        Rect trackRect = TrackRect;
+        double visualPosition;
+        // Mirror the padded coordinate system used when painting tick marks and
+        // thumbs on discrete rounded tracks (see RenderSlider.GetValueFromGlobalPosition).
+        if (IsDiscrete && _sliderTheme.RangeTrackShape!.IsRounded)
+        {
+            double padding = trackRect.Height;
+            double adjustedWidth = trackRect.Width - padding;
+            visualPosition = adjustedWidth <= 0.0
+                ? 0.5
+                : (localDx - trackRect.Left - (padding / 2)) / adjustedWidth;
+        }
+        else
+        {
+            visualPosition = (localDx - trackRect.Left) / trackRect.Width;
+        }
+
         return GetValueFromVisualPosition(visualPosition);
     }
 
@@ -1674,7 +1948,7 @@ internal sealed class RenderRangeSlider : RenderBox
         bool endThumbSelected = _lastThumbSelection == Thumb.End && !HoveringStartThumb;
         Size resolvedscreenSize = ScreenSize.IsEmpty ? Size : ScreenSize;
 
-        if (_state.StartFocusNode.HasFocus)
+        if (StartThumbShowFocusHighlight)
         {
             _sliderTheme.OverlayShape!.Paint(
                 context,
@@ -1691,7 +1965,7 @@ internal sealed class RenderRangeSlider : RenderBox
                 sizeWithOverflow: resolvedscreenSize);
         }
 
-        if (_state.EndFocusNode.HasFocus)
+        if (EndThumbShowFocusHighlight)
         {
             _sliderTheme.OverlayShape!.Paint(
                 context,
@@ -2039,7 +2313,7 @@ internal sealed class RenderRangeSlider : RenderBox
 
     private double SemanticActionUnit => Divisions != null ? 1.0 / Divisions.Value : AdjustmentUnit;
 
-    private void IncreaseStartAction()
+    internal void IncreaseStartAction()
     {
         if (IsEnabled)
         {
@@ -2047,7 +2321,7 @@ internal sealed class RenderRangeSlider : RenderBox
         }
     }
 
-    private void DecreaseStartAction()
+    internal void DecreaseStartAction()
     {
         if (IsEnabled)
         {
@@ -2055,7 +2329,7 @@ internal sealed class RenderRangeSlider : RenderBox
         }
     }
 
-    private void IncreaseEndAction()
+    internal void IncreaseEndAction()
     {
         if (IsEnabled)
         {
@@ -2063,7 +2337,7 @@ internal sealed class RenderRangeSlider : RenderBox
         }
     }
 
-    private void DecreaseEndAction()
+    internal void DecreaseEndAction()
     {
         if (IsEnabled)
         {
@@ -2308,3 +2582,8 @@ internal sealed record RangeSliderDefaultsM3 : SliderThemeData
 }
 
 // END GENERATED TOKEN PROPERTIES - RangeSlider
+
+/// <summary>Dart's private <c>_ToggleRangeSliderEditModeIntent</c>.</summary>
+internal sealed class ToggleRangeSliderEditModeIntent : Intent
+{
+}
