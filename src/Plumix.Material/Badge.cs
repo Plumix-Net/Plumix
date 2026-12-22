@@ -5,9 +5,9 @@ using Plumix.Widgets;
 
 namespace Plumix.Material;
 
-// Dart parity source: material_ui/lib/src/badge.dart
+// Dart parity source: material_ui/lib/src/badge.dart (and generated/badge_defaults_m3.g.dart)
 
-public sealed class Badge : StatelessWidget
+public class Badge : StatelessWidget
 {
     public Badge(
         Color? backgroundColor = null,
@@ -51,16 +51,8 @@ public sealed class Badge : StatelessWidget
         Widget? child = null,
         Key? key = null)
     {
-        if (count < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(count), "Badge count must be non-negative.");
-        }
-
-        if (maxCount <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxCount), "Badge maxCount must be positive.");
-        }
-
+        DebugAssertions.Assert(count >= 0, "count must be non-negative");
+        DebugAssertions.Assert(maxCount > 0, "maxCount must be positive");
         return new Badge(
             backgroundColor: backgroundColor,
             textColor: textColor,
@@ -70,7 +62,7 @@ public sealed class Badge : StatelessWidget
             padding: padding,
             alignment: alignment,
             offset: offset,
-            label: new Text(count > maxCount ? $"{maxCount}+" : count.ToString()),
+            label: new Text(count > maxCount ? $"{maxCount}+" : $"{count}"),
             isLabelVisible: isLabelVisible,
             child: child,
             key: key);
@@ -95,37 +87,36 @@ public sealed class Badge : StatelessWidget
             return Child ?? new SizedBox();
         }
 
-        var theme = Theme.Of(context);
-        var badgeTheme = BadgeTheme.Of(context);
-        Color backgroundColor = BackgroundColor ?? badgeTheme.BackgroundColor ?? theme.ColorScheme.Error;
-        Color textColor = TextColor ?? badgeTheme.TextColor ?? theme.ColorScheme.OnError;
-        bool hasLabel = Label is not null;
-        double widthOffset = hasLabel
-            ? LargeSize ?? badgeTheme.LargeSize ?? 16.0
-            : SmallSize ?? badgeTheme.SmallSize ?? 6.0;
-
-        var effectiveDecoration = new ShapeDecoration(Color: backgroundColor, Shape: new StadiumBorder());
+        BadgeThemeData badgeTheme = BadgeTheme.Of(context);
+        BadgeThemeData defaults = BadgeDefaults.M3(context);
+        Decoration effectiveDecoration = new ShapeDecoration(
+            Color: BackgroundColor ?? badgeTheme.BackgroundColor ?? defaults.BackgroundColor!,
+            Shape: new StadiumBorder());
+        double effectiveWidthOffset;
         Widget badge;
+        bool hasLabel = Label is not null;
         if (hasLabel)
         {
-            var style = (TextStyle ?? badgeTheme.TextStyle ?? theme.TextTheme.LabelSmall).CopyWith(
-                color: textColor);
+            double minSize = effectiveWidthOffset = LargeSize ?? badgeTheme.LargeSize ?? defaults.LargeSize!.Value;
             badge = new DefaultTextStyle(
-                style: style,
-                child: new BadgeHorizontalStadium(
-                    minSize: widthOffset,
+                style: (TextStyle ?? badgeTheme.TextStyle ?? defaults.TextStyle!).CopyWith(
+                    color: TextColor ?? badgeTheme.TextColor ?? defaults.TextColor!),
+                child: new IntrinsicHorizontalStadium(
+                    minSize: minSize,
                     child: new Container(
                         clipBehavior: Clip.AntiAlias,
                         decoration: effectiveDecoration,
-                        padding: Padding ?? badgeTheme.Padding ?? EdgeInsets.Symmetric(horizontal: 4),
+                        padding: Padding ?? badgeTheme.Padding ?? defaults.Padding!.Value,
                         alignment: Plumix.Rendering.Alignment.Center,
                         child: Label)));
         }
         else
         {
+            double effectiveSmallSize = effectiveWidthOffset =
+                SmallSize ?? badgeTheme.SmallSize ?? defaults.SmallSize!.Value;
             badge = new Container(
-                width: widthOffset,
-                height: widthOffset,
+                width: effectiveSmallSize,
+                height: effectiveSmallSize,
                 clipBehavior: Clip.AntiAlias,
                 decoration: effectiveDecoration);
         }
@@ -135,166 +126,207 @@ public sealed class Badge : StatelessWidget
             return badge;
         }
 
-        var textDirection = Directionality.Of(context);
-        AlignmentGeometry resolvedAlignment = Alignment
-                                              ?? badgeTheme.Alignment
-                                              ?? AlignmentDirectional.TopEnd;
-        var defaultOffset = textDirection == TextDirection.Ltr
-            ? new Offset(4, -4)
-            : new Offset(-4, -4);
-        var effectiveOffset = (Offset ?? badgeTheme.Offset ?? defaultOffset) + new Offset(0, 8);
+        AlignmentGeometry effectiveAlignment = Alignment ?? badgeTheme.Alignment ?? defaults.Alignment!.Value;
+        TextDirection textDirection = Directionality.Of(context);
+        Offset defaultOffset = textDirection == TextDirection.Ltr ? new Offset(4, -4) : new Offset(-4, -4);
+        Offset effectiveOffset = (Offset ?? badgeTheme.Offset ?? defaultOffset) + new Offset(0, 8);
 
         return new Stack(
             clipBehavior: Clip.None,
             children:
             [
                 Child,
-                new Positioned(
-                    left: 0,
-                    top: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: new BadgePositioner(
-                        alignment: resolvedAlignment,
-                        offset: hasLabel ? effectiveOffset : default,
-                        widthOffset: widthOffset,
+                Positioned.Fill(
+                    child: new BadgeOverlay(
+                        alignment: effectiveAlignment,
+                        offset: hasLabel ? effectiveOffset : Plumix.UI.Offset.Zero,
                         hasLabel: hasLabel,
+                        widthOffset: effectiveWidthOffset,
                         textDirection: textDirection,
                         child: badge)),
             ]);
     }
 }
 
-internal sealed class BadgePositioner : SingleChildRenderObjectWidget
+/// <summary>Dart's private <c>_Badge</c>: positions the badge over the child.</summary>
+internal sealed class BadgeOverlay : SingleChildRenderObjectWidget
 {
-    public BadgePositioner(
+    public BadgeOverlay(
         AlignmentGeometry alignment,
         Offset offset,
         double widthOffset,
-        bool hasLabel,
         TextDirection textDirection,
-        Widget child) : base(child)
+        bool hasLabel,
+        Widget? child = null) : base(child)
     {
         Alignment = alignment;
         Offset = offset;
         WidthOffset = widthOffset;
-        HasLabel = hasLabel;
         TextDirection = textDirection;
+        HasLabel = hasLabel;
     }
 
     public AlignmentGeometry Alignment { get; }
+
     public Offset Offset { get; }
+
     public double WidthOffset { get; }
-    public bool HasLabel { get; }
+
     public TextDirection TextDirection { get; }
 
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        return new RenderBadgePositioner(
-            Alignment,
-            Offset,
-            WidthOffset,
-            HasLabel,
-            TextDirection);
-    }
+    public bool HasLabel { get; }
+
+    public override RenderObject CreateRenderObject(BuildContext context) => new RenderBadge(
+        alignment: Alignment,
+        widthOffset: WidthOffset,
+        hasLabel: HasLabel,
+        offset: Offset,
+        textDirection: Directionality.MaybeOf(context));
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var badge = (RenderBadgePositioner)renderObject;
+        var badge = (RenderBadge)renderObject;
         badge.Alignment = Alignment;
         badge.Offset = Offset;
         badge.WidthOffset = WidthOffset;
         badge.HasLabel = HasLabel;
-        badge.TextDirection = TextDirection;
+        badge.TextDirection = Directionality.MaybeOf(context);
+    }
+
+    /// <inheritdoc />
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
+        properties.Add(new DiagnosticsProperty<Offset>("offset", Offset));
     }
 }
 
-internal sealed class RenderBadgePositioner : RenderAligningShiftedBox
+/// <summary>Dart's private <c>_RenderBadge</c>.</summary>
+internal sealed class RenderBadge : RenderAligningShiftedBox
 {
     private Offset _offset;
-    private double _widthOffset;
     private bool _hasLabel;
+    private double _widthOffset;
 
-    public RenderBadgePositioner(
-        AlignmentGeometry alignment,
+    public RenderBadge(
         Offset offset,
-        double widthOffset,
         bool hasLabel,
-        TextDirection textDirection) : base(alignment, textDirection)
+        double widthOffset,
+        TextDirection? textDirection = null,
+        AlignmentGeometry alignment = default) : base(alignment, textDirection)
     {
         _offset = offset;
-        _widthOffset = widthOffset;
         _hasLabel = hasLabel;
+        _widthOffset = widthOffset;
     }
 
     public Offset Offset
     {
         get => _offset;
-        set { if (_offset != value) { _offset = value; MarkNeedsLayout(); } }
-    }
+        set
+        {
+            if (_offset == value)
+            {
+                return;
+            }
 
-    public double WidthOffset
-    {
-        get => _widthOffset;
-        set { if (_widthOffset != value) { _widthOffset = value; MarkNeedsLayout(); } }
+            _offset = value;
+            MarkNeedsLayout();
+        }
     }
 
     public bool HasLabel
     {
         get => _hasLabel;
-        set { if (_hasLabel != value) { _hasLabel = value; MarkNeedsLayout(); } }
+        set
+        {
+            if (_hasLabel == value)
+            {
+                return;
+            }
+
+            _hasLabel = value;
+            MarkNeedsLayout();
+        }
+    }
+
+    public double WidthOffset
+    {
+        get => _widthOffset;
+        set
+        {
+            if (_widthOffset == value)
+            {
+                return;
+            }
+
+            _widthOffset = value;
+            MarkNeedsLayout();
+        }
     }
 
     protected override void PerformLayout()
     {
-        if (!Constraints.HasBoundedWidth || !Constraints.HasBoundedHeight)
+        BoxConstraints constraints = Constraints;
+        DebugAssertions.Assert(constraints.HasBoundedWidth);
+        DebugAssertions.Assert(constraints.HasBoundedHeight);
+        Size = constraints.Biggest;
+
+        Child!.Layout(BoxConstraints.Unbounded, parentUsesSize: true);
+        ((BoxParentData)Child.parentData!).offset = BadgeLocation(Size, Child.Size.Height);
+    }
+
+    // The location Dart computes in both `performLayout` and `computeDryBaseline`.
+    private Offset BadgeLocation(Size size, double badgeSize)
+    {
+        Offset badgeLocation =
+            Offset + ResolvedAlignment.AlongOffset(new Offset(size.Width - WidthOffset, size.Height));
+        return HasLabel ? badgeLocation - new Offset(0, badgeSize / 2) : badgeLocation;
+    }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) => constraints.Biggest;
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        if (Child is not { } child)
         {
-            throw new InvalidOperationException("Badge overlay requires bounded constraints.");
+            return null;
         }
 
-        Size = Constraints.Biggest;
-        if (Child is null)
-        {
-            return;
-        }
-
-        Child.Layout(BoxConstraints.Unbounded, parentUsesSize: true);
-        var alignmentSpace = new Size(Size.Width - WidthOffset, Size.Height);
-        var location = ResolvedAlignment.AlongOffset(alignmentSpace, new Size()) + Offset;
-        if (HasLabel)
-        {
-            location -= new Offset(0, Child.Size.Height / 2.0);
-        }
-
-        ((BoxParentData)Child.parentData!).offset = location;
+        BoxConstraints childConstraints = BoxConstraints.Unbounded;
+        return child.GetDryBaseline(childConstraints, baseline) is { } childBaseline
+            ? childBaseline
+              + BadgeLocation(GetDryLayout(constraints), child.GetDryLayout(childConstraints).Height).Dy
+            : null;
     }
 }
 
-internal sealed class BadgeHorizontalStadium : SingleChildRenderObjectWidget
+/// <summary>
+/// Dart's private <c>_IntrinsicHorizontalStadium</c>: a box that is at least as wide as it is tall, so that the
+/// stadium around it is a circle or stretches horizontally.
+/// </summary>
+internal sealed class IntrinsicHorizontalStadium : SingleChildRenderObjectWidget
 {
-    public BadgeHorizontalStadium(double minSize, Widget child) : base(child)
+    public IntrinsicHorizontalStadium(double minSize, Widget? child = null) : base(child)
     {
         MinSize = minSize;
     }
 
     public double MinSize { get; }
 
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        return new RenderBadgeHorizontalStadium(MinSize);
-    }
+    public override RenderObject CreateRenderObject(BuildContext context) =>
+        new RenderIntrinsicHorizontalStadium(MinSize);
 
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        ((RenderBadgeHorizontalStadium)renderObject).MinSize = MinSize;
-    }
+    // Like in Dart there is no `updateRenderObject`: a changed `minSize` does not reach a mounted badge.
 }
 
-internal sealed class RenderBadgeHorizontalStadium : RenderProxyBox
+/// <summary>Dart's private <c>_RenderIntrinsicHorizontalStadium</c>.</summary>
+internal sealed class RenderIntrinsicHorizontalStadium : RenderProxyBox
 {
     private double _minSize;
 
-    public RenderBadgeHorizontalStadium(double minSize)
+    public RenderIntrinsicHorizontalStadium(double minSize, RenderBox? child = null) : base(child)
     {
         _minSize = minSize;
     }
@@ -302,32 +334,64 @@ internal sealed class RenderBadgeHorizontalStadium : RenderProxyBox
     public double MinSize
     {
         get => _minSize;
-        set { if (_minSize != value) { _minSize = value; MarkNeedsLayout(); } }
+        set
+        {
+            if (_minSize == value)
+            {
+                return;
+            }
+
+            _minSize = value;
+            MarkNeedsLayout();
+        }
     }
 
-    protected override void PerformLayout()
+    protected override double ComputeMinIntrinsicWidth(double height) => GetMaxIntrinsicWidth(height);
+
+    protected override double ComputeMaxIntrinsicWidth(double height) =>
+        Math.Max(GetMaxIntrinsicHeight(double.PositiveInfinity), base.ComputeMaxIntrinsicWidth(height));
+
+    protected override double ComputeMinIntrinsicHeight(double width) => GetMaxIntrinsicHeight(width);
+
+    protected override double ComputeMaxIntrinsicHeight(double width) =>
+        Math.Max(MinSize, base.ComputeMaxIntrinsicHeight(width));
+
+    private BoxConstraints ChildConstraints(RenderBox child, BoxConstraints constraints)
     {
-        if (Child is null)
-        {
-            Size = Constraints.Constrain(new Size(MinSize, MinSize));
-            return;
-        }
+        double childHeight = Math.Max(MinSize, child.GetMaxIntrinsicHeight(constraints.MaxWidth));
+        double childWidth = child.GetMaxIntrinsicWidth(constraints.MaxHeight);
+        return constraints.Tighten(width: Math.Max(childWidth, childHeight), height: childHeight);
+    }
 
-        var firstConstraints = new BoxConstraints(
-            MinWidth: Math.Min(MinSize, Constraints.MaxWidth),
-            MaxWidth: Constraints.MaxWidth,
-            MinHeight: Math.Min(MinSize, Constraints.MaxHeight),
-            MaxHeight: Constraints.MaxHeight);
-        Child.Layout(firstConstraints, parentUsesSize: true);
-        var target = Constraints.Constrain(new Size(
-            Math.Max(Child.Size.Width, Child.Size.Height),
-            Math.Max(MinSize, Child.Size.Height)));
+    private Size ComputeSize(ChildLayouter layoutChild, BoxConstraints constraints)
+    {
+        RenderBox child = Child!;
+        Size childSize = layoutChild(child, ChildConstraints(child, constraints));
+        return childSize.Height > childSize.Width ? new Size(childSize.Height, childSize.Height) : childSize;
+    }
 
-        if (Math.Abs(Child.Size.Width - target.Width) > 0.001 || Math.Abs(Child.Size.Height - target.Height) > 0.001)
-        {
-            Child.Layout(BoxConstraints.Tight(target), parentUsesSize: true);
-        }
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        ComputeSize(ChildLayoutHelper.DryLayoutChild, constraints);
 
-        Size = target;
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+        Child!.GetDryBaseline(ChildConstraints(Child, constraints), baseline);
+
+    protected override void PerformLayout() => Size = ComputeSize(ChildLayoutHelper.LayoutChild, Constraints);
+}
+
+/// <summary>Dart's private <c>_BadgeDefaultsM3</c>.</summary>
+internal static class BadgeDefaults
+{
+    public static BadgeThemeData M3(BuildContext context)
+    {
+        ThemeData theme = Theme.Of(context);
+        return new BadgeThemeData(
+            SmallSize: 6.0,
+            LargeSize: 16.0,
+            Padding: EdgeInsets.Symmetric(horizontal: 4),
+            Alignment: AlignmentDirectional.TopEnd,
+            BackgroundColor: theme.ColorScheme.Error,
+            TextColor: theme.ColorScheme.OnError,
+            TextStyle: theme.TextTheme.LabelSmall);
     }
 }
