@@ -344,18 +344,17 @@ internal sealed class CupertinoRadioPaint<T> : StatefulWidget
 
             Color effectiveBorderColor = DefaultBorderColor.Resolve(currentStates);
 
-            _painter.Configure(
-                focusColor: effectiveFocusOverlayColor,
-                downPosition: toggleableState.PressPosition,
-                isFocused: CurrentWidget.Focused,
-                activeColor: effectiveActiveColor,
-                inactiveColor: effectiveInactiveColor,
-                fillColor: effectiveFillColor,
-                value: toggleableState.Selected,
-                checkmarkStyle: CurrentWidget.UseCheckmarkStyle,
-                isActive: CurrentWidget.IsActive,
-                borderColor: effectiveBorderColor,
-                brightness: CupertinoTheme.Of(context).Brightness);
+            _painter.FocusColor = effectiveFocusOverlayColor;
+            _painter.DownPosition = toggleableState.PressPosition;
+            _painter.IsFocused = CurrentWidget.Focused;
+            _painter.ActiveColor = effectiveActiveColor;
+            _painter.InactiveColor = effectiveInactiveColor;
+            _painter.FillColor = effectiveFillColor;
+            _painter.Value = toggleableState.Selected;
+            _painter.CheckmarkStyle = CurrentWidget.UseCheckmarkStyle;
+            _painter.IsActive = CurrentWidget.IsActive;
+            _painter.BorderColor = effectiveBorderColor;
+            _painter.Brightness = CupertinoTheme.Of(context).Brightness;
 
             return new CustomPaint(painter: _painter, size: CupertinoRadioPainter.KSize);
         }
@@ -394,10 +393,10 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
     internal static readonly IReadOnlyList<double> KDisabledDarkGradientOpacities = [0.08, 0.14];
 
     private bool? _value;
-    private Color _fillColor = null!;
+    private Color? _fillColor;
     private bool _checkmarkStyle;
     private Brightness? _brightness;
-    private Color _borderColor = null!;
+    private Color? _borderColor;
 
     public CupertinoRadioPainter(
         Animation<double> position,
@@ -408,43 +407,79 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
     {
     }
 
-    internal bool? Value => _value;
-
-    internal Color FillColor => _fillColor;
-
-    internal bool CheckmarkStyle => _checkmarkStyle;
-
-    internal Brightness? Brightness => _brightness;
-
-    internal Color BorderColor => _borderColor;
-
-    internal Color EffectiveFocusColor => FocusColor;
-
-    internal void Configure(
-        Color focusColor,
-        Offset? downPosition,
-        bool isFocused,
-        Color activeColor,
-        Color inactiveColor,
-        Color fillColor,
-        bool? value,
-        bool checkmarkStyle,
-        bool isActive,
-        Color borderColor,
-        Brightness? brightness)
+    public bool? Value
     {
-        FocusColor = focusColor;
-        DownPosition = downPosition;
-        IsFocused = isFocused;
-        ActiveColor = activeColor;
-        InactiveColor = inactiveColor;
-        _fillColor = fillColor;
-        _value = value;
-        _checkmarkStyle = checkmarkStyle;
-        IsActive = isActive;
-        _borderColor = borderColor;
-        _brightness = brightness;
-        NotifyPainterChanged();
+        get => _value;
+        set
+        {
+            if (_value == value)
+            {
+                return;
+            }
+
+            _value = value;
+            NotifyPainterChanged();
+        }
+    }
+
+    public Color FillColor
+    {
+        get => _fillColor!;
+        set
+        {
+            if (value.Equals(_fillColor))
+            {
+                return;
+            }
+
+            _fillColor = value;
+            NotifyPainterChanged();
+        }
+    }
+
+    public bool CheckmarkStyle
+    {
+        get => _checkmarkStyle;
+        set
+        {
+            if (value == _checkmarkStyle)
+            {
+                return;
+            }
+
+            _checkmarkStyle = value;
+            NotifyPainterChanged();
+        }
+    }
+
+    public Brightness? Brightness
+    {
+        get => _brightness;
+        set
+        {
+            if (_brightness == value)
+            {
+                return;
+            }
+
+            _brightness = value;
+            NotifyPainterChanged();
+        }
+    }
+
+    public Color BorderColor
+    {
+        get => _borderColor!;
+        set
+        {
+            if (value.Equals(_borderColor))
+            {
+                return;
+            }
+
+            _borderColor = value;
+            NotifyPainterChanged();
+        }
     }
 
     private void DrawPressedOverlay(PaintingContext context, Offset center, double radius)
@@ -466,20 +501,21 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             colors: [topColor, bottomColor],
             begin: Alignment.TopCenter,
             end: Alignment.BottomCenter);
-        Rect circleRect = RectFromCircle(center, radius);
-        // Dart fills `Path()..addOval(circleRect)`; an oval fill is the same geometry.
-        context.Canvas.DrawOval(circleRect, new Paint { Shader = fillGradient.CreateShader(circleRect) });
+        Rect circleRect = Rect.FromCircle(center, radius);
+        var path = new Plumix.UI.Path();
+        path.AddOval(circleRect);
+        context.Canvas.DrawPath(path, new Paint { Shader = fillGradient.CreateShader(circleRect) });
     }
 
     private void DrawOuterBorder(PaintingContext context, Offset center)
     {
         var borderPaint = new Paint
         {
-            Color = _borderColor,
+            Color = BorderColor,
             Style = PaintingStyle.Stroke,
             StrokeWidth = KBorderOutlineStrokeWidth,
         };
-        context.Canvas.DrawOval(RectFromCircle(center, KOuterRadius), borderPaint);
+        context.Canvas.DrawCircle(center, KOuterRadius, borderPaint);
     }
 
     public override void Paint(PaintingContext context, Size size)
@@ -537,7 +573,7 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
             {
                 DrawPressedOverlay(context, center, KOuterRadius);
             }
-            context.Canvas.DrawCircle(center, KInnerRadius, new Paint { Color = _fillColor });
+            context.Canvas.DrawCircle(center, KInnerRadius, new Paint { Color = FillColor });
             // Draw an outer border if the radio is disabled and selected.
             if (!IsActive)
             {
@@ -580,20 +616,13 @@ internal sealed class CupertinoRadioPainter : ToggleablePainter
                 Style = PaintingStyle.Stroke,
                 StrokeWidth = KFocusOutlineStrokeWidth,
             };
-            context.Canvas.DrawOval(
-                RectFromCircle(center, KOuterRadius + (KFocusOutlineStrokeWidth / 2.0)),
-                focusPaint);
+            context.Canvas.DrawCircle(center, KOuterRadius + (KFocusOutlineStrokeWidth / 2.0), focusPaint);
         }
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)
     {
         return !ReferenceEquals(this, oldDelegate);
-    }
-
-    private static Rect RectFromCircle(Offset center, double radius)
-    {
-        return Rect.FromLTWH(center.Dx - radius, center.Dy - radius, radius * 2.0, radius * 2.0);
     }
 
     // Dart's `Color.withOpacity`: replaces the alpha channel outright.
