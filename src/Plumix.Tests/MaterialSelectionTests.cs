@@ -25,11 +25,10 @@ public sealed class MaterialSelectionTests
         Assert.Null(widget.MinLines);
         Assert.Null(widget.MaxLines);
         Assert.NotNull(widget.ContextMenuBuilder);
-        Assert.Same(TextMagnifier.AdaptiveMagnifierConfiguration, widget.MagnifierConfiguration);
+        Assert.Null(widget.MagnifierConfiguration);
         Assert.Throws<ArgumentOutOfRangeException>(() => new SelectableText("x", minLines: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new SelectableText("x", maxLines: 0));
         Assert.Throws<ArgumentException>(() => new SelectableText("x", minLines: 3, maxLines: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SelectableText("x", cursorWidth: 0));
     }
 
     [Fact]

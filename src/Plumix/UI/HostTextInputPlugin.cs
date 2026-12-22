@@ -645,6 +645,44 @@ public sealed class HostTextInputPlugin
     }
 
     /// <summary>
+    /// Hands the framework content the IME inserted (<c>mimeType</c>, <c>uri</c> and <c>data</c> bytes): the
+    /// Android engine's <c>TextInputChannel.commitContent</c>.
+    /// </summary>
+    public void CommitContent(string mimeType, string uri, byte[] data)
+    {
+        if (_clientId is { } clientId)
+        {
+            var content = new Dictionary<string, object?>
+            {
+                ["mimeType"] = mimeType,
+                ["data"] = data.Select(value => (object?)(int)value).ToList(),
+                ["uri"] = uri,
+            };
+            InvokeMethod(
+                "TextInputClient.performAction",
+                new List<object?> { clientId, "TextInputAction.commitContent", content });
+        }
+    }
+
+    /// <summary>
+    /// Hands the framework an IME's private command: the Android engine's
+    /// <c>TextInputChannel.performPrivateCommand</c>.
+    /// </summary>
+    public void PerformPrivateCommand(string action, IReadOnlyDictionary<string, object?>? data)
+    {
+        if (_clientId is { } clientId)
+        {
+            var command = new Dictionary<string, object?> { ["action"] = action };
+            if (data is not null)
+            {
+                command["data"] = new Dictionary<string, object?>(data);
+            }
+
+            InvokeMethod("TextInputClient.performPrivateCommand", new List<object?> { clientId, command });
+        }
+    }
+
+    /// <summary>
     /// Moves the selection on behalf of the platform IME (Android's <c>InputConnection.setSelection</c>,
     /// Avalonia's <c>TextInputMethodClient.Selection</c> setter). Returns false, sending nothing, when
     /// the model rejects the range.

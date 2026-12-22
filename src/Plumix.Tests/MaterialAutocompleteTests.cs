@@ -146,7 +146,7 @@ public sealed class MaterialAutocompleteTests : IDisposable
         RenderEditable field = Assert.Single(FindDescendants<RenderEditable>(harness.RenderView));
         Assert.Equal("alp", field.PlainText);
         FocusNode fieldFocusNode = Assert.IsType<FocusNode>(
-            Assert.Single(harness.FindWidgets<TextFormField>()).FocusNode);
+            Assert.Single(harness.FindWidgets<TextField>()).FocusNode);
         fieldFocusNode.RequestFocus();
         harness.Pump(new Size(480, 320));
         Assert.NotNull(FindParagraph(harness.RenderView, "ALPHA"));
@@ -824,10 +824,10 @@ public sealed class MaterialAutocompleteTests : IDisposable
                     delegates: [DefaultMaterialLocalizations.Delegate, DefaultWidgetsLocalizations.Delegate],
                     child: new Theme(
                         ThemeData.Light,
-                        new SizedBox(
+                        new global::Plumix.Material.Material(type: MaterialType.Transparency, child: new SizedBox(
                             width: data.Size.Width,
                             height: data.Size.Height,
-                            child: Overlay.Wrap(child))))));
+                            child: Overlay.Wrap(child)))))));
     }
 
     private static RenderParagraph? FindParagraph(RenderObject? root, string text)

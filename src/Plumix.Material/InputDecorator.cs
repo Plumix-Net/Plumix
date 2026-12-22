@@ -410,14 +410,6 @@ public sealed partial record InputDecoration
             supportingTextPadding: SupportingTextPadding ?? theme.SupportingTextPadding);
     }
 
-    internal InputDecoration WithRuntime(bool enabled, string? generatedCounterText) => this with
-    {
-        Enabled = enabled,
-        CounterText = CounterText ?? generatedCounterText,
-    };
-
-    internal InputDecoration WithCounter(Widget counter) => this with { Counter = counter, CounterText = null };
-
     internal InputDecoration WithFormError(string? errorText, Widget? error = null, bool clearHintText = false) =>
         this with
         {

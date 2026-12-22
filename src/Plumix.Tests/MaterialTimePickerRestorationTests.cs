@@ -133,7 +133,7 @@ public sealed partial class MaterialTimePickerDialogTests
             new TimeOfDay(7, 0), initialEntryMode: TimePickerEntryMode.Input)),
             theme: ThemeData.Light with { UseMaterial3 = useMaterial3 });
         harness.Pump(ViewSize);
-        var fields = FindWidgets<TextFormField>(harness);
+        var fields = FindWidgets<TextField>(harness);
         Assert.All(fields, field =>
         {
             Assert.Null(field.MaxLength);
@@ -147,7 +147,7 @@ public sealed partial class MaterialTimePickerDialogTests
         Assert.True(HostTextInput.InsertText("ABC"));
         harness.Pump(ViewSize);
         Assert.Equal("AB", fields[0].Controller!.Text);
-        Assert.Equal(string.Empty, fields[0].Validator!("AB"));
+        Assert.Equal(string.Empty, FindWidgets<TextFormField>(harness)[0].Validator!("AB"));
     }
 
     [Theory]
@@ -170,7 +170,7 @@ public sealed partial class MaterialTimePickerDialogTests
         using var harness = CreateHarness(DialogRoute(new TimePickerDialog(
             new TimeOfDay(10, 45), initialEntryMode: TimePickerEntryMode.Input)));
         harness.Pump(ViewSize);
-        var fields = FindWidgets<TextFormField>(harness);
+        var fields = FindWidgets<TextField>(harness);
         fields[0].FocusNode!.RequestFocus();
         EventLoop.FlushMicrotasks();
         Assert.Equal(new TextSelection(0, 2), fields[0].Controller!.Selection);
@@ -185,15 +185,15 @@ public sealed partial class MaterialTimePickerDialogTests
         using var harness = CreateHarness(DialogRoute(new TimePickerDialog(
             new TimeOfDay(7, 0), initialEntryMode: TimePickerEntryMode.Input)));
         harness.Pump(ViewSize);
-        var fields = FindWidgets<TextFormField>(harness);
+        var fields = FindWidgets<TextField>(harness);
         fields[0].FocusNode!.RequestFocus();
         EventLoop.FlushMicrotasks();
-        fields[0].OnFieldSubmitted!("9");
+        fields[0].OnSubmitted!("9");
         EventLoop.FlushMicrotasks();
         Assert.True(fields[0].FocusNode!.HasFocus);
         fields[1].FocusNode!.RequestFocus();
         EventLoop.FlushMicrotasks();
-        fields[1].OnFieldSubmitted!("45");
+        fields[1].OnSubmitted!("45");
         EventLoop.FlushMicrotasks();
         Assert.False(fields[1].FocusNode!.HasFocus);
     }
@@ -222,12 +222,12 @@ public sealed partial class MaterialTimePickerDialogTests
         Assert.Contains(FindWidgets<Text>(harness), text => text.Data == "PM" && text.Style?.FontSize == 17);
         if (inputMode)
         {
-            var fields = FindWidgets<TextFormField>(harness);
+            var fields = FindWidgets<TextField>(harness);
             Assert.Equal(23, fields[0].Style!.FontSize);
             fields[0].FocusNode!.RequestFocus();
             EventLoop.FlushMicrotasks();
             harness.Pump(ViewSize);
-            Assert.Equal(31, FindWidgets<TextFormField>(harness)[0].Style!.FontSize);
+            Assert.Equal(31, FindWidgets<TextField>(harness)[0].Style!.FontSize);
         }
         else
         {

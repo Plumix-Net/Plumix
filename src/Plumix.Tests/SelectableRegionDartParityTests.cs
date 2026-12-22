@@ -34,7 +34,9 @@ public sealed class SelectableRegionDartParityTests : IDisposable
         using var tester = new FrameworkDartTester();
         tester.PumpWidget(App(new SelectionArea(new Column(children:
         [
-            new Text("hello"), new TextField(), new SelectableText("selectable"),
+            new Text("hello"),
+            new global::Plumix.Material.Material(child: new TextField()),
+            new SelectableText("selectable"),
         ])), platform));
         var region = (SelectableRegion)tester.ElementOfType<SelectableRegion>().Widget;
         TextSelectionControls expected = platform switch
@@ -174,7 +176,8 @@ public sealed class SelectableRegionDartParityTests : IDisposable
             child: new Column(children:
             [
                 new Text("static text"),
-                new TextField(controller: controller, focusNode: fieldFocus),
+                new global::Plumix.Material.Material(
+                    child: new TextField(controller: controller, focusNode: fieldFocus)),
             ])), platform));
         fieldFocus.RequestFocus();
         tester.Pump();

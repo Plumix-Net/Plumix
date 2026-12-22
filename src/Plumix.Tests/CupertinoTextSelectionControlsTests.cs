@@ -260,7 +260,9 @@ public sealed class CupertinoTextSelectionControlsTests : IDisposable
         using var textFieldHarness = new WidgetRenderHarness(new MediaQuery(
             new MediaQueryData(),
             MaterialLocalizationsTesting.Localized(
-                new Theme(theme, new Directionality(TextDirection.Ltr, new TextField())))));
+                new Theme(theme, new Directionality(
+                    TextDirection.Ltr,
+                    new global::Plumix.Material.Material(child: new TextField()))))));
         textFieldHarness.Pump(new Size(320.0, 120.0));
         TextSelectionControls? textFieldControls =
             Assert.Single(textFieldHarness.FindWidgets<EditableText>()).SelectionControls;

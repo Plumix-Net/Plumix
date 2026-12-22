@@ -1143,7 +1143,9 @@ public sealed class MaterialDropdownMenuTests : IDisposable
                 new MediaQueryData(Size: new Size(500, 360)),
                 new Theme(
                     theme ?? ThemeData.Light,
-                    new Overlay(initialEntries: [new OverlayEntry(_ => child)]))));
+                    new global::Plumix.Material.Material(
+                        type: MaterialType.Transparency,
+                        child: new Overlay(initialEntries: [new OverlayEntry(_ => child)])))));
 
     private static List<T> FindWidgets<T>(Element? root) where T : Widget
     {

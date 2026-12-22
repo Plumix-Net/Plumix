@@ -170,14 +170,16 @@ public class LengthLimitingTextInputFormatter : TextInputFormatter
 
     public MaxLengthEnforcement MaxLengthEnforcement { get; }
 
-    public static MaxLengthEnforcement GetDefaultMaxLengthEnforcement()
+    /// <summary>The default enforcement for <paramref name="platform"/>, by default the current one.
+    /// Dart parity source: <c>LengthLimitingTextInputFormatter.getDefaultMaxLengthEnforcement</c>.</summary>
+    public static MaxLengthEnforcement GetDefaultMaxLengthEnforcement(TargetPlatform? platform = null)
     {
         if (OperatingSystem.IsBrowser())
         {
             return MaxLengthEnforcement.TruncateAfterCompositionEnds;
         }
 
-        return PlatformDefaults.TargetPlatform is TargetPlatform.Android or TargetPlatform.Windows
+        return (platform ?? PlatformDefaults.TargetPlatform) is TargetPlatform.Android or TargetPlatform.Windows
             ? MaxLengthEnforcement.Enforced
             : MaxLengthEnforcement.TruncateAfterCompositionEnds;
     }

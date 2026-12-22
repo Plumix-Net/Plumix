@@ -8,6 +8,52 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+- Breaking: `ContentInsertionConfiguration` takes a `KeyboardInsertedContent` callback (`editable_text.dart`).
+- `EditableText`: `locale`, `textScaler`, `forceLine`, `textHeightBehavior`, `textWidthBasis`, `hintLocales`.
+- Android: `hintLocales`, content MIME types, `commitContent` and private IME commands reach the text field.
+- Breaking: `TextField` re-ported in full: needs a `Material` ancestor, no `onSelectionChanged` (`text_field.dart`).
+- Breaking: `TextFieldCounterBuilder` is `InputCounterWidgetBuilder` and may return null (`text_field.dart`).
+- Breaking: `TextFormField` keeps only Dart's properties, `Controller`/`GroupId`/`OnChanged` (`text_form_field.dart`).
+- Breaking: `SelectableText` re-ported: `Rich`, nullable `MagnifierConfiguration`, Dart's defaults (`selectable_text`).
+- Breaking: `TextField` and `SelectableText` leave `MagnifierConfiguration` null; the state picks the adaptive one.
+- `PageTransitionsBuilder` moved to core; Material page transitions re-ported (`page_transitions_theme.dart`).
+- Breaking: `PageTransitionsTheme.Resolve` is removed (`page_transitions_theme.dart`).
+- `MaterialPage`, `MaterialRouteTransitionMixin` (`page.dart`), predictive back transition builders.
+- Breaking: `DidStartUserGesture`/`DidStopUserGesture` take Dart's names; the `Navigator` statics are gone.
+- `PageRouteBuilder` barrier parameters, `includeRouteSemantics`, unsealed `DefaultTransitionDelegate`.
+- Cupertino sheet follows `cupertino_ui` 1.1.7 (`sheet.dart`).
+- Breaking: drawer re-ported: `IsOpen`/`Progress` removed, `MediaQuery` required, expanded semantics (`drawer.dart`).
+- Bottom sheets keep the keyboard inset; fullscreen dialogs stay behind the keyboard (`bottom_sheet`, `dialog`).
+- `NavigationRail` destinations have tab semantics (`navigation_rail.dart`).
+- Breaking: tab indicator is at least 24 px; `indicatorWeight` is checked at build, default indicator only (`tabs`).
+- Breaking: discrete `Slider` tap mapping; the overlay shows for keyboard focus only (`slider.dart`).
+- `RangeSlider` edits with keyboard and D-pad; long value labels are ellipsized; RTL track fixes (`range_slider`).
+- `ThemeData(contrastLevel:)`, `ContrastLevel`, `StyleVariant` (`theme_data.dart`).
+- Medium- and high-contrast baseline schemes (`color_scheme_defaults.dart`).
+- Breaking: `Theme.Of` without a `Theme` falls back to a theme for the current platform (`theme.dart`).
+- `Springs`: the 12 Material 3 Expressive spring tokens (`motion.dart`).
+- `TextTheme.Apply(fontFeatures:, fontVariations:)` (`text_theme.dart`).
+- `ButtonStyle.SizeVariant`, `IconButtonWidth`, `ShapeVariant`; `ButtonStyleButton.IsSelected` (`button_style`).
+- `ElevatedButton`: `isSelected`, `StyleFrom` variants, opt-in M3 Expressive defaults (`elevated_button.dart`).
+- `IconButton`: size, width and shape variants, opt-in M3 Expressive defaults (`icon_button.dart`).
+- Breaking: M3 `IconButton` defaults to `StadiumBorder`; the default `IconTheme` size no longer overrides it.
+- `RoundedPolygon`, `CornerRounding`, 35 `MaterialShapes`, `MaterialShapeBorder` (`shapes/`, `material_shapes`).
+- `CalendarDelegate.KeyboardInputFormatters` restricts typed dates (`date.dart`, `input_date_picker_form_field`).
+- Date pickers: `dayBuilder`, `weekdayBuilder`; Breaking: the current year keeps the themed `TodayBorder` colour.
+- Breaking: time picker input parses 0–23 in 24-hour locales and accepts localized digits (`time_picker.dart`).
+- `SortIconBuilder` on `DataTable`, its theme and `PaginatedDataTable` (`data_table.dart`).
+- Breaking: `DropdownButtonFormField` no longer stretches vertically; `enabled`, `isVerticallyExpanded` (`dropdown`).
+- `DropdownMenu` restores focusability when re-enabled; `DropdownMenuFormField` `scrollPadding` (`dropdown_menu`).
+- `InputDecoration`: `LabelTextDirection`, `SupportingTextPadding` (`input_decorator.dart`).
+- Breaking: `InputDecorator` intrinsic height, label hit testing and RTL `ContentPadding` match Flutter.
+- `EnableInlinePrediction` on text fields; `Checkbox.MarkInsets`; `InkWell` tertiary taps.
+- Breaking: `GridTile` sizes to its child on unbounded axes (`grid_tile.dart`).
+- `Tooltip.IgnorePointer` from the theme; Breaking: `TooltipThemeData` `CopyWith`/`Lerp` carry every field.
+- Breaking: `SnackBarThemeData.Lerp` keeps `ShowCloseIcon` (`snack_bar_theme.dart`).
+- `MenuAnchor`: `SemanticLabel`, unclipped leading icons, Tab and F-key labels (`menu_anchor.dart`).
+- Breaking: an opening root menu can take focus so that Escape closes it; needs `MediaQuery` (`menu_anchor.dart`).
+- `SearchAnchor`: `EnableTapHandling`, `barFocusNode`; stale async suggestions are dropped (`search_anchor.dart`).
+- Breaking: `SearchAnchor.Bar` uses the theme padding; the `SearchBar` ink well takes no focus (`search_anchor.dart`).
 - Fixed: semantics nodes built off screen stayed `IsHidden` after a page transition or a scroll (`object.dart`).
 - Fixed: a paint clip between two semantics nodes no longer drops the parent's semantics clip (`object.dart`).
 

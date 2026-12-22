@@ -38,7 +38,7 @@ public sealed partial class EditableText
 
             RenderEditable renderEditable = RenderEditableObject;
             InlineSpan inlineSpan = renderEditable.Text!;
-            TextScaler effectiveTextScaler = MediaQuery.TextScalerOf(Context);
+            TextScaler effectiveTextScaler = Widget.EffectiveTextScaler(Context);
             double? lineHeightScaleFactor = MediaQuery.MaybeLineHeightScaleFactorOverrideOf(Context);
 
             var newCacheKey = new ScribbleCacheKey(
@@ -46,8 +46,8 @@ public sealed partial class EditableText
                 textAlign: Widget.TextAlign,
                 textDirection: Widget.TextDirection ?? Directionality.Of(Context),
                 textScaler: effectiveTextScaler,
-                textHeightBehavior: null,
-                locale: null,
+                textHeightBehavior: Widget.TextHeightBehavior ?? DefaultTextHeightBehavior.MaybeOf(Context),
+                locale: Widget.Locale?.ToLanguageTag(),
                 structStyle: EditableStrutStyle().Merge(new StrutStyle(Height: lineHeightScaleFactor)),
                 placeholder: _placeholderLocation,
                 size: renderEditable.Size);

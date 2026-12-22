@@ -491,7 +491,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         AssertComposingRange(Value);
     }
 
-    public string Text
+    public virtual string Text
     {
         get => Value.Text;
         set => Value = Value.CopyWith(
@@ -1056,10 +1056,32 @@ public sealed record ToolbarOptions(
     public static ToolbarOptions Empty { get; } = new();
 }
 
-/// <summary>Configures rich-content insertion offered by the platform text input service.</summary>
-public sealed record ContentInsertionConfiguration(
-    IReadOnlyList<string>? AllowedMimeTypes = null,
-    Action<string>? OnContentInserted = null);
+/// <summary>Configures the ability to insert media content through the soft keyboard, currently only
+/// used on Android.</summary>
+public class ContentInsertionConfiguration
+{
+    /// <summary>Creates a configuration; <paramref name="allowedMimeTypes"/> defaults to
+    /// <see cref="EditableText.DefaultContentInsertionMimeTypes"/> and cannot be empty.</summary>
+    public ContentInsertionConfiguration(
+        Action<KeyboardInsertedContent> onContentInserted,
+        IReadOnlyList<string>? allowedMimeTypes = null)
+    {
+        ArgumentNullException.ThrowIfNull(onContentInserted);
+        if (allowedMimeTypes is { Count: 0 })
+        {
+            throw new ArgumentException("allowedMimeTypes cannot be an empty list.", nameof(allowedMimeTypes));
+        }
+
+        OnContentInserted = onContentInserted;
+        AllowedMimeTypes = allowedMimeTypes ?? EditableText.DefaultContentInsertionMimeTypes;
+    }
+
+    /// <summary>Called when a user inserts content through the on-screen keyboard.</summary>
+    public Action<KeyboardInsertedContent> OnContentInserted { get; }
+
+    /// <summary>The MIME types the keyboard is allowed to insert.</summary>
+    public IReadOnlyList<string> AllowedMimeTypes { get; }
+}
 
 /// <summary>Signature for the callback that reports the app private command results. Dart parity
 /// source: <c>AppPrivateCommandCallback</c>.</summary>
@@ -1137,8 +1159,22 @@ public sealed partial class EditableText : StatefulWidget
         Action<PointerUpEvent>? onTapUpOutside = null,
         object? groupId = null,
         AppPrivateCommandCallback? onAppPrivateCommand = null,
+        Locale? locale = null,
+        double? textScaleFactor = null,
+        TextScaler? textScaler = null,
+        bool forceLine = true,
+        TextHeightBehavior? textHeightBehavior = null,
+        TextWidthBasis textWidthBasis = TextWidthBasis.Parent,
+        IReadOnlyList<Locale>? hintLocales = null,
         Key? key = null) : base(key)
     {
+        if (textScaler is not null && textScaleFactor is not null)
+        {
+            throw new ArgumentException(
+                "textScaleFactor is deprecated and cannot be specified when textScaler is specified.",
+                nameof(textScaleFactor));
+        }
+
         if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
         {
             throw new ArgumentException(
@@ -1232,6 +1268,128 @@ public sealed partial class EditableText : StatefulWidget
         ScrollBehavior = scrollBehavior;
         DragStartBehavior = dragStartBehavior;
         RestorationId = restorationId;
+        Locale = locale;
+        TextScaleFactor = textScaleFactor;
+        TextScaler = textScaler;
+        ForceLine = forceLine;
+        TextHeightBehavior = textHeightBehavior;
+        TextWidthBasis = textWidthBasis;
+        HintLocales = hintLocales;
+    }
+
+    /// <summary>The mime types accepted when a <see cref="Widgets.ContentInsertionConfiguration"/> does
+    /// not list its own. Dart's <c>kDefaultContentInsertionMimeTypes</c>.</summary>
+    public static IReadOnlyList<string> DefaultContentInsertionMimeTypes { get; } =
+    [
+        "image/png",
+        "image/bmp",
+        "image/jpg",
+        "image/tiff",
+        "image/gif",
+        "image/jpeg",
+        "image/webp",
+    ];
+
+    /// <summary>Used to select a font when the same Unicode character can be rendered differently,
+    /// depending on the locale; null uses the enclosing app's locale.</summary>
+    public Locale? Locale { get; }
+
+    /// <summary>Deprecated in Flutter; use <see cref="TextScaler"/>. The number of font pixels for each
+    /// logical pixel.</summary>
+    public double? TextScaleFactor { get; }
+
+    /// <summary>The font scaling strategy to use; null uses the ambient
+    /// <see cref="MediaQueryData.TextScaler"/>.</summary>
+    public TextScaler? TextScaler { get; }
+
+    /// <summary>Whether the text will take the full width regardless of the text width.</summary>
+    public bool ForceLine { get; }
+
+    /// <summary>Defines how to apply <see cref="TextStyle.Height"/> over and under the text; null uses
+    /// the ambient <see cref="DefaultTextHeightBehavior"/>.</summary>
+    public TextHeightBehavior? TextHeightBehavior { get; }
+
+    /// <summary>Defines how to measure the width of the rendered text.</summary>
+    public TextWidthBasis TextWidthBasis { get; }
+
+    /// <summary>The languages the input method is asked to offer, most preferred first; only Android
+    /// uses them.</summary>
+    public IReadOnlyList<Locale>? HintLocales { get; }
+
+    /// Dart's `switch ((widget.textScaler, widget.textScaleFactor))`.
+    private TextScaler EffectiveTextScaler(BuildContext context) => (TextScaler, TextScaleFactor) switch
+    {
+        ({ } textScaler, _) => textScaler,
+        (null, { } textScaleFactor) => Painting.TextScaler.Linear(textScaleFactor),
+        (null, null) => MediaQuery.TextScalerOf(context),
+    };
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        object nullDefault = DiagnosticsDefaults.NullValue;
+        properties.Add(new DiagnosticsProperty<TextEditingController>("controller", Controller));
+        properties.Add(new DiagnosticsProperty<FocusNode>("focusNode", FocusNode));
+        properties.Add(new DiagnosticsProperty<bool>("obscureText", ObscureText, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<bool>("readOnly", ReadOnly, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<bool>("autocorrect", Autocorrect, defaultValue: nullDefault));
+        properties.Add(new EnumProperty<SmartDashesType>(
+            "smartDashesType",
+            SmartDashesType,
+            defaultValue: ObscureText ? SmartDashesType.Disabled : SmartDashesType.Enabled));
+        properties.Add(new EnumProperty<SmartQuotesType>(
+            "smartQuotesType",
+            SmartQuotesType,
+            defaultValue: ObscureText ? SmartQuotesType.Disabled : SmartQuotesType.Enabled));
+        properties.Add(new DiagnosticsProperty<bool>("enableSuggestions", EnableSuggestions, defaultValue: true));
+        Style.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<TextAlign>("textAlign", TextAlign, defaultValue: nullDefault));
+        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<Locale>("locale", Locale, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<TextScaler>("textScaler", TextScaler, defaultValue: nullDefault));
+        properties.Add(new IntProperty("maxLines", MaxLines, defaultValue: 1));
+        properties.Add(new IntProperty("minLines", MinLines, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<bool>("expands", Expands, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<bool>("autofocus", Autofocus, defaultValue: false));
+        properties.Add(new DiagnosticsProperty<TextInputType>(
+            "keyboardType", KeyboardType, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<ScrollController>(
+            "scrollController", ScrollController, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<ScrollPhysics>(
+            "scrollPhysics", ScrollPhysics, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<IReadOnlyList<string>>(
+            "autofillHints", AutofillHints, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<TextHeightBehavior?>(
+            "textHeightBehavior", TextHeightBehavior, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<bool>("scribbleEnabled", ScribbleEnabled, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "stylusHandwritingEnabled",
+            StylusHandwritingEnabled,
+            defaultValue: DefaultStylusHandwritingEnabled));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "enableIMEPersonalizedLearning", EnableIMEPersonalizedLearning, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "enableInlinePrediction", EnableInlinePrediction, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "enableInteractiveSelection", EnableInteractiveSelection, defaultValue: true));
+        properties.Add(new DiagnosticsProperty<UndoHistoryController>(
+            "undoController", UndoController, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<SpellCheckConfiguration>(
+            "spellCheckConfiguration", SpellCheckConfiguration, defaultValue: nullDefault));
+        properties.Add(ContentCommitMimeTypesProperty(ContentInsertionConfiguration));
+        properties.Add(new DiagnosticsProperty<IReadOnlyList<Locale>>(
+            "hintLocales", HintLocales, defaultValue: nullDefault));
+    }
+
+    /// The `contentCommitMimeTypes` property the text fields share.
+    internal static DiagnosticsNode ContentCommitMimeTypesProperty(ContentInsertionConfiguration? configuration)
+    {
+        return new DiagnosticsProperty<IReadOnlyList<string>>(
+            "contentCommitMimeTypes",
+            configuration is null ? [] : configuration.AllowedMimeTypes,
+            defaultValue: configuration is null
+                ? Array.Empty<string>()
+                : DefaultContentInsertionMimeTypes);
     }
 
     /// <summary>Controls the text being edited.</summary>
@@ -1704,7 +1862,9 @@ public sealed partial class EditableText : StatefulWidget
                     keyboardAppearance: Widget.KeyboardAppearance,
                     autofillConfiguration: autofillConfiguration,
                     enableIMEPersonalizedLearning: Widget.EnableIMEPersonalizedLearning,
-                    enableInlinePrediction: Widget.EnableInlinePrediction);
+                    enableInlinePrediction: Widget.EnableInlinePrediction,
+                    allowedMimeTypes: Widget.ContentInsertionConfiguration?.AllowedMimeTypes ?? [],
+                    hintLocales: Widget.HintLocales);
             }
         }
 
@@ -1868,6 +2028,16 @@ public sealed partial class EditableText : StatefulWidget
         /// <inheritdoc/>
         TextEditingValue? ITextInputClient.CurrentTextEditingValue =>
             _controller is null ? null : _controller.Value;
+
+        /// <inheritdoc/>
+        /// <remarks>Dart's <c>EditableTextState.insertContent</c>.</remarks>
+        public void InsertContent(KeyboardInsertedContent content)
+        {
+            DebugAssertions.Assert(
+                Widget.ContentInsertionConfiguration?.AllowedMimeTypes.Contains(content.MimeType) ?? false,
+                "The inserted content's MIME type is not one the field accepts.");
+            Widget.ContentInsertionConfiguration?.OnContentInserted(content);
+        }
 
         /// <inheritdoc/>
         /// <remarks>Dart's <c>EditableTextState.performPrivateCommand</c>.</remarks>
@@ -2266,17 +2436,22 @@ public sealed partial class EditableText : StatefulWidget
                 endHandleLayerLink: _endHandleLayerLink,
                 cursorColor: CursorColor(),
                 showCursor: _cursorVisibilityNotifier,
-                forceLine: true,
+                forceLine: Widget.ForceLine,
                 readOnly: Widget.ReadOnly,
                 hasFocus: _focusNode!.HasFocus,
                 maxLines: Widget.MaxLines,
                 minLines: Widget.MinLines,
                 expands: Widget.Expands,
                 strutStyle: EditableStrutStyle().Merge(new StrutStyle(Height: _lineHeightScaleFactor)),
-                selectionColor: Widget.SelectionColor,
-                textScaler: MediaQuery.TextScalerOf(context),
+                selectionColor: _selectionOverlay?.SpellCheckToolbarIsVisible ?? false
+                    ? Widget.SpellCheckConfiguration?.MisspelledSelectionColor ?? Widget.SelectionColor
+                    : Widget.SelectionColor,
+                textScaler: Widget.EffectiveTextScaler(context),
                 textAlign: Widget.TextAlign,
                 textDirection: Widget.TextDirection ?? Directionality.Of(context),
+                locale: (Widget.Locale ?? Localizations.MaybeLocaleOf(context))?.ToLanguageTag(),
+                textHeightBehavior: Widget.TextHeightBehavior ?? DefaultTextHeightBehavior.MaybeOf(context),
+                textWidthBasis: Widget.TextWidthBasis,
                 obscuringCharacter: Widget.ObscuringCharacter,
                 obscureText: Widget.ObscureText,
                 offset: offset,
@@ -2559,7 +2734,8 @@ public sealed partial class EditableText : StatefulWidget
             }
             if (service is null) return;
             int request = ++_spellCheckRequest;
-            Locale locale = Localizations.MaybeLocaleOf(Context)
+            Locale locale = Widget.Locale
+                            ?? Localizations.MaybeLocaleOf(Context)
                             ?? Locale.FromCultureInfo(CultureInfo.CurrentUICulture);
             IReadOnlyList<SuggestionSpan>? suggestions = await service
                 .FetchSpellCheckSuggestions(locale, text)

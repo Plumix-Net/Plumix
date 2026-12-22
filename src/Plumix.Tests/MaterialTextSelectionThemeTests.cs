@@ -283,7 +283,9 @@ public sealed class MaterialTextSelectionThemeTests : IDisposable
 
     private static RenderEditable RenderField(ThemeData theme, Widget field)
     {
-        using var harness = new WidgetRenderHarness(Wrap(theme, field));
+        using var harness = new WidgetRenderHarness(Wrap(
+            theme,
+            new global::Plumix.Material.Material(type: MaterialType.Transparency, child: field)));
         harness.Pump(new Size(360, 160));
         harness.Pump(new Size(360, 160));
         return Assert.Single(FindDescendants<RenderEditable>(harness.RenderView));

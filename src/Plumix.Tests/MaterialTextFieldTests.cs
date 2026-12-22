@@ -142,7 +142,7 @@ public sealed class MaterialTextFieldTests : IDisposable
         var editable = new TextField();
         Assert.True(editable.EnableInteractiveSelection);
         Assert.NotNull(editable.ContextMenuBuilder);
-        Assert.Same(TextMagnifier.AdaptiveMagnifierConfiguration, editable.MagnifierConfiguration);
+        Assert.Null(editable.MagnifierConfiguration);
         Assert.False(new TextField(readOnly: true, obscureText: true).EnableInteractiveSelection);
     }
 
@@ -150,14 +150,12 @@ public sealed class MaterialTextFieldTests : IDisposable
     public void TextField_PointerDragUpdatesControllerSelection()
     {
         var controller = new TextEditingController("drag selection");
-        SelectionChangedCause? cause = null;
         using var harness = new WidgetRenderHarness(Wrap(new SizedBox(
             width: 260,
             child: new TextField(
                 controller: controller,
                 decoration: null,
-                useDecoration: false,
-                onSelectionChanged: (_, nextCause) => cause = nextCause))));
+                useDecoration: false))));
         harness.Pump(new Size(360, 120));
 
         var binding = GestureBinding.Instance;
@@ -183,7 +181,6 @@ public sealed class MaterialTextFieldTests : IDisposable
 
         Assert.False(controller.Selection.IsCollapsed);
         Assert.True(controller.Selection.End > controller.Selection.Start);
-        Assert.Equal(SelectionChangedCause.Drag, cause);
     }
 
     [Fact]
@@ -263,13 +260,8 @@ public sealed class MaterialTextFieldTests : IDisposable
         Assert.Equal("hello", field.InitialValue);
         Assert.True(field.Enabled);
         Assert.Equal(AutovalidateMode.Disabled, field.AutovalidateMode);
-        Assert.Equal(1, field.MaxLines);
-        Assert.False(field.ReadOnly);
-        Assert.False(field.Autofocus);
-        Assert.NotNull(field.Decoration);
-        Assert.True(field.EnableInteractiveSelection);
-        Assert.NotNull(field.ContextMenuBuilder);
-        Assert.Same(TextMagnifier.AdaptiveMagnifierConfiguration, field.MagnifierConfiguration);
+        Assert.Null(field.Controller);
+        Assert.Equal(typeof(EditableText), field.GroupId);
 
         var controller = new TextEditingController("external");
         Assert.Throws<ArgumentException>(() => new TextFormField(controller: controller, initialValue: "duplicate"));
@@ -432,7 +424,8 @@ public sealed class MaterialTextFieldTests : IDisposable
             new MediaQueryData(Size: new Size(360, 640)),
             // `MaterialApp` gives Dart's text field tests the text editing shortcuts and the overlay
             // its selection handles go into.
-            new Theme(theme ?? ThemeData.Light, new DefaultTextEditingShortcuts(Overlay.Wrap(child)))));
+            new Theme(theme ?? ThemeData.Light, new DefaultTextEditingShortcuts(
+                new global::Plumix.Material.Material(type: MaterialType.Transparency, child: Overlay.Wrap(child))))));
 
     private static List<T> FindDescendants<T>(RenderObject? root) where T : RenderObject
     {

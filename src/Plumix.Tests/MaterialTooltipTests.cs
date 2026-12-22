@@ -178,7 +178,7 @@ public sealed class MaterialTooltipTests
     }
 
     // Flutter: 'TooltipThemeData implements debugFillProperties' lists 'ignorePointer: false'.
-    [Fact]
+    [DebugOnlyFact]
     public void TooltipThemeData_DebugFillPropertiesListsIgnorePointer()
     {
         var properties = new DiagnosticPropertiesBuilder();

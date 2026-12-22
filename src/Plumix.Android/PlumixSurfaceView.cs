@@ -154,11 +154,26 @@ internal sealed class PlumixSurfaceView : SurfaceView
 
         outAttrs.InputType = InputTypeOf(_plugin.InputType);
         outAttrs.ImeOptions = (ImeFlags)ImeActionOf(_plugin.InputAction) | ImeFlags.NoExtractUi;
+        if (StringsOf(_plugin.Configuration?["hintLocales"]) is { Length: > 0 } hintLocales)
+        {
+            outAttrs.HintLocales = global::Android.OS.LocaleList.ForLanguageTags(string.Join(',', hintLocales));
+        }
+
+        // The engine goes through EditorInfoCompat, which has nothing to set before API 25 either.
+        if (OperatingSystem.IsAndroidVersionAtLeast(25)
+            && StringsOf(_plugin.Configuration?["contentCommitMimeTypes"]) is { Length: > 0 } mimeTypes)
+        {
+            outAttrs.ContentMimeTypes = mimeTypes;
+        }
+
         outAttrs.InitialSelStart = _editable.SelectionStart;
         outAttrs.InitialSelEnd = _editable.SelectionEnd;
         _connection = new InputConnectionAdaptor(this, _editable, outAttrs, _plugin, _ime);
         return _connection;
     }
+
+    private static string[] StringsOf(object? list) =>
+        list is System.Collections.IEnumerable values and not string ? [.. values.OfType<string>()] : [];
 
     // TextInputPlugin.showTextInput.
     private void ShowKeyboard()

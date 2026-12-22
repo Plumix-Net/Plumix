@@ -1,4 +1,5 @@
 using Android.Content;
+using Android.OS;
 using Android.Text;
 using Android.Views;
 using Android.Views.InputMethods;
@@ -15,7 +16,7 @@ namespace Plumix.Android;
 // edits the mirrored editable (AndroidEditingState) through BaseInputConnection's own implementations, each
 // wrapped in a batch edit; the editable then reports the change to the framework, and key events go through
 // the view's keyboard manager (AndroidKeyboardManager). Not ported: the up/down arrows (they need a text
-// layout), cursor anchor info, commitContent, private commands and Scribe.
+// layout), cursor anchor info and Scribe.
 
 /// <summary>The IME's connection to the text input client.</summary>
 internal sealed class InputConnectionAdaptor : BaseInputConnection
@@ -176,6 +177,108 @@ internal sealed class InputConnectionAdaptor : BaseInputConnection
             _ => "TextInputAction.done",
         });
         return true;
+    }
+
+    // TextInputChannel.performPrivateCommand: only the value types the engine forwards.
+    public override bool PerformPrivateCommand(string? action, Bundle? data)
+    {
+        Dictionary<string, object?>? values = null;
+        if (data is not null)
+        {
+            values = [];
+            foreach (string key in data.KeySet() ?? [])
+            {
+#pragma warning disable CS0618, CA1422 // The untyped Bundle.get, as in the engine: the value's type is not known.
+                Java.Lang.Object? value = data.Get(key);
+#pragma warning restore CS0618, CA1422
+                switch (value)
+                {
+                    case Java.Lang.Byte:
+                        values[key] = (int)data.GetByte(key);
+                        break;
+                    case Character character:
+                        values[key] = character.CharValue().ToString();
+                        break;
+                    case Float number:
+                        values[key] = (double)number.FloatValue();
+                        break;
+                    case ICharSequence text:
+                        values[key] = text.ToString();
+                        break;
+                    default:
+                        if (data.GetByteArray(key) is { } bytes)
+                        {
+                            values[key] = bytes.Select(item => (object?)(int)item).ToList();
+                        }
+                        else if (data.GetCharArray(key) is { } characters)
+                        {
+                            values[key] = characters.Select(item => (object?)item.ToString()).ToList();
+                        }
+                        else if (data.GetFloatArray(key) is { } numbers)
+                        {
+                            values[key] = numbers.Select(item => (object?)(double)item).ToList();
+                        }
+                        else if (data.GetCharSequenceArray(key) is { } texts)
+                        {
+                            values[key] = texts.Select(item => (object?)item).ToList();
+                        }
+
+                        break;
+                }
+            }
+        }
+
+        _plugin.PerformPrivateCommand(action ?? string.Empty, values);
+        return true;
+    }
+
+    public override bool CommitContent(InputContentInfo? inputContentInfo, InputContentFlags flags, Bundle? opts)
+    {
+        // Ensure permission is granted.
+        if (inputContentInfo is null
+            || !OperatingSystem.IsAndroidVersionAtLeast(25)
+            || (flags & InputContentFlags.GrantReadUriPermission) == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            inputContentInfo.RequestPermission();
+        }
+        catch (Java.Lang.Exception)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (inputContentInfo.Description.MimeTypeCount == 0
+                || inputContentInfo.Description.GetMimeType(0) is not { } mimeType
+                || inputContentInfo.ContentUri is not { } uri)
+            {
+                return false;
+            }
+
+            using Stream? stream = _view.Context!.ContentResolver!.OpenInputStream(uri);
+            if (stream is null)
+            {
+                return false;
+            }
+
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            _plugin.CommitContent(mimeType, uri.ToString()!, buffer.ToArray());
+            return true;
+        }
+        catch (Java.IO.IOException)
+        {
+            return false;
+        }
+        finally
+        {
+            inputContentInfo.ReleasePermission();
+        }
     }
 
     // The ListenableEditingState watcher: the selection always (InputMethodManager drops repeats), the
