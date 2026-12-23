@@ -1695,10 +1695,11 @@ public sealed class RouterUpstreamDartParityTests
         }
 
         // Dart's Future.value, whose listeners run in a later microtask.
-        private static async Task<RouteInformation> Later(RouteInformation information)
+        private static Task<RouteInformation> Later(RouteInformation information)
         {
-            await Task.Yield();
-            return information;
+            var completer = new TaskCompletionSource<RouteInformation>();
+            EventLoop.ScheduleMicrotask(() => completer.SetResult(information));
+            return completer.Task;
         }
 
         public override Task<RouteInformation> ParseRouteInformation(RouteInformation information)
