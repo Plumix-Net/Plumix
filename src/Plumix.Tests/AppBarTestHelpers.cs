@@ -64,7 +64,9 @@ internal static class AppBarTestHelpers
     public static TextStyle IconStyle(FrameworkDartTester tester, IconData icon) =>
         TitleStyle(tester, Find.ByIcon(icon).First);
 
-    /// <summary>The <c>Localizations</c> + <c>Directionality</c> + <c>MediaQuery</c> frame of the padding tests.</summary>
+    /// <summary>
+    /// The <c>Localizations</c> + <c>Directionality</c> + <c>MediaQuery</c> frame of the padding tests.
+    /// </summary>
     public static Widget PaddedFrame(Widget child, EdgeInsets padding, TextDirection direction) =>
         new Localizations(
             locale: new Locale("en", "US"),

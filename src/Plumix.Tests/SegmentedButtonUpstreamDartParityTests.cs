@@ -404,7 +404,8 @@ public sealed class SegmentedButtonUpstreamDartParityTests : UpstreamDartTestBas
     {
         using FrameworkDartTester tester = CreateTester();
         tester
-            .PumpWidget(new MaterialApp(home: new Scaffold(body: new Center(child: new StatefulBuilder(builder: (_, setState) =>
+            .PumpWidget(
+                new MaterialApp(home: new Scaffold(body: new Center(child: new StatefulBuilder(builder: (_, setState) =>
         {
             return new Column(children: [
                 new SegmentedButton<int>(

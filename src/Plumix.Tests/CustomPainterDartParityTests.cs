@@ -384,7 +384,8 @@ public sealed class CustomPainterDartParityTests
     {
         using var tester = new FrameworkDartTester();
         tester.PumpWidget(new CustomPaint(painter: new UnbalancedPainter(save)));
-        Assert.Contains(message, Assert.IsType<FlutterError>(tester.TakeException()).ToString().ReplaceLineEndings(" "));
+        Assert.Contains(
+            message, Assert.IsType<FlutterError>(tester.TakeException()).ToString().ReplaceLineEndings(" "));
     }
 
     // The view of this tester has a device pixel ratio of 1, so the root keeps the logical size.

@@ -183,7 +183,8 @@ public sealed class PageTransitionsThemeUpstreamDartParityTests : UpstreamDartTe
     {
         return new MaterialApp(
             navigatorObservers: [..(observer is not null ? (IEnumerable<NavigatorObserver>)[observer] : [])],
-            theme: new ThemeData(pageTransitionsTheme: new PageTransitionsTheme(builders: new Dictionary<TargetPlatform, PageTransitionsBuilder>
+            theme: new ThemeData(pageTransitionsTheme: new PageTransitionsTheme(
+                builders: new Dictionary<TargetPlatform, PageTransitionsBuilder>
             {
                 [TargetPlatform.Android] = new FadeForwardsPageTransitionsBuilder(
                     allowSnapshotting: builderAllowSnapshotting)

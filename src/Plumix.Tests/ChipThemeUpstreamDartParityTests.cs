@@ -832,7 +832,8 @@ public sealed class ChipThemeUpstreamDartParityTests : UpstreamDartTestBase
         Widget BuildApp(bool enabled, bool selected)
         {
             return new MaterialApp(
-                theme: new ThemeData(chipTheme: new ChipThemeData(Color: WidgetStateProperty<Color?>.ResolveWith(states =>
+                theme: new ThemeData(
+                    chipTheme: new ChipThemeData(Color: WidgetStateProperty<Color?>.ResolveWith(states =>
                 {
                     if (states.Contains(WidgetState.Disabled) && states.Contains(WidgetState.Selected))
                     {

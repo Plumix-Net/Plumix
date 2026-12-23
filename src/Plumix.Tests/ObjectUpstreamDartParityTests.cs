@@ -145,7 +145,8 @@ public sealed class ObjectUpstreamDartParityTests : UpstreamDartTestBase
                 + "  constraints: BoxConstraints(unconstrained)\n"
                 + "This RenderObject has no descendants.\n"
                 + "════════════════════════════════"
-                + "═════════════════════════════════\n",
+                + "════════════════"
+                + "═════════════════\n",
             FrameworkDartTester.IgnoringHashCodes(string.Join("\n", lines.GetRange(lines.Count - 8, 8))));
     }
 
