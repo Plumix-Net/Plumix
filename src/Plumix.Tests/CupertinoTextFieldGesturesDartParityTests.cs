@@ -679,7 +679,8 @@ public sealed class CupertinoTextFieldGesturesDartParityTests : CupertinoTextFie
     }
 
     [Theory(DisplayName = "Going past triple click retains the selection on Apple platforms / Tap count resets when "
-        + "going past a triple tap on Android, Fuchsia, and Linux / Double click and triple click alternate on Windows")]
+        + "going past a triple tap on Android, Fuchsia, and Linux / Double click and triple click alternate "
+        + "on Windows")]
     [MemberData(nameof(AllPlatforms))]
     public void GoingPastATripleClick(TargetPlatform platform)
     {

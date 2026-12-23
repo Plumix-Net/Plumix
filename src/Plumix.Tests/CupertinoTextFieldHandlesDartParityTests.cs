@@ -86,8 +86,8 @@ public sealed class CupertinoTextFieldHandlesDartParityTests : CupertinoTextFiel
         ExpectSelection(controller, 4, IsIOS ? 2 : 5);
     }
 
-    [Theory(DisplayName = "assertion error is not thrown when attempting to drag both selection handles / Can only drag "
-        + "one handle at a time on iOS / Can drag both selection handles at a time on Android")]
+    [Theory(DisplayName = "assertion error is not thrown when attempting to drag both selection handles / Can only "
+        + "drag one handle at a time on iOS / Can drag both selection handles at a time on Android")]
     [InlineData(TargetPlatform.IOS)]
     [InlineData(TargetPlatform.Android)]
     public void DragBothHandles(TargetPlatform platform)
@@ -494,7 +494,12 @@ public sealed class CupertinoTextFieldHandlesDartParityTests : CupertinoTextFiel
     }
 
     /// <summary>The toolbar's clip path: its bounds, and a point just inside of its arrow's tip.</summary>
-    private static void ExpectToolbarPath(double top, Offset? includes, Offset? excludes, double? left, double? right) =>
+    private static void ExpectToolbarPath(
+        double top,
+        Offset? includes,
+        Offset? excludes,
+        double? left,
+        double? right) =>
         PaintAssert.Paints(
             Find.ByType<CupertinoTextSelectionToolbar>(),
             PaintPattern.Paints.Something(call =>
