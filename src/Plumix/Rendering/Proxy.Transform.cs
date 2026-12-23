@@ -238,7 +238,7 @@ public class RenderTransform : RenderProxyBox
     /// <inheritdoc />
     protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
     {
-        Debug.Assert(!TransformHitTests || EffectiveTransform != null);
+        DebugAssertions.Assert(!TransformHitTests || EffectiveTransform != null);
         return result.AddWithPaintTransform(
             TransformHitTests ? EffectiveTransform : null,
             position,
@@ -533,11 +533,11 @@ public class RenderFittedBox : RenderProxyBox
             Rect sourceRect = resolvedAlignment.Inscribe(sizes.Source, (new Offset(0, 0) & childSize));
             Rect destinationRect = resolvedAlignment.Inscribe(sizes.Destination, (new Offset(0, 0) & Size));
             _hasVisualOverflow = sourceRect.Width < childSize.Width || sourceRect.Height < childSize.Height;
-            Debug.Assert(double.IsFinite(scaleX) && double.IsFinite(scaleY));
+            DebugAssertions.Assert(double.IsFinite(scaleX) && double.IsFinite(scaleY));
             _transform = Matrix4.TranslationValues(destinationRect.Left, destinationRect.Top, 0.0);
             _transform.ScaleByDouble(scaleX, scaleY, 1.0, 1);
             _transform.TranslateByDouble(-sourceRect.Left, -sourceRect.Top, 0, 1);
-            Debug.Assert(_transform.Storage.All(double.IsFinite));
+            DebugAssertions.Assert(_transform.Storage.All(double.IsFinite));
         }
     }
 
@@ -567,7 +567,7 @@ public class RenderFittedBox : RenderProxyBox
         }
 
         UpdatePaintData();
-        Debug.Assert(Child != null);
+        DebugAssertions.Assert(Child != null);
         if (_hasVisualOverflow!.Value && ClipBehavior != Clip.None)
         {
             Layer = context.PushClipRect(
@@ -600,7 +600,7 @@ public class RenderFittedBox : RenderProxyBox
     /// <remarks>Dart's parameter is <c>covariant RenderBox child</c>.</remarks>
     public override bool PaintsChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return !Size.IsEmpty && !((RenderBox)child).Size.IsEmpty;
     }
 
@@ -683,7 +683,7 @@ public class RenderFractionalTranslation : RenderProxyBox
     /// <inheritdoc />
     protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
     {
-        Debug.Assert(!DebugNeedsLayout);
+        DebugAssertions.Assert(!DebugNeedsLayout);
         return result.AddWithPaintOffset(
             TransformHitTests
                 ? new Offset(Translation.Dx * Size.Width, Translation.Dy * Size.Height)
@@ -695,7 +695,7 @@ public class RenderFractionalTranslation : RenderProxyBox
     /// <inheritdoc />
     public override void Paint(PaintingContext context, Offset offset)
     {
-        Debug.Assert(!DebugNeedsLayout);
+        DebugAssertions.Assert(!DebugNeedsLayout);
         if (Child != null)
         {
             base.Paint(

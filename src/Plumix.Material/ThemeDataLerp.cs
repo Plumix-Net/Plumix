@@ -64,7 +64,7 @@ public sealed partial record CheckboxThemeData
             MaterialTapTargetSize: t < 0.5 ? a?.MaterialTapTargetSize : b?.MaterialTapTargetSize,
             VisualDensity: t < 0.5 ? a?.VisualDensity : b?.VisualDensity,
             Shape: OutlinedBorder.Lerp(a?.Shape, b?.Shape, t),
-            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
+            Side: WidgetStateBorderSide.LerpSides(a?.Side, b?.Side, t),
             MarkInsets: MaterialThemeLerp.EdgeInsets(a?.MarkInsets, b?.MarkInsets, t));
     }
 }
@@ -292,7 +292,7 @@ public sealed partial record ChipThemeData
             CheckmarkColor: MaterialThemeLerp.Color(a?.CheckmarkColor, b?.CheckmarkColor, t),
             LabelPadding: MaterialThemeLerp.EdgeInsets(a?.LabelPadding, b?.LabelPadding, t),
             Padding: MaterialThemeLerp.EdgeInsets(a?.Padding, b?.Padding, t),
-            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
+            Side: WidgetStateBorderSide.LerpSides(a?.Side, b?.Side, t),
             Shape: OutlinedBorder.Lerp(a?.Shape, b?.Shape, t),
             LabelStyle: MaterialThemeLerp.TextStyle(a?.LabelStyle, b?.LabelStyle, t),
             SecondaryLabelStyle: MaterialThemeLerp.TextStyle(
@@ -645,7 +645,7 @@ public sealed partial record SearchBarThemeData
                 b?.SurfaceTintColor,
                 t),
             OverlayColor: MaterialThemeLerp.ColorStateProperty(a?.OverlayColor, b?.OverlayColor, t),
-            Side: MaterialThemeLerp.BorderSideStateProperty(a?.Side, b?.Side, t),
+            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
             Shape: MaterialThemeLerp.OutlinedBorderStateProperty(a?.Shape, b?.Shape, t),
             Padding: MaterialThemeLerp.EdgeInsetsStateProperty(a?.Padding, b?.Padding, t),
             TextStyle: MaterialThemeLerp.TextStyleStateProperty(a?.TextStyle, b?.TextStyle, t),
@@ -801,7 +801,7 @@ public sealed partial record RadioThemeData
                 a?.BackgroundColor,
                 b?.BackgroundColor,
                 t),
-            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
+            Side: WidgetStateBorderSide.LerpSides(a?.Side, b?.Side, t),
             InnerRadius: MaterialThemeLerp.DoubleStateProperty(a?.InnerRadius, b?.InnerRadius, t));
     }
 }

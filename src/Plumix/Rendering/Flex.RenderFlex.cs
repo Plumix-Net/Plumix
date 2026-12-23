@@ -412,8 +412,8 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
         BoxConstraints constraints,
         double maxChildExtent)
     {
-        Debug.Assert(_getFlex(child) > 0.0);
-        Debug.Assert(maxChildExtent >= 0.0);
+        DebugAssertions.Assert(_getFlex(child) > 0.0);
+        DebugAssertions.Assert(maxChildExtent >= 0.0);
 
         double minChildExtent = _getFit(child) switch
         {
@@ -749,10 +749,10 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
             }
         }
 
-        Debug.Assert((totalFlex == 0) == (firstFlexChild == null));
+        DebugAssertions.Assert((totalFlex == 0) == (firstFlexChild == null));
 
         // If we are given infinite space there's no need for this extra step.
-        Debug.Assert(firstFlexChild == null || canFlex);
+        DebugAssertions.Assert(firstFlexChild == null || canFlex);
 
         // The second pass distributes free space to flexible children.
         double flexSpace = Math.Max(0.0, maxMainSize - accumulatedSize.mainAxisExtent);
@@ -769,11 +769,11 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
             }
 
             totalFlex -= flex;
-            Debug.Assert(double.IsFinite(spacePerFlex));
+            DebugAssertions.Assert(double.IsFinite(spacePerFlex));
 
             double maxChildExtent = spacePerFlex * flex;
 
-            Debug.Assert(_getFit(child) == FlexFit.Loose || maxChildExtent < double.PositiveInfinity);
+            DebugAssertions.Assert(_getFit(child) == FlexFit.Loose || maxChildExtent < double.PositiveInfinity);
 
             BoxConstraints childConstraints = _constraintsForFlexChild(
                 child,
@@ -794,7 +794,7 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
                 crossSize: childSize.crossAxisExtent);
         }
 
-        Debug.Assert(totalFlex == 0);
+        DebugAssertions.Assert(totalFlex == 0);
 
         // The overall height of baseline-aligned children contributes to the cross axis extent.
         accumulatedSize += accumulatedAscentDescent.AscentDescent switch
@@ -862,7 +862,7 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
 
         double? baselineOffset = sizes.baselineOffset;
 
-        Debug.Assert(
+        DebugAssertions.Assert(
             baselineOffset == null ||
             (CrossAxisAlignment == CrossAxisAlignment.Baseline && Direction == Axis.Horizontal));
 
@@ -1108,7 +1108,7 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
         bool flipped,
         double spacing)
     {
-        Debug.Assert(itemCount >= 0);
+        DebugAssertions.Assert(itemCount >= 0);
 
         return mainAxisAlignment switch
         {
@@ -1271,7 +1271,7 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
             this.baselineOffset = baselineOffset;
             this.spacePerFlex = spacePerFlex;
 
-            Debug.Assert(!spacePerFlex.HasValue || double.IsFinite(spacePerFlex.Value));
+            DebugAssertions.Assert(!spacePerFlex.HasValue || double.IsFinite(spacePerFlex.Value));
         }
 
         // The constrained _AxisSize of the RenderFlex.

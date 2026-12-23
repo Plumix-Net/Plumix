@@ -32,10 +32,10 @@ public sealed class ImageProviderDecorationTests : IDisposable
         var original = new ImageConfiguration(
             Bundle: bundle,
             DevicePixelRatio: 2,
-            Locale: System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+            Locale: new Plumix.Widgets.Locale("en", "US"),
             TextDirection: TextDirection.Ltr,
             Size: new Size(20, 30),
-            Platform: ImageTargetPlatform.Windows);
+            Platform: TargetPlatform.Windows);
 
         var updated = original.CopyWith(devicePixelRatio: 3, textDirection: TextDirection.Rtl);
 

@@ -44,7 +44,7 @@ internal sealed class TextInputModel
         {
             get
             {
-                System.Diagnostics.Debug.Assert(Base == Extent, "position() of a non-collapsed range");
+                DebugAssertions.Assert(Base == Extent, "position() of a non-collapsed range");
                 return Extent;
             }
         }

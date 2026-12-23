@@ -51,8 +51,8 @@ public class StackParentData : ContainerBoxParentData<RenderBox>
             ? stackSize.Height - Bottom.Value - Top.Value
             : Height;
 
-        Debug.Assert(!width.HasValue || !double.IsNaN(width.Value));
-        Debug.Assert(!height.HasValue || !double.IsNaN(height.Value));
+        DebugAssertions.Assert(!width.HasValue || !double.IsNaN(width.Value));
+        DebugAssertions.Assert(!height.HasValue || !double.IsNaN(height.Value));
         return BoxConstraints.TightFor(
             width: width.HasValue ? Math.Max(0.0, width.Value) : null,
             height: height.HasValue ? Math.Max(0.0, height.Value) : null);

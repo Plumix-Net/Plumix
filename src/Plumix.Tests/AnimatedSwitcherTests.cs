@@ -340,9 +340,9 @@ public sealed class AnimatedSwitcherTests : IDisposable
             layoutBuilder: layoutBuilder);
     }
 
-    private static AnimatedCrossFade BuildCrossFade(CrossFadeState state, Action onEnd)
+    private static Widget BuildCrossFade(CrossFadeState state, Action onEnd)
     {
-        return new AnimatedCrossFade(
+        return new Directionality(TextDirection.Ltr, new AnimatedCrossFade(
             firstChild: new SizedBox(width: 40, height: 20),
             secondChild: new SizedBox(width: 40, height: 60),
             crossFadeState: state,
@@ -350,7 +350,7 @@ public sealed class AnimatedSwitcherTests : IDisposable
             firstCurve: Curves.Linear,
             secondCurve: Curves.Linear,
             sizeCurve: Curves.Linear,
-            onEnd: onEnd);
+            onEnd: onEnd));
     }
 
     private static RenderObject CreateRenderObject(Widget widget)

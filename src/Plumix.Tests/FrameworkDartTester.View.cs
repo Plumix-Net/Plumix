@@ -279,8 +279,8 @@ internal static class FakeViewPadding
 }
 
 /// <summary>multi_view_testing.dart's <c>FakeView</c>: a second view that looks like another one.</summary>
-internal static class FakeView
+internal sealed class FakeView(FlutterView view, int viewId = 100)
+    : FlutterView(view.PhysicalSize, view.DevicePixelRatio, viewId)
 {
-    public static FlutterView Create(TestFlutterView view, int viewId = 100) =>
-        new(view.PhysicalSize, view.DevicePixelRatio, viewId);
+    public static FlutterView Create(TestFlutterView view, int viewId = 100) => new FakeView(view, viewId);
 }

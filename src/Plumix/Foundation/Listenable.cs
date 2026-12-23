@@ -93,7 +93,7 @@ public class ChangeNotifier : IListenable, IDisposable
         return true;
     }
 
-    protected bool HasListeners => _count > 0;
+    protected virtual bool HasListeners => _count > 0;
 
     protected static void MaybeDispatchObjectCreation(ChangeNotifier @object)
     {

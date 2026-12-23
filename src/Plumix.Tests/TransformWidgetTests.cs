@@ -48,12 +48,8 @@ public sealed class TransformWidgetTests
     }
 
     [Fact]
-    public void Scale_RequiresExactlyOneScaleForm()
+    public void Scale_BuildsADiagonalMatrixFromItsScaleForm()
     {
-        Assert.Throws<ArgumentException>(() => Transform.Scale());
-        Assert.Throws<ArgumentException>(() => Transform.Scale(scale: 2.0, scaleX: 3.0));
-        Assert.Throws<ArgumentException>(() => Transform.Scale(scale: 2.0, scaleY: 3.0));
-
         Assert.Equal(Matrix4.Diagonal3Values(2.0, 2.0, 1.0), Transform.Scale(scale: 2.0).Matrix);
         Assert.Equal(Matrix4.Diagonal3Values(1.5, 1.0, 1.0), Transform.Scale(scaleX: 1.5).Matrix);
         Assert.Equal(Matrix4.Diagonal3Values(1.0, 1.2, 1.0), Transform.Scale(scaleY: 1.2).Matrix);

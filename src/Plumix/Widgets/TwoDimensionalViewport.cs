@@ -178,7 +178,7 @@ internal sealed class TwoDimensionalViewportElement
     /// <inheritdoc />
     public void StartLayout()
     {
-        Debug.Assert(!DebugIsDoingLayout);
+        DebugAssertions.Assert(!DebugIsDoingLayout);
         _newVicinityToChild = [];
         _newKeyToChild = [];
     }
@@ -186,7 +186,7 @@ internal sealed class TwoDimensionalViewportElement
     /// <inheritdoc />
     public void BuildChild(ChildVicinity vicinity)
     {
-        Debug.Assert(DebugIsDoingLayout);
+        DebugAssertions.Assert(DebugIsDoingLayout);
         Owner!.BuildScope(this, () =>
         {
             Widget? newWidget = TypedWidget.Delegate.Build(this, vicinity);
@@ -197,14 +197,14 @@ internal sealed class TwoDimensionalViewportElement
 
             Element? oldElement = RetrieveOldElement(newWidget, vicinity);
             Element? newChild = UpdateChild(oldElement, newWidget, vicinity);
-            Debug.Assert(newChild != null);
+            DebugAssertions.Assert(newChild != null);
             // Ensure we are not overwriting an existing child.
-            Debug.Assert(!_newVicinityToChild!.ContainsKey(vicinity));
+            DebugAssertions.Assert(!_newVicinityToChild!.ContainsKey(vicinity));
             _newVicinityToChild![vicinity] = newChild!;
             if (newWidget.Key is { } key)
             {
                 // Ensure we are not overwriting an existing key.
-                Debug.Assert(!_newKeyToChild!.ContainsKey(key));
+                DebugAssertions.Assert(!_newKeyToChild!.ContainsKey(key));
                 _newKeyToChild![key] = newChild!;
             }
         });
@@ -240,7 +240,7 @@ internal sealed class TwoDimensionalViewportElement
     /// <inheritdoc />
     public void ReuseChild(ChildVicinity vicinity)
     {
-        Debug.Assert(DebugIsDoingLayout);
+        DebugAssertions.Assert(DebugIsDoingLayout);
         if (!_vicinityToChild.Remove(vicinity, out Element? elementToReuse))
         {
             throw new AssertionError(
@@ -250,8 +250,8 @@ internal sealed class TwoDimensionalViewportElement
         _newVicinityToChild![vicinity] = elementToReuse;
         if (elementToReuse.Widget.Key is { } key)
         {
-            Debug.Assert(_keyToChild.ContainsKey(key));
-            Debug.Assert(ReferenceEquals(_keyToChild[key], elementToReuse));
+            DebugAssertions.Assert(_keyToChild.ContainsKey(key));
+            DebugAssertions.Assert(ReferenceEquals(_keyToChild[key], elementToReuse));
             _keyToChild.Remove(key);
             _newKeyToChild![key] = elementToReuse;
         }
@@ -260,7 +260,7 @@ internal sealed class TwoDimensionalViewportElement
     /// <inheritdoc />
     public void EndLayout()
     {
-        Debug.Assert(DebugIsDoingLayout);
+        DebugAssertions.Assert(DebugIsDoingLayout);
 
         // Unmount all elements that have not been reused in this layout cycle.
         foreach (Element element in _vicinityToChild.Values.ToList())
@@ -272,13 +272,13 @@ internal sealed class TwoDimensionalViewportElement
             }
             else
             {
-                Debug.Assert(_keyToChild.ContainsValue(element));
+                DebugAssertions.Assert(_keyToChild.ContainsValue(element));
             }
         }
 
         foreach (Element element in _keyToChild.Values.ToList())
         {
-            Debug.Assert(element.Widget.Key != null);
+            DebugAssertions.Assert(element.Widget.Key != null);
             UpdateChild(element, null, null);
         }
 
@@ -286,6 +286,6 @@ internal sealed class TwoDimensionalViewportElement
         _keyToChild = _newKeyToChild!;
         _newVicinityToChild = null;
         _newKeyToChild = null;
-        Debug.Assert(!DebugIsDoingLayout);
+        DebugAssertions.Assert(!DebugIsDoingLayout);
     }
 }

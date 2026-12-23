@@ -235,19 +235,19 @@ internal static partial class DartTestKit
 
         public override Path GetInnerPath(Rect rect, TextDirection? textDirection = null)
         {
-            OnLog($"getInnerPath {rect} {textDirection}");
+            OnLog($"getInnerPath {rect} {UpstreamDartTestBase.DartName(textDirection!.Value)}");
             return new Path();
         }
 
         public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
         {
-            OnLog($"getOuterPath {rect} {textDirection}");
+            OnLog($"getOuterPath {rect} {UpstreamDartTestBase.DartName(textDirection!.Value)}");
             return new Path();
         }
 
         public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
         {
-            OnLog($"paint {rect} {textDirection}");
+            OnLog($"paint {rect} {UpstreamDartTestBase.DartName(textDirection!.Value)}");
         }
     }
 

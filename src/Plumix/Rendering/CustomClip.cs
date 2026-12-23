@@ -113,7 +113,7 @@ public abstract class RenderCustomClip<T> : RenderProxyBox
 
             CustomClipper<T>? oldClipper = _clipper;
             _clipper = value;
-            Debug.Assert(value is not null || oldClipper is not null);
+            DebugAssertions.Assert(value is not null || oldClipper is not null);
             if (value is null
                 || oldClipper is null
                 || value.GetType() != oldClipper.GetType()

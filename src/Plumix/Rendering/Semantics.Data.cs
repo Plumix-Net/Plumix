@@ -64,28 +64,28 @@ public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
         ArgumentNullException.ThrowIfNull(attributedDecreasedValue);
         ArgumentNullException.ThrowIfNull(attributedHint);
         ArgumentNullException.ThrowIfNull(tooltip);
-        Debug.Assert(
+        DebugAssertions.Assert(
             string.IsNullOrEmpty(tooltip) || textDirection is not null,
             $"A SemanticsData object with tooltip \"{tooltip}\" had a null textDirection.");
-        Debug.Assert(
+        DebugAssertions.Assert(
             IsEmptyString(attributedLabel) || textDirection is not null,
             $"A SemanticsData object with label \"{attributedLabel.String}\" had a null textDirection.");
-        Debug.Assert(
+        DebugAssertions.Assert(
             IsEmptyString(attributedValue) || textDirection is not null,
             $"A SemanticsData object with value \"{attributedValue.String}\" had a null textDirection.");
-        Debug.Assert(
+        DebugAssertions.Assert(
             IsEmptyString(attributedDecreasedValue) || textDirection is not null,
             $"A SemanticsData object with decreasedValue \"{attributedDecreasedValue.String}\" "
             + "had a null textDirection.");
-        Debug.Assert(
+        DebugAssertions.Assert(
             IsEmptyString(attributedIncreasedValue) || textDirection is not null,
             $"A SemanticsData object with increasedValue \"{attributedIncreasedValue.String}\" "
             + "had a null textDirection.");
-        Debug.Assert(
+        DebugAssertions.Assert(
             IsEmptyString(attributedHint) || textDirection is not null,
             $"A SemanticsData object with hint \"{attributedHint.String}\" had a null textDirection.");
-        Debug.Assert(headingLevel is >= 0 and <= 6, "Heading level must be between 0 and 6");
-        Debug.Assert(
+        DebugAssertions.Assert(headingLevel is >= 0 and <= 6, "Heading level must be between 0 and 6");
+        DebugAssertions.Assert(
             linkUrl is null || flags.HasFlag(SemanticsFlags.IsLink),
             "A SemanticsData object with a linkUrl must have the isLink flag set to true");
 
@@ -606,7 +606,7 @@ public partial class SemanticsNode
         {
             VisitDescendants(node =>
             {
-                Debug.Assert(node.IsMergedIntoParent);
+                DebugAssertions.Assert(node.IsMergedIntoParent);
                 flags |= node.Flags;
                 actions |= node.Actions;
                 textDirection ??= node.TextDirection;

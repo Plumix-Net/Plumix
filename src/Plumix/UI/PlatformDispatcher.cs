@@ -451,7 +451,7 @@ public class PlatformDispatcher
             return (_cachedFontSizes ??= [])[unscaledFontSize] = fontSize;
         }
 
-        Debug.Assert(false, $"Unknown error: GetScaledFontSize failed with {fontSize}.");
+        DebugAssertions.Assert(false, $"Unknown error: GetScaledFontSize failed with {fontSize}.");
         return null;
     }
 

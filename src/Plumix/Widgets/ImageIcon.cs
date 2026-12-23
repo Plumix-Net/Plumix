@@ -19,19 +19,10 @@ public class ImageIcon : StatelessWidget
         bool useOriginalColors = false,
         Key? key = null) : base(key)
     {
-        if (size.HasValue && (!double.IsFinite(size.Value) || size.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(size), "Image icon size must be finite and non-negative.");
-        }
-
-        if (useOriginalColors && color is not null)
-        {
-            throw new ArgumentException(
-                "Cannot provide a color while useOriginalColors is true. To use a specific color, "
-                + "set useOriginalColors to false or omit it.",
-                nameof(color));
-        }
-
+        DebugAssertions.Assert(
+            !useOriginalColors || color is null,
+            "Cannot provide a color while useOriginalColors is true. To use a specific color, "
+            + "set useOriginalColors to false or omit it.");
         Image = image;
         Size = size;
         Color = color;

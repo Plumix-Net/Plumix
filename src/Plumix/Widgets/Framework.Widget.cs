@@ -380,7 +380,7 @@ public abstract class State : Diagnosticable, ITickerProvider
     /// <c>State.setState</c>: the two debug guards run before the callback (defunct state, state
     /// still in its constructor) and the third after it (an accidentally asynchronous callback).
     /// </summary>
-    public void SetState(Action fn)
+    public virtual void SetState(Action fn)
     {
         ArgumentNullException.ThrowIfNull(fn);
         DebugCheckCanSetState();

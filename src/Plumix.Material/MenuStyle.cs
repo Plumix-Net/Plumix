@@ -162,7 +162,7 @@ public class MenuStyle : IDiagnosticable
             minimumSize: MaterialThemeLerp.SizeStateProperty(a?.MinimumSize, b?.MinimumSize, t),
             fixedSize: MaterialThemeLerp.SizeStateProperty(a?.FixedSize, b?.FixedSize, t),
             maximumSize: MaterialThemeLerp.SizeStateProperty(a?.MaximumSize, b?.MaximumSize, t),
-            side: MaterialThemeLerp.BorderSideStateProperty(a?.Side, b?.Side, t),
+            side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
             shape: MaterialThemeLerp.OutlinedBorderStateProperty(a?.Shape, b?.Shape, t),
             mouseCursor: t < 0.5 ? a?.MouseCursor : b?.MouseCursor,
             visualDensity: t < 0.5 ? a?.VisualDensity : b?.VisualDensity,

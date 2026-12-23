@@ -652,7 +652,7 @@ internal sealed class RenderInspectorOverlay : RenderBox
 
     public override void Paint(PaintingContext context, Offset offset)
     {
-        Debug.Assert(NeedsCompositing);
+        DebugAssertions.Assert(NeedsCompositing);
         context.AddLayer(new InspectorOverlayLayer(
             overlayRect: Rect.FromLTWH(offset.Dx, offset.Dy, Size.Width, Size.Height),
             selection: Selection,

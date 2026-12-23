@@ -19,8 +19,8 @@ public class ChildVicinity : IComparable<ChildVicinity>
 {
     public ChildVicinity(int xIndex, int yIndex)
     {
-        Debug.Assert(xIndex >= -1);
-        Debug.Assert(yIndex >= -1);
+        DebugAssertions.Assert(xIndex >= -1);
+        DebugAssertions.Assert(yIndex >= -1);
         XIndex = xIndex;
         YIndex = yIndex;
     }
@@ -120,7 +120,7 @@ public class TwoDimensionalViewportParentData : ParentData, IKeepAliveParentData
     {
         get
         {
-            Debug.Assert(DebugPaintExtentDetermined());
+            DebugAssertions.Assert(DebugPaintExtentDetermined());
             // Dart spells this as `_paintExtent != Size.zero || height != 0 || width != 0`; the
             // first disjunct already answers the question for every determined extent.
             return PaintExtent != default(Size)
@@ -473,7 +473,7 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             return Size;
         }
     }
@@ -490,14 +490,14 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     /// <summary>The child before <paramref name="child"/> in paint order, or null.</summary>
     public RenderBox? ChildBefore(RenderBox child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return ParentDataOf(child).PreviousSibling;
     }
 
     /// <summary>The child after <paramref name="child"/> in paint order, or null.</summary>
     public RenderBox? ChildAfter(RenderBox child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return ParentDataOf(child).NextSibling;
     }
 
@@ -515,7 +515,7 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     /// <summary>The parent data of <paramref name="child"/>, which this viewport owns.</summary>
     public virtual TwoDimensionalViewportParentData ParentDataOf(RenderBox child)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             _children.ContainsValue(child)
             || _keepAliveBucket.ContainsValue(child)
             || (_debugOrphans?.Contains(child) ?? false));
@@ -603,8 +603,8 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     /// <inheritdoc />
     protected override Size ComputeDryLayout(BoxConstraints constraints)
     {
-        Debug.Assert(RenderingDebug.CheckHasBoundedAxis(Axis.Vertical, constraints));
-        Debug.Assert(RenderingDebug.CheckHasBoundedAxis(Axis.Horizontal, constraints));
+        DebugAssertions.Assert(RenderingDebug.CheckHasBoundedAxis(Axis.Vertical, constraints));
+        DebugAssertions.Assert(RenderingDebug.CheckHasBoundedAxis(Axis.Horizontal, constraints));
         return constraints.Biggest;
     }
 
@@ -801,7 +801,7 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
                 {
                     // `descendant` is between the leading and trailing edge and hence already fully
                     // shown on screen.
-                    Debug.Assert(viewport.Parent != null);
+                    DebugAssertions.Assert(viewport.Parent != null);
                     Matrix4 transform = descendant.GetTransformTo(viewport.Parent);
                     return MatrixUtils.TransformRect(transform, descendant.PaintBounds);
                 }
@@ -873,7 +873,7 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
         // Subclass lays out children.
         LayoutChildSequence();
 
-        Debug.Assert(DebugCheckContentDimensions());
+        DebugAssertions.Assert(DebugCheckContentDimensions());
         _didResize = false;
         _needsDelegateRebuild = false;
         CacheKeepAlives();
@@ -881,10 +881,10 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
             _ =>
             {
                 _childManager.EndLayout();
-                Debug.Assert(_debugOrphans?.Count is null or 0);
-                Debug.Assert(_debugDanglingKeepAlives.Count == 0);
+                DebugAssertions.Assert(_debugOrphans?.Count is null or 0);
+                DebugAssertions.Assert(_debugDanglingKeepAlives.Count == 0);
                 // Ensure we are not keeping anything alive that should not be any longer.
-                Debug.Assert(!_keepAliveBucket.Values.Any(child => !ParentDataOf(child).KeepAlive));
+                DebugAssertions.Assert(!_keepAliveBucket.Values.Any(child => !ParentDataOf(child).KeepAlive));
                 // Organize children in paint order and complete parent data after un-used children
                 // are disposed of by the child manager.
                 ReifyChildren();
@@ -925,8 +925,8 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
 
     private void ReifyChildren()
     {
-        Debug.Assert(_firstChild is null);
-        Debug.Assert(_lastChild is null);
+        DebugAssertions.Assert(_firstChild is null);
+        DebugAssertions.Assert(_lastChild is null);
         RenderBox? previousChild = null;
         switch (MainAxis)
         {
@@ -957,16 +957,16 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
 
     private RenderBox? CompleteChildParentData(ChildVicinity vicinity, RenderBox? previousChild)
     {
-        Debug.Assert(vicinity != ChildVicinity.Invalid);
+        DebugAssertions.Assert(vicinity != ChildVicinity.Invalid);
         // It is possible and valid for a vicinity to be skipped.
         if (_children.TryGetValue(vicinity, out RenderBox? child))
         {
-            Debug.Assert(ParentDataOf(child).Vicinity == vicinity);
+            DebugAssertions.Assert(ParentDataOf(child).Vicinity == vicinity);
             UpdateChildPaintData(child);
             if (previousChild is null)
             {
                 // FirstChild is only set once.
-                Debug.Assert(_firstChild is null);
+                DebugAssertions.Assert(_firstChild is null);
                 _firstChild = child;
             }
             else
@@ -1023,7 +1023,7 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
         }
 
         // This should only be called during layout.
-        Debug.Assert(DebugDoingThisLayout);
+        DebugAssertions.Assert(DebugDoingThisLayout);
         if (_needsDelegateRebuild
             || (!_children.ContainsKey(vicinity) && !_keepAliveBucket.ContainsKey(vicinity)))
         {
@@ -1142,8 +1142,8 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     protected Offset ComputeAbsolutePaintOffsetFor(RenderBox child, Offset layoutOffset)
     {
         // This is only usable once we have sizes.
-        Debug.Assert(HasSize);
-        Debug.Assert(child.HasSize);
+        DebugAssertions.Assert(HasSize);
+        DebugAssertions.Assert(child.HasSize);
         double xOffset = HorizontalAxisDirection switch
         {
             AxisDirection.Right => layoutOffset.Dx,
@@ -1202,8 +1202,8 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
 
     internal void InsertChild(RenderBox child, ChildVicinity slot)
     {
-        Debug.Assert(DebugTrackOrphans(newOrphan: _children.GetValueOrDefault(slot)));
-        Debug.Assert(!_keepAliveBucket.ContainsValue(child));
+        DebugAssertions.Assert(DebugTrackOrphans(newOrphan: _children.GetValueOrDefault(slot)));
+        DebugAssertions.Assert(!_keepAliveBucket.ContainsValue(child));
         _children[slot] = child;
         AdoptChild(child);
     }
@@ -1218,7 +1218,8 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
                 _children.Remove(from);
             }
 
-            Debug.Assert(DebugTrackOrphans(newOrphan: _children.GetValueOrDefault(to), noLongerOrphan: child));
+            DebugAssertions.Assert(
+                DebugTrackOrphans(newOrphan: _children.GetValueOrDefault(to), noLongerOrphan: child));
             _children[to] = child;
             return;
         }
@@ -1230,11 +1231,11 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
             _keepAliveBucket.Remove(childParentData.Vicinity);
         }
 
-        Debug.Assert(DebugForgetDanglingKeepAlive(child));
+        DebugAssertions.Assert(DebugForgetDanglingKeepAlive(child));
         // If there is an existing child in the new slot, that child will be moved to another index.
         // In other cases the existing child should have been removed by RemoveChild, so it is fine
         // to overwrite it.
-        Debug.Assert(DebugTrackDanglingKeepAlive(childParentData.Vicinity));
+        DebugAssertions.Assert(DebugTrackDanglingKeepAlive(childParentData.Vicinity));
         _keepAliveBucket[childParentData.Vicinity] = child;
     }
 
@@ -1248,19 +1249,19 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
                 _children.Remove(slot);
             }
 
-            Debug.Assert(DebugTrackOrphans(noLongerOrphan: child));
+            DebugAssertions.Assert(DebugTrackOrphans(noLongerOrphan: child));
             if (_keepAliveBucket.GetValueOrDefault(childParentData.Vicinity) == child)
             {
                 _keepAliveBucket.Remove(childParentData.Vicinity);
             }
 
-            Debug.Assert(_keepAliveBucket.GetValueOrDefault(childParentData.Vicinity) != child);
+            DebugAssertions.Assert(_keepAliveBucket.GetValueOrDefault(childParentData.Vicinity) != child);
             DropChild(child);
             return;
         }
 
-        Debug.Assert(_keepAliveBucket.GetValueOrDefault(childParentData.Vicinity) == child);
-        Debug.Assert(DebugForgetDanglingKeepAlive(child));
+        DebugAssertions.Assert(_keepAliveBucket.GetValueOrDefault(childParentData.Vicinity) == child);
+        DebugAssertions.Assert(DebugForgetDanglingKeepAlive(child));
         _keepAliveBucket.Remove(childParentData.Vicinity);
         DropChild(child);
     }
@@ -1320,28 +1321,28 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
     /// <inheritdoc />
     protected override double ComputeMinIntrinsicWidth(double height)
     {
-        Debug.Assert(DebugThrowIfNotCheckingIntrinsics());
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
         return 0.0;
     }
 
     /// <inheritdoc />
     protected override double ComputeMaxIntrinsicWidth(double height)
     {
-        Debug.Assert(DebugThrowIfNotCheckingIntrinsics());
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
         return 0.0;
     }
 
     /// <inheritdoc />
     protected override double ComputeMinIntrinsicHeight(double width)
     {
-        Debug.Assert(DebugThrowIfNotCheckingIntrinsics());
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
         return 0.0;
     }
 
     /// <inheritdoc />
     protected override double ComputeMaxIntrinsicHeight(double width)
     {
-        Debug.Assert(DebugThrowIfNotCheckingIntrinsics());
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
         return 0.0;
     }
 

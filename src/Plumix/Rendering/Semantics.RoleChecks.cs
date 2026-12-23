@@ -239,7 +239,7 @@ internal static class DebugSemanticsRoleChecks
                 hasCheckedChild = true;
             }
 
-            Debug.Assert(error is null);
+            DebugAssertions.Assert(error is null);
             return true;
         }
 

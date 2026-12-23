@@ -127,7 +127,7 @@ public class MergeableMaterial : StatefulWidget
                 _animationTuples[gap.Key]!.Controller.SetValue(1.0);
             }
 
-            Debug.Assert(GapsAreValid(_children));
+            DebugAssertions.Assert(GapsAreValid(_children));
         }
 
         public override void Dispose()
@@ -156,7 +156,7 @@ public class MergeableMaterial : StatefulWidget
             int i = 0;
             int j = 0;
 
-            Debug.Assert(GapsAreValid(newChildren));
+            DebugAssertions.Assert(GapsAreValid(newChildren));
             RemoveEmptyGaps();
 
             while (i < newChildren.Count && j < _children.Count)
@@ -190,7 +190,7 @@ public class MergeableMaterial : StatefulWidget
                 }
                 else
                 {
-                    Debug.Assert(_children[j] is MaterialGap);
+                    DebugAssertions.Assert(_children[j] is MaterialGap);
                     j++;
                 }
             }
@@ -224,7 +224,7 @@ public class MergeableMaterial : StatefulWidget
             {
                 if (_children[i] is MaterialGap)
                 {
-                    Debug.Assert(slices.Count > 0);
+                    DebugAssertions.Assert(slices.Count > 0);
                     widgets.Add(new ListBody(mainAxis: CurrentWidget.MainAxis, children: slices));
                     slices = [];
                     widgets.Add(CurrentWidget.MainAxis == Axis.Horizontal

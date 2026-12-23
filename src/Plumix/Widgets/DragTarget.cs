@@ -343,7 +343,7 @@ internal sealed class DraggableState<T> : State<Draggable<T>>
 
     public override Widget Build(BuildContext context)
     {
-        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         bool canDrag = Widget.MaxSimultaneousDrags is not { } maxDrags || _activeCount < maxDrags;
         bool showChild = _activeCount == 0 || Widget.ChildWhenDragging is null;
         return new Listener(

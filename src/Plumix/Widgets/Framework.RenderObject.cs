@@ -724,112 +724,199 @@ public class MultiChildRenderObjectElement : RenderObjectElement
     }
 }
 
+/// <summary>
+/// Element used by the <see cref="SlottedMultiChildRenderObjectWidget{TSlot}"/>. Dart's
+/// <c>SlottedRenderObjectElement</c>.
+/// </summary>
+/// <remarks>
+/// Dart keeps the slot-to-child map in <c>SlottedContainerRenderObjectMixin</c>. C# has no mixins, so the
+/// render objects store their children themselves behind <see cref="ISlottedRenderObjectContainer"/> and the
+/// element remembers which render object it put in each slot.
+/// </remarks>
 public class SlottedRenderObjectElement<TSlot> : RenderObjectElement
     where TSlot : notnull
 {
-    private readonly Dictionary<TSlot, Element> _children = [];
+    private readonly Dictionary<TSlot, RenderObject> _slotToRenderObject = [];
+    private Dictionary<TSlot, Element> _slotToChild = [];
+    private Dictionary<Key, Element> _keyedChildren = [];
+    private List<TSlot>? _debugPreviousSlots;
 
     public SlottedRenderObjectElement(SlottedMultiChildRenderObjectWidget<TSlot> widget) : base(widget)
     {
     }
 
-    private SlottedMultiChildRenderObjectWidget<TSlot> SlottedWidget =>
-        (SlottedMultiChildRenderObjectWidget<TSlot>)Widget;
-
-    protected override void OnMount()
-    {
-        base.OnMount();
-        UpdateSlotChildren();
-    }
-
-    protected override void PerformRebuild()
-    {
-        base.PerformRebuild();
-        UpdateSlotChildren();
-    }
-
-    public override void Update(Widget newWidget)
-    {
-        base.Update(newWidget);
-        UpdateSlotChildren();
-    }
-
-    public override void ForgetChild(Element child)
-    {
-        TSlot? forgottenSlot = default;
-        bool found = false;
-        foreach ((TSlot slot, Element element) in _children)
-        {
-            if (!ReferenceEquals(element, child))
-            {
-                continue;
-            }
-
-            forgottenSlot = slot;
-            found = true;
-            break;
-        }
-
-        if (found)
-        {
-            _children.Remove(forgottenSlot!);
-        }
-    }
-
     public override void VisitChildren(Action<Element> visitor)
     {
-        foreach (Element child in _children.Values)
+        foreach (Element child in _slotToChild.Values)
         {
             visitor(child);
         }
     }
 
-    public override void InsertRenderObjectChild(RenderObject child, object? slot)
+    public override void ForgetChild(Element child)
     {
-        RequireContainer().SetChild(child, RequireSlot(slot));
+        DebugAssertions.Assert(_slotToChild.ContainsValue(child));
+        DebugAssertions.Assert(child.Slot is TSlot);
+        DebugAssertions.Assert(_slotToChild.ContainsKey((TSlot)child.Slot!));
+        _slotToChild.Remove((TSlot)child.Slot!);
+        base.ForgetChild(child);
     }
 
-    public override void MoveRenderObjectChild(RenderObject child, object? oldSlot, object? newSlot)
+    protected override void OnMount()
     {
-        object resolvedOldSlot = RequireSlot(oldSlot);
-        object resolvedNewSlot = RequireSlot(newSlot);
-        if (Equals(resolvedOldSlot, resolvedNewSlot))
+        base.OnMount();
+        UpdateChildren();
+    }
+
+    public override void Update(Widget newWidget)
+    {
+        base.Update(newWidget);
+        DebugAssertions.Assert(ReferenceEquals(Widget, newWidget));
+        UpdateChildren();
+    }
+
+    private void UpdateChildren()
+    {
+        var slottedWidget = (SlottedMultiChildRenderObjectWidget<TSlot>)Widget;
+        if (Constants.KDebugMode)
+        {
+            _debugPreviousSlots ??= [.. slottedWidget.Slots];
+            DebugAssertions.Assert(
+                _debugPreviousSlots.SequenceEqual(slottedWidget.Slots),
+                $"{Diagnostics.DescribeType(Widget.GetType())}.slots must not change.");
+            DebugAssertions.Assert(
+                slottedWidget.Slots.Distinct().Count() == slottedWidget.Slots.Count,
+                "slots must be unique");
+        }
+
+        Dictionary<Key, Element> oldKeyedElements = _keyedChildren;
+        _keyedChildren = [];
+        Dictionary<TSlot, Element> oldSlotToChild = _slotToChild;
+        _slotToChild = [];
+
+        Dictionary<Key, List<Element>>? debugDuplicateKeys = null;
+
+        foreach (TSlot slot in slottedWidget.Slots)
+        {
+            Widget? widget = slottedWidget.ChildForSlot(slot);
+            Key? newWidgetKey = widget?.Key;
+
+            Element? oldSlotChild = oldSlotToChild.GetValueOrDefault(slot);
+            Element? oldKeyChild = newWidgetKey is null ? null : oldKeyedElements.GetValueOrDefault(newWidgetKey);
+
+            // Try to find the slot for the correct Element that `widget` should update.
+            // If key matching fails, resort to `oldSlotChild` from the same slot.
+            Element? fromElement;
+            if (oldKeyChild is not null)
+            {
+                oldSlotToChild.Remove((TSlot)oldKeyChild.Slot!, out fromElement);
+            }
+            else if (oldSlotChild?.Widget.Key is null)
+            {
+                oldSlotToChild.Remove(slot, out fromElement);
+            }
+            else
+            {
+                // The only case we can't use `oldSlotChild` is when its widget has a key.
+                DebugAssertions.Assert(!Equals(oldSlotChild.Widget.Key, newWidgetKey));
+                fromElement = null;
+            }
+
+            Element? newChild = UpdateChild(fromElement, widget, slot);
+            if (newChild is null)
+            {
+                continue;
+            }
+
+            _slotToChild[slot] = newChild;
+
+            if (newWidgetKey is not null)
+            {
+                if (Constants.KDebugMode && _keyedChildren.TryGetValue(newWidgetKey, out Element? existingElement))
+                {
+                    debugDuplicateKeys ??= [];
+                    if (!debugDuplicateKeys.TryGetValue(newWidgetKey, out List<Element>? duplicates))
+                    {
+                        debugDuplicateKeys[newWidgetKey] = duplicates = [existingElement];
+                    }
+
+                    duplicates.Add(newChild);
+                }
+
+                _keyedChildren[newWidgetKey] = newChild;
+            }
+        }
+
+        foreach (Element child in oldSlotToChild.Values)
+        {
+            DeactivateChild(child);
+        }
+
+        DebugCheckDuplicateKeys(debugDuplicateKeys);
+        DebugAssertions.Assert(
+            !Constants.KDebugMode || _keyedChildren.Values.All(_slotToChild.ContainsValue),
+            "_keyedChildren should be a subset of _slotToChild");
+    }
+
+    // Dart's `_debugDuplicateKeys`.
+    private void DebugCheckDuplicateKeys(Dictionary<Key, List<Element>>? debugDuplicateKeys)
+    {
+        if (debugDuplicateKeys is null)
         {
             return;
         }
 
-        ISlottedRenderObjectContainer container = RequireContainer();
-        container.SetChild(null, resolvedOldSlot);
-        container.SetChild(child, resolvedNewSlot);
+        foreach ((Key key, List<Element> elements) in debugDuplicateKeys)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary(
+                    $"Multiple widgets used the same key in {Diagnostics.DescribeType(Widget.GetType())}."),
+                new ErrorDescription(
+                    $"The key {key} was used by multiple widgets. The offending widgets were:\n"),
+                .. elements.Select(element => new ErrorDescription($"  - {element}\n")),
+                new ErrorDescription(
+                    "A key can only be specified on one widget at a time in the same parent widget."),
+            ]);
+        }
+    }
+
+    public override void InsertRenderObjectChild(RenderObject child, object? slot)
+    {
+        SetRenderObject(child, (TSlot)slot!);
     }
 
     public override void RemoveRenderObjectChild(RenderObject child, object? slot)
     {
-        RequireContainer().SetChild(null, RequireSlot(slot));
+        if (ReferenceEquals(_slotToRenderObject.GetValueOrDefault((TSlot)slot!), child))
+        {
+            SetRenderObject(null, (TSlot)slot!);
+        }
     }
 
-    private void UpdateSlotChildren()
+    public override void MoveRenderObjectChild(RenderObject child, object? oldSlot, object? newSlot)
     {
-        var activeSlots = new HashSet<TSlot>(SlottedWidget.Slots);
-        foreach (TSlot oldSlot in _children.Keys.Where(slot => !activeSlots.Contains(slot)).ToList())
+        DebugAssertions.Assert(!Equals(oldSlot, newSlot));
+        if (ReferenceEquals(_slotToRenderObject.GetValueOrDefault((TSlot)oldSlot!), child))
         {
-            Element oldChild = _children[oldSlot];
-            UpdateChild(oldChild, null, oldSlot);
-            _children.Remove(oldSlot);
+            SetRenderObject(null, (TSlot)oldSlot!);
         }
 
-        foreach (TSlot slot in SlottedWidget.Slots)
+        SetRenderObject(child, (TSlot)newSlot!);
+    }
+
+    private void SetRenderObject(RenderObject? child, TSlot slot)
+    {
+        ISlottedRenderObjectContainer container = RequireContainer();
+        if (_slotToRenderObject.Remove(slot))
         {
-            _children.TryGetValue(slot, out Element? oldChild);
-            Element? newChild = UpdateChild(oldChild, SlottedWidget.ChildForSlot(slot), slot);
-            if (newChild is null)
-            {
-                _children.Remove(slot);
-            }
-            else
-            {
-                _children[slot] = newChild;
-            }
+            container.SetChild(null, slot);
+        }
+
+        if (child is not null)
+        {
+            _slotToRenderObject[slot] = child;
+            container.SetChild(child, slot);
         }
     }
 
@@ -842,11 +929,6 @@ public class SlottedRenderObjectElement<TSlot> : RenderObjectElement
 
         throw new InvalidOperationException(
             $"{RenderObject.GetType().Name} must implement {nameof(ISlottedRenderObjectContainer)}.");
-    }
-
-    private static object RequireSlot(object? slot)
-    {
-        return slot ?? throw new InvalidOperationException("A slotted render child requires a non-null slot.");
     }
 }
 

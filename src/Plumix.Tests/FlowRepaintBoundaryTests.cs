@@ -145,8 +145,8 @@ public sealed class FlowRepaintBoundaryTests
         Assert.Equal(0, relayout.ShouldRepaintCallCount);
     }
 
-    [Fact]
-    public void RenderFlow_RejectsDuplicatePaintAndInvalidOpacity()
+    [DebugOnlyFact]
+    public void RenderFlow_RejectsDuplicatePaint()
     {
         var child = new TestRenderBox(new Size(20, 20));
         var duplicate = new TestFlowDelegate(
@@ -161,14 +161,7 @@ public sealed class FlowRepaintBoundaryTests
         flow.Layout(BoxConstraints.Tight(new Size(20, 20)));
         var paintingContext = new PaintingContext(new OffsetLayer());
 
-        Assert.Throws<InvalidOperationException>(() => flow.Paint(paintingContext, default));
-
-        var invalidOpacity = new TestFlowDelegate(
-            size: new Size(20, 20),
-            childConstraints: BoxConstraints.Loose(new Size(20, 20)),
-            paint: context => context.PaintChild(0, opacity: 1.1));
-        flow.Delegate = invalidOpacity;
-        Assert.Throws<ArgumentOutOfRangeException>(() => flow.Paint(paintingContext, default));
+        Assert.Throws<FlutterError>(() => flow.Paint(paintingContext, default));
     }
 
     [Fact]

@@ -213,14 +213,6 @@ internal static class MaterialThemeLerp
         return StateProperty(a, b, t, Double);
     }
 
-    public static WidgetStateProperty<BorderSide?>? BorderSideStateProperty(
-        WidgetStateProperty<BorderSide?>? a,
-        WidgetStateProperty<BorderSide?>? b,
-        double t)
-    {
-        return StateProperty(a, b, t, BorderSide);
-    }
-
     public static WidgetStateProperty<Size?>? SizeStateProperty(
         WidgetStateProperty<Size?>? a,
         WidgetStateProperty<Size?>? b,

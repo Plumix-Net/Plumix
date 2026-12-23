@@ -29,7 +29,7 @@ public abstract class RenderPhysicalModelBase<T> : RenderCustomClip<T>
         Clip clipBehavior = Clip.None,
         CustomClipper<T>? clipper = null) : base(child, clipper, clipBehavior)
     {
-        Debug.Assert(elevation >= 0.0);
+        DebugAssertions.Assert(elevation >= 0.0);
         _elevation = elevation;
         _color = color;
         _shadowColor = shadowColor;
@@ -41,7 +41,7 @@ public abstract class RenderPhysicalModelBase<T> : RenderCustomClip<T>
         get => _elevation;
         set
         {
-            Debug.Assert(value >= 0.0);
+            DebugAssertions.Assert(value >= 0.0);
             if (Elevation == value)
             {
                 return;
@@ -129,7 +129,7 @@ public class RenderPhysicalModel : RenderPhysicalModelBase<RRect>
             shadowColor: shadowColor ?? new Color(0xFF000000),
             clipBehavior: clipBehavior)
     {
-        Debug.Assert(elevation >= 0.0);
+        DebugAssertions.Assert(elevation >= 0.0);
         _shape = shape;
         _borderRadius = borderRadius;
     }
@@ -170,7 +170,7 @@ public class RenderPhysicalModel : RenderPhysicalModelBase<RRect>
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             var rect = new Offset(0, 0) & Size;
             return _shape switch
             {
@@ -295,7 +295,7 @@ public class RenderPhysicalShape : RenderPhysicalModelBase<Path>
             clipBehavior: clipBehavior,
             clipper: clipper)
     {
-        Debug.Assert(elevation >= 0.0);
+        DebugAssertions.Assert(elevation >= 0.0);
     }
 
     private protected override Path DefaultClip

@@ -19,14 +19,9 @@ public class DisposableBuildContext<T> : IDisposableBuildContext, IDisposable wh
 
     public DisposableBuildContext(T state)
     {
-        ArgumentNullException.ThrowIfNull(state);
-        if (!state.Mounted)
-        {
-            throw new ArgumentException(
-                "A DisposableBuildContext was given a BuildContext for an Element that is not mounted.",
-                nameof(state));
-        }
-
+        DebugAssertions.Assert(
+            state.Mounted,
+            "A DisposableBuildContext was given a BuildContext for an Element that is not mounted.");
         _state = state;
         if (Constants.KDebugMode)
         {
@@ -38,7 +33,7 @@ public class DisposableBuildContext<T> : IDisposableBuildContext, IDisposable wh
     {
         get
         {
-            Validate();
+            DebugAssertions.Assert(DebugValidate());
             return _state?.Context;
         }
     }
@@ -52,13 +47,13 @@ public class DisposableBuildContext<T> : IDisposableBuildContext, IDisposable wh
         _state = null;
     }
 
-    private void Validate()
+    private bool DebugValidate()
     {
-        if (_state is not null && !_state.Mounted)
-        {
-            throw new InvalidOperationException(
-                "A DisposableBuildContext tried to access the BuildContext of a disposed State object. "
-                + "This can happen when its creator fails to dispose the DisposableBuildContext.");
-        }
+        DebugAssertions.Assert(
+            _state is null || _state.Mounted,
+            "A DisposableBuildContext tried to access the BuildContext of a disposed "
+            + "State object. This can happen when the creator of this "
+            + "DisposableBuildContext fails to call dispose when it is disposed.");
+        return true;
     }
 }

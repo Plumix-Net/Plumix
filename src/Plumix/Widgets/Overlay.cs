@@ -303,8 +303,8 @@ internal sealed class OverlayPortalState : State<OverlayPortal>
         _childModelMayHaveChanged = false;
         if (isCacheValid)
         {
-            Debug.Assert(cachedLocation!.ZOrderIndex == zOrderIndex);
-            Debug.Assert(cachedLocation.DebugIsLocationValid());
+            DebugAssertions.Assert(cachedLocation!.ZOrderIndex == zOrderIndex);
+            DebugAssertions.Assert(cachedLocation.DebugIsLocationValid());
             return cachedLocation;
         }
 
@@ -396,7 +396,7 @@ internal sealed class OverlayEntryLocation
     /// <remarks>Flutter's <c>_OverlayEntryLocation._addToChildModel</c>.</remarks>
     internal void AddToChildModel(RenderDeferredLayoutBox child)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             OverlayChildRenderBox is null,
             $"Failed to add {child}. This location ({this}) is already occupied.");
         OverlayChildRenderBox = child;
@@ -409,7 +409,7 @@ internal sealed class OverlayEntryLocation
     /// <remarks>Flutter's <c>_OverlayEntryLocation._removeFromChildModel</c>.</remarks>
     internal void RemoveFromChildModel(RenderDeferredLayoutBox child)
     {
-        Debug.Assert(ReferenceEquals(child, OverlayChildRenderBox));
+        DebugAssertions.Assert(ReferenceEquals(child, OverlayChildRenderBox));
         OverlayChildRenderBox = null;
         ChildModel.Remove(this);
         Theater.MarkNeedsPaint();
@@ -420,10 +420,10 @@ internal sealed class OverlayEntryLocation
     /// <remarks>Flutter's <c>_OverlayEntryLocation._addChild</c>.</remarks>
     internal void AddChild(RenderDeferredLayoutBox child)
     {
-        Debug.Assert(DebugIsLocationValid());
+        DebugAssertions.Assert(DebugIsLocationValid());
         AddToChildModel(child);
         Theater.AddDeferredChild(child);
-        Debug.Assert(ReferenceEquals(child.Parent, Theater));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, Theater));
     }
 
     /// <remarks>Flutter's <c>_OverlayEntryLocation._removeChild</c>. Legal even after the location has
@@ -432,7 +432,7 @@ internal sealed class OverlayEntryLocation
     {
         RemoveFromChildModel(child);
         Theater.RemoveDeferredChild(child);
-        Debug.Assert(child.Parent is null);
+        DebugAssertions.Assert(child.Parent is null);
     }
 
     /// <remarks>
@@ -442,8 +442,8 @@ internal sealed class OverlayEntryLocation
     /// </remarks>
     internal void MoveChild(RenderDeferredLayoutBox child, OverlayEntryLocation fromLocation)
     {
-        Debug.Assert(!ReferenceEquals(fromLocation, this));
-        Debug.Assert(DebugIsLocationValid());
+        DebugAssertions.Assert(!ReferenceEquals(fromLocation, this));
+        DebugAssertions.Assert(DebugIsLocationValid());
         RenderOverlayTheater fromTheater = fromLocation.Theater;
         OverlayEntryWidgetState fromModel = fromLocation.ChildModel;
 
@@ -465,7 +465,7 @@ internal sealed class OverlayEntryLocation
     /// same paint order without re-inserting anything.</remarks>
     internal void ReattachFromLayoutSurrogate(RenderDeferredLayoutBox child)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             OverlayChildRenderBox is null,
             $"{this} failed to reattach: DetachFromLayoutSurrogate must run first.");
         Theater.AddDeferredChild(child);
@@ -495,7 +495,7 @@ internal sealed class OverlayEntryLocation
     /// called whenever the owning portal drops its cached location.</remarks>
     internal void DebugMarkLocationInvalid()
     {
-        Debug.Assert(DebugIsLocationValid());
+        DebugAssertions.Assert(DebugIsLocationValid());
         if (Constants.KDebugMode)
         {
             _debugMarkLocationInvalidStackTrace = new StackTrace();
@@ -527,7 +527,7 @@ internal sealed class OverlayEntryLocationList
 
     internal void AddFirst(OverlayEntryLocation entry)
     {
-        Debug.Assert(entry.List is null);
+        DebugAssertions.Assert(entry.List is null);
         entry.List = this;
         entry.Previous = null;
         entry.Next = First;
@@ -545,8 +545,8 @@ internal sealed class OverlayEntryLocationList
 
     internal void InsertAfter(OverlayEntryLocation position, OverlayEntryLocation entry)
     {
-        Debug.Assert(ReferenceEquals(position.List, this));
-        Debug.Assert(entry.List is null);
+        DebugAssertions.Assert(ReferenceEquals(position.List, this));
+        DebugAssertions.Assert(entry.List is null);
         entry.List = this;
         entry.Previous = position;
         entry.Next = position.Next;
@@ -1273,8 +1273,8 @@ internal sealed class DeferredLayout : SingleChildRenderObjectWidget
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
         var deferredLayoutBox = (RenderDeferredLayoutBox)renderObject;
-        Debug.Assert(ReferenceEquals(deferredLayoutBox.LayoutSurrogate, GetLayoutParent(context)));
-        Debug.Assert(ReferenceEquals(GetLayoutParent(context).DeferredLayoutChild, deferredLayoutBox));
+        DebugAssertions.Assert(ReferenceEquals(deferredLayoutBox.LayoutSurrogate, GetLayoutParent(context)));
+        DebugAssertions.Assert(ReferenceEquals(GetLayoutParent(context).DeferredLayoutChild, deferredLayoutBox));
         deferredLayoutBox.ChildIdentifier = ChildIdentifier;
     }
 
@@ -1420,7 +1420,7 @@ internal sealed class OverlayPortalRenderWidget : RenderObjectWidget
             throw new ArgumentException("A visible overlay child requires an OverlayPortal location.");
         }
 
-        Debug.Assert(location is null || location.DebugIsLocationValid());
+        DebugAssertions.Assert(location is null || location.DebugIsLocationValid());
 
         Child = child;
         OverlayChild = overlayChild;
@@ -1523,7 +1523,7 @@ internal sealed class OverlayPortalElement : RenderObjectElement
         // `DeferredLayoutChild` was assigned by `DeferredLayout.CreateRenderObject`, before the element
         // got as far as inserting it here.
         var deferredChild = (RenderDeferredLayoutBox)child;
-        Debug.Assert(ReferenceEquals(PortalRenderObject.DeferredLayoutChild, deferredChild));
+        DebugAssertions.Assert(ReferenceEquals(PortalRenderObject.DeferredLayoutChild, deferredChild));
         location.AddChild(deferredChild);
         PortalRenderObject.MarkNeedsSemanticsUpdate();
     }
@@ -1544,7 +1544,7 @@ internal sealed class OverlayPortalElement : RenderObjectElement
             throw new InvalidOperationException("OverlayPortal cannot move a child between regular and overlay slots.");
         }
 
-        Debug.Assert(newLocation.DebugIsLocationValid());
+        DebugAssertions.Assert(newLocation.DebugIsLocationValid());
         newLocation.MoveChild((RenderDeferredLayoutBox)child, oldLocation);
         PortalRenderObject.MarkNeedsSemanticsUpdate();
     }
@@ -1564,7 +1564,7 @@ internal sealed class OverlayPortalElement : RenderObjectElement
         if (slot is OverlayEntryLocation location)
         {
             var deferredChild = (RenderDeferredLayoutBox)child;
-            Debug.Assert(ReferenceEquals(PortalRenderObject.DeferredLayoutChild, deferredChild));
+            DebugAssertions.Assert(ReferenceEquals(PortalRenderObject.DeferredLayoutChild, deferredChild));
             location.RemoveChild(deferredChild);
             PortalRenderObject.DeferredLayoutChild = null;
             PortalRenderObject.MarkNeedsSemanticsUpdate();
@@ -1712,7 +1712,7 @@ internal sealed class OverlayTheaterElement : MultiChildRenderObjectElement
     public override void DebugVisitOnstageChildren(Action<Element> visitor)
     {
         var theater = (OverlayTheater)Widget;
-        Debug.Assert(Children.Count() >= theater.SkipCount);
+        DebugAssertions.Assert(Children.Count() >= theater.SkipCount);
         foreach (Element child in Children.Skip(theater.SkipCount))
         {
             visitor(child);
@@ -1739,7 +1739,7 @@ internal sealed class OverlayTheaterElement : MultiChildRenderObjectElement
         var parentData = (OverlayTheaterParentData)child.parentData!;
         OverlayEntry entryAtNewSlot =
             ((OverlayEntryWidget)((OverlayTheater)Widget).Children[indexedSlot.Index]).Entry;
-        Debug.Assert(ReferenceEquals(parentData.Entry, entryAtNewSlot));
+        DebugAssertions.Assert(ReferenceEquals(parentData.Entry, entryAtNewSlot));
     }
 }
 
@@ -1833,9 +1833,9 @@ internal sealed class OverlayEntryWidgetState : State<OverlayEntryWidget>
     /// </remarks>
     internal void Add(OverlayEntryLocation child)
     {
-        Debug.Assert(Mounted);
+        DebugAssertions.Assert(Mounted);
         OverlayEntryLocationList children = _sortedTheaterSiblings ??= new OverlayEntryLocationList();
-        Debug.Assert(!children.Contains(child));
+        DebugAssertions.Assert(!children.Contains(child));
         OverlayEntryLocation? insertPosition = children.IsEmpty ? null : children.Last;
         while (insertPosition is not null && insertPosition.ZOrderIndex > child.ZOrderIndex)
         {
@@ -1851,14 +1851,14 @@ internal sealed class OverlayEntryWidgetState : State<OverlayEntryWidget>
             children.InsertAfter(insertPosition, child);
         }
 
-        Debug.Assert(children.Contains(child));
+        DebugAssertions.Assert(children.Contains(child));
     }
 
     /// <remarks>Flutter's <c>_OverlayEntryWidgetState._remove</c>.</remarks>
     internal void Remove(OverlayEntryLocation child)
     {
         bool wasInCollection = _sortedTheaterSiblings?.Remove(child) ?? false;
-        Debug.Assert(wasInCollection);
+        DebugAssertions.Assert(wasInCollection);
     }
 
     /// <remarks>

@@ -39,7 +39,7 @@ internal sealed partial class FrameworkDartTester
     public bool HasRunningAnimations => SchedulerBinding.Instance.TransientCallbackCount > 0;
 
     /// <summary>Dart's <c>tester.layers</c>: every layer of the layer tree, depth first.</summary>
-    public IEnumerable<Layer> Layers
+    public List<Layer> Layers
     {
         get
         {
@@ -55,7 +55,7 @@ internal sealed partial class FrameworkDartTester
                 }
             }
 
-            return Walk(RenderView.DebugLayer!);
+            return [.. Walk(RenderView.DebugLayer!)];
         }
     }
 

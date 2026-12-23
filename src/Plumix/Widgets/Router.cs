@@ -354,7 +354,9 @@ internal sealed class RouterState<T> : RouterStateBase<T>
 
     internal override void SetStateWithExplicitReportStatus(RouteInformationReportingType status, Action callback)
     {
-        Debug.Assert(status >= RouteInformationReportingType.Neglect, "Only Neglect and Navigate are explicit.");
+        DebugAssertions.Assert(
+            status >= RouteInformationReportingType.Neglect,
+            "Only Neglect and Navigate are explicit.");
         if (_currentIntentionToReport is not null
             && _currentIntentionToReport != RouteInformationReportingType.None
             && _currentIntentionToReport != status)
@@ -675,7 +677,7 @@ public abstract class BackButtonDispatcher : CallbackHookProvider<Task<bool>>
     public virtual void DeferTo(ChildBackButtonDispatcher child)
     {
         ArgumentNullException.ThrowIfNull(child);
-        Debug.Assert(HasCallbacks, "A BackButtonDispatcher must have a callback before it can defer.");
+        DebugAssertions.Assert(HasCallbacks, "A BackButtonDispatcher must have a callback before it can defer.");
         _ = _children.Remove(child);
         _children.Add(child);
     }
@@ -781,7 +783,7 @@ public class ChildBackButtonDispatcher : BackButtonDispatcher
 
     public override void DeferTo(ChildBackButtonDispatcher child)
     {
-        Debug.Assert(HasCallbacks, "A ChildBackButtonDispatcher must have a callback before it can defer.");
+        DebugAssertions.Assert(HasCallbacks, "A ChildBackButtonDispatcher must have a callback before it can defer.");
         Parent.DeferTo(this);
         base.DeferTo(child);
     }

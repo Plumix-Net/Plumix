@@ -328,7 +328,7 @@ public partial class EditableText
                 return;
             }
 
-            Debug.Assert(Mounted);
+            DebugAssertions.Assert(Mounted);
             UpdateSizeAndTransform();
         }
 
@@ -857,7 +857,7 @@ internal sealed class EditableTextCompositionCallback : SingleChildRenderObjectW
         base.UpdateRenderObject(context, renderObject);
         var render = (RenderEditableTextCompositionCallback)renderObject;
         // EditableTextState always uses the same callback.
-        Debug.Assert(render.CompositeCallback == CompositeCallback);
+        DebugAssertions.Assert(render.CompositeCallback == CompositeCallback);
         render.Enabled = Enabled;
     }
 }

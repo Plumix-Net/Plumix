@@ -42,7 +42,7 @@ public class Scrollable : StatefulWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(viewportBuilder);
-        Debug.Assert(semanticChildCount is null or >= 0);
+        DebugAssertions.Assert(semanticChildCount is null or >= 0);
 
         ViewportBuilder = viewportBuilder;
         AxisDirection = axisDirection;
@@ -372,7 +372,7 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
     protected override void RestoreState(RestorationBucket? oldBucket, bool initialRestore)
     {
         RegisterForRestoration(_persistedScrollOffset, "offset");
-        Debug.Assert(_position is not null);
+        DebugAssertions.Assert(_position is not null);
         if (_persistedScrollOffset.Value is { } offset)
         {
             Position.RestoreOffset(offset, initialRestore: initialRestore);
@@ -388,7 +388,7 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
     /// </remarks>
     public void SaveOffset(double offset)
     {
-        Debug.Assert(RestorationSerialization.DebugIsSerializableForRestoration(offset));
+        DebugAssertions.Assert(RestorationSerialization.DebugIsSerializableForRestoration(offset));
         _persistedScrollOffset.Value = offset;
         // Because we change the value of a restorable property, we have to make sure the data is
         // flushed to the engine; a scroll end is not necessarily followed by a frame.
@@ -421,7 +421,7 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
         }
 
         _position = EffectiveScrollController.CreateScrollPosition(_physics!, this, oldPosition);
-        Debug.Assert(_position is not null);
+        DebugAssertions.Assert(_position is not null);
         EffectiveScrollController.Attach(Position);
     }
 
@@ -491,8 +491,8 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
         {
             if (oldWidget.Controller is null)
             {
-                Debug.Assert(_fallbackScrollController is not null);
-                Debug.Assert(CurrentWidget.Controller is not null);
+                DebugAssertions.Assert(_fallbackScrollController is not null);
+                DebugAssertions.Assert(CurrentWidget.Controller is not null);
                 _fallbackScrollController!.Detach(Position);
                 _fallbackScrollController.Dispose();
                 _fallbackScrollController = null;
@@ -631,8 +631,8 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
 
     private protected virtual void HandleDragDown(DragDownDetails details)
     {
-        Debug.Assert(_drag is null);
-        Debug.Assert(_hold is null);
+        DebugAssertions.Assert(_drag is null);
+        DebugAssertions.Assert(_hold is null);
         _hold = Position.Hold(DisposeHold);
     }
 
@@ -670,9 +670,9 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
     {
         // It's possible for _hold to become null between _handleDragDown and _handleDragStart,
         // for example if some user code calls JumpTo or similar.
-        Debug.Assert(_drag is null);
+        DebugAssertions.Assert(_drag is null);
         _drag = Position.Drag(details, DisposeDrag);
-        Debug.Assert(_drag is not null);
+        DebugAssertions.Assert(_drag is not null);
         if (_hold is not null)
         {
             DisposeHold();
@@ -682,16 +682,16 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
     private protected virtual void HandleDragUpdate(DragUpdateDetails details)
     {
         // _drag might be null if the drag activity ended and called _disposeDrag.
-        Debug.Assert(_hold is null || _drag is null);
+        DebugAssertions.Assert(_hold is null || _drag is null);
         _drag?.Update(details);
     }
 
     private protected virtual void HandleDragEnd(DragEndDetails details)
     {
         // _drag might be null if the drag activity ended and called _disposeDrag.
-        Debug.Assert(_hold is null || _drag is null);
+        DebugAssertions.Assert(_hold is null || _drag is null);
         _drag?.End(details);
-        Debug.Assert(_drag is null);
+        DebugAssertions.Assert(_drag is null);
     }
 
     private protected virtual void HandleDragCancel()
@@ -703,11 +703,11 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
             return;
         }
 
-        Debug.Assert(_hold is null || _drag is null);
+        DebugAssertions.Assert(_hold is null || _drag is null);
         _hold?.Cancel();
         _drag?.Cancel();
-        Debug.Assert(_hold is null);
-        Debug.Assert(_drag is null);
+        DebugAssertions.Assert(_hold is null);
+        DebugAssertions.Assert(_drag is null);
     }
 
     private double TargetScrollOffsetForPointerScroll(double delta)
@@ -820,7 +820,7 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
 
     public override Widget Build(BuildContext context)
     {
-        Debug.Assert(_position is not null);
+        DebugAssertions.Assert(_position is not null);
         Scrollable widget = CurrentWidget;
         // The ScrollableScope must be placed above the BuildContext returned by
         // NotificationContext so that a notification's context can find this state through

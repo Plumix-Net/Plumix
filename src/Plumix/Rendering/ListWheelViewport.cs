@@ -522,7 +522,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             return Size.Height;
         }
     }
@@ -533,7 +533,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             if (ChildManager.ChildCount == null)
             {
                 return double.NegativeInfinity;
@@ -549,7 +549,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             if (ChildManager.ChildCount == null)
             {
                 return double.PositiveInfinity;
@@ -569,7 +569,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         get
         {
-            Debug.Assert(HasSize);
+            DebugAssertions.Assert(HasSize);
             // Consider adding alignment options other than center.
             return (-Size.Height / 2.0) + (_itemExtent / 2.0);
         }
@@ -658,7 +658,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     public int IndexOf(RenderBox child)
     {
         var childParentData = (ListWheelParentData)child.parentData!;
-        Debug.Assert(childParentData.Index != null);
+        DebugAssertions.Assert(childParentData.Index != null);
         return childParentData.Index!.Value;
     }
 
@@ -672,7 +672,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         InvokeLayoutCallback<BoxConstraints>(constraints =>
         {
-            Debug.Assert(constraints.Equals(Constraints));
+            DebugAssertions.Assert(constraints.Equals(Constraints));
             ChildManager.CreateChild(index, after);
         }, Constraints);
     }
@@ -681,7 +681,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
     {
         InvokeLayoutCallback<BoxConstraints>(constraints =>
         {
-            Debug.Assert(constraints.Equals(Constraints));
+            DebugAssertions.Assert(constraints.Equals(Constraints));
             ChildManager.RemoveChild(child);
         }, Constraints);
     }
@@ -961,7 +961,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
         }
         else
         {
-            Debug.Assert(center == null);
+            DebugAssertions.Assert(center == null);
             PaintChildCylindrically(context, offset, child, transform, offsetToCenter);
         }
     }
@@ -1138,7 +1138,7 @@ public class RenderListWheelViewport : RenderBox, IContainerRenderObjectMixin<Re
                     position: position,
                     hitTest: (hitResult, transformed) =>
                     {
-                        Debug.Assert(DebugValidateHitTestOffsets(transform, transformed, position));
+                        DebugAssertions.Assert(DebugValidateHitTestOffsets(transform, transformed, position));
                         return current.HitTest(hitResult, transformed);
                     });
                 if (isHit)

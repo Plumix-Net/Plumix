@@ -9,14 +9,15 @@ public class MultiChildLayoutParentData : ContainerBoxParentData<RenderBox>
     public object? Id { get; set; }
 
     /// <inheritdoc />
-    public override string ToString() => $"{base.ToString()}; id={Id}";
+    public override string ToString() => $"{base.ToString()}; id={Id ?? "null"}";
 }
 
 /// <summary>Controls the size, constraints, and positions of a custom multi-child layout.</summary>
 public abstract class MultiChildLayoutDelegate
 {
+    // Holds the id of each child during performLayout, so the delegate can address the children by id.
     private Dictionary<object, RenderBox>? _idToChild;
-    private HashSet<RenderBox>? _childrenNeedingLayout;
+    private HashSet<RenderBox>? _debugChildrenNeedingLayout;
 
     protected MultiChildLayoutDelegate(IListenable? relayout = null)
     {
@@ -25,112 +26,138 @@ public abstract class MultiChildLayoutDelegate
 
     internal IListenable? Relayout { get; }
 
-    public bool HasChild(object childId)
-    {
-        ArgumentNullException.ThrowIfNull(childId);
-        return RequireChildMap().ContainsKey(childId);
-    }
+    /// <summary>True if a non-null child was provided for the given id.</summary>
+    public bool HasChild(object childId) => _idToChild!.ContainsKey(childId);
 
+    /// <summary>Asks the child with the given id to update its layout within the given constraints.</summary>
     public Size LayoutChild(object childId, BoxConstraints constraints)
     {
-        ArgumentNullException.ThrowIfNull(childId);
-        if (!constraints.IsNormalized)
+        RenderBox? child = _idToChild!.GetValueOrDefault(childId);
+        if (Constants.KDebugMode)
         {
-            throw new InvalidOperationException(
-                $"MultiChildLayoutDelegate returned non-normalized constraints for child '{childId}'.");
+            if (child is null)
+            {
+                throw new FlutterError(
+                    $"The {this} custom multichild layout delegate tried to lay out a non-existent child.\n"
+                    + $"There is no child with the id \"{childId}\".");
+            }
+
+            if (!_debugChildrenNeedingLayout!.Remove(child))
+            {
+                throw new FlutterError(
+                    $"The {this} custom multichild layout delegate tried to lay out the child with id "
+                    + $"\"{childId}\" more than once.\n"
+                    + "Each child must be laid out exactly once.");
+            }
+
+            try
+            {
+                DebugAssertions.Assert(constraints.DebugAssertIsValid(isAppliedConstraint: true));
+            }
+            catch (AssertionError exception)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary(
+                        $"The {this} custom multichild layout delegate provided invalid box constraints for "
+                        + $"the child with id \"{childId}\"."),
+                    new DiagnosticsProperty<AssertionError>("Exception", exception, showName: false),
+                    new ErrorDescription(
+                        "The minimum width and height must be greater than or equal to zero.\n"
+                        + "The maximum width must be greater than or equal to the minimum width.\n"
+                        + "The maximum height must be greater than or equal to the minimum height."),
+                ]);
+            }
         }
 
-        Dictionary<object, RenderBox> children = RequireChildMap();
-        if (!children.TryGetValue(childId, out RenderBox? child))
-        {
-            throw new InvalidOperationException(
-                $"MultiChildLayoutDelegate tried to lay out a non-existent child with id '{childId}'.");
-        }
-
-        HashSet<RenderBox> pendingChildren = RequirePendingChildren();
-        if (!pendingChildren.Remove(child))
-        {
-            throw new InvalidOperationException(
-                $"MultiChildLayoutDelegate tried to lay out child '{childId}' more than once.");
-        }
-
-        child.Layout(constraints, parentUsesSize: true);
+        child!.Layout(constraints, parentUsesSize: true);
         return child.Size;
     }
 
+    /// <summary>Specifies the child's origin relative to this origin.</summary>
     public void PositionChild(object childId, Offset offset)
     {
-        ArgumentNullException.ThrowIfNull(childId);
-        Dictionary<object, RenderBox> children = RequireChildMap();
-        if (!children.TryGetValue(childId, out RenderBox? child))
+        RenderBox? child = _idToChild!.GetValueOrDefault(childId);
+        if (Constants.KDebugMode && child is null)
         {
-            throw new InvalidOperationException(
-                $"MultiChildLayoutDelegate tried to position a non-existent child with id '{childId}'.");
+            throw new FlutterError(
+                $"The {this} custom multichild layout delegate tried to position out a non-existent child:\n"
+                + $"There is no child with the id \"{childId}\".");
         }
 
-        ((MultiChildLayoutParentData)child.parentData!).offset = offset;
+        ((MultiChildLayoutParentData)child!.parentData!).offset = offset;
     }
 
-    public virtual Size GetSize(BoxConstraints constraints) => constraints.Biggest;
+    private static DiagnosticsNode DebugDescribeChild(RenderBox child) =>
+        new DiagnosticsProperty<RenderBox>($"{((MultiChildLayoutParentData)child.parentData!).Id}", child);
 
-    public abstract void PerformLayout(Size size);
-
-    public abstract bool ShouldRelayout(MultiChildLayoutDelegate oldDelegate);
-
+    /// <summary>Dart's <c>_callPerformLayout</c>.</summary>
     internal void CallPerformLayout(Size size, RenderBox? firstChild)
     {
+        // A particular layout delegate could be called reentrantly, e.g. if it used
+        // by both a parent and a child. So, we must restore the _idToChild map when
+        // we return.
         Dictionary<object, RenderBox>? previousIdToChild = _idToChild;
-        HashSet<RenderBox>? previousChildrenNeedingLayout = _childrenNeedingLayout;
-        var children = new Dictionary<object, RenderBox>();
-        var pendingChildren = new HashSet<RenderBox>();
+        HashSet<RenderBox>? debugPreviousChildrenNeedingLayout = _debugChildrenNeedingLayout;
+        _debugChildrenNeedingLayout = Constants.KDebugMode ? [] : null;
 
         try
         {
-            _idToChild = children;
-            _childrenNeedingLayout = pendingChildren;
-            for (RenderBox? child = firstChild; child is not null;)
+            _idToChild = [];
+            RenderBox? child = firstChild;
+            while (child is not null)
             {
-                var parentData = (MultiChildLayoutParentData)child.parentData!;
-                object id = parentData.Id ?? throw new InvalidOperationException(
-                    "Every child of CustomMultiChildLayout must be wrapped in LayoutId.");
-                if (!children.TryAdd(id, child))
+                var childParentData = (MultiChildLayoutParentData)child.parentData!;
+                if (Constants.KDebugMode && childParentData.Id is null)
                 {
-                    throw new InvalidOperationException(
-                        $"Every LayoutId in CustomMultiChildLayout must be unique; duplicate id '{id}'.");
+                    throw new FlutterError(
+                    [
+                        new ErrorSummary(
+                            "Every child of a RenderCustomMultiChildLayoutBox must have an ID in its parent data."),
+                        child.DescribeForError("The following child has no ID"),
+                    ]);
                 }
 
-                pendingChildren.Add(child);
-                child = parentData.nextSibling;
+                _idToChild[childParentData.Id!] = child;
+                _debugChildrenNeedingLayout?.Add(child);
+                child = childParentData.nextSibling;
             }
 
             PerformLayout(size);
-            if (pendingChildren.Count > 0)
+            if (_debugChildrenNeedingLayout is { Count: > 0 } forgotten)
             {
-                string ids = string.Join(
-                    ", ",
-                    children.Where(entry => pendingChildren.Contains(entry.Value)).Select(entry => entry.Key));
-                throw new InvalidOperationException(
-                    $"MultiChildLayoutDelegate must lay out every child exactly once; missing: {ids}.");
+                throw new FlutterError(
+                [
+                    new ErrorSummary("Each child must be laid out exactly once."),
+                    new DiagnosticsBlock(
+                        name: $"The {this} custom multichild layout delegate forgot "
+                              + "to lay out the following "
+                              + (forgotten.Count > 1 ? "children" : "child"),
+                        properties: forgotten.Select(DebugDescribeChild).ToList()),
+                ]);
             }
         }
         finally
         {
             _idToChild = previousIdToChild;
-            _childrenNeedingLayout = previousChildrenNeedingLayout;
+            _debugChildrenNeedingLayout = debugPreviousChildrenNeedingLayout;
         }
     }
 
-    private Dictionary<object, RenderBox> RequireChildMap()
-    {
-        return _idToChild ?? throw new InvalidOperationException(
-            "MultiChildLayoutDelegate child APIs can only be used from PerformLayout.");
-    }
+    /// <summary>Override this method to return the size of this object given the incoming constraints.</summary>
+    public virtual Size GetSize(BoxConstraints constraints) => constraints.Biggest;
 
-    private HashSet<RenderBox> RequirePendingChildren()
-    {
-        return _childrenNeedingLayout ?? throw new InvalidOperationException(
-            "MultiChildLayoutDelegate child APIs can only be used from PerformLayout.");
-    }
+    /// <summary>
+    /// Override this method to lay out and position all children given this widget's size, with
+    /// <see cref="LayoutChild"/> and <see cref="PositionChild"/>.
+    /// </summary>
+    public abstract void PerformLayout(Size size);
+
+    /// <summary>Override this method to return true when the children need to be laid out.</summary>
+    public abstract bool ShouldRelayout(MultiChildLayoutDelegate oldDelegate);
+
+    /// <inheritdoc />
+    public override string ToString() => Diagnostics.ObjectRuntimeType(this, "MultiChildLayoutDelegate");
 }
 
 /// <summary>Defers the layout of multiple children to a <see cref="MultiChildLayoutDelegate"/>.</summary>
@@ -231,6 +258,7 @@ public class RenderCustomMultiChildLayoutBox : RenderBox,
 
     private Size GetSize(BoxConstraints constraints)
     {
+        DebugAssertions.Assert(constraints.DebugAssertIsValid());
         return constraints.Constrain(_delegate.GetSize(constraints));
     }
 

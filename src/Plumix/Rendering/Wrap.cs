@@ -326,7 +326,7 @@ public class RenderWrap : RenderBox,
     protected override void PerformLayout()
     {
         BoxConstraints constraints = Constraints;
-        Debug.Assert(DebugHasNecessaryDirections());
+        DebugAssertions.Assert(DebugHasNecessaryDirections());
         if (FirstChild is null)
         {
             Size = constraints.Smallest;

@@ -109,8 +109,8 @@ internal sealed class RenderSliverFractionalPadding : RenderSliverEdgeInsetsPadd
 
     public RenderSliverFractionalPadding(double viewportFraction = 0.0)
     {
-        Debug.Assert(viewportFraction <= 0.5);
-        Debug.Assert(viewportFraction >= 0);
+        DebugAssertions.Assert(viewportFraction <= 0.5);
+        DebugAssertions.Assert(viewportFraction >= 0);
         _viewportFraction = viewportFraction;
     }
 

@@ -1089,7 +1089,7 @@ public class KeepAlive : ParentDataWidget<IKeepAliveParentData>
 
     public override void ApplyParentData(RenderObject renderObject)
     {
-        Debug.Assert(renderObject.parentData is IKeepAliveParentData);
+        DebugAssertions.Assert(renderObject.parentData is IKeepAliveParentData);
         var parentData = (IKeepAliveParentData)renderObject.parentData!;
         if (parentData.KeepAlive == Value)
         {
@@ -1153,7 +1153,7 @@ public abstract class SliverMultiBoxAdaptorWidget : SliverWithKeepAliveWidget
         double leadingScrollOffset,
         double trailingScrollOffset)
     {
-        Debug.Assert(lastIndex >= firstIndex);
+        DebugAssertions.Assert(lastIndex >= firstIndex);
         return Delegate.EstimateMaxScrollOffset(
             firstIndex,
             lastIndex,
@@ -1301,13 +1301,13 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public void DidStartLayout()
     {
-        Debug.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(DebugAssertChildListLocked());
     }
 
     /// <inheritdoc />
     public void DidFinishLayout()
     {
-        Debug.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(DebugAssertChildListLocked());
         int firstIndex = _childElements.Count == 0 ? 0 : _childElements.Keys.First();
         int lastIndex = _childElements.Count == 0 ? 0 : _childElements.Keys.Last();
         TypedWidget.Delegate.DidFinishLayout(firstIndex, lastIndex);
@@ -1316,7 +1316,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public bool DebugAssertChildListLocked()
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         return true;
     }
 
@@ -1346,7 +1346,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
         base.PerformRebuild();
         _currentBeforeChild = null;
         bool childrenUpdated = false;
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         try
         {
             var newChildren = new SortedDictionary<int, Element?>();
@@ -1484,7 +1484,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
 
     public override void VisitChildren(Action<Element> visitor)
     {
-        Debug.Assert(_childElements.Values.All(static child => child is not null));
+        DebugAssertions.Assert(_childElements.Values.All(static child => child is not null));
         foreach (Element child in _childElements.Values.Select(static child => child!).ToArray())
         {
             visitor(child);
@@ -1530,13 +1530,13 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public void CreateChild(int index, RenderBox? after)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         Owner!.BuildScope(
             this,
             () =>
             {
                 bool insertFirst = after is null;
-                Debug.Assert(insertFirst || _childElements[index - 1] is not null);
+                DebugAssertions.Assert(insertFirst || _childElements[index - 1] is not null);
                 _currentBeforeChild = insertFirst ? null : (RenderBox?)_childElements[index - 1]!.RenderObject;
                 Element? newChild;
                 try
@@ -1566,18 +1566,18 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     public void RemoveChild(RenderBox child)
     {
         int index = TypedRenderObject.IndexOf(child);
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
-        Debug.Assert(index >= 0);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(index >= 0);
         Owner!.BuildScope(
             this,
             () =>
             {
-                Debug.Assert(_childElements.ContainsKey(index));
+                DebugAssertions.Assert(_childElements.ContainsKey(index));
                 try
                 {
                     _currentlyUpdatingChildIndex = index;
                     Element? result = UpdateChild(_childElements[index], null, index);
-                    Debug.Assert(result is null);
+                    DebugAssertions.Assert(result is null);
                 }
                 finally
                 {
@@ -1585,14 +1585,14 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
                 }
 
                 _childElements.Remove(index);
-                Debug.Assert(!_childElements.ContainsKey(index));
+                DebugAssertions.Assert(!_childElements.ContainsKey(index));
             });
     }
 
     /// <inheritdoc />
     public virtual void DidAdoptChild(RenderBox child)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is not null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is not null);
         var childParentData = (SliverMultiBoxAdaptorParentData)child.parentData!;
         childParentData.Index = _currentlyUpdatingChildIndex;
     }
@@ -1605,20 +1605,20 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
 
     public override void InsertRenderObjectChild(RenderObject child, object? slot)
     {
-        Debug.Assert(Equals(_currentlyUpdatingChildIndex, slot));
+        DebugAssertions.Assert(Equals(_currentlyUpdatingChildIndex, slot));
         TypedRenderObject.Insert((RenderBox)child, _currentBeforeChild);
-        Debug.Assert(Equals(slot, ((SliverMultiBoxAdaptorParentData)child.parentData!).Index));
+        DebugAssertions.Assert(Equals(slot, ((SliverMultiBoxAdaptorParentData)child.parentData!).Index));
     }
 
     public override void MoveRenderObjectChild(RenderObject child, object? oldSlot, object? newSlot)
     {
-        Debug.Assert(Equals(_currentlyUpdatingChildIndex, newSlot));
+        DebugAssertions.Assert(Equals(_currentlyUpdatingChildIndex, newSlot));
         TypedRenderObject.Move((RenderBox)child, _currentBeforeChild);
     }
 
     public override void RemoveRenderObjectChild(RenderObject child, object? slot)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is not null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is not null);
         TypedRenderObject.Remove((RenderBox)child);
     }
 }

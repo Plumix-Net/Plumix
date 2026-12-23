@@ -5,6 +5,7 @@ using System.Net;
 using Plumix.Foundation;
 using Plumix.UI;
 using IOPath = System.IO.Path;
+using Locale = Plumix.Widgets.Locale;
 
 namespace Plumix.Rendering;
 
@@ -15,33 +16,23 @@ namespace Plumix.Rendering;
 public delegate Task<Codec> ImageDecoderCallback(
     ImmutableBuffer buffer, TargetImageSizeCallback? getTargetSize = null);
 
-public enum ImageTargetPlatform
-{
-    Android,
-    Fuchsia,
-    IOS,
-    Linux,
-    MacOS,
-    Windows,
-}
-
 public sealed record ImageConfiguration(
     AssetBundle? Bundle = null,
     double? DevicePixelRatio = null,
-    CultureInfo? Locale = null,
+    Locale? Locale = null,
     TextDirection? TextDirection = null,
     Size? Size = null,
-    ImageTargetPlatform? Platform = null)
+    TargetPlatform? Platform = null)
 {
     public static ImageConfiguration Empty { get; } = new();
 
     public ImageConfiguration CopyWith(
         AssetBundle? bundle = null,
         double? devicePixelRatio = null,
-        CultureInfo? locale = null,
+        Locale? locale = null,
         TextDirection? textDirection = null,
         Size? size = null,
-        ImageTargetPlatform? platform = null)
+        TargetPlatform? platform = null)
     {
         return new ImageConfiguration(
             Bundle: bundle ?? Bundle,
@@ -71,7 +62,7 @@ public sealed record ImageConfiguration(
 
         if (Locale is not null)
         {
-            parts.Add($"locale: {Locale.Name.Replace('-', '_')}");
+            parts.Add($"locale: {Locale}");
         }
 
         if (TextDirection is { } textDirection)
@@ -95,6 +86,9 @@ public sealed record ImageConfiguration(
 
 public abstract class AssetBundle
 {
+    /// <inheritdoc />
+    public override string ToString() => $"{Diagnostics.DescribeIdentity(this)}()";
+
     public abstract Task<Stream> LoadAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>Retrieves the bytes of the asset at <paramref name="key"/> (Dart's <c>load</c>).</summary>

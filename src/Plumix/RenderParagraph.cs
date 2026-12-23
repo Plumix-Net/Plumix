@@ -812,7 +812,7 @@ public partial class RenderParagraph : RenderBox,
         int cacheIndex)
     {
         List<AttributedString> cachedStrings = _cachedAttributedLabels ??= [];
-        System.Diagnostics.Debug.Assert(cacheIndex <= cachedStrings.Count);
+        DebugAssertions.Assert(cacheIndex <= cachedStrings.Count);
         bool hasCache = cacheIndex < cachedStrings.Count;
 
         AttributedString attributedLabel;
@@ -822,7 +822,7 @@ public partial class RenderParagraph : RenderBox,
         }
         else
         {
-            System.Diagnostics.Debug.Assert(cachedStrings.Count == cacheIndex);
+            DebugAssertions.Assert(cachedStrings.Count == cacheIndex);
             attributedLabel = new AttributedString(
                 textInfo.SemanticsLabel ?? textInfo.Text,
                 textInfo.StringAttributes);

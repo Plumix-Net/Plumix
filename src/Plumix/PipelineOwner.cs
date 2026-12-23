@@ -262,7 +262,7 @@ public partial class PipelineOwner : DiagnosticableTree
 
     private void DidDisposeSemanticsHandle()
     {
-        Debug.Assert(_semanticsOwner is not null);
+        DebugAssertions.Assert(_semanticsOwner is not null);
         _outstandingSemanticsHandles -= 1;
         UpdateSemanticsOwner();
     }
@@ -341,7 +341,7 @@ public partial class PipelineOwner : DiagnosticableTree
                 child.FlushLayout();
             }
 
-            Debug.Assert(
+            DebugAssertions.Assert(
                 _nodesNeedingLayout.Count == 0,
                 "Child PipelineOwners must not dirty nodes in their parent.");
         }
@@ -431,7 +431,7 @@ public partial class PipelineOwner : DiagnosticableTree
             child.FlushCompositingBits();
         }
 
-        Debug.Assert(
+        DebugAssertions.Assert(
             _nodesNeedingCompositingBitsUpdate.Count == 0,
             "Child PipelineOwners must not dirty nodes in their parent.");
         if (!Constants.KReleaseMode)
@@ -503,7 +503,7 @@ public partial class PipelineOwner : DiagnosticableTree
                 child.FlushPaint();
             }
 
-            Debug.Assert(
+            DebugAssertions.Assert(
                 _nodesNeedingPaint.Count == 0,
                 "Child PipelineOwners must not dirty nodes in their parent.");
         }
@@ -529,7 +529,7 @@ public partial class PipelineOwner : DiagnosticableTree
             {
                 RenderObject node = entry.Value;
                 dirtyNodes.RemoveFirst();
-                Debug.Assert(node._layer is not null);
+                DebugAssertions.Assert(node._layer is not null);
                 if ((!node.NeedsPaint && !node.NeedsCompositedLayerUpdate) || !ReferenceEquals(node.Owner, this))
                 {
                     continue;
@@ -537,7 +537,7 @@ public partial class PipelineOwner : DiagnosticableTree
 
                 if (node._layer is { Attached: true })
                 {
-                    Debug.Assert(node.IsRepaintBoundary);
+                    DebugAssertions.Assert(node.IsRepaintBoundary);
                     if (node.NeedsPaint)
                     {
                         PaintingContext.RepaintCompositedChild(node);
@@ -587,7 +587,7 @@ public partial class PipelineOwner : DiagnosticableTree
                 child.FlushSemantics();
             }
 
-            Debug.Assert(
+            DebugAssertions.Assert(
                 _nodesNeedingSemanticsGeometryUpdate.Count == 0,
                 "Child PipelineOwners must not dirty nodes' geometry in their parent.");
         }

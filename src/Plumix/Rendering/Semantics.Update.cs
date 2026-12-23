@@ -78,7 +78,7 @@ public class SemanticsUpdateBuilder
     {
         ArgumentNullException.ThrowIfNull(node);
         bool isFirstUpdateForNode = _seenNodeIds.Add(node.Id);
-        Debug.Assert(isFirstUpdateForNode, $"Node {node.Id} was added to one semantics update twice.");
+        DebugAssertions.Assert(isFirstUpdateForNode, $"Node {node.Id} was added to one semantics update twice.");
         _nodes.Add(node);
     }
 
@@ -112,7 +112,7 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._addToUpdate</c>.</remarks>
     internal void AddToUpdate(SemanticsUpdateBuilder builder, HashSet<int> customSemanticsActionIdsUpdate)
     {
-        Debug.Assert(_dirty);
+        DebugAssertions.Assert(_dirty);
         SemanticsData data = GetSemanticsData();
         DebugSemanticsRoleChecks.CheckSemanticsData(this);
 

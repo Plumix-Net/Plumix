@@ -185,7 +185,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
                 ReplaceRootLayer(UpdateMatricesAndCreateNewRootLayer());
             }
 
-            Debug.Assert(_rootTransform is not null);
+            DebugAssertions.Assert(_rootTransform is not null);
             MarkNeedsLayout();
         }
     }
@@ -286,17 +286,17 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
 
         ScheduleInitialLayout();
         ScheduleInitialPaint(UpdateMatricesAndCreateNewRootLayer());
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
     }
 
     /// <summary>Flutter's <c>RenderView._updateMatricesAndCreateNewRootLayer</c>.</summary>
     private TransformLayer UpdateMatricesAndCreateNewRootLayer()
     {
-        Debug.Assert(HasConfiguration);
+        DebugAssertions.Assert(HasConfiguration);
         _rootTransform = Configuration.ToMatrix();
         var rootLayer = new TransformLayer(transform: _rootTransform);
         rootLayer.Attach(this);
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         return rootLayer;
     }
 
@@ -316,14 +316,14 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     protected override void DebugAssertDoesMeetConstraints()
     {
-        Debug.Assert(false);
+        DebugAssertions.Assert(false);
     }
 
     /// <inheritdoc />
     /// <remarks>Flutter's <c>RenderView.performResize</c>, which is never called.</remarks>
     protected override void PerformResize()
     {
-        Debug.Assert(false);
+        DebugAssertions.Assert(false);
     }
 
     /// <inheritdoc />
@@ -334,13 +334,13 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     protected override void PerformLayout()
     {
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         BoxConstraints constraints = Constraints;
         bool sizedByChild = !constraints.IsTight;
         _child?.Layout(constraints, parentUsesSize: sizedByChild);
         _size = sizedByChild && _child is not null ? _child.Size : constraints.Smallest;
-        Debug.Assert(double.IsFinite(_size.Width) && double.IsFinite(_size.Height));
-        Debug.Assert(constraints.IsSatisfiedBy(_size));
+        DebugAssertions.Assert(double.IsFinite(_size.Width) && double.IsFinite(_size.Height));
+        DebugAssertions.Assert(constraints.IsSatisfiedBy(_size));
     }
 
     /// <summary>
@@ -390,7 +390,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         transform.Multiply(_rootTransform!);
         base.ApplyPaintTransform(child, transform);
     }
@@ -431,7 +431,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
                 UpdateSystemChrome();
             }
 
-            Debug.Assert(Configuration.LogicalConstraints.IsSatisfiedBy(Size));
+            DebugAssertions.Assert(Configuration.LogicalConstraints.IsSatisfiedBy(Size));
             FlutterView.Render(scene, size: Configuration.ToPhysicalSize(Size));
             scene.Dispose();
             if (Constants.KDebugMode
@@ -559,7 +559,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     {
         get
         {
-            Debug.Assert(_rootTransform is not null);
+            DebugAssertions.Assert(_rootTransform is not null);
             return MatrixUtils.TransformRect(_rootTransform!, (Offset.Zero & _size));
         }
     }

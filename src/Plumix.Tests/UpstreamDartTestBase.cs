@@ -109,8 +109,30 @@ public abstract class UpstreamDartTestBase : IDisposable
     protected static List<SemanticsActions> SemanticsActionValues =>
         Enum.GetValues<SemanticsActions>().Where(action => action != SemanticsActions.None).ToList();
 
+    /// <summary>
+    /// Dart's <c>TestDefaultBinaryMessenger.setMockDecodedMessageHandler(channel, handler)</c>: null removes it.
+    /// </summary>
+    protected static void SetMockDecodedMessageHandler<T>(
+        BasicMessageChannel<T> channel,
+        Func<T?, Task<T?>>? handler)
+    {
+        ServicesBinding.Instance.DefaultBinaryMessenger.SetPlatformMessageHandler(
+            channel.Name,
+            handler is null
+                ? null
+                : async message => channel.Codec.EncodeMessage((await handler(channel.Codec.DecodeMessage(message)))!));
+    }
+
+    /// <summary>The straight RGBA bytes of an image, for a comparison without a golden file.</summary>
+    protected static byte[] PixelsOf(RasterImage image) =>
+        image.ToByteData(ImageByteFormat.RawStraightRgba).Await()!.ToUint8List();
+
+    /// <summary>foundation's <c>setEquals</c>.</summary>
+    protected static bool SetEquals<T>(IReadOnlySet<T>? a, IReadOnlySet<T>? b) =>
+        a is null ? b is null : b is not null && a.SetEquals(b);
+
     /// <summary>What Dart prints for an enum value: <c>SemanticsRole.listItem</c>.</summary>
-    protected static string DartName(Enum value) => $"{value.GetType().Name}.{Diagnostics.EnumName(value)}";
+    protected internal static string DartName(Enum value) => $"{value.GetType().Name}.{Diagnostics.EnumName(value)}";
 
     /// <summary>Dart's <c>double.toStringAsFixed</c>.</summary>
     protected static string ToStringAsFixed(double value, int fractionDigits) =>

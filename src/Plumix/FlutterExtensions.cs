@@ -28,7 +28,7 @@ public static class PlumixExtensions
     // Dart's private `_runWidget`.
     private static void RunWidgetCore(Widget application, WidgetsBinding binding, string debugEntryPoint)
     {
-        System.Diagnostics.Debug.Assert(binding.DebugCheckZone(debugEntryPoint));
+        DebugAssertions.Assert(binding.DebugCheckZone(debugEntryPoint));
         binding.ScheduleAttachRootWidget(application);
         SchedulerBinding.Instance.ScheduleWarmUpFrame();
     }

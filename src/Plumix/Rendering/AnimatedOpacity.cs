@@ -120,7 +120,7 @@ internal sealed class RenderAnimatedOpacityMixin
     /// <remarks>Flutter's <c>RenderAnimatedOpacityMixin.paintsChild</c>: reads the animation, not the alpha.</remarks>
     internal bool PaintsChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, _owner));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, _owner));
         return Opacity.Value > 0;
     }
 

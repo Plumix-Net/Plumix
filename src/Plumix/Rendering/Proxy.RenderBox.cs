@@ -249,7 +249,7 @@ public class RenderConstrainedBox : RenderProxyBox
         }
 
         double width = base.ComputeMinIntrinsicWidth(height);
-        Debug.Assert(double.IsFinite(width));
+        DebugAssertions.Assert(double.IsFinite(width));
         if (!_additionalConstraints.HasInfiniteWidth)
         {
             return _additionalConstraints.ConstrainWidth(width);
@@ -266,7 +266,7 @@ public class RenderConstrainedBox : RenderProxyBox
         }
 
         double width = base.ComputeMaxIntrinsicWidth(height);
-        Debug.Assert(double.IsFinite(width));
+        DebugAssertions.Assert(double.IsFinite(width));
         if (!_additionalConstraints.HasInfiniteWidth)
         {
             return _additionalConstraints.ConstrainWidth(width);
@@ -283,7 +283,7 @@ public class RenderConstrainedBox : RenderProxyBox
         }
 
         double height = base.ComputeMinIntrinsicHeight(width);
-        Debug.Assert(double.IsFinite(height));
+        DebugAssertions.Assert(double.IsFinite(height));
         if (!_additionalConstraints.HasInfiniteHeight)
         {
             return _additionalConstraints.ConstrainHeight(height);
@@ -300,7 +300,7 @@ public class RenderConstrainedBox : RenderProxyBox
         }
 
         double height = base.ComputeMaxIntrinsicHeight(width);
-        Debug.Assert(double.IsFinite(height));
+        DebugAssertions.Assert(double.IsFinite(height));
         if (!_additionalConstraints.HasInfiniteHeight)
         {
             return _additionalConstraints.ConstrainHeight(height);
@@ -729,7 +729,7 @@ public class RenderIntrinsicWidth : RenderProxyBox
 
     private static double ApplyStep(double input, double? step)
     {
-        Debug.Assert(double.IsFinite(input));
+        DebugAssertions.Assert(double.IsFinite(input));
         if (step == null)
         {
             return input;
@@ -766,7 +766,7 @@ public class RenderIntrinsicWidth : RenderProxyBox
             width = GetMaxIntrinsicWidth(double.PositiveInfinity);
         }
 
-        Debug.Assert(double.IsFinite(width));
+        DebugAssertions.Assert(double.IsFinite(width));
         double height = Child.GetMinIntrinsicHeight(width);
         return ApplyStep(height, _stepHeight);
     }
@@ -783,7 +783,7 @@ public class RenderIntrinsicWidth : RenderProxyBox
             width = GetMaxIntrinsicWidth(double.PositiveInfinity);
         }
 
-        Debug.Assert(double.IsFinite(width));
+        DebugAssertions.Assert(double.IsFinite(width));
         double height = Child.GetMaxIntrinsicHeight(width);
         return ApplyStep(height, _stepHeight);
     }
@@ -853,7 +853,7 @@ public class RenderIntrinsicHeight : RenderProxyBox
             height = Child.GetMaxIntrinsicHeight(double.PositiveInfinity);
         }
 
-        Debug.Assert(double.IsFinite(height));
+        DebugAssertions.Assert(double.IsFinite(height));
         return Child.GetMinIntrinsicWidth(height);
     }
 
@@ -869,7 +869,7 @@ public class RenderIntrinsicHeight : RenderProxyBox
             height = Child.GetMaxIntrinsicHeight(double.PositiveInfinity);
         }
 
-        Debug.Assert(double.IsFinite(height));
+        DebugAssertions.Assert(double.IsFinite(height));
         return Child.GetMaxIntrinsicWidth(height);
     }
 
@@ -1008,7 +1008,7 @@ public class RenderOpacity : RenderProxyBox
     /// <inheritdoc />
     public override bool PaintsChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return _alpha > 0;
     }
 

@@ -2479,7 +2479,7 @@ public partial class SemanticsNode
         get => _rect;
         set
         {
-            Debug.Assert(
+            DebugAssertions.Assert(
                 double.IsFinite(value.Left) && double.IsFinite(value.Top)
                 && double.IsFinite(value.Width) && double.IsFinite(value.Height),
                 $"{this} (with {Owner}) tried to set a non-finite rect.");
@@ -2847,8 +2847,8 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._replaceChildren</c>.</remarks>
     internal void ReplaceChildren(IReadOnlyList<SemanticsNode> newChildren)
     {
-        Debug.Assert(!newChildren.Any(child => ReferenceEquals(child, this)));
-        Debug.Assert(
+        DebugAssertions.Assert(!newChildren.Any(child => ReferenceEquals(child, this)));
+        DebugAssertions.Assert(
             newChildren.Distinct().Count() == newChildren.Count,
             "A SemanticsNode cannot appear twice in one child list.");
 
@@ -2888,7 +2888,7 @@ public partial class SemanticsNode
 
             // The tree is rebuilt bottom-up, so a child may still be parented to its old node.
             child.Parent?.DropChild(child);
-            Debug.Assert(!child.Attached);
+            DebugAssertions.Assert(!child.Attached);
             AdoptChild(child);
             sawChange = true;
         }

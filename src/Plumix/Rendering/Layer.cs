@@ -94,7 +94,7 @@ public abstract class Layer : DiagnosticableTree
     /// <remarks>Flutter's <c>Layer</c> constructor.</remarks>
     protected Layer()
     {
-        Widgets.DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("rendering", "Layer", this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("rendering", "Layer", this));
     }
 
     /// <summary>Whether this layer or any of its descendants have a composition callback.</summary>
@@ -196,9 +196,9 @@ public abstract class Layer : DiagnosticableTree
     /// <remarks>Flutter's <c>Layer._updateSubtreeCompositionObserverCount</c>.</remarks>
     internal void UpdateSubtreeCompositionObserverCount(int delta)
     {
-        Debug.Assert(delta != 0);
+        DebugAssertions.Assert(delta != 0);
         _compositionCallbackCount += delta;
-        Debug.Assert(_compositionCallbackCount >= 0);
+        DebugAssertions.Assert(_compositionCallbackCount >= 0);
         _parent?.UpdateSubtreeCompositionObserverCount(delta);
     }
 
@@ -346,7 +346,7 @@ public abstract class Layer : DiagnosticableTree
         }
 
         _owner = null;
-        Debug.Assert(_parent == null || Attached == _parent.Attached);
+        DebugAssertions.Assert(_parent == null || Attached == _parent.Attached);
     }
 
     /// <summary>
@@ -383,7 +383,7 @@ public abstract class Layer : DiagnosticableTree
         }
 
         _debugDisposed = true;
-        Widgets.DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
         _engineLayer?.Dispose();
         _engineLayer = null;
     }
@@ -608,12 +608,12 @@ public class ContainerLayer : Layer
 
     private bool DebugUltimatePreviousSiblingOf(Layer child, Layer? equals)
     {
-        Debug.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(child.Attached == Attached);
         while (child.PreviousSibling != null)
         {
-            Debug.Assert(!ReferenceEquals(child.PreviousSibling, child));
+            DebugAssertions.Assert(!ReferenceEquals(child.PreviousSibling, child));
             child = child.PreviousSibling;
-            Debug.Assert(child.Attached == Attached);
+            DebugAssertions.Assert(child.Attached == Attached);
         }
 
         return ReferenceEquals(child, equals);
@@ -621,12 +621,12 @@ public class ContainerLayer : Layer
 
     private bool DebugUltimateNextSiblingOf(Layer child, Layer? equals)
     {
-        Debug.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(child.Attached == Attached);
         while (child._nextSibling != null)
         {
-            Debug.Assert(!ReferenceEquals(child._nextSibling, child));
+            DebugAssertions.Assert(!ReferenceEquals(child._nextSibling, child));
             child = child._nextSibling;
-            Debug.Assert(child.Attached == Attached);
+            DebugAssertions.Assert(child.Attached == Attached);
         }
 
         return ReferenceEquals(child, equals);
@@ -735,7 +735,7 @@ public class ContainerLayer : Layer
         _firstChild ??= child;
         _children.Add(child);
         child._parentHandle.Layer = child;
-        Debug.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(child.Attached == Attached);
     }
 
     private void DebugAssertNotAncestor(Layer child)
@@ -766,7 +766,7 @@ public class ContainerLayer : Layer
             UpdateSubtreeCompositionObserverCount(child._compositionCallbackCount);
         }
 
-        Debug.Assert(child._parent == null);
+        DebugAssertions.Assert(child._parent == null);
         if (Constants.KDebugMode)
         {
             DebugAssertNotAncestor(child);
@@ -796,7 +796,7 @@ public class ContainerLayer : Layer
     /// <remarks>Flutter's <c>ContainerLayer.redepthChild</c>.</remarks>
     protected void RedepthChild(Layer child)
     {
-        Debug.Assert(ReferenceEquals(child.Owner, Owner));
+        DebugAssertions.Assert(ReferenceEquals(child.Owner, Owner));
         if (child._depth <= _depth)
         {
             child._depth = _depth + 1;
@@ -809,14 +809,14 @@ public class ContainerLayer : Layer
     /// </remarks>
     internal void RemoveChild(Layer child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
-        Debug.Assert(child.Attached == Attached);
-        Debug.Assert(DebugUltimatePreviousSiblingOf(child, equals: FirstChild));
-        Debug.Assert(DebugUltimateNextSiblingOf(child, equals: LastChild));
-        Debug.Assert(child._parentHandle.Layer != null);
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(DebugUltimatePreviousSiblingOf(child, equals: FirstChild));
+        DebugAssertions.Assert(DebugUltimateNextSiblingOf(child, equals: LastChild));
+        DebugAssertions.Assert(child._parentHandle.Layer != null);
         if (child._previousSibling == null)
         {
-            Debug.Assert(ReferenceEquals(_firstChild, child));
+            DebugAssertions.Assert(ReferenceEquals(_firstChild, child));
             _firstChild = child._nextSibling;
         }
         else
@@ -826,7 +826,7 @@ public class ContainerLayer : Layer
 
         if (child._nextSibling == null)
         {
-            Debug.Assert(ReferenceEquals(LastChild, child));
+            DebugAssertions.Assert(ReferenceEquals(LastChild, child));
             _lastChild = child.PreviousSibling;
         }
         else
@@ -834,17 +834,17 @@ public class ContainerLayer : Layer
             child._nextSibling._previousSibling = child.PreviousSibling;
         }
 
-        Debug.Assert((FirstChild == null) == (LastChild == null));
-        Debug.Assert(FirstChild == null || FirstChild.Attached == Attached);
-        Debug.Assert(LastChild == null || LastChild.Attached == Attached);
-        Debug.Assert(FirstChild == null || DebugUltimateNextSiblingOf(FirstChild, equals: LastChild));
-        Debug.Assert(LastChild == null || DebugUltimatePreviousSiblingOf(LastChild, equals: FirstChild));
+        DebugAssertions.Assert((FirstChild == null) == (LastChild == null));
+        DebugAssertions.Assert(FirstChild == null || FirstChild.Attached == Attached);
+        DebugAssertions.Assert(LastChild == null || LastChild.Attached == Attached);
+        DebugAssertions.Assert(FirstChild == null || DebugUltimateNextSiblingOf(FirstChild, equals: LastChild));
+        DebugAssertions.Assert(LastChild == null || DebugUltimatePreviousSiblingOf(LastChild, equals: FirstChild));
         child._previousSibling = null;
         child._nextSibling = null;
         _children.Remove(child);
         DropChild(child);
         child._parentHandle.Layer = null;
-        Debug.Assert(!child.Attached);
+        DebugAssertions.Assert(!child.Attached);
     }
 
     /// <remarks>Flutter's <c>ContainerLayer._dropChild</c>.</remarks>
@@ -861,8 +861,8 @@ public class ContainerLayer : Layer
             UpdateSubtreeCompositionObserverCount(-child._compositionCallbackCount);
         }
 
-        Debug.Assert(ReferenceEquals(child._parent, this));
-        Debug.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(ReferenceEquals(child._parent, this));
+        DebugAssertions.Assert(child.Attached == Attached);
         child._parent = null;
         if (Attached)
         {
@@ -891,7 +891,7 @@ public class ContainerLayer : Layer
             Layer? next = child.NextSibling;
             child._previousSibling = null;
             child._nextSibling = null;
-            Debug.Assert(child.Attached == Attached);
+            DebugAssertions.Assert(child.Attached == Attached);
             DropChild(child);
             child._parentHandle.Layer = null;
             child = next;
@@ -934,7 +934,7 @@ public class ContainerLayer : Layer
     /// </remarks>
     public virtual void ApplyTransform(Layer? child, Matrix4 transform)
     {
-        Debug.Assert(child != null);
+        DebugAssertions.Assert(child != null);
         ArgumentNullException.ThrowIfNull(transform);
     }
 
@@ -1467,7 +1467,7 @@ public class FollowerLayer : ContainerLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(ShowWhenUnlinked != null);
+        DebugAssertions.Assert(ShowWhenUnlinked != null);
         if (Link.Leader == null && !ShowWhenUnlinked!.Value)
         {
             _lastTransform = null;
@@ -1502,7 +1502,7 @@ public class FollowerLayer : ContainerLayer
     /// <inheritdoc />
     public override void ApplyTransform(Layer? child, Matrix4 transform)
     {
-        Debug.Assert(child != null);
+        DebugAssertions.Assert(child != null);
         if (_lastTransform != null)
         {
             transform.Multiply(_lastTransform);
@@ -1698,7 +1698,7 @@ public class OffsetLayer : ContainerLayer
     /// <inheritdoc />
     public override void ApplyTransform(Layer? child, Matrix4 transform)
     {
-        Debug.Assert(child != null);
+        DebugAssertions.Assert(child != null);
         transform.TranslateByDouble(Offset.Dx, Offset.Dy, 0, 1);
     }
 
@@ -1820,7 +1820,7 @@ public class OpacityLayer : OffsetLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(Alpha != null);
+        DebugAssertions.Assert(Alpha != null);
 
         // Don't add this layer if there's no child.
         bool enabled = FirstChild != null;
@@ -1841,7 +1841,7 @@ public class OpacityLayer : OffsetLayer
         // engineLayer if it would have changed type (i.e. changed to or from 255).
         if (enabled && realizedAlpha < 255)
         {
-            Debug.Assert(EngineLayer is null or OpacityEngineLayer);
+            DebugAssertions.Assert(EngineLayer is null or OpacityEngineLayer);
             EngineLayer = builder.PushOpacity(
                 realizedAlpha,
                 offset: Offset,
@@ -1849,7 +1849,7 @@ public class OpacityLayer : OffsetLayer
         }
         else
         {
-            Debug.Assert(EngineLayer is null or OffsetEngineLayer);
+            DebugAssertions.Assert(EngineLayer is null or OffsetEngineLayer);
             EngineLayer = builder.PushOffset(Offset.Dx, Offset.Dy, oldLayer: EngineLayer as OffsetEngineLayer);
         }
 
@@ -1919,7 +1919,7 @@ public class ColorFilterLayer : ContainerLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(ColorFilter != null);
+        DebugAssertions.Assert(ColorFilter != null);
         EngineLayer = builder.PushColorFilter(
             ColorFilter!,
             FilterBounds,
@@ -1991,7 +1991,7 @@ public class ImageFilterLayer : OffsetLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(ImageFilter != null);
+        DebugAssertions.Assert(ImageFilter != null);
         EngineLayer = builder.PushImageFilter(
             ImageFilter!,
             Offset,
@@ -2099,7 +2099,7 @@ public class BackdropFilterLayer : ContainerLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(ImageFilter != null);
+        DebugAssertions.Assert(ImageFilter != null);
         EngineLayer = builder.PushBackdropFilter(
             ImageFilter!,
             blendMode: BlendMode,
@@ -2187,9 +2187,9 @@ public class ShaderMaskLayer : ContainerLayer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(Shader != null);
-        Debug.Assert(MaskRect != null);
-        Debug.Assert(BlendMode != null);
+        DebugAssertions.Assert(Shader != null);
+        DebugAssertions.Assert(MaskRect != null);
+        DebugAssertions.Assert(BlendMode != null);
         EngineLayer = builder.PushShaderMask(
             Shader!,
             MaskRect!.Value,
@@ -2664,7 +2664,7 @@ public class TransformLayer : OffsetLayer
     /// <inheritdoc />
     public override void ApplyTransform(Layer? child, Matrix4 transform)
     {
-        Debug.Assert(child != null);
+        DebugAssertions.Assert(child != null);
         if (_lastEffectiveTransform == null)
         {
             transform.Multiply(Transform);
@@ -2754,7 +2754,7 @@ public class PictureLayer : Layer
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
-        Debug.Assert(Picture != null);
+        DebugAssertions.Assert(Picture != null);
         builder.AddPicture(
             default,
             Picture!,

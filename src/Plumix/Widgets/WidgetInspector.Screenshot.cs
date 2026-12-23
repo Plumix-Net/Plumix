@@ -304,7 +304,7 @@ internal sealed class InspectorScreenshotData
     {
         Target = target;
         ContainerLayer = new InspectorScreenshotContainerLayer();
-        Debug.Assert(FoundationDebug.DebugMaybeDispatchCreated("widgets", "_ScreenshotData", this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("widgets", "_ScreenshotData", this));
     }
 
     /// <summary>Target to take a screenshot of.</summary>
@@ -333,7 +333,7 @@ internal sealed class InspectorScreenshotData
     {
         get
         {
-            Debug.Assert(FoundTarget);
+            DebugAssertions.Assert(FoundTarget);
             return ContainerLayer.Offset;
         }
 
@@ -343,7 +343,7 @@ internal sealed class InspectorScreenshotData
     /// <summary>Releases allocated resources.</summary>
     public void Dispose()
     {
-        Debug.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
         ContainerLayer.Dispose();
     }
 }
@@ -386,11 +386,11 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
                     StartRecordingScreenshot();
                 }
 
-                Debug.Assert(_screenshotCanvas is not null);
+                DebugAssertions.Assert(_screenshotCanvas is not null);
                 return _data.IncludeInRegularContext ? _multicastCanvas! : _screenshotCanvas!;
             }
 
-            Debug.Assert(_data.IncludeInRegularContext);
+            DebugAssertions.Assert(_data.IncludeInRegularContext);
             return base.Canvas;
         }
     }
@@ -400,7 +400,7 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
         get
         {
             bool hasScreenshotCanvas = _screenshotCanvas is not null;
-            Debug.Assert(hasScreenshotCanvas
+            DebugAssertions.Assert(hasScreenshotCanvas
                 ? _screenshotCurrentLayer is not null && _screenshotRecorder is not null
                 : _screenshotCurrentLayer is null && _screenshotRecorder is null);
             return hasScreenshotCanvas;
@@ -409,8 +409,8 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
 
     private void StartRecordingScreenshot()
     {
-        Debug.Assert(_data.IncludeInScreenshot);
-        Debug.Assert(!IsScreenshotRecording);
+        DebugAssertions.Assert(_data.IncludeInScreenshot);
+        DebugAssertions.Assert(!IsScreenshotRecording);
         _screenshotCurrentLayer = new PictureLayer(EstimatedBounds);
         _screenshotRecorder = new PictureRecorder();
         _screenshotCanvas = new Canvas(_screenshotRecorder);
@@ -453,7 +453,7 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
             base.AppendLayer(layer);
             if (_data.IncludeInScreenshot)
             {
-                Debug.Assert(!IsScreenshotRecording);
+                DebugAssertions.Assert(!IsScreenshotRecording);
                 // We must use a proxy layer here as the layer is already attached to
                 // the regular layer tree.
                 _data.ContainerLayer.Append(new InspectorProxyLayer(layer));
@@ -462,8 +462,8 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
         else
         {
             // Only record to the screenshot.
-            Debug.Assert(!IsScreenshotRecording);
-            Debug.Assert(_data.IncludeInScreenshot);
+            DebugAssertions.Assert(!IsScreenshotRecording);
+            DebugAssertions.Assert(_data.IncludeInScreenshot);
             layer.Remove();
             _data.ContainerLayer.Append(layer);
         }
@@ -486,8 +486,8 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
         bool isScreenshotTarget = ReferenceEquals(child, _data.Target);
         if (isScreenshotTarget)
         {
-            Debug.Assert(!_data.IncludeInScreenshot);
-            Debug.Assert(!_data.FoundTarget);
+            DebugAssertions.Assert(!_data.IncludeInScreenshot);
+            DebugAssertions.Assert(!_data.FoundTarget);
             _data.FoundTarget = true;
             _data.ScreenshotOffset = offset;
             _data.IncludeInScreenshot = true;
@@ -553,7 +553,7 @@ internal sealed class InspectorScreenshotPaintingContext : PaintingContext
             // Existing recording may be to a canvas that draws to both the normal and
             // screenshot canvases.
             context.StopRecordingIfNeeded();
-            Debug.Assert(data.FoundTarget);
+            DebugAssertions.Assert(data.FoundTarget);
             data.IncludeInScreenshot = true;
 
             RenderingDebug.PaintSizeEnabled = true;
@@ -695,7 +695,7 @@ public abstract partial class WidgetInspectorService
                 }
             }
 
-            Debug.Assert(foundMatch);
+            DebugAssertions.Assert(foundMatch);
         }
 
         path.Add(new InspectorDiagnosticsPathNode(diagnostic, diagnostic.GetChildren()));

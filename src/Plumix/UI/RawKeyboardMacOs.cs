@@ -216,7 +216,7 @@ public class RawKeyEventDataMacOs : RawKeyEventData
                 throw new ArgumentOutOfRangeException(nameof(key));
         }
 
-        Debug.Assert(
+        DebugAssertions.Assert(
             !result || GetModifierSide(key) != null,
             $"{GetType().Name} thinks that a modifier is pressed, but can't figure out what side it's on.");
         return result;

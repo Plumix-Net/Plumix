@@ -29,9 +29,9 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
         childManager.SetDidUnderflow(false);
 
         double scrollOffset = constraints.ScrollOffset + constraints.CacheOrigin;
-        Debug.Assert(scrollOffset >= 0.0);
+        DebugAssertions.Assert(scrollOffset >= 0.0);
         double remainingExtent = constraints.RemainingCacheExtent;
-        Debug.Assert(remainingExtent >= 0.0);
+        DebugAssertions.Assert(remainingExtent >= 0.0);
         double targetEndScrollOffset = scrollOffset + remainingExtent;
         BoxConstraints childConstraints = constraints.AsBoxConstraints();
         int leadingGarbage = 0;
@@ -143,12 +143,12 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
 
             var childParentData = (SliverMultiBoxAdaptorParentData)earliestUsefulChild.parentData!;
             childParentData.LayoutOffset = firstChildScrollOffset;
-            Debug.Assert(ReferenceEquals(earliestUsefulChild, FirstChild));
+            DebugAssertions.Assert(ReferenceEquals(earliestUsefulChild, FirstChild));
             leadingChildWithLayout = earliestUsefulChild;
             trailingChildWithLayout ??= earliestUsefulChild;
         }
 
-        Debug.Assert(ChildScrollOffset(FirstChild!)!.Value > -Constants.PrecisionErrorTolerance);
+        DebugAssertions.Assert(ChildScrollOffset(FirstChild!)!.Value > -Constants.PrecisionErrorTolerance);
 
         // If the scroll offset is at zero, we should make sure we are actually at the beginning of
         // the list.
@@ -162,7 +162,7 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
                 // We correct one child at a time. If there are more children before the
                 // earliestUsefulChild, we will correct it once the scroll offset reaches zero again.
                 earliestUsefulChild = InsertAndLayoutLeadingChild(childConstraints, parentUsesSize: true);
-                Debug.Assert(earliestUsefulChild is not null);
+                DebugAssertions.Assert(earliestUsefulChild is not null);
                 double firstChildScrollOffset = earliestScrollOffset - PaintExtentOf(FirstChild!);
                 var childParentData = (SliverMultiBoxAdaptorParentData)FirstChild!.parentData!;
                 childParentData.LayoutOffset = 0.0;
@@ -180,8 +180,8 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
         // at or before the scrollOffset, and leadingChildWithLayout and trailingChildWithLayout are
         // either null or cover a range of render boxes that we have laid out with the first being the
         // same as earliestUsefulChild and the last being either at or after the scroll offset.
-        Debug.Assert(ReferenceEquals(earliestUsefulChild, FirstChild));
-        Debug.Assert(ChildScrollOffset(earliestUsefulChild!)!.Value <= scrollOffset);
+        DebugAssertions.Assert(ReferenceEquals(earliestUsefulChild, FirstChild));
+        DebugAssertions.Assert(ChildScrollOffset(earliestUsefulChild!)!.Value <= scrollOffset);
 
         // Make sure we've laid out at least one child.
         if (leadingChildWithLayout is null)
@@ -204,7 +204,7 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
         // places below, to avoid code duplication.
         bool Advance()
         {
-            Debug.Assert(child is not null);
+            DebugAssertions.Assert(child is not null);
             if (ReferenceEquals(child, trailingChildWithLayout))
             {
                 inLayoutRange = false;
@@ -241,10 +241,10 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
                 trailingChildWithLayout = child;
             }
 
-            Debug.Assert(child is not null);
+            DebugAssertions.Assert(child is not null);
             var childParentData = (SliverMultiBoxAdaptorParentData)child!.parentData!;
             childParentData.LayoutOffset = endScrollOffset;
-            Debug.Assert(childParentData.Index == index);
+            DebugAssertions.Assert(childParentData.Index == index);
             endScrollOffset = ChildScrollOffset(child)!.Value + PaintExtentOf(child);
             return true;
         }
@@ -255,12 +255,12 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
             leadingGarbage += 1;
             if (!Advance())
             {
-                Debug.Assert(leadingGarbage == ChildCount);
-                Debug.Assert(child is null);
+                DebugAssertions.Assert(leadingGarbage == ChildCount);
+                DebugAssertions.Assert(child is null);
 
                 // We want to make sure we keep the last child around so we know the end scroll offset.
                 CollectGarbage(leadingGarbage - 1, 0);
-                Debug.Assert(ReferenceEquals(FirstChild, LastChild));
+                DebugAssertions.Assert(ReferenceEquals(FirstChild, LastChild));
                 double lastExtent = ChildScrollOffset(LastChild!)!.Value + PaintExtentOf(LastChild!);
                 Geometry = new SliverGeometry(ScrollExtent: lastExtent, MaxPaintExtent: lastExtent);
                 return;
@@ -292,7 +292,7 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
         // report the geometry.
         CollectGarbage(leadingGarbage, trailingGarbage);
 
-        Debug.Assert(DebugAssertChildListIsNonEmptyAndContiguous());
+        DebugAssertions.Assert(DebugAssertChildListIsNonEmptyAndContiguous());
         double estimatedMaxScrollOffset;
         if (reachedEnd)
         {
@@ -306,7 +306,7 @@ public class RenderSliverList : RenderSliverMultiBoxAdaptor
                 lastIndex: IndexOf(LastChild!),
                 leadingScrollOffset: ChildScrollOffset(FirstChild!),
                 trailingScrollOffset: endScrollOffset);
-            Debug.Assert(estimatedMaxScrollOffset
+            DebugAssertions.Assert(estimatedMaxScrollOffset
                 >= endScrollOffset - ChildScrollOffset(FirstChild!)!.Value);
         }
 

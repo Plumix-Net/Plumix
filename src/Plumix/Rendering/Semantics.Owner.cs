@@ -52,8 +52,8 @@ public partial class SemanticsOwner
 
     internal void UnregisterNode(SemanticsNode node)
     {
-        Debug.Assert(_nodes.ContainsKey(node.Id));
-        Debug.Assert(!_detachedNodes.Contains(node));
+        DebugAssertions.Assert(_nodes.ContainsKey(node.Id));
+        DebugAssertions.Assert(!_detachedNodes.Contains(node));
         if (_nodes.TryGetValue(node.Id, out SemanticsNode? registered) && ReferenceEquals(registered, node))
         {
             _nodes.Remove(node.Id);
@@ -125,13 +125,13 @@ public partial class SemanticsOwner
             visitedNodes.AddRange(localDirtyNodes);
             foreach (SemanticsNode node in localDirtyNodes)
             {
-                Debug.Assert(node.IsDirty);
-                Debug.Assert(node.Parent is null
+                DebugAssertions.Assert(node.IsDirty);
+                DebugAssertions.Assert(node.Parent is null
                              || !node.Parent.IsPartOfNodeMerging
                              || node.IsMergedIntoParent);
                 if (node.IsPartOfNodeMerging)
                 {
-                    Debug.Assert(node.MergeAllDescendantsIntoThisNode || node.Parent is not null);
+                    DebugAssertions.Assert(node.MergeAllDescendantsIntoThisNode || node.Parent is not null);
                     if (node.Parent is { } parent && parent.IsPartOfNodeMerging)
                     {
                         // One level per iteration, until the walk reaches the merge root.
@@ -174,7 +174,7 @@ public partial class SemanticsOwner
         SemanticsUpdateBuilder builder = SemanticsBinding.Instance.CreateSemanticsUpdateBuilder();
         foreach (SemanticsNode node in visitedNodes)
         {
-            Debug.Assert(node.Parent?.IsDirty != true);
+            DebugAssertions.Assert(node.Parent?.IsDirty != true);
             if (node.IsDirty && node.Attached)
             {
                 node.AddToUpdate(builder, customSemanticsActionIds);
@@ -218,7 +218,7 @@ public partial class SemanticsOwner
                             node.TraversalParentIdentifier!,
                             out SemanticsNode? existing)
                         || ReferenceEquals(existing, node);
-        Debug.Assert(
+        DebugAssertions.Assert(
             isUnique,
             "The traversalParentIdentifier must be unique. No two semantics nodes can share the "
             + "same traversalParentIdentifier.");

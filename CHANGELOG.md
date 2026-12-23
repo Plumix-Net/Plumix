@@ -31,6 +31,19 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `AsyncSnapshot` prints as in Dart and rethrows with the given stack trace (`async.dart`)
 - Fixed: properties whose default is null are hidden when null in diagnostics (`diagnostics.dart`)
 - Fixed: a `SemanticsConfiguration` marked twice by a child delegate asserts (`semantics.dart`)
+- Fixed: a failed framework assert throws `AssertionError` instead of ending the process in debug builds.
+- Fixed: slotted children move between slots by key; duplicate keys report it (`slotted_render_object_widget.dart`).
+- Breaking: `MultiChildLayoutDelegate` misuse is a debug `FlutterError`, as in Dart (`custom_layout.dart`).
+- Fixed: `RenderListBody` has dry layout, dry and actual baselines; bad constraints explain it (`list_body.dart`).
+- Breaking: `Flow` painting a child twice is a `FlutterError`; opacity is not range checked (`flow.dart`).
+- Breaking: `DisposableBuildContext`, `Transform.Scale` and `ImageIcon` misuse is a debug assert, as in Dart.
+- Added: `ColorFilter.Saturation`; `ChangeNotifier.HasListeners` is virtual; `MethodChannel` can be overridden.
+- Fixed: `State.SetState` can be overridden (`framework.dart`).
+- Breaking: `WidgetStateBorderSide.Lerp` takes and returns `WidgetStateProperty<BorderSide?>?` (`widget_state.dart`).
+- Fixed: menu and search bar sides fade when one end has none (`menu_style.dart`, `search_bar_theme.dart`).
+- Breaking: `ImageConfiguration` uses `Locale` and `TargetPlatform`; `ImageTargetPlatform` is gone.
+- Fixed: images resolve with the locale of `Localizations`, not the current culture (`image.dart`).
+- Fixed: `AssetBundle` prints its identity as in Dart (`asset_bundle.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

@@ -115,7 +115,7 @@ public class RenderIndexedStack : RenderStack
             child = ChildAfter(child);
         }
 
-        Debug.Assert(FirstChild is null || child is not null);
+        DebugAssertions.Assert(FirstChild is null || child is not null);
         return child;
     }
 

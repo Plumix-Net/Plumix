@@ -22,7 +22,7 @@ public class GravitySimulation : Simulation
     /// </summary>
     public GravitySimulation(double acceleration, double distance, double endDistance, double velocity)
     {
-        System.Diagnostics.Debug.Assert(endDistance >= 0);
+        DebugAssertions.Assert(endDistance >= 0);
         _a = acceleration;
         _x = distance;
         _v = velocity;

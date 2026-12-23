@@ -36,7 +36,7 @@ public class PaintingContext : ClipContext
     public static void RepaintCompositedChild(RenderObject child, bool debugAlsoPaintedParent = false)
     {
         ArgumentNullException.ThrowIfNull(child);
-        Debug.Assert(child.NeedsPaint);
+        DebugAssertions.Assert(child.NeedsPaint);
         RepaintCompositedChildInternal(child, debugAlsoPaintedParent);
     }
 
@@ -46,7 +46,7 @@ public class PaintingContext : ClipContext
         bool debugAlsoPaintedParent = false,
         PaintingContext? childContext = null)
     {
-        Debug.Assert(child.IsRepaintBoundary);
+        DebugAssertions.Assert(child.IsRepaintBoundary);
         if (Constants.KDebugMode)
         {
             child.DebugRegisterRepaintBoundaryPaint(
@@ -57,12 +57,12 @@ public class PaintingContext : ClipContext
         var childLayer = child._layer as OffsetLayer;
         if (childLayer is null)
         {
-            Debug.Assert(debugAlsoPaintedParent);
+            DebugAssertions.Assert(debugAlsoPaintedParent);
             childLayer = child.UpdateCompositedLayerForRepaint();
         }
         else
         {
-            Debug.Assert(debugAlsoPaintedParent || childLayer.Attached);
+            DebugAssertions.Assert(debugAlsoPaintedParent || childLayer.Attached);
             Offset debugOldOffset = childLayer.Offset;
             childLayer.RemoveAllChildren();
             OffsetLayer updatedLayer = child.UpdateCompositedLayerForRepaint();
@@ -74,7 +74,7 @@ public class PaintingContext : ClipContext
                     + "for more information on how to correctly implement this method.");
             }
 
-            Debug.Assert(debugOldOffset == updatedLayer.Offset);
+            DebugAssertions.Assert(debugOldOffset == updatedLayer.Offset);
         }
 
         if (Constants.KDebugMode)
@@ -84,7 +84,7 @@ public class PaintingContext : ClipContext
 
         childContext ??= new PaintingContext(childLayer, child.PaintBounds);
         child._paintWithContext(childContext, new Offset(0, 0));
-        Debug.Assert(ReferenceEquals(childLayer, child._layer));
+        DebugAssertions.Assert(ReferenceEquals(childLayer, child._layer));
         childContext.StopRecordingIfNeeded();
     }
 
@@ -93,9 +93,9 @@ public class PaintingContext : ClipContext
     public static void UpdateLayerProperties(RenderObject child)
     {
         ArgumentNullException.ThrowIfNull(child);
-        Debug.Assert(child.IsRepaintBoundary && child._wasRepaintBoundary);
-        Debug.Assert(!child.NeedsPaint);
-        Debug.Assert(child._layer is not null);
+        DebugAssertions.Assert(child.IsRepaintBoundary && child._wasRepaintBoundary);
+        DebugAssertions.Assert(!child.NeedsPaint);
+        DebugAssertions.Assert(child._layer is not null);
 
         var childLayer = (OffsetLayer)child._layer!;
         Offset debugOldOffset = childLayer.Offset;
@@ -108,7 +108,7 @@ public class PaintingContext : ClipContext
                 + "for more information on how to correctly implement this method.");
         }
 
-        Debug.Assert(debugOldOffset == updatedLayer.Offset);
+        DebugAssertions.Assert(debugOldOffset == updatedLayer.Offset);
     }
 
     /// <remarks>Flutter's <c>PaintingContext.debugInstrumentRepaintCompositedChild</c>.</remarks>
@@ -140,7 +140,7 @@ public class PaintingContext : ClipContext
         }
         else if (child._wasRepaintBoundary)
         {
-            Debug.Assert(child._layer is OffsetLayer);
+            DebugAssertions.Assert(child._layer is OffsetLayer);
             child._layer = null;
             child._paintWithContext(this, offset);
         }
@@ -153,8 +153,8 @@ public class PaintingContext : ClipContext
     /// <remarks>Flutter's <c>PaintingContext._compositeChild</c>.</remarks>
     private void CompositeChild(RenderObject child, Offset offset)
     {
-        Debug.Assert(!IsRecording);
-        Debug.Assert(child.IsRepaintBoundary);
+        DebugAssertions.Assert(!IsRecording);
+        DebugAssertions.Assert(child.IsRepaintBoundary);
 
         // Create a layer for our child, and paint the child into it.
         if (child.NeedsPaint || !child._wasRepaintBoundary)
@@ -178,7 +178,7 @@ public class PaintingContext : ClipContext
             }
         }
 
-        Debug.Assert(child._layer is OffsetLayer);
+        DebugAssertions.Assert(child._layer is OffsetLayer);
         var childOffsetLayer = (OffsetLayer)child._layer!;
         childOffsetLayer.Offset = offset;
         AppendLayer(childOffsetLayer);
@@ -207,7 +207,7 @@ public class PaintingContext : ClipContext
     protected virtual void AppendLayer(Layer layer)
     {
         ArgumentNullException.ThrowIfNull(layer);
-        Debug.Assert(!IsRecording);
+        DebugAssertions.Assert(!IsRecording);
         layer.Remove();
         _containerLayer.Append(layer);
     }
@@ -248,7 +248,7 @@ public class PaintingContext : ClipContext
     /// <remarks>Flutter's <c>PaintingContext._startRecording</c>.</remarks>
     private void StartRecording()
     {
-        Debug.Assert(!IsRecording);
+        DebugAssertions.Assert(!IsRecording);
         _currentLayer = new PictureLayer(EstimatedBounds);
         _recorder = new PictureRecorder();
         _canvas = new Canvas(_recorder);

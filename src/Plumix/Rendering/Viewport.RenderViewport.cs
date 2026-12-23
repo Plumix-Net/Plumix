@@ -1604,7 +1604,7 @@ public class RenderShrinkWrappingViewport : RenderViewportBase<SliverLogicalCont
 
     public override double ComputeChildMainAxisPosition(RenderSliver child, double parentMainAxisPosition)
     {
-        Debug.Assert(HasSize);
+        DebugAssertions.Assert(HasSize);
         double layoutOffset = ((SliverLogicalParentData)child.parentData!).LayoutOffset!.Value;
         return ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
             child.Constraints.AxisDirection,

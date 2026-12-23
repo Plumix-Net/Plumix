@@ -165,7 +165,7 @@ public class RenderCustomPaint : RenderProxyBox
         // Check if we need to repaint.
         if (newPainter is null)
         {
-            Debug.Assert(oldPainter is not null); // We should be called only for changes.
+            DebugAssertions.Assert(oldPainter is not null); // We should be called only for changes.
             MarkNeedsPaint();
         }
         else if (oldPainter is null
@@ -184,7 +184,7 @@ public class RenderCustomPaint : RenderProxyBox
         // Check if we need to rebuild semantics.
         if (newPainter is null)
         {
-            Debug.Assert(oldPainter is not null); // We should be called only for changes.
+            DebugAssertions.Assert(oldPainter is not null); // We should be called only for changes.
             if (Attached)
             {
                 MarkNeedsSemanticsUpdate();
@@ -470,9 +470,9 @@ public class RenderCustomPaint : RenderProxyBox
         }
 
         // We've scanned the whole list.
-        Debug.Assert(oldChildrenTop == oldChildrenBottom + 1);
-        Debug.Assert(newChildrenTop == newChildrenBottom + 1);
-        Debug.Assert(newChildSemantics.Count - newChildrenTop == oldSemantics.Count - oldChildrenTop);
+        DebugAssertions.Assert(oldChildrenTop == oldChildrenBottom + 1);
+        DebugAssertions.Assert(newChildrenTop == newChildrenBottom + 1);
+        DebugAssertions.Assert(newChildSemantics.Count - newChildrenTop == oldSemantics.Count - oldChildrenTop);
 
         // Update the bottom of the list.
         while (newChildrenTop < newChildSemantics.Count)
@@ -516,7 +516,7 @@ public class RenderCustomPaint : RenderProxyBox
 
     private static SemanticsNode UpdateSemanticsChild(SemanticsNode? oldChild, CustomPainterSemantics newSemantics)
     {
-        Debug.Assert(oldChild is null || CanUpdateSemanticsChild(oldChild, newSemantics));
+        DebugAssertions.Assert(oldChild is null || CanUpdateSemanticsChild(oldChild, newSemantics));
 
         SemanticsNode newChild = oldChild ?? new SemanticsNode(key: newSemantics.Key);
         newChild.UpdateWith(

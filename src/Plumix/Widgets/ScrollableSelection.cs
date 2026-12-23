@@ -202,7 +202,7 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
     {
         if (_currentDragEndRelatedToOrigin is null && _currentDragStartRelatedToOrigin is null)
         {
-            Debug.Assert(!_selectionStartsInScrollable);
+            DebugAssertions.Assert(!_selectionStartsInScrollable);
             _selectionStartsInScrollable = GlobalPositionInScrollable(@event.GlobalPosition);
         }
 
@@ -279,7 +279,7 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
         if (CurrentSelectionStartIndex != -1 && (_currentDragStartRelatedToOrigin is null || forceUpdateStart))
         {
             SelectionGeometry geometry = Selectables[CurrentSelectionStartIndex].Value;
-            Debug.Assert(geometry.HasSelection);
+            DebugAssertions.Assert(geometry.HasSelection);
             SelectionPoint start = geometry.StartSelectionPoint!;
             Matrix4 childTransform = Selectables[CurrentSelectionStartIndex].GetTransformTo(box);
             Offset localDragStart = MatrixUtils.TransformPoint(
@@ -293,7 +293,7 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
         if (CurrentSelectionEndIndex != -1 && (_currentDragEndRelatedToOrigin is null || forceUpdateEnd))
         {
             SelectionGeometry geometry = Selectables[CurrentSelectionEndIndex].Value;
-            Debug.Assert(geometry.HasSelection);
+            DebugAssertions.Assert(geometry.HasSelection);
             SelectionPoint end = geometry.EndSelectionPoint!;
             Matrix4 childTransform = Selectables[CurrentSelectionEndIndex].GetTransformTo(box);
             Offset localDragEnd = MatrixUtils.TransformPoint(
@@ -307,9 +307,9 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
 
     protected override SelectionResult HandleSelectAll(SelectAllSelectionEvent @event)
     {
-        Debug.Assert(!_selectionStartsInScrollable);
+        DebugAssertions.Assert(!_selectionStartsInScrollable);
         SelectionResult result = base.HandleSelectAll(@event);
-        Debug.Assert((CurrentSelectionStartIndex == -1) == (CurrentSelectionEndIndex == -1));
+        DebugAssertions.Assert((CurrentSelectionStartIndex == -1) == (CurrentSelectionEndIndex == -1));
         if (CurrentSelectionStartIndex != -1)
         {
             UpdateDragLocationsFromGeometries();

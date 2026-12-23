@@ -245,7 +245,7 @@ public class EdgeDraggingAutoScroller
             return;
         }
 
-        Debug.Assert(!_scrolling, "An auto scroll is already in flight.");
+        DebugAssertions.Assert(!_scrolling, "An auto scroll is already in flight.");
         EventLoop.RunAsync(Scroll);
     }
 
@@ -266,7 +266,7 @@ public class EdgeDraggingAutoScroller
             transform,
             Rect.FromLTWH(0, 0, scrollRenderBox.Size.Width, scrollRenderBox.Size.Height));
         Rect transformedDragTarget = MatrixUtils.TransformRect(transform, _dragTargetRelatedToScrollOrigin);
-        Debug.Assert(
+        DebugAssertions.Assert(
             globalRect.Size.Width + Constants.PrecisionErrorTolerance >= transformedDragTarget.Width
             && globalRect.Size.Height + Constants.PrecisionErrorTolerance >= transformedDragTarget.Height,
             "Drag target size is larger than scrollable size, which may cause bouncing");

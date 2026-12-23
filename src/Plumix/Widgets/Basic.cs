@@ -234,20 +234,12 @@ public class Transform : SingleChildRenderObjectWidget
         FilterQuality? filterQuality = null,
         Key? key = null)
     {
-        if (scale is null && scaleX is null && scaleY is null)
-        {
-            throw new ArgumentException(
-                "At least one of 'scale', 'scaleX' and 'scaleY' is required to be non-null",
-                nameof(scale));
-        }
-
-        if (scale is not null && (scaleX is not null || scaleY is not null))
-        {
-            throw new ArgumentException(
-                "If 'scale' is non-null then 'scaleX' and 'scaleY' must be left null",
-                nameof(scale));
-        }
-
+        DebugAssertions.Assert(
+            !(scale is null && scaleX is null && scaleY is null),
+            "At least one of 'scale', 'scaleX' and 'scaleY' is required to be non-null");
+        DebugAssertions.Assert(
+            scale is null || (scaleX is null && scaleY is null),
+            "If 'scale' is non-null then 'scaleX' and 'scaleY' must be left null");
         return new Transform(
             Matrix4.Diagonal3Values(scale ?? scaleX ?? 1.0, scale ?? scaleY ?? 1.0, 1.0),
             child,

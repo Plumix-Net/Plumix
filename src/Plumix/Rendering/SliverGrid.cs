@@ -316,17 +316,17 @@ public class SliverGridDelegateWithFixedCrossAxisCount : SliverGridDelegate
 
     private bool DebugAssertIsValid()
     {
-        Debug.Assert(CrossAxisCount > 0);
-        Debug.Assert(MainAxisSpacing >= 0.0);
-        Debug.Assert(CrossAxisSpacing >= 0.0);
-        Debug.Assert(ChildAspectRatio > 0.0);
+        DebugAssertions.Assert(CrossAxisCount > 0);
+        DebugAssertions.Assert(MainAxisSpacing >= 0.0);
+        DebugAssertions.Assert(CrossAxisSpacing >= 0.0);
+        DebugAssertions.Assert(ChildAspectRatio > 0.0);
         return true;
     }
 
     /// <inheritdoc />
     public override SliverGridLayout GetLayout(SliverConstraints constraints)
     {
-        Debug.Assert(DebugAssertIsValid());
+        DebugAssertions.Assert(DebugAssertIsValid());
         double usableCrossAxisExtent = Math.Max(
             0.0,
             constraints.CrossAxisExtent - CrossAxisSpacing * (CrossAxisCount - 1));
@@ -420,18 +420,18 @@ public class SliverGridDelegateWithMaxCrossAxisExtent : SliverGridDelegate
 
     private bool DebugAssertIsValid(double crossAxisExtent)
     {
-        Debug.Assert(crossAxisExtent > 0.0);
-        Debug.Assert(MaxCrossAxisExtent > 0.0);
-        Debug.Assert(MainAxisSpacing >= 0.0);
-        Debug.Assert(CrossAxisSpacing >= 0.0);
-        Debug.Assert(ChildAspectRatio > 0.0);
+        DebugAssertions.Assert(crossAxisExtent > 0.0);
+        DebugAssertions.Assert(MaxCrossAxisExtent > 0.0);
+        DebugAssertions.Assert(MainAxisSpacing >= 0.0);
+        DebugAssertions.Assert(CrossAxisSpacing >= 0.0);
+        DebugAssertions.Assert(ChildAspectRatio > 0.0);
         return true;
     }
 
     /// <inheritdoc />
     public override SliverGridLayout GetLayout(SliverConstraints constraints)
     {
-        Debug.Assert(DebugAssertIsValid(constraints.CrossAxisExtent));
+        DebugAssertions.Assert(DebugAssertIsValid(constraints.CrossAxisExtent));
         int crossAxisCount = (int)Math.Ceiling(
             constraints.CrossAxisExtent / (MaxCrossAxisExtent + CrossAxisSpacing));
 
@@ -545,9 +545,9 @@ public class RenderSliverGrid : RenderSliverMultiBoxAdaptor
         childManager.SetDidUnderflow(false);
 
         double scrollOffset = constraints.ScrollOffset + constraints.CacheOrigin;
-        Debug.Assert(scrollOffset >= 0.0);
+        DebugAssertions.Assert(scrollOffset >= 0.0);
         double remainingExtent = constraints.RemainingCacheExtent;
-        Debug.Assert(remainingExtent >= 0.0);
+        DebugAssertions.Assert(remainingExtent >= 0.0);
         double targetEndScrollOffset = scrollOffset + remainingExtent;
 
         SliverGridLayout layout = _gridDelegate.GetLayout(constraints);
@@ -596,7 +596,7 @@ public class RenderSliverGrid : RenderSliverMultiBoxAdaptor
             var childParentData = (SliverGridParentData)child.parentData!;
             childParentData.LayoutOffset = gridGeometry.ScrollOffset;
             childParentData.CrossAxisOffset = gridGeometry.CrossAxisOffset;
-            Debug.Assert(childParentData.Index == index);
+            DebugAssertions.Assert(childParentData.Index == index);
             trailingChildWithLayout ??= child;
             trailingScrollOffset = Math.Max(trailingScrollOffset, gridGeometry.TrailingScrollOffset);
         }
@@ -637,15 +637,15 @@ public class RenderSliverGrid : RenderSliverMultiBoxAdaptor
             var childParentData = (SliverGridParentData)child.parentData!;
             childParentData.LayoutOffset = gridGeometry.ScrollOffset;
             childParentData.CrossAxisOffset = gridGeometry.CrossAxisOffset;
-            Debug.Assert(childParentData.Index == index);
+            DebugAssertions.Assert(childParentData.Index == index);
             trailingScrollOffset = Math.Max(trailingScrollOffset, gridGeometry.TrailingScrollOffset);
         }
 
         int lastIndex = IndexOf(LastChild!);
 
-        Debug.Assert(DebugAssertChildListIsNonEmptyAndContiguous());
-        Debug.Assert(IndexOf(FirstChild!) == firstIndex);
-        Debug.Assert(targetLastIndex is null || lastIndex <= targetLastIndex);
+        DebugAssertions.Assert(DebugAssertChildListIsNonEmptyAndContiguous());
+        DebugAssertions.Assert(IndexOf(FirstChild!) == firstIndex);
+        DebugAssertions.Assert(targetLastIndex is null || lastIndex <= targetLastIndex);
 
         double estimatedTotalExtent = reachedEnd
             ? trailingScrollOffset

@@ -756,7 +756,7 @@ internal sealed class ContrastReport
         }
 
         double averageLightness = totalLightness / count;
-        System.Diagnostics.Debug.Assert(!double.IsNaN(averageLightness));
+        DebugAssertions.Assert(!double.IsNaN(averageLightness));
 
         KeyValuePair<Color, int>? lightColor = null;
         KeyValuePair<Color, int>? darkColor = null;

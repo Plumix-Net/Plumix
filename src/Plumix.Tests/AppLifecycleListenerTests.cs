@@ -156,7 +156,7 @@ public sealed class AppLifecycleListenerTests
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DisposableBuildContext_DetectsOwnerThatFailedToDisposeIt()
     {
         var widget = new ContextOwnerWidget(disposeHandle: false);
@@ -165,17 +165,17 @@ public sealed class AppLifecycleListenerTests
 
         root.UnmountRoot();
 
-        Assert.Throws<InvalidOperationException>(() => _ = state.Handle!.Context);
+        Assert.Throws<AssertionError>(() => _ = state.Handle!.Context);
         state.Handle!.Dispose();
         Assert.Null(state.Handle.Context);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DisposableBuildContext_RequiresMountedState()
     {
         var state = new ContextOwnerState(disposeHandle: true);
 
-        Assert.Throws<ArgumentException>(() => new DisposableBuildContext<ContextOwnerState>(state));
+        Assert.Throws<AssertionError>(() => new DisposableBuildContext<ContextOwnerState>(state));
     }
 
     [Fact]

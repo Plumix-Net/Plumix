@@ -122,12 +122,12 @@ public class ContainerParentDataMixin<TChild>(IParentData owner) : IContainerPar
     /// Clear the sibling pointers.
     public void Detach()
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             previousSibling == null,
             "Pointers to siblings must be nulled before detaching ParentData."
         );
 
-        Debug.Assert(nextSibling == null, "Pointers to siblings must be nulled before detaching ParentData.");
+        DebugAssertions.Assert(nextSibling == null, "Pointers to siblings must be nulled before detaching ParentData.");
 
         owner.Detach();
     }
@@ -197,16 +197,16 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
 
     public void Insert(TChild child, TChild? after = null)
     {
-        Debug.Assert(!ReferenceEquals(child, owner), "A RenderObject cannot be inserted into itself.");
-        Debug.Assert(
+        DebugAssertions.Assert(!ReferenceEquals(child, owner), "A RenderObject cannot be inserted into itself.");
+        DebugAssertions.Assert(
             !ReferenceEquals(after, owner),
             "A RenderObject cannot simultaneously be both the parent and the sibling of another "
             + "RenderObject.");
-        Debug.Assert(!ReferenceEquals(child, after), "A RenderObject cannot be inserted after itself.");
-        Debug.Assert(!ReferenceEquals(child, _firstChild));
-        Debug.Assert(!ReferenceEquals(child, _lastChild));
+        DebugAssertions.Assert(!ReferenceEquals(child, after), "A RenderObject cannot be inserted after itself.");
+        DebugAssertions.Assert(!ReferenceEquals(child, _firstChild));
+        DebugAssertions.Assert(!ReferenceEquals(child, _lastChild));
         owner.AdoptChild(child);
-        Debug.Assert(
+        DebugAssertions.Assert(
             child.parentData is TParentData,
             $"A child of {owner.GetType().Name} has parentData of type "
             + $"{child.parentData?.GetType().Name}, which does not conform to {typeof(TParentData).Name}. "
@@ -307,7 +307,7 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
         var childParentData = (TParentData)child.parentData!;
         while (childParentData.previousSibling is not null)
         {
-            Debug.Assert(!ReferenceEquals(childParentData.previousSibling, child));
+            DebugAssertions.Assert(!ReferenceEquals(childParentData.previousSibling, child));
             child = childParentData.previousSibling!;
             childParentData = (TParentData)child.parentData!;
         }
@@ -321,7 +321,7 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
         var childParentData = (TParentData)child.parentData!;
         while (childParentData.nextSibling is not null)
         {
-            Debug.Assert(!ReferenceEquals(childParentData.nextSibling, child));
+            DebugAssertions.Assert(!ReferenceEquals(childParentData.nextSibling, child));
             child = childParentData.nextSibling!;
             childParentData = (TParentData)child.parentData!;
         }
@@ -331,10 +331,10 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
 
     public void Move(TChild child, TChild? after = null)
     {
-        Debug.Assert(!ReferenceEquals(child, owner));
-        Debug.Assert(!ReferenceEquals(after, owner));
-        Debug.Assert(!ReferenceEquals(child, after));
-        Debug.Assert(ReferenceEquals(child.Parent, owner));
+        DebugAssertions.Assert(!ReferenceEquals(child, owner));
+        DebugAssertions.Assert(!ReferenceEquals(after, owner));
+        DebugAssertions.Assert(!ReferenceEquals(child, after));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, owner));
         if (ReferenceEquals(ChildBefore(child), after))
         {
             return;
@@ -353,7 +353,7 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
 
     public TChild? ChildAfter(TChild child)
     {
-        Debug.Assert(child.Parent == owner);
+        DebugAssertions.Assert(child.Parent == owner);
 
         TParentData childParentData = (TParentData)child.parentData!;
 
@@ -362,7 +362,7 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
 
     public TChild? ChildBefore(TChild child)
     {
-        Debug.Assert(child.Parent == owner);
+        DebugAssertions.Assert(child.Parent == owner);
         TParentData childParentData = (TParentData)child.parentData!;
         return childParentData.previousSibling;
     }
@@ -373,11 +373,11 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
     private void _insertIntoChildList(TChild child, TChild? after = null)
     {
         TParentData childParentData = (TParentData)child.parentData!;
-        Debug.Assert(childParentData.nextSibling is null);
-        Debug.Assert(childParentData.previousSibling is null);
+        DebugAssertions.Assert(childParentData.nextSibling is null);
+        DebugAssertions.Assert(childParentData.previousSibling is null);
 
         _childCount += 1;
-        Debug.Assert(_childCount > 0);
+        DebugAssertions.Assert(_childCount > 0);
 
         if (after == null)
         {
@@ -394,16 +394,16 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
         }
         else
         {
-            Debug.Assert(_firstChild is not null);
-            Debug.Assert(_lastChild is not null);
-            Debug.Assert(DebugUltimatePreviousSiblingOf(after, equals: _firstChild));
-            Debug.Assert(DebugUltimateNextSiblingOf(after, equals: _lastChild));
+            DebugAssertions.Assert(_firstChild is not null);
+            DebugAssertions.Assert(_lastChild is not null);
+            DebugAssertions.Assert(DebugUltimatePreviousSiblingOf(after, equals: _firstChild));
+            DebugAssertions.Assert(DebugUltimateNextSiblingOf(after, equals: _lastChild));
             var afterParentData = (TParentData)after.parentData!;
 
             if (afterParentData.nextSibling == null)
             {
                 // insert at the end (_lastChild); we'll end up with two or more children
-                Debug.Assert(after == _lastChild);
+                DebugAssertions.Assert(after == _lastChild);
                 childParentData.previousSibling = after;
                 afterParentData.nextSibling = child;
                 _lastChild = child;
@@ -424,21 +424,21 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
                 childPreviousSiblingParentData.nextSibling = child;
                 childNextSiblingParentData.previousSibling = child;
 
-                Debug.Assert(afterParentData.nextSibling == child);
+                DebugAssertions.Assert(afterParentData.nextSibling == child);
             }
         }
     }
 
     private void _removeFromChildList(TChild child)
     {
-        Debug.Assert(DebugUltimatePreviousSiblingOf(child, equals: _firstChild));
-        Debug.Assert(DebugUltimateNextSiblingOf(child, equals: _lastChild));
-        Debug.Assert(_childCount >= 0);
+        DebugAssertions.Assert(DebugUltimatePreviousSiblingOf(child, equals: _firstChild));
+        DebugAssertions.Assert(DebugUltimateNextSiblingOf(child, equals: _lastChild));
+        DebugAssertions.Assert(_childCount >= 0);
         var childParentData = (TParentData)child.parentData!;
 
         if (childParentData.previousSibling == null)
         {
-            Debug.Assert(ReferenceEquals(_firstChild, child));
+            DebugAssertions.Assert(ReferenceEquals(_firstChild, child));
             _firstChild = childParentData.nextSibling;
         }
         else
@@ -449,7 +449,7 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
 
         if (childParentData.nextSibling == null)
         {
-            Debug.Assert(ReferenceEquals(_lastChild, child));
+            DebugAssertions.Assert(ReferenceEquals(_lastChild, child));
             _lastChild = childParentData.previousSibling;
         }
         else

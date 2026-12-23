@@ -154,7 +154,6 @@ public sealed class ImageWidgetTests : IDisposable
         var box = Assert.IsType<SizedBox>(emptyHarness.FindWidget<SizedBox>());
         Assert.Equal(24, box.Width);
         Assert.Equal(24, box.Height);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ImageIcon(provider, size: -1));
     }
 
     [Fact]

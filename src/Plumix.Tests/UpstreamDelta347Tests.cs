@@ -162,12 +162,12 @@ public sealed class UpstreamDelta347Tests : IDisposable
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ImageIcon_UseOriginalColorsDropsTheTintAndRejectsAnExplicitColor()
     {
         var provider = new TestImageProvider("icon");
         Assert.False(new ImageIcon(provider).UseOriginalColors);
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new ImageIcon(provider, color: Green, useOriginalColors: true));
 
         var owner = TestBuildOwner.Create();

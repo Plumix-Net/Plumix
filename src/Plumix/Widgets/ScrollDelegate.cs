@@ -626,8 +626,8 @@ public class TwoDimensionalChildBuilderDelegate : TwoDimensionalChildDelegate
         bool addAutomaticKeepAlives = true)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        Debug.Assert(maxYIndex is null or >= -1);
-        Debug.Assert(maxXIndex is null or >= -1);
+        DebugAssertions.Assert(maxYIndex is null or >= -1);
+        DebugAssertions.Assert(maxXIndex is null or >= -1);
         Builder = builder;
         AddRepaintBoundaries = addRepaintBoundaries;
         AddAutomaticKeepAlives = addAutomaticKeepAlives;
