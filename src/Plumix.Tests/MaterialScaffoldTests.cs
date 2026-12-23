@@ -2626,7 +2626,7 @@ public sealed class MaterialScaffoldTests
                 data: ThemeData.Light,
                 child: new Navigator(
                     onGenerateRoute: BuildRoute,
-                    initialRouteName: "/")));
+                    initialRoute: "/")));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -2721,7 +2721,7 @@ public sealed class MaterialScaffoldTests
                 data: ThemeData.Light,
                 child: new Navigator(
                     onGenerateRoute: BuildRoute,
-                    initialRouteName: "/")));
+                    initialRoute: "/")));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -2777,7 +2777,7 @@ public sealed class MaterialScaffoldTests
                 data: ThemeData.Light,
                 child: new Navigator(
                     onGenerateRoute: BuildRoute,
-                    initialRouteName: "/")));
+                    initialRoute: "/")));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));

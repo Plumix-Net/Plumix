@@ -13,7 +13,7 @@ namespace Plumix.Widgets;
 // hiding on scroll start and re-showing on scroll end.
 public partial class EditableText
 {
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         // --------------------------------------------------------------- scrolling
 

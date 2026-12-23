@@ -270,7 +270,7 @@ public sealed class SearchAnchorDartParityTests : IDisposable
                                     isFullScreen: true,
                                     builder: OpenViewButton,
                                     suggestionsBuilder: NoSuggestions))),
-                            initialRouteData: new RouteData("/")));
+                            initialRoute: "/"));
                 }))));
 
         // Open search view.

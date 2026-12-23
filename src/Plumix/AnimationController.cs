@@ -179,7 +179,7 @@ public class AnimationController : Animation<double>, IDisposable
     public void Reset() => SetValue(LowerBound);
 
     /// <summary>Starts running this animation forwards (towards the end).</summary>
-    public TickerFuture Forward(double? from = null)
+    public virtual TickerFuture Forward(double? from = null)
     {
         if (Duration is null)
         {
@@ -200,7 +200,7 @@ public class AnimationController : Animation<double>, IDisposable
     }
 
     /// <summary>Starts running this animation in reverse (towards the beginning).</summary>
-    public TickerFuture Reverse(double? from = null)
+    public virtual TickerFuture Reverse(double? from = null)
     {
         if (Duration is null && ReverseDuration is null)
         {

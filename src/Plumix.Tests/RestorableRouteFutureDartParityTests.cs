@@ -139,7 +139,7 @@ public sealed class RestorableRouteFutureDartParityTests
                     new MediaQuery(
                         data: MediaQueryData.FromView(View.Of(context)),
                         child: new Navigator(
-                            initialRouteName: "home",
+                            initialRoute: "home",
                             restorationScopeId: "app",
                             onGenerateRoute: settings => new MaterialPageRoute(
                                 settings: settings,

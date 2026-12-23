@@ -195,7 +195,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/",
+                initialRoute: "/",
                 observers: [routeObserver]));
 
         root.Attach(owner);
@@ -266,7 +266,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/",
+                initialRoute: "/",
                 observers: [routeObserver]));
 
         root.Attach(owner);
@@ -329,7 +329,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/",
+                initialRoute: "/",
                 observers: [routeObserver]));
 
         root.Attach(owner);
@@ -539,7 +539,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -596,7 +596,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -656,7 +656,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -736,7 +736,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -793,7 +793,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/",
+                initialRoute: "/",
                 observers: [observer]));
 
         root.Attach(owner);
@@ -857,7 +857,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -917,7 +917,7 @@ public sealed class NavigationTests
         var root = new TestRootElement(
             new Navigator(
                 onGenerateRoute: OnGenerateRoute,
-                initialRouteName: "/"));
+                initialRoute: "/"));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -964,47 +964,6 @@ public sealed class NavigationTests
         Assert.NotNull(rootRoute);
         navigatorState!.RemoveRoute(rootRoute!);
         Assert.Null(navigatorState.CurrentRoute);
-    }
-
-    [Fact]
-    public void Navigator_InitialRouteData_PassesParsedQueryAndArguments()
-    {
-        var owner = TestBuildOwner.Create();
-        RouteData? capturedRouteData = null;
-        string currentPageName = string.Empty;
-
-        Route? OnGenerateRoute(RouteSettings settings)
-        {
-            if (settings.Name != "/details")
-            {
-                return null;
-            }
-
-            return new BuilderPageRoute(
-                builder: _ =>
-                {
-                    capturedRouteData = Assert.IsType<RouteData>(settings.Arguments);
-                    currentPageName = settings.Name ?? string.Empty;
-                    return new SizedBox(width: 1, height: 1);
-                },
-                settings: settings);
-        }
-
-        var root = new TestRootElement(
-            new Navigator(
-                onGenerateRoute: OnGenerateRoute,
-                initialRouteData: RouteData.FromLocation("/details?id=42&tab=main", arguments: "payload")));
-
-        root.Attach(owner);
-        owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
-        owner.PumpFrame();
-
-        Assert.Equal("/details", currentPageName);
-        Assert.NotNull(capturedRouteData);
-        Assert.Equal("/details", capturedRouteData!.Name);
-        Assert.Equal("42", capturedRouteData.QueryParameters["id"]);
-        Assert.Equal("main", capturedRouteData.QueryParameters["tab"]);
-        Assert.Equal("payload", capturedRouteData.Arguments);
     }
 
     [Fact]

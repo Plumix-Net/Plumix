@@ -8,6 +8,11 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+- Breaking: `Navigator` has Dart's one constructor: `initialRoute` is a name, `Pages` is never null (`navigator.dart`).
+- Breaking: `RouteData` is gone; `PushNamed` hands the whole name, query included, to `onGenerateRoute` (`navigator`).
+- Breaking: `RouteListFactory` and `InitialRouteListFactory` take Dart's names (`navigator.dart`, `app.dart`).
+- Fixed: `Navigator` reports wrong `pages` arguments as `FlutterError`s, checks observer ownership (`navigator.dart`).
+- `EditableTextState`, `RenderEditable` selection methods and `AnimationController.Forward` can be overridden.
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

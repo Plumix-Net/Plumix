@@ -8,7 +8,7 @@ namespace Plumix.Widgets;
 
 public partial class EditableText
 {
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         private int _batchEditDepth;
 
@@ -31,7 +31,7 @@ public partial class EditableText
             PlatformDefaults.IsWeb || PlatformDefaults.TargetPlatform == TargetPlatform.MacOS || !Widget.ReadOnly;
 
         /// <summary>The render object this state configures. Dart's <c>renderEditable</c>.</summary>
-        public RenderEditable RenderEditableObject =>
+        public virtual RenderEditable RenderEditableObject =>
             RenderEditable ?? throw new InvalidOperationException("_Editable must be mounted.");
 
         // ------------------------------------------------------------- TextInputClient

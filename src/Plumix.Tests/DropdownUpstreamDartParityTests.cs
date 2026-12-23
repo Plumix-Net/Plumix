@@ -77,7 +77,7 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
                 child: new MediaQuery(
                     data: MediaQueryData.FromView(tester.View),
                     child: new Navigator(
-                        initialRouteName: "/",
+                        initialRoute: "/",
                         onGenerateRoute: settings =>
                         {
                             return new MaterialPageRoute<object?>(

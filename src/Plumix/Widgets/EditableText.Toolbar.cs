@@ -109,7 +109,7 @@ public partial class EditableText
         return resultButtonItem;
     }
 
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         private readonly LiveTextInputStatusNotifier? _liveTextInputStatus =
             PlatformDefaults.IsWeb ? null : new LiveTextInputStatusNotifier();
@@ -643,7 +643,7 @@ public partial class EditableText
         /// toolbar couldn't be shown, such as when the toolbar is already shown, or when no text
         /// selection currently exists.
         /// </summary>
-        public bool ShowToolbar()
+        public virtual bool ShowToolbar()
         {
             // Web is using native dom elements to enable clipboard functionality of the context
             // menu: copy, paste, select, cut. It might also provide additional functionality
@@ -680,7 +680,7 @@ public partial class EditableText
 
         /// <summary>Hides the toolbar, and the handles too when
         /// <paramref name="hideHandles"/> is true.</summary>
-        public void HideToolbar(bool hideHandles = true)
+        public virtual void HideToolbar(bool hideHandles = true)
         {
             // Stop listening to parent scroll events when toolbar is hidden.
             DisposeScrollNotificationObserver();
@@ -697,7 +697,7 @@ public partial class EditableText
         }
 
         /// <summary>Toggles the visibility of the toolbar. Dart's <c>toggleToolbar</c>.</summary>
-        public void ToggleToolbar(bool hideHandles = true)
+        public virtual void ToggleToolbar(bool hideHandles = true)
         {
             TextSelectionOverlay selectionOverlay = _selectionOverlay ??= CreateSelectionOverlay();
             if (selectionOverlay.ToolbarIsVisible)
@@ -715,7 +715,7 @@ public partial class EditableText
         /// for click-and-replace. Dart's <c>showSpellCheckSuggestionsToolbar</c>; returns whether
         /// it was shown.
         /// </summary>
-        public bool ShowSpellCheckSuggestionsToolbar()
+        public virtual bool ShowSpellCheckSuggestionsToolbar()
         {
             // Spell check suggestions toolbars are intended to be shown on non-web platforms.
             if (!SpellCheckEnabled

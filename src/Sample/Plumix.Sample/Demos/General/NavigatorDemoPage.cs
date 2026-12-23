@@ -35,11 +35,13 @@ public sealed class NavigatorDemoPage : StatelessWidget
                     new Color(0xFFE8F5E9)),
                 BuildAction(
                     "PushNamed(RouteData.fromLocation(...))",
-                    () => Navigator.PushNamed(
-                        context,
-                        RouteData.FromLocation(
+                    () =>
+                    {
+                        RouteData routeData = RouteData.FromLocation(
                             $"{SampleRoutes.NavigatorDetails}?id=7&mode=route-data",
-                            arguments: "payload:route-data")),
+                            arguments: "payload:route-data");
+                        Navigator.PushNamed(context, routeData.Location, arguments: routeData);
+                    },
                     new Color(0xFFEAF4FF)),
                 BuildAction(
                     "PushReplacementNamed(details)",
@@ -232,11 +234,13 @@ internal sealed class NavigatorDetailsPageState : State<NavigatorDetailsPage>
                 new SizedBox(height: 6),
                 new CounterTapButton(
                     label: $"Push next details (id={nextId})",
-                    onTap: () => Navigator.PushNamed(
-                        context,
-                        RouteData.FromLocation(
+                    onTap: () =>
+                    {
+                        RouteData routeData = RouteData.FromLocation(
                             $"{SampleRoutes.NavigatorDetails}?id={nextId}&mode=chain",
-                            arguments: $"payload:chain:{nextId}")),
+                            arguments: $"payload:chain:{nextId}");
+                        Navigator.PushNamed(context, routeData.Location, arguments: routeData);
+                    },
                     background: new Color(0xFFEAF4FF),
                     foreground: Colors.Black,
                     fontSize: 12,

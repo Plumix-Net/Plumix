@@ -103,8 +103,8 @@ internal sealed class NavigatorLifecycleProbe : StatefulWidget
                 ]),
                 new SizedBox(height: 100, child: new Navigator(
                     key: _navigatorKey,
-                    initialRoute: new PageRouteBuilder(
-                        pageBuilder: (_, _, _) => PageBody("Home: push two pages, then pop to home with a result.")))),
+                    onGenerateInitialRoutes: (_, _) => [new PageRouteBuilder(
+                        pageBuilder: (_, _, _) => PageBody("Home: push two pages, then pop to home with a result."))])),
             ]);
 
         private static Widget ActionButton(string label, Action action) => new CounterTapButton(

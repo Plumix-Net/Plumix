@@ -52,7 +52,7 @@ public sealed class NavigatorPagesTests : IDisposable
     public void Pages_EmptyList_Throws()
     {
         var host = new PagesHost([]);
-        BuildErrors.Throws<InvalidOperationException>(() => new Harness(host).Dispose());
+        BuildErrors.Throws<FlutterError>(() => new Harness(host).Dispose());
     }
 
     [Fact]

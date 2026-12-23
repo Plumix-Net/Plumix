@@ -70,13 +70,13 @@ internal sealed class NavigationPopDemoPageState : State
                                 }
                             },
                             child: new Navigator(
-                                initialRoute: new MaterialPageRoute(
+                                onGenerateInitialRoutes: (_, _) => [new MaterialPageRoute(
                                     builder: nestedContext =>
                                     {
                                         _nestedNavigator = Navigator.Of(nestedContext);
                                         return BuildNestedPage(0);
                                     },
-                                    settings: new RouteSettings(Name: "nested-root"))))),
+                                    settings: new RouteSettings(Name: "nested-root"))]))),
                 ]));
     }
 

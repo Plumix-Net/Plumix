@@ -105,7 +105,7 @@ public sealed class PredictiveBackPageTransitionsBuilderDartParityTests
                     return !includingNestedNavigator
                         ? new SizedBox(width: 0.0, height: 0.0)
                         : new Expanded(child: new Navigator(
-                            initialRouteName: "b/nested",
+                            initialRoute: "b/nested",
                             onGenerateRoute: settings => new MaterialPageRoute(
                                 builder: _ => new Material.Material(child: new Theme(
                                     ThemeWith(CreateBuilder(fullscreen)),

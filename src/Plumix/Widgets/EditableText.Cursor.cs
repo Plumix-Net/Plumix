@@ -116,7 +116,7 @@ public partial class EditableText
     /// </summary>
     public static bool DebugDeterministicCursor { get; set; }
 
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         // The time it takes for the cursor to fade from fully opaque to fully transparent and vice
         // versa. A full cursor blink, from transparent to opaque to transparent, is twice this

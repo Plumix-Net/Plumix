@@ -1769,7 +1769,7 @@ public partial class EditableText : StatefulWidget
             : new ToolbarOptions(Copy: true, Cut: true, SelectAll: true, Paste: true);
     }
 
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
         : State<EditableText>, ITextSelectionDelegate, IAutofillClient, ITextInputClient, WidgetsBindingObserver
     {
         private AutofillGroupState? _currentAutofillScope;
@@ -2765,7 +2765,7 @@ public partial class EditableText : StatefulWidget
             return selection;
         }
 
-        public SuggestionSpan? FindSuggestionSpanAtCursorIndex(int cursorIndex)
+        public virtual SuggestionSpan? FindSuggestionSpanAtCursorIndex(int cursorIndex)
         {
             if (!SpellCheckResultsReceived || SpellCheckResults!.SuggestionSpans[^1].Range.End < cursorIndex)
             {

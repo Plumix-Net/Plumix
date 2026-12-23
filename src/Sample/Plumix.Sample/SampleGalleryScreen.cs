@@ -803,7 +803,7 @@ internal sealed class SampleGalleryScreen : StatelessWidget
                     restorationScopeId: "gallery",
                     onGenerateRoute: BuildRoute,
                     observers: [SampleNavigationObservers.PageRoutes],
-                    initialRouteName: SampleRoutes.Menu)));
+                    initialRoute: SampleRoutes.Menu)));
     }
 
     private static Route BuildRoute(RouteSettings settings)
@@ -843,7 +843,7 @@ internal sealed class SampleGalleryScreen : StatelessWidget
     {
         if (settings.Arguments is RouteData routeData)
         {
-            return RouteData.FromLocation(settings.Name ?? routeData.Name, arguments: routeData.Arguments);
+            return RouteData.FromLocation(settings.Name ?? routeData.Location, arguments: routeData.Arguments);
         }
 
         return RouteData.FromLocation(settings.Name ?? SampleRoutes.Menu, arguments: settings.Arguments);

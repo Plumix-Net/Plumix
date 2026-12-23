@@ -17,8 +17,7 @@ public partial class NavigatorState : RestorationState<Navigator>
     private readonly Queue<NavigatorObservation> _observedRouteDeletions = new();
     private readonly HistoryProperty _serializableHistory = new();
     private readonly RestorableInt _rawNextPagelessRestorationScopeId = new(0);
-    private readonly List<NavigatorObserver> _observers = [];
-    private readonly List<NavigatorObserver> _effectiveObservers = [];
+    private IReadOnlyList<NavigatorObserver> _effectiveObservers = [];
 
     private GlobalKey<OverlayState> _overlayKey;
     private HeroController? _heroControllerFromScope;
@@ -37,7 +36,7 @@ public partial class NavigatorState : RestorationState<Navigator>
     }
 
     /// <summary>The focus node the navigator installs above its overlay; routes focus its enclosing scope.</summary>
-    public FocusNode FocusNode { get; } = new();
+    public FocusNode FocusNode { get; } = new(debugLabel: "Navigator");
 
     internal Navigator NavigatorWidget => (Navigator)StateWidget;
 
@@ -89,13 +88,20 @@ public partial class NavigatorState : RestorationState<Navigator>
     public override void InitState()
     {
         base.InitState();
-        SyncObservers(Array.Empty<NavigatorObserver>(), CurrentWidget.Observers);
+        DebugCheckPageApiParameters();
+        foreach (NavigatorObserver observer in CurrentWidget.Observers)
+        {
+            DebugAssertions.Assert(observer.Navigator is null, "observer.navigator == null");
+            observer.Navigator = this;
+        }
+
+        _effectiveObservers = CurrentWidget.Observers;
+
         // Dart reads the inherited widget directly here because the context is not fully initialized
         // yet; the dependency itself is registered from DidChangeDependencies.
         var scope = Context.GetElementForInheritedWidgetOfExactType<HeroControllerScope>()?.Widget
             as HeroControllerScope;
         UpdateHeroController(scope?.Controller);
-        ValidatePagesApi();
         if (CurrentWidget.ReportsRouteUpdateToEngine)
         {
             _ = SystemNavigator.SelectSingleEntryHistory();
@@ -118,13 +124,30 @@ public partial class NavigatorState : RestorationState<Navigator>
     public override void DidUpdateWidget(Navigator oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var oldNavigator = (Navigator)oldWidget;
-        SyncObservers(oldNavigator.Observers, CurrentWidget.Observers);
-        ValidatePagesApi();
-
-        if (CurrentWidget.UsingPagesApi && !ReferenceEquals(oldNavigator.Pages, CurrentWidget.Pages)
-            && !RestorePending)
+        DebugCheckPageApiParameters();
+        if (!ReferenceEquals(oldWidget.Observers, CurrentWidget.Observers))
         {
+            foreach (NavigatorObserver observer in oldWidget.Observers)
+            {
+                observer.Navigator = null;
+            }
+
+            foreach (NavigatorObserver observer in CurrentWidget.Observers)
+            {
+                DebugAssertions.Assert(observer.Navigator is null, "observer.navigator == null");
+                observer.Navigator = this;
+            }
+
+            UpdateEffectiveObservers();
+        }
+
+        if (!ReferenceEquals(oldWidget.Pages, CurrentWidget.Pages) && !RestorePending)
+        {
+            if (Constants.KDebugMode && CurrentWidget.Pages.Count == 0)
+            {
+                ReportPageApiError("The Navigator.pages must not be empty to use the Navigator.pages API");
+            }
+
             UpdatePages();
         }
 
@@ -135,16 +158,18 @@ public partial class NavigatorState : RestorationState<Navigator>
                 entry.Route.ChangedExternalState();
             }
         }
-
     }
 
     public override void DidChangeDependencies()
     {
         base.DidChangeDependencies();
         UpdateHeroController(HeroControllerScope.MaybeOf(Context));
-        foreach (RouteEntry entry in _history)
+        foreach (RouteEntry entry in _history.ToArray())
         {
-            entry.Route.ChangedExternalState();
+            if (entry.Route.IsInstalledIn(this))
+            {
+                entry.Route.ChangedExternalState();
+            }
         }
     }
 
@@ -154,6 +179,7 @@ public partial class NavigatorState : RestorationState<Navigator>
         UpdateEffectiveObservers();
         foreach (NavigatorObserver observer in _effectiveObservers)
         {
+            DebugAssertions.Assert(observer.Navigator is null, "observer.navigator == null");
             observer.Navigator = this;
         }
     }
@@ -162,39 +188,29 @@ public partial class NavigatorState : RestorationState<Navigator>
     {
         foreach (NavigatorObserver observer in _effectiveObservers)
         {
-            if (ReferenceEquals(observer.Navigator, this))
-            {
-                observer.Navigator = null;
-            }
+            observer.Navigator = null;
         }
 
-        _effectiveObservers.Clear();
+        _effectiveObservers = [];
         base.Deactivate();
     }
 
     public override void Dispose()
     {
-        ServicesBinding.Instance.AccessibilityFocus.RemoveListener(RecordLastFocus);
-        _history.RemoveListener(HandleHistoryChanged);
-        DidStopUserGesture();
+        CheckNotLocked();
+        _debugLocked = true;
+        DebugAssertions.Assert(_effectiveObservers.Count == 0, "_effectiveObservers.isEmpty");
         UpdateHeroController(null);
         FocusNode.Dispose();
-
         ForcedDisposeAllRouteEntries();
-        UserGestureInProgressNotifier.Dispose();
         _rawNextPagelessRestorationScopeId.Dispose();
         _serializableHistory.Dispose();
-        foreach (var observer in _observers)
-        {
-            if (ReferenceEquals(observer.Navigator, this))
-            {
-                observer.Navigator = null;
-            }
-        }
-
-        _observers.Clear();
-        _effectiveObservers.Clear();
+        UserGestureInProgressNotifier.Dispose();
+        ServicesBinding.Instance.AccessibilityFocus.RemoveListener(RecordLastFocus);
+        _history.RemoveListener(HandleHistoryChanged);
+        _history.Dispose();
         base.Dispose();
+        // Don't unlock, so that the object becomes unusable.
     }
 
     public override Widget Build(BuildContext context)
@@ -388,31 +404,47 @@ public partial class NavigatorState : RestorationState<Navigator>
 
         _history.AddRange(_serializableHistory.RestoreEntriesForPage(null, this));
 
-        foreach (Page page in CurrentWidget.Pages ?? [])
+        foreach (Page page in CurrentWidget.Pages)
         {
             var entry = new RouteEntry(page.CreateRoute(Context), RouteLifecycle.Add, pageBased: true);
-            if (!ReferenceEquals(entry.Route.Settings, page))
-            {
-                throw new InvalidOperationException(
-                    "The Settings of a page-based Route must return the Page object. Please set the settings to "
-                    + "the Page in the Page.CreateRoute method.");
-            }
-
+            DebugAssertions.Assert(
+                ReferenceEquals(entry.Route.Settings, page),
+                "The settings getter of a page-based Route must return a Page object. "
+                + "Please set the settings to the Page in the Page.createRoute method.");
             _history.Add(entry);
             _history.AddRange(_serializableHistory.RestoreEntriesForPage(entry, this));
         }
 
-        if (!_serializableHistory.HasData
-            && (!CurrentWidget.UsingPagesApi || CurrentWidget.InitialRouteName is not null))
+        // If there was nothing to restore, we need to process the initial route.
+        if (!_serializableHistory.HasData)
         {
-            _history.AddRange(CreateInitialRouteEntries());
+            string? initialRoute = CurrentWidget.InitialRoute;
+            if (CurrentWidget.Pages.Count == 0)
+            {
+                initialRoute ??= Navigator.DefaultRouteName;
+            }
+
+            if (initialRoute is not null)
+            {
+                foreach (Route route in CurrentWidget.OnGenerateInitialRoutes(this, initialRoute))
+                {
+                    _history.Add(new RouteEntry(
+                        route,
+                        RouteLifecycle.Add,
+                        pageBased: false,
+                        restorationInformation: route.Settings.Name is { } name
+                            ? RestorationInformation.Named(name, null, NextPagelessRestorationScopeId)
+                            : null));
+                }
+            }
         }
 
-        if (_history.Count == 0)
-        {
-            throw new InvalidOperationException("The Navigator could not generate any initial route.");
-        }
-
+        DebugAssertions.Assert(
+            _history.Count > 0,
+            "All routes returned by onGenerateInitialRoutes are not restorable. "
+            + "Please make sure that all routes returned by onGenerateInitialRoutes "
+            + "have their RouteSettings defined with names that are defined in the "
+            + "app's routes table.");
         FlushWithLock();
     }
 
@@ -553,24 +585,12 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     public Task<object?> PushNamed(string routeName, object? arguments = null)
     {
-        return Push(ResolveRouteLocation(routeName, arguments));
-    }
-
-    public Task<object?> PushNamed(RouteData routeData)
-    {
-        ArgumentNullException.ThrowIfNull(routeData);
-        return Push(ResolveRouteData(routeData));
+        return Push(RouteNamed(routeName, arguments)!);
     }
 
     public Task<object?> PushNamedAndRemoveUntil(string routeName, RoutePredicate predicate, object? arguments = null)
     {
-        return PushAndRemoveUntil(ResolveRouteLocation(routeName, arguments), predicate);
-    }
-
-    public Task<object?> PushNamedAndRemoveUntil(RouteData routeData, RoutePredicate predicate)
-    {
-        ArgumentNullException.ThrowIfNull(routeData);
-        return PushAndRemoveUntil(ResolveRouteData(routeData), predicate);
+        return PushAndRemoveUntil(RouteNamed(routeName, arguments)!, predicate);
     }
 
     public Task<object?> PushReplacement(Route newRoute, object? result = null)
@@ -582,13 +602,7 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     public Task<object?> PushReplacementNamed(string routeName, object? arguments = null, object? result = null)
     {
-        return PushReplacement(ResolveRouteLocation(routeName, arguments), result);
-    }
-
-    public Task<object?> PushReplacementNamed(RouteData routeData, object? result = null)
-    {
-        ArgumentNullException.ThrowIfNull(routeData);
-        return PushReplacement(ResolveRouteData(routeData), result);
+        return PushReplacement(RouteNamed(routeName, arguments)!, result);
     }
 
     /// <summary>Flutter's <c>Navigator.replace</c>: swaps <paramref name="oldRoute"/> without a transition.</summary>
@@ -906,10 +920,10 @@ public partial class NavigatorState : RestorationState<Navigator>
     /// <summary>Flutter's <c>NavigatorState._updatePages</c>.</summary>
     private void UpdatePages()
     {
-        CheckDuplicatedPageKeys();
+        DebugCheckDuplicatedPageKeys();
         _updatingPage = true;
 
-        IReadOnlyList<Page> pages = CurrentWidget.Pages!;
+        IReadOnlyList<Page> pages = CurrentWidget.Pages;
         bool needsExplicitDecision = false;
         int newPagesBottom = 0;
         int oldEntriesBottom = 0;
@@ -1020,13 +1034,10 @@ public partial class NavigatorState : RestorationState<Navigator>
                     RouteLifecycle.Staging,
                     pageBased: true);
                 needsExplicitDecision = true;
-                if (!ReferenceEquals(newEntry.Route.Settings, nextPage))
-                {
-                    throw new InvalidOperationException(
-                        "The Settings of a page-based Route must return the Page object. Please set the settings "
-                        + "to the Page in the Page.CreateRoute method.");
-                }
-
+                DebugAssertions.Assert(
+                    ReferenceEquals(newEntry.Route.Settings, nextPage),
+                    "The settings getter of a page-based Route must return a Page object. "
+                    + "Please set the settings to the Page in the Page.createRoute method.");
                 newHistory.Add(newEntry);
                 continue;
             }
@@ -1137,40 +1148,48 @@ public partial class NavigatorState : RestorationState<Navigator>
         routes.Add(entry);
     }
 
-    private void CheckDuplicatedPageKeys()
+    private void DebugCheckDuplicatedPageKeys()
     {
-        var keys = new HashSet<Key>();
-        foreach (Page page in CurrentWidget.Pages!)
-        {
-            if (page.Key is not null && !keys.Add(page.Key))
-            {
-                throw new InvalidOperationException($"The Navigator.Pages list contains the duplicate key {page.Key}.");
-            }
-        }
-    }
-
-    private void ValidatePagesApi()
-    {
-        if (!CurrentWidget.UsingPagesApi)
+        if (!Constants.KDebugMode)
         {
             return;
         }
 
-        if (CurrentWidget.Pages!.Count == 0)
+        var keyReservation = new HashSet<Key>();
+        foreach (Page page in CurrentWidget.Pages)
         {
-            throw new InvalidOperationException(
-                "The Navigator.Pages must not be empty to use the Navigator.Pages API.");
+            if (page.Key is { } key)
+            {
+                DebugAssertions.Assert(keyReservation.Add(key), "!keyReservation.contains(key)");
+            }
+        }
+    }
+
+    private void DebugCheckPageApiParameters()
+    {
+        if (!Constants.KDebugMode || ReferenceEquals(CurrentWidget.Pages, Navigator.EmptyPages))
+        {
+            return;
         }
 
+        if (CurrentWidget.Pages.Count == 0)
+        {
+            ReportPageApiError("The Navigator.pages must not be empty to use the Navigator.pages API");
+        }
 #pragma warning disable CS0618 // Dart's deprecated `onPopPage` is still honored.
-        if ((CurrentWidget.OnDidRemovePage is null) == (CurrentWidget.OnPopPage is null))
+        else if ((CurrentWidget.OnDidRemovePage is null) == (CurrentWidget.OnPopPage is null))
 #pragma warning restore CS0618
         {
-            throw new InvalidOperationException(
+            ReportPageApiError(
                 "Either onDidRemovePage or onPopPage must be provided to use the "
                 + "Navigator.pages API but not both.");
         }
     }
+
+    private static void ReportPageApiError(string message) => FlutterError.ReportError(new FlutterErrorDetails(
+        exception: new FlutterError(message),
+        library: "widget library",
+        stack: Environment.StackTrace));
 
     // -------------------------------------------------------------------------------------------------
     // The flush
@@ -1624,67 +1643,10 @@ public partial class NavigatorState : RestorationState<Navigator>
     // Initial routes and named-route resolution
     // -------------------------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Flutter's <c>onGenerateInitialRoutes</c> result, wrapped in entries that carry named restoration
-    /// information so the initial stack survives a restoration.
-    /// </summary>
-    private List<RouteEntry> CreateInitialRouteEntries()
-    {
-        var entries = new List<RouteEntry>();
-        foreach (Route initialRoute in ResolveInitialRoutes())
-        {
-            entries.Add(new RouteEntry(
-                initialRoute,
-                RouteLifecycle.Add,
-                pageBased: false,
-                restorationInformation: initialRoute.Settings.Name is { } name
-                    ? RestorationInformation.Named(name, null, NextPagelessRestorationScopeId)
-                    : null));
-        }
-
-        return entries;
-    }
-
-    private IReadOnlyList<Route> ResolveInitialRoutes()
-    {
-        if (CurrentWidget.InitialRoute != null)
-        {
-            return [CurrentWidget.InitialRoute];
-        }
-
-        if (CurrentWidget.InitialRouteData != null)
-        {
-            return [ResolveRouteData(CurrentWidget.InitialRouteData)];
-        }
-
-        string? routeName = CurrentWidget.InitialRouteName;
-        if (string.IsNullOrWhiteSpace(routeName))
-        {
-            throw new InvalidOperationException("Navigator requires either InitialRoute or InitialRouteName.");
-        }
-
-        if (CurrentWidget.OnGenerateInitialRoutes != null)
-        {
-            IReadOnlyList<Route> generated = CurrentWidget.OnGenerateInitialRoutes(this, routeName);
-            if (generated.Count == 0)
-            {
-                throw new InvalidOperationException("onGenerateInitialRoutes must return at least one route.");
-            }
-
-            return generated;
-        }
-
-        return Navigator.DefaultGenerateInitialRoutes(this, routeName);
-    }
-
     /// <summary>Flutter's <c>NavigatorState._routeNamed</c>.</summary>
-    internal Route? RouteNamed(string routeName, object? arguments, bool allowNull)
+    internal Route? RouteNamed(string routeName, object? arguments, bool allowNull = false)
     {
-        if (string.IsNullOrWhiteSpace(routeName))
-        {
-            throw new ArgumentException("routeName cannot be null or whitespace.", nameof(routeName));
-        }
-
+        CheckNotLocked();
         if (CurrentWidget.OnGenerateRoute is null)
         {
             return allowNull
@@ -1737,19 +1699,6 @@ public partial class NavigatorState : RestorationState<Navigator>
         }
 
         return route;
-    }
-
-    private Route ResolveRouteData(RouteData routeData) =>
-        RouteNamed(routeData.Name, routeData, allowNull: false)!;
-
-    private Route ResolveRouteLocation(string routeName, object? arguments)
-    {
-        if (routeName.IndexOf('?') >= 0 || routeName.Contains("://", StringComparison.Ordinal))
-        {
-            return ResolveRouteData(RouteData.FromLocation(routeName, arguments));
-        }
-
-        return RouteNamed(routeName, arguments, allowNull: false)!;
     }
 
     /// <summary>Dart's `NavigatorState._updateHeroController`.</summary>
@@ -1810,43 +1759,9 @@ public partial class NavigatorState : RestorationState<Navigator>
     /// <summary>Dart's `NavigatorState._updateEffectiveObservers`.</summary>
     private void UpdateEffectiveObservers()
     {
-        _effectiveObservers.Clear();
-        _effectiveObservers.AddRange(_observers);
-        if (_heroControllerFromScope is not null)
-        {
-            _effectiveObservers.Add(_heroControllerFromScope);
-        }
-    }
-
-    private void SyncObservers(
-        IReadOnlyList<NavigatorObserver> oldObservers,
-        IReadOnlyList<NavigatorObserver> newObservers)
-    {
-        foreach (var oldObserver in oldObservers)
-        {
-            if (newObservers.Contains(oldObserver))
-            {
-                continue;
-            }
-
-            _observers.Remove(oldObserver);
-            if (ReferenceEquals(oldObserver.Navigator, this))
-            {
-                oldObserver.Navigator = null;
-            }
-        }
-
-        foreach (var observer in newObservers)
-        {
-            if (!_observers.Contains(observer))
-            {
-                _observers.Add(observer);
-            }
-
-            observer.Navigator = this;
-        }
-
-        UpdateEffectiveObservers();
+        _effectiveObservers = _heroControllerFromScope is not null
+            ? [.. CurrentWidget.Observers, _heroControllerFromScope]
+            : CurrentWidget.Observers;
     }
 
     private void NotifyObserversStartUserGesture(Route route, Route? previousRoute)

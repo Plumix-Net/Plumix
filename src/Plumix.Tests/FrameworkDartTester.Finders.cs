@@ -308,7 +308,7 @@ internal abstract class Finder
 }
 
 /// <summary>flutter_test's <c>MatchFinder</c>: keeps the candidates a predicate accepts.</summary>
-internal sealed class MatchFinder(Func<Element, bool> matches, string description, bool skipOffstage = true)
+internal class MatchFinder(Func<Element, bool> matches, string description, bool skipOffstage = true)
     : Finder(skipOffstage)
 {
     public override string Description { get; } = description;
