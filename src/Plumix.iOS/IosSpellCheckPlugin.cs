@@ -1,5 +1,8 @@
 using System.Collections;
+using System.Runtime.InteropServices;
+using CoreFoundation;
 using Foundation;
+using ObjCRuntime;
 using Plumix.UI;
 using UIKit;
 
@@ -53,7 +56,7 @@ internal sealed class IosSpellCheckPlugin : IDisposable
             language = $"{codes[0]}_{codes[^1].ToUpperInvariant()}";
         }
 
-        if (!UITextChecker.AvailableLangauges.Contains(language))
+        if (!ReadAvailableLanguages().Contains(language))
         {
             return null;
         }
@@ -82,4 +85,12 @@ internal sealed class IosSpellCheckPlugin : IDisposable
 
         return spans;
     }
+
+    // UITextChecker.AvailableLangauges is bound as one string, but the selector returns an array: reading it throws.
+    private static string?[] ReadAvailableLanguages() =>
+        CFArray.StringArrayFromHandle(
+            SendMessage(Class.GetHandle(typeof(UITextChecker)), Selector.GetHandle("availableLanguages"))) ?? [];
+
+    [DllImport(Constants.ObjectiveCLibrary, EntryPoint = "objc_msgSend")]
+    private static extern NativeHandle SendMessage(NativeHandle receiver, NativeHandle selector);
 }
