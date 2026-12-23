@@ -40,11 +40,11 @@ internal sealed class RenderOverlayTheater : RenderBox,
     IRenderObjectContainer
 {
     private readonly RenderBoxContainerDefaultsMixin<RenderBox, OverlayTheaterParentData> _container;
-    private Alignment _alignment;
+    private Alignment? _alignmentCache;
+    private TextDirection _textDirection;
     private int _skipCount;
     private Clip _clipBehavior;
     private bool _alwaysSizeToContent;
-    private bool _hasVisualOverflow;
     private bool _layingOutSizeDeterminingChild;
 
     /// <summary>
@@ -58,34 +58,35 @@ internal sealed class RenderOverlayTheater : RenderBox,
     private int _outstandingDeferredChildUpdateCalls;
 
     public RenderOverlayTheater(
-        Alignment alignment,
+        TextDirection textDirection,
         int skipCount,
         Clip clipBehavior,
         bool alwaysSizeToContent)
     {
-        if (skipCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(skipCount));
-        }
-
+        DebugAssertions.Assert(skipCount >= 0);
         _container = new RenderBoxContainerDefaultsMixin<RenderBox, OverlayTheaterParentData>(this);
-        _alignment = alignment;
+        _textDirection = textDirection;
         _skipCount = skipCount;
         _clipBehavior = clipBehavior;
         _alwaysSizeToContent = alwaysSizeToContent;
     }
 
-    public Alignment Alignment
+    /// <remarks>Flutter's <c>_RenderTheater._resolvedAlignment</c>.</remarks>
+    internal Alignment ResolvedAlignment =>
+        _alignmentCache ??= AlignmentDirectional.TopStart.Resolve(TextDirection);
+
+    public TextDirection TextDirection
     {
-        get => _alignment;
+        get => _textDirection;
         set
         {
-            if (_alignment == value)
+            if (_textDirection == value)
             {
                 return;
             }
 
-            _alignment = value;
+            _textDirection = value;
+            _alignmentCache = null;
             MarkNeedsLayout();
         }
     }
@@ -101,11 +102,6 @@ internal sealed class RenderOverlayTheater : RenderBox,
             if (_skipCount == value)
             {
                 return;
-            }
-
-            if (value < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value));
             }
 
             _skipCount = value;
@@ -158,59 +154,83 @@ internal sealed class RenderOverlayTheater : RenderBox,
         }
     }
 
+    protected override double ComputeMinIntrinsicWidth(double height) =>
+        RenderStack.GetIntrinsicDimension(FirstOnstageChild, child => child.GetMinIntrinsicWidth(height));
+
+    protected override double ComputeMaxIntrinsicWidth(double height) =>
+        RenderStack.GetIntrinsicDimension(FirstOnstageChild, child => child.GetMaxIntrinsicWidth(height));
+
+    protected override double ComputeMinIntrinsicHeight(double width) =>
+        RenderStack.GetIntrinsicDimension(FirstOnstageChild, child => child.GetMinIntrinsicHeight(width));
+
+    protected override double ComputeMaxIntrinsicHeight(double width) =>
+        RenderStack.GetIntrinsicDimension(FirstOnstageChild, child => child.GetMaxIntrinsicHeight(width));
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints) =>
+        !AlwaysSizeToContent && constraints.Biggest.IsFinite
+            ? constraints.Biggest
+            : FindSizeDeterminingChild(constraints).GetDryLayout(constraints);
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
+    {
+        Size size = ComputeDryLayout(constraints);
+        BoxConstraints nonPositionedChildConstraints = BoxConstraints.Tight(size);
+        BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
+        foreach (RenderBox child in ChildrenInPaintOrder())
+        {
+            baselineOffset = baselineOffset.MinOf(new BaselineOffset(RenderStack.BaselineForChild(
+                child,
+                nonPositionedChildConstraints,
+                size,
+                ResolvedAlignment,
+                baseline)));
+        }
+
+        return baselineOffset.Offset;
+    }
+
+    /// <remarks>Flutter's <c>_RenderTheaterMixin.computeDistanceToActualBaseline</c>.</remarks>
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
+    {
+        BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
+        foreach (RenderBox child in ChildrenInPaintOrder())
+        {
+            baselineOffset = baselineOffset.MinOf(
+                new BaselineOffset(child.GetDistanceToActualBaseline(baseline))
+                + ((StackParentData)child.parentData!).offset.Dy);
+        }
+
+        return baselineOffset.Offset;
+    }
+
     /// <remarks>Flutter's <c>_RenderTheater.performLayout</c>.</remarks>
     protected override void PerformLayout()
     {
         BoxConstraints constraints = Constraints;
         RenderBox? sizeDeterminingChild = null;
-        bool finiteBiggest = double.IsFinite(constraints.MaxWidth)
-                             && double.IsFinite(constraints.MaxHeight);
-
-        if (!_alwaysSizeToContent && finiteBiggest)
+        if (!AlwaysSizeToContent && constraints.Biggest.IsFinite)
         {
             Size = constraints.Biggest;
         }
         else
         {
-            sizeDeterminingChild = FindSizeDeterminingChild();
+            sizeDeterminingChild = FindSizeDeterminingChild(constraints);
             _layingOutSizeDeterminingChild = true;
-            sizeDeterminingChild.Layout(constraints, parentUsesSize: true);
+            LayoutTheaterChild(sizeDeterminingChild, constraints, Size.Zero, ResolvedAlignment);
             _layingOutSizeDeterminingChild = false;
-            Size = constraints.Constrain(sizeDeterminingChild.Size);
+            Size = sizeDeterminingChild.Size;
         }
 
-        bool hadVisualOverflow = _hasVisualOverflow;
-        _hasVisualOverflow = false;
-        BoxConstraints nonPositionedConstraints = BoxConstraints.Tight(Size);
-
-        // Deferred children (the render subtrees of the `OverlayPortal`s hosted by the entries) are
-        // interleaved with the entries here, exactly as they are painted. Laying one out only resizes
-        // it - `RenderDeferredLayoutBox.Layout` defers the real work to the pipeline owner so it runs
-        // after both the theater and the portal's own layout surrogate are done.
+        // Equivalent to BoxConstraints used by RenderStack for StackFit.Expand. Laying out a deferred
+        // child only resizes it: `RenderDeferredLayoutBox.Layout` leaves the real work to the pipeline
+        // owner, so it runs after both the theater and the portal's own layout surrogate are done.
+        BoxConstraints nonPositionedChildConstraints = BoxConstraints.Tight(Size);
         foreach (RenderBox child in ChildrenInPaintOrder())
         {
-            var parentData = (OverlayTheaterParentData)child.parentData!;
             if (!ReferenceEquals(child, sizeDeterminingChild))
             {
-                LayoutTheaterChild(child, nonPositionedConstraints, Size, _alignment);
+                LayoutTheaterChild(child, nonPositionedChildConstraints, Size, ResolvedAlignment);
             }
-            else
-            {
-                parentData.offset = _alignment.AlongOffset(Size, child.Size);
-            }
-
-            // A non-positioned child is laid out tight to the theater at the origin, so only a
-            // positioned child can overflow. (A deferred layout box is never positioned, and Dart's
-            // `_RenderDeferredLayoutBox.layout` ignores `parentUsesSize`, so its size is not ours to read.)
-            if (parentData.IsPositioned)
-            {
-                _hasVisualOverflow |= ChildOverflows(child, parentData.offset);
-            }
-        }
-
-        if (hadVisualOverflow != _hasVisualOverflow)
-        {
-            MarkNeedsSemanticsUpdate();
         }
     }
 
@@ -223,27 +243,26 @@ internal sealed class RenderOverlayTheater : RenderBox,
         Size hostSize,
         Alignment alignment)
     {
-        var parentData = (StackParentData)child.parentData!;
-        if (!parentData.IsPositioned)
+        var childParentData = (StackParentData)child.parentData!;
+        if (!childParentData.IsPositioned)
         {
             child.Layout(nonPositionedChildConstraints, parentUsesSize: true);
-            parentData.offset = default;
+            childParentData.offset = Offset.Zero;
         }
         else
         {
             Debug.Assert(
                 child is not RenderDeferredLayoutBox,
                 "all RenderDeferredLayoutBoxes must be non-positioned children.");
-            LayoutPositionedChild(child, parentData, hostSize, alignment);
+            RenderStack.LayoutPositionedChild(child, childParentData, hostSize, alignment);
         }
+
+        Debug.Assert(ReferenceEquals(child.parentData, childParentData));
     }
 
     /// <summary>Whether the theater is currently laying out the child that determines its size.</summary>
     /// <remarks>Flutter's <c>_RenderTheater._layingOutSizeDeterminingChild</c>.</remarks>
     internal bool LayingOutSizeDeterminingChild => _layingOutSizeDeterminingChild;
-
-    /// <remarks>Flutter's <c>_RenderTheater._resolvedAlignment</c>.</remarks>
-    internal Alignment ResolvedAlignment => _alignment;
 
     /// <remarks>Flutter's <c>_RenderTheater.markNeedsLayout</c>.</remarks>
     public override void MarkNeedsLayout()
@@ -405,21 +424,48 @@ internal sealed class RenderOverlayTheater : RenderBox,
         Debug.Assert(_outstandingDeferredChildUpdateCalls >= 0);
     }
 
-    private RenderBox FindSizeDeterminingChild()
+    /// <remarks>
+    /// Flutter's <c>_RenderTheater._findSizeDeterminingChild</c>. The constraints are passed in because
+    /// a dry layout has no current ones to report.
+    /// </remarks>
+    private RenderBox FindSizeDeterminingChild(BoxConstraints constraints)
     {
-        for (RenderBox? child = LastChild; child is not null; child = ChildBefore(child))
+        for (RenderBox? child = LastOnstageChild; child is not null; child = ChildBefore(child))
         {
-            var parentData = (OverlayTheaterParentData)child.parentData!;
-            if (parentData.Entry?.CanSizeOverlay == true && !parentData.IsPositioned)
+            var childParentData = (OverlayTheaterParentData)child.parentData!;
+            if (childParentData.Entry is { CanSizeOverlay: true } && !childParentData.IsPositioned)
             {
                 return child;
             }
         }
 
-        string reason = _alwaysSizeToContent
-            ? "Overlay.AlwaysSizeToContent requires a non-positioned onstage entry with CanSizeOverlay=true."
-            : "An unbounded Overlay requires a non-positioned onstage entry with CanSizeOverlay=true.";
-        throw new InvalidOperationException(reason);
+        if (AlwaysSizeToContent)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary(
+                    "Overlay was asked to size itself to content but does not have a suitable child."),
+                new ErrorDescription(
+                    "When `alwaysSizeToContent` is true, the Overlay requires at least one "
+                    + "non-positioned `OverlayEntry` with `canSizeOverlay` set to true to determine its size."),
+                new ErrorHint(
+                    "Try removing alwaysSizeToContent=true or provide a suitable child that can size the Overlay"),
+            ]);
+        }
+
+        throw new FlutterError(
+        [
+            new ErrorSummary(
+                "Overlay was given infinite constraints and cannot be sized by a suitable child."),
+            new ErrorDescription(
+                $"The constraints given to the overlay ({constraints}) would result in an illegal "
+                + $"infinite size ({constraints.Biggest}). To avoid that, the Overlay tried to size "
+                + "itself to one of its children, but no suitable non-positioned child that belongs to an "
+                + "OverlayEntry with canSizeOverlay set to true could be found."),
+            new ErrorHint(
+                "Try wrapping the Overlay in a SizedBox to give it a finite size or "
+                + "use an OverlayEntry with canSizeOverlay set to true."),
+        ]);
     }
 
     private void PaintOnstageChildren(PaintingContext context, Offset offset)
@@ -495,68 +541,12 @@ internal sealed class RenderOverlayTheater : RenderBox,
         }
     }
 
-    private static void LayoutPositionedChild(
-        RenderBox child,
-        StackParentData parentData,
-        Size hostSize,
-        Alignment alignment)
-    {
-        double? childWidth = ComputeChildExtent(
-            parentData.Left,
-            parentData.Right,
-            parentData.Width,
-            hostSize.Width);
-        double? childHeight = ComputeChildExtent(
-            parentData.Top,
-            parentData.Bottom,
-            parentData.Height,
-            hostSize.Height);
-        var childConstraints = new BoxConstraints(
-            MinWidth: childWidth ?? 0.0,
-            MaxWidth: childWidth ?? hostSize.Width,
-            MinHeight: childHeight ?? 0.0,
-            MaxHeight: childHeight ?? hostSize.Height);
-        child.Layout(childConstraints, parentUsesSize: true);
-
-        Offset alignedOffset = alignment.AlongOffset(hostSize, child.Size);
-        double x = parentData.Left
-                   ?? (parentData.Right.HasValue
-                       ? hostSize.Width - parentData.Right.Value - child.Size.Width
-                       : alignedOffset.Dx);
-        double y = parentData.Top
-                   ?? (parentData.Bottom.HasValue
-                       ? hostSize.Height - parentData.Bottom.Value - child.Size.Height
-                       : alignedOffset.Dy);
-        parentData.offset = new Offset(x, y);
-    }
-
-    private static double? ComputeChildExtent(
-        double? leading,
-        double? trailing,
-        double? extent,
-        double availableExtent)
-    {
-        if (leading.HasValue && trailing.HasValue)
-        {
-            return Math.Max(0.0, availableExtent - leading.Value - trailing.Value);
-        }
-
-        return extent.HasValue ? Math.Max(0.0, extent.Value) : null;
-    }
-
-    private bool ChildOverflows(RenderBox child, Offset offset)
-    {
-        return offset.Dx < 0.0
-               || offset.Dy < 0.0
-               || offset.Dx + child.Size.Width > Size.Width
-               || offset.Dy + child.Size.Height > Size.Height;
-    }
-
     /// <inheritdoc />
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
         properties.Add(new IntProperty("skipCount", SkipCount));
+        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection));
     }
 
     /// <remarks>
@@ -626,6 +616,76 @@ internal sealed class RenderOverlayTheater : RenderBox,
 }
 
 /// <summary>
+/// A box as large as the theater whose one child is laid out, painted and hit tested as a stack child.
+/// </summary>
+/// <remarks>
+/// Flutter's <c>_RenderTheaterMixin</c> as <c>_RenderDeferredLayoutBox</c> and
+/// <c>_RenderLayoutBuilder</c> apply it over <c>RenderProxyBox</c>. The mixin comes after
+/// <c>RenderProxyBoxMixin</c>, so its version of every method below wins.
+/// </remarks>
+internal abstract class RenderTheaterProxyBox : RenderProxyBox
+{
+    internal abstract RenderOverlayTheater Theater { get; }
+
+    protected override bool SizedByParent => true;
+
+    protected override void PerformResize() => Size = Constraints.Biggest;
+
+    protected void LayoutChild(RenderBox child) =>
+        RenderOverlayTheater.LayoutTheaterChild(child, Constraints, Size, Theater.ResolvedAlignment);
+
+    public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
+    {
+        Offset offset = ((BoxParentData)child.parentData!).offset;
+        transform.TranslateByDouble(offset.Dx, offset.Dy, 0, 1);
+    }
+
+    public override void SetupParentData(RenderObject child)
+    {
+        if (child.parentData is not StackParentData)
+        {
+            child.parentData = new StackParentData();
+        }
+    }
+
+    public override void Paint(PaintingContext context, Offset offset)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (Child is { } child)
+        {
+            context.PaintChild(child, ((StackParentData)child.parentData!).offset + offset);
+        }
+    }
+
+    protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
+    {
+        if (Child is not { } child)
+        {
+            return false;
+        }
+
+        var childParentData = (StackParentData)child.parentData!;
+        return result.AddWithPaintOffset(
+            childParentData.offset,
+            position,
+            (hitResult, transformed) => child.HitTest(hitResult, transformed));
+    }
+
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
+    {
+        if (Child is not { } child)
+        {
+            return null;
+        }
+
+        double? childBaseline = child.GetDistanceToActualBaseline(baseline);
+        return childBaseline is null
+            ? null
+            : childBaseline + ((StackParentData)child.parentData!).offset.Dy;
+    }
+}
+
+/// <summary>
 /// The overlay child's own render object: a relayout boundary under the theater whose real layout is
 /// deferred until both the theater and the <see cref="RenderOverlayPortalSurrogate"/> are laid out.
 /// </summary>
@@ -637,7 +697,7 @@ internal sealed class RenderOverlayTheater : RenderBox,
 /// on the pipeline owner instead of laying its subtree out prematurely. When the pipeline owner
 /// reaches it, it behaves like an overlay with a single entry.
 /// </remarks>
-internal sealed class RenderDeferredLayoutBox : RenderProxyBox
+internal sealed class RenderDeferredLayoutBox : RenderTheaterProxyBox
 {
     private readonly RenderOverlayPortalSurrogate _layoutSurrogate;
     private object? _childIdentifier;
@@ -683,66 +743,8 @@ internal sealed class RenderDeferredLayoutBox : RenderProxyBox
         }
     }
 
-    internal RenderOverlayTheater Theater => Parent as RenderOverlayTheater
-        ?? throw new InvalidOperationException(
-            $"The parent of this {nameof(RenderDeferredLayoutBox)} is not a {nameof(RenderOverlayTheater)}.");
-
-    protected override bool SizedByParent => true;
-
-    /// <remarks>
-    /// Flutter's <c>_RenderTheaterMixin.setupParentData</c>: the overlay child may use
-    /// <c>Positioned</c>, so its parent data has to carry the stack slots.
-    /// </remarks>
-    public override void SetupParentData(RenderObject child)
-    {
-        if (child.parentData is not StackParentData)
-        {
-            child.parentData = new StackParentData();
-        }
-    }
-
-    /// <remarks>
-    /// Flutter's <c>_RenderTheaterMixin.paint</c>: the overlay child is a stack child, so it paints
-    /// at the offset its parent data carries. The mixin is applied after
-    /// <c>RenderProxyBoxMixin</c>, so it is this version that wins.
-    /// </remarks>
-    public override void Paint(PaintingContext context, Offset offset)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        if (Child is { } child)
-        {
-            context.PaintChild(child, ((StackParentData)child.parentData!).offset + offset);
-        }
-    }
-
-    /// <remarks>Flutter's <c>_RenderTheaterMixin.hitTestChildren</c>.</remarks>
-    protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
-    {
-        if (Child is not { } child)
-        {
-            return false;
-        }
-
-        var childParentData = (StackParentData)child.parentData!;
-        return result.AddWithPaintOffset(
-            childParentData.offset,
-            position,
-            (hitResult, transformed) => child.HitTest(hitResult, transformed));
-    }
-
-    /// <remarks>Flutter's <c>_RenderTheaterMixin.computeDistanceToActualBaseline</c>.</remarks>
-    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
-    {
-        if (Child is not { } child)
-        {
-            return null;
-        }
-
-        double? childBaseline = child.GetDistanceToActualBaseline(baseline);
-        return childBaseline is null
-            ? null
-            : childBaseline + ((StackParentData)child.parentData!).offset.Dy;
-    }
+    internal override RenderOverlayTheater Theater => Parent as RenderOverlayTheater
+        ?? throw new FlutterError($"{Parent} of {this} is not a {nameof(RenderOverlayTheater)}");
 
     /// <remarks>
     /// Flutter's <c>_RenderDeferredLayoutBox.debugLayoutParent</c>: mutation permissions are checked
@@ -751,10 +753,15 @@ internal sealed class RenderDeferredLayoutBox : RenderProxyBox
     protected override RenderObject? DebugLayoutParent =>
         Constants.KDebugMode ? _layoutSurrogate : null;
 
-    protected override void PerformResize()
-    {
-        Size = Constraints.Biggest;
-    }
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+        Child is { } child
+            ? RenderStack.BaselineForChild(
+                child,
+                constraints,
+                constraints.Biggest,
+                Theater.ResolvedAlignment,
+                baseline)
+            : null;
 
     /// <remarks>
     /// Flutter's <c>_RenderDeferredLayoutBox.describeSemanticsConfiguration</c>. Naming a traversal
@@ -849,7 +856,7 @@ internal sealed class RenderDeferredLayoutBox : RenderProxyBox
         }
 
         Debug.Assert(Constraints.IsTight);
-        RenderOverlayTheater.LayoutTheaterChild(child, Constraints, Size, Theater.ResolvedAlignment);
+        LayoutChild(child);
         _deferredNeedsLayout = false;
     }
 }
@@ -865,23 +872,19 @@ internal sealed class RenderDeferredLayoutBox : RenderProxyBox
 /// that does not schedule a frame of its own - and it runs a layout callback in
 /// <see cref="PerformLayout"/>.
 /// </remarks>
-internal sealed class RenderOverlayPortalLayoutBuilder : RenderProxyBox, IRenderObjectWithLayoutCallback
+internal sealed class RenderOverlayPortalLayoutBuilder : RenderTheaterProxyBox, IRenderObjectWithLayoutCallback
 {
     private Action<OverlayChildLayoutInfo>? _callback;
     private OverlayChildLayoutInfo? _layoutInfo;
     private int? _callbackId;
 
-    internal RenderOverlayTheater Theater => (Parent as RenderDeferredLayoutBox)?.Theater
-        ?? throw new InvalidOperationException(
-            $"The parent of this {nameof(RenderOverlayPortalLayoutBuilder)} is not a "
-            + $"{nameof(RenderDeferredLayoutBox)}.");
+    internal override RenderOverlayTheater Theater => (Parent as RenderDeferredLayoutBox)?.Theater
+        ?? throw new FlutterError($"{Parent} of {this} is not a {nameof(RenderDeferredLayoutBox)}");
 
     /// <remarks>Flutter's <c>RenderAbstractLayoutBuilderMixin.layoutInfo</c>.</remarks>
     internal OverlayChildLayoutInfo LayoutInfo => _layoutInfo
         ?? throw new InvalidOperationException(
             "OverlayPortal layout information is only available while the layout callback runs.");
-
-    protected override bool SizedByParent => true;
 
     internal void UpdateCallback(Action<OverlayChildLayoutInfo> callback)
     {
@@ -898,60 +901,39 @@ internal sealed class RenderOverlayPortalLayoutBuilder : RenderProxyBox, IRender
     /// without scheduling another callback run.</remarks>
     internal void ClearCallback() => _callback = null;
 
-    public override void SetupParentData(RenderObject child)
+    // This render object is a child of RenderDeferredLayoutBox which in turn is a child of the theater.
+    // None of them do speculative layout and deferred layout boxes don't participate in the theater's
+    // intrinsics calculations. Since the layout callback may mutate the live render tree during layout,
+    // intrinsic calculations are neither available nor needed.
+    private const string SpeculativeLayoutErrorMessage =
+        "This RenderObject should not be reachable in intrinsic dimension calculations.";
+
+    private double IntrinsicDimensionUnavailable()
     {
-        if (child.parentData is not StackParentData)
-        {
-            child.parentData = new StackParentData();
-        }
+        DebugCannotComputeDryLayout(reason: SpeculativeLayoutErrorMessage);
+        return 0.0;
     }
 
-    /// <remarks>
-    /// Flutter's <c>_RenderTheaterMixin.paint</c>: the overlay child is a stack child, so it paints
-    /// at the offset its parent data carries. The mixin is applied after
-    /// <c>RenderProxyBoxMixin</c>, so it is this version that wins.
-    /// </remarks>
-    public override void Paint(PaintingContext context, Offset offset)
+    protected override double ComputeMinIntrinsicWidth(double height) => IntrinsicDimensionUnavailable();
+
+    protected override double ComputeMaxIntrinsicWidth(double height) => IntrinsicDimensionUnavailable();
+
+    protected override double ComputeMinIntrinsicHeight(double width) => IntrinsicDimensionUnavailable();
+
+    protected override double ComputeMaxIntrinsicHeight(double width) => IntrinsicDimensionUnavailable();
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        if (Child is { } child)
-        {
-            context.PaintChild(child, ((StackParentData)child.parentData!).offset + offset);
-        }
+        DebugCannotComputeDryLayout(reason: SpeculativeLayoutErrorMessage);
+        return Size.Zero;
     }
 
-    /// <remarks>Flutter's <c>_RenderTheaterMixin.hitTestChildren</c>.</remarks>
-    protected override bool HitTestChildren(BoxHitTestResult result, Offset position)
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
     {
-        if (Child is not { } child)
-        {
-            return false;
-        }
-
-        var childParentData = (StackParentData)child.parentData!;
-        return result.AddWithPaintOffset(
-            childParentData.offset,
-            position,
-            (hitResult, transformed) => child.HitTest(hitResult, transformed));
-    }
-
-    /// <remarks>Flutter's <c>_RenderTheaterMixin.computeDistanceToActualBaseline</c>.</remarks>
-    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
-    {
-        if (Child is not { } child)
-        {
-            return null;
-        }
-
-        double? childBaseline = child.GetDistanceToActualBaseline(baseline);
-        return childBaseline is null
-            ? null
-            : childBaseline + ((StackParentData)child.parentData!).offset.Dy;
-    }
-
-    protected override void PerformResize()
-    {
-        Size = Constraints.Biggest;
+        DebugCannotComputeDryLayout(
+            reason: "Calculating the dry baseline would require running the layout callback "
+                    + "speculatively, which might mutate the live render object tree.");
+        return null;
     }
 
     void IRenderObjectWithLayoutCallback.LayoutCallback()
@@ -965,7 +947,7 @@ internal sealed class RenderOverlayPortalLayoutBuilder : RenderProxyBox, IRender
         RunLayoutCallback();
         if (Child is { } child)
         {
-            RenderOverlayTheater.LayoutTheaterChild(child, Constraints, Size, Theater.ResolvedAlignment);
+            LayoutChild(child);
         }
 
         DebugAssertions.Assert(_callbackId is null);
@@ -996,10 +978,46 @@ internal sealed class RenderOverlayPortalLayoutBuilder : RenderProxyBox, IRender
         var parent = (RenderDeferredLayoutBox)Parent!;
         RenderOverlayPortalSurrogate layoutSurrogate = parent.LayoutSurrogate;
         RenderOverlayTheater theater = parent.Theater;
+        DebugCheckPaintTransformIsReliable(layoutSurrogate, theater);
         Debug.Assert(layoutSurrogate.HasSize);
+        Debug.Assert(layoutSurrogate.Child is null || layoutSurrogate.Child.Size == layoutSurrogate.Size);
+        Debug.Assert(Size == theater.Size);
+
+        // The paint transform we're about to compute is only useful if this RenderBox
+        // uses the same coordinates as the theater.
+        Debug.Assert(GetTransformTo(theater).IsIdentity());
         return new OverlayChildLayoutInfo(
             layoutSurrogate.Size,
             layoutSurrogate.GetTransformTo(theater),
             Size);
+    }
+    private static void DebugCheckPaintTransformIsReliable(
+        RenderOverlayPortalSurrogate layoutSurrogate,
+        RenderOverlayTheater theater)
+    {
+        if (!Constants.KDebugMode)
+        {
+            return;
+        }
+
+        for (RenderObject? node = layoutSurrogate; node is not null && node != theater; node = node.Parent)
+        {
+            if (node is RenderFollowerLayer)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary(
+                        "The paint transform cannot be reliably computed because of RenderFollowerLayer(s)"),
+                    node.DescribeForError("The RenderFollowerLayer was"),
+                    new ErrorDescription(
+                        "RenderFollowerLayer establishes its paint transform only after the layout phase."),
+                    new ErrorHint(
+                        "Consider replacing the corresponding CompositedTransformFollower with "
+                        + "OverlayPortal.overlayChildLayoutBuilder if possible."),
+                ]);
+            }
+
+            DebugAssertions.Assert(node.Depth > theater.Depth);
+        }
     }
 }

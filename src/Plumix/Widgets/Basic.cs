@@ -1852,4 +1852,48 @@ public sealed class AbsorbPointer : SingleChildRenderObjectWidget
     }
 }
 
+/// <summary>An adapter for placing a specific <see cref="RenderBox"/> in the widget tree.</summary>
+/// <remarks>
+/// A given render object can be placed at most once in the widget tree. The widget enforces that by
+/// keying itself with a <see cref="GlobalObjectKey{T}"/> based on the given render object.
+/// </remarks>
+public class WidgetToRenderBoxAdapter : LeafRenderObjectWidget
+{
+    public WidgetToRenderBoxAdapter(RenderBox renderBox, Action? onBuild = null, Action? onUnmount = null)
+        : base(new GlobalObjectKey<State>(renderBox))
+    {
+        RenderBox = renderBox;
+        OnBuild = onBuild;
+        OnUnmount = onUnmount;
+    }
+
+    /// <summary>
+    /// The render box to place in the widget tree. The widget takes ownership of it: when the widget is
+    /// unmounted, the render box is disposed.
+    /// </summary>
+    public RenderBox RenderBox { get; }
+
+    /// <summary>
+    /// Called when it is safe to update the render box and its descendants. Updating the subtree outside
+    /// of this callback breaks features like hit testing, as the tree is then dirty.
+    /// </summary>
+    public Action? OnBuild { get; }
+
+    /// <summary>
+    /// Called when it is safe to dispose of children that were manually added to the
+    /// <see cref="RenderBox"/>. Do not dispose the render box itself.
+    /// </summary>
+    public Action? OnUnmount { get; }
+
+    public override RenderObject CreateRenderObject(BuildContext context) => RenderBox;
+
+    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject) => OnBuild?.Invoke();
+
+    public override void DidUnmountRenderObject(RenderObject renderObject)
+    {
+        DebugAssertions.Assert(ReferenceEquals(renderObject, RenderBox));
+        OnUnmount?.Invoke();
+    }
+}
+
 #pragma warning restore CS0618

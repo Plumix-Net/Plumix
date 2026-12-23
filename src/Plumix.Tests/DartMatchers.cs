@@ -39,6 +39,16 @@ internal static class DartMatchers
         }
     }
 
+    /// <summary>A list of numbers, each within <paramref name="epsilon"/> of the expected one.</summary>
+    public static void Near(IReadOnlyList<double> expected, IReadOnlyList<double> actual, double epsilon = Epsilon)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (int i = 0; i < expected.Count; i++)
+        {
+            Assert.Equal(expected[i], actual[i], epsilon);
+        }
+    }
+
     /// <summary>Dart's <c>value..a()..b()</c> as an expression.</summary>
     public static T Also<T>(T value, Action<T> action)
     {

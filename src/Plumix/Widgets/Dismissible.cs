@@ -101,39 +101,7 @@ public sealed class Dismissible : StatefulWidget
             key ?? throw new ArgumentNullException(nameof(key)))
     {
         Child = child ?? throw new ArgumentNullException(nameof(child));
-        if (secondaryBackground is not null && background is null)
-        {
-            throw new ArgumentException(
-                "A secondary background can only be provided with a primary background.",
-                nameof(secondaryBackground));
-        }
-
-        TimeSpan resolvedMovementDuration = movementDuration ?? TimeSpan.FromMilliseconds(200);
-        if (resizeDuration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(resizeDuration));
-        }
-        if (resolvedMovementDuration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(movementDuration));
-        }
-        if (!double.IsFinite(crossAxisEndOffset))
-        {
-            throw new ArgumentOutOfRangeException(nameof(crossAxisEndOffset));
-        }
-
-        var thresholds = dismissThresholds is null
-            ? new Dictionary<DismissDirection, double>()
-            : new Dictionary<DismissDirection, double>(dismissThresholds);
-        foreach (var threshold in thresholds)
-        {
-            if (double.IsNaN(threshold.Value) || threshold.Value < 0.0)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(dismissThresholds),
-                    "Dismiss thresholds must be non-negative.");
-            }
-        }
+        DebugAssertions.Assert(secondaryBackground is null || background is not null);
 
         Background = background;
         SecondaryBackground = secondaryBackground;
@@ -143,8 +111,8 @@ public sealed class Dismissible : StatefulWidget
         OnDismissed = onDismissed;
         Direction = direction;
         ResizeDuration = resizeDuration;
-        DismissThresholds = thresholds;
-        MovementDuration = resolvedMovementDuration;
+        DismissThresholds = dismissThresholds ?? new Dictionary<DismissDirection, double>();
+        MovementDuration = movementDuration ?? DefaultMovementDuration;
         CrossAxisEndOffset = crossAxisEndOffset;
         DragStartBehavior = dragStartBehavior;
         Behavior = behavior;
@@ -191,40 +159,46 @@ public sealed class Dismissible : StatefulWidget
         private const double FlingVelocityScale = 1.0 / 300.0;
         private const double DefaultDismissThreshold = 0.4;
 
-        private readonly AnimationController _moveController = new(duration: DefaultMovementDuration);
-        private readonly LabeledGlobalKey<State> _contentKey = new("Dismissible");
+        private static readonly Curve ResizeTimeCurve = new Interval(0.4, 1.0, curve: Curves.Ease);
+
+        private readonly LabeledGlobalKey<State> _contentKey = new(null);
+        private AnimationController _moveController = null!;
         private Animation<Offset> _moveAnimation = null!;
         private AnimationController? _resizeController;
-        private MappedDoubleAnimation? _resizeAnimation;
+        private Animation<double>? _resizeAnimation;
         private double _dragExtent;
         private bool _confirming;
         private bool _dragUnderway;
-        private bool _handlingMoveCompletion;
         private Size? _sizePriorToCollapse;
         private bool _dismissThresholdReached;
-
-        private Dismissible CurrentWidget => (Dismissible)StateWidget;
 
         protected override bool WantKeepAlive =>
             _moveController.IsAnimating || (_resizeController?.IsAnimating ?? false);
 
-        private bool DirectionIsXAxis => CurrentWidget.Direction is
-            DismissDirection.Horizontal or
-            DismissDirection.EndToStart or
-            DismissDirection.StartToEnd;
+        private bool DirectionIsXAxis => Widget.Direction is DismissDirection.Horizontal
+            or DismissDirection.EndToStart
+            or DismissDirection.StartToEnd;
 
         private DismissDirection CurrentDismissDirection => ExtentToDirection(_dragExtent);
 
-        private double DismissThreshold => CurrentWidget.DismissThresholds.TryGetValue(
-            CurrentDismissDirection,
-            out double threshold)
+        private double DismissThreshold =>
+            Widget.DismissThresholds.TryGetValue(CurrentDismissDirection, out double threshold)
                 ? threshold
                 : DefaultDismissThreshold;
 
+        private double OverallDragAxisExtent
+        {
+            get
+            {
+                Size size = Context.Size!.Value;
+                return DirectionIsXAxis ? size.Width : size.Height;
+            }
+        }
+
         public override void InitState()
         {
+            _moveController = new AnimationController(duration: Widget.MovementDuration, vsync: this);
             base.InitState();
-            _moveController.Duration = CurrentWidget.MovementDuration;
             _moveController.AddStatusListener(HandleDismissStatusChanged);
             _moveController.AddListener(HandleDismissUpdateValueChanged);
             UpdateMoveAnimation();
@@ -232,94 +206,9 @@ public sealed class Dismissible : StatefulWidget
 
         public override void Dispose()
         {
-            _moveController.RemoveStatusListener(HandleDismissStatusChanged);
-            _moveController.RemoveListener(HandleDismissUpdateValueChanged);
             _moveController.Dispose();
-            _resizeAnimation?.Dispose();
             _resizeController?.Dispose();
             base.Dispose();
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            Widget? background = CurrentWidget.Background;
-            if (CurrentWidget.SecondaryBackground is not null)
-            {
-                DismissDirection direction = CurrentDismissDirection;
-                if (direction is DismissDirection.EndToStart or DismissDirection.Up)
-                {
-                    background = CurrentWidget.SecondaryBackground;
-                }
-            }
-
-            if (_resizeAnimation is not null)
-            {
-                Size collapsedFrom = _sizePriorToCollapse ?? default;
-                return new SizeTransition(
-                    sizeFactor: _resizeAnimation,
-                    axis: DirectionIsXAxis ? Axis.Vertical : Axis.Horizontal,
-                    child: new SizedBox(
-                        width: collapsedFrom.Width,
-                        height: collapsedFrom.Height,
-                        child: background));
-            }
-
-            Widget content = new SlideTransition(
-                position: _moveAnimation,
-                child: new KeyedSubtree(
-                    key: _contentKey,
-                    child: CurrentWidget.Child));
-
-            if (background is not null)
-            {
-                var children = new List<Widget>();
-                if (_moveController.Value > 0.0)
-                {
-                    children.Add(new Positioned(
-                        left: 0,
-                        top: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: new ClipRect(
-                            clipper: new DismissibleClipper(
-                                axis: DirectionIsXAxis ? Axis.Horizontal : Axis.Vertical,
-                                moveAnimation: _moveAnimation),
-                            child: background)));
-                }
-
-                children.Add(content);
-                content = new Stack(children: children);
-            }
-
-            if (CurrentWidget.Direction == DismissDirection.None)
-            {
-                return content;
-            }
-
-            return new GestureDetector(
-                onHorizontalDragStart: DirectionIsXAxis ? HandleDragStart : null,
-                onHorizontalDragUpdate: DirectionIsXAxis ? HandleDragUpdate : null,
-                onHorizontalDragEnd: DirectionIsXAxis ? HandleDragEnd : null,
-                onVerticalDragStart: DirectionIsXAxis ? null : HandleDragStart,
-                onVerticalDragUpdate: DirectionIsXAxis ? null : HandleDragUpdate,
-                onVerticalDragEnd: DirectionIsXAxis ? null : HandleDragEnd,
-                behavior: CurrentWidget.Behavior,
-                dragStartBehavior: CurrentWidget.DragStartBehavior,
-                child: content);
-        }
-
-        private double OverallDragAxisExtent
-        {
-            get
-            {
-                RenderBox? renderBox = _contentKey.CurrentContext?.FindRenderObject() as RenderBox;
-                if (renderBox is null || !renderBox.HasSize)
-                {
-                    return 0.0;
-                }
-
-                return DirectionIsXAxis ? renderBox.Size.Width : renderBox.Size.Height;
-            }
         }
 
         private DismissDirection ExtentToDirection(double extent)
@@ -331,12 +220,15 @@ public sealed class Dismissible : StatefulWidget
 
             if (DirectionIsXAxis)
             {
-                TextDirection textDirection = Directionality.Of(Context);
-                bool towardStart = textDirection == TextDirection.Rtl ? extent < 0.0 : extent > 0.0;
-                return towardStart ? DismissDirection.StartToEnd : DismissDirection.EndToStart;
+                return Directionality.Of(Context) switch
+                {
+                    TextDirection.Rtl when extent < 0 => DismissDirection.StartToEnd,
+                    TextDirection.Ltr when extent > 0 => DismissDirection.StartToEnd,
+                    _ => DismissDirection.EndToStart,
+                };
             }
 
-            return extent > 0.0 ? DismissDirection.Down : DismissDirection.Up;
+            return extent > 0 ? DismissDirection.Down : DismissDirection.Up;
         }
 
         private void HandleDragStart(DragStartDetails details)
@@ -347,10 +239,9 @@ public sealed class Dismissible : StatefulWidget
             }
 
             _dragUnderway = true;
-            double extent = OverallDragAxisExtent;
-            if (_moveController.IsAnimating && extent > 0.0)
+            if (_moveController.IsAnimating)
             {
-                _dragExtent = _moveController.Value * extent * Math.Sign(_dragExtent);
+                _dragExtent = _moveController.Value * OverallDragAxisExtent * Math.Sign(_dragExtent);
                 _moveController.Stop();
             }
             else
@@ -369,31 +260,28 @@ public sealed class Dismissible : StatefulWidget
                 return;
             }
 
-            double delta = details.PrimaryDelta ?? 0.0;
+            double delta = details.PrimaryDelta!.Value;
             double oldDragExtent = _dragExtent;
-            switch (CurrentWidget.Direction)
+            bool canMove = Widget.Direction switch
             {
-                case DismissDirection.Horizontal:
-                case DismissDirection.Vertical:
-                    _dragExtent += delta;
-                    break;
-                case DismissDirection.Up when _dragExtent + delta < 0.0:
-                case DismissDirection.StartToEnd
-                    when Directionality.Of(Context) == TextDirection.Rtl && _dragExtent + delta < 0.0:
-                case DismissDirection.EndToStart
-                    when Directionality.Of(Context) == TextDirection.Ltr && _dragExtent + delta < 0.0:
-                    _dragExtent += delta;
-                    break;
-                case DismissDirection.Down when _dragExtent + delta > 0.0:
-                case DismissDirection.StartToEnd
-                    when Directionality.Of(Context) == TextDirection.Ltr && _dragExtent + delta > 0.0:
-                case DismissDirection.EndToStart
-                    when Directionality.Of(Context) == TextDirection.Rtl && _dragExtent + delta > 0.0:
-                    _dragExtent += delta;
-                    break;
-                case DismissDirection.None:
-                    _dragExtent = 0.0;
-                    break;
+                DismissDirection.Horizontal or DismissDirection.Vertical => true,
+                DismissDirection.Up => _dragExtent + delta < 0,
+                DismissDirection.Down => _dragExtent + delta > 0,
+                DismissDirection.EndToStart => Directionality.Of(Context) == TextDirection.Rtl
+                    ? _dragExtent + delta > 0
+                    : _dragExtent + delta < 0,
+                DismissDirection.StartToEnd => Directionality.Of(Context) == TextDirection.Rtl
+                    ? _dragExtent + delta < 0
+                    : _dragExtent + delta > 0,
+                _ => false,
+            };
+            if (canMove)
+            {
+                _dragExtent += delta;
+            }
+            else if (Widget.Direction == DismissDirection.None)
+            {
+                _dragExtent = 0;
             }
 
             if (Math.Sign(oldDragExtent) != Math.Sign(_dragExtent))
@@ -401,11 +289,77 @@ public sealed class Dismissible : StatefulWidget
                 SetState(UpdateMoveAnimation);
             }
 
-            double extent = OverallDragAxisExtent;
-            if (!_moveController.IsAnimating && extent > 0.0)
+            if (!_moveController.IsAnimating)
             {
-                _moveController.SetValue(Math.Abs(_dragExtent) / extent);
+                _moveController.SetValue(Math.Abs(_dragExtent) / OverallDragAxisExtent);
             }
+        }
+
+        private void HandleDismissUpdateValueChanged()
+        {
+            if (Widget.OnUpdate is null)
+            {
+                return;
+            }
+
+            bool oldDismissThresholdReached = _dismissThresholdReached;
+            _dismissThresholdReached = _moveController.Value > DismissThreshold;
+            Widget.OnUpdate(new DismissUpdateDetails(
+                direction: CurrentDismissDirection,
+                reached: _dismissThresholdReached,
+                previousReached: oldDismissThresholdReached,
+                progress: _moveController.Value));
+        }
+
+        private void UpdateMoveAnimation()
+        {
+            double end = Math.Sign(_dragExtent);
+            _moveAnimation = _moveController.Drive(new Tween<Offset>(
+                begin: Offset.Zero,
+                end: DirectionIsXAxis
+                    ? new Offset(end, Widget.CrossAxisEndOffset)
+                    : new Offset(Widget.CrossAxisEndOffset, end)));
+        }
+
+        private FlingGestureKind DescribeFlingGesture(Velocity velocity)
+        {
+            if (_dragExtent == 0.0)
+            {
+                // If it was a fling, then it was a fling that was let loose at the exact
+                // middle of the range (i.e. when there's no displacement). In that case,
+                // we assume that the user meant to fling it back to the center, as
+                // opposed to having wanted to drag it out one way, then fling it past the
+                // center and into and out the other side.
+                return FlingGestureKind.None;
+            }
+
+            double vx = velocity.PixelsPerSecond.Dx;
+            double vy = velocity.PixelsPerSecond.Dy;
+            DismissDirection flingDirection;
+
+            // Verify that the fling is in the generally right direction and fast enough.
+            if (DirectionIsXAxis)
+            {
+                if (Math.Abs(vx) - Math.Abs(vy) < MinFlingVelocityDelta || Math.Abs(vx) < MinFlingVelocity)
+                {
+                    return FlingGestureKind.None;
+                }
+
+                DebugAssertions.Assert(vx != 0.0);
+                flingDirection = ExtentToDirection(vx);
+            }
+            else
+            {
+                if (Math.Abs(vy) - Math.Abs(vx) < MinFlingVelocityDelta || Math.Abs(vy) < MinFlingVelocity)
+                {
+                    return FlingGestureKind.None;
+                }
+
+                DebugAssertions.Assert(vy != 0.0);
+                flingDirection = ExtentToDirection(vy);
+            }
+
+            return flingDirection == CurrentDismissDirection ? FlingGestureKind.Forward : FlingGestureKind.Reverse;
         }
 
         private void HandleDragEnd(DragEndDetails details)
@@ -416,9 +370,9 @@ public sealed class Dismissible : StatefulWidget
             }
 
             _dragUnderway = false;
-            if (_moveController.Value >= 1.0)
+            if (_moveController.IsCompleted)
             {
-                EventLoop.RunAsync(() => HandleMoveCompletedAsync());
+                EventLoop.RunAsync(HandleMoveCompletedAsync);
                 return;
             }
 
@@ -428,6 +382,8 @@ public sealed class Dismissible : StatefulWidget
             switch (DescribeFlingGesture(details.Velocity))
             {
                 case FlingGestureKind.Forward:
+                    DebugAssertions.Assert(_dragExtent != 0.0);
+                    DebugAssertions.Assert(!_moveController.IsDismissed);
                     if (DismissThreshold >= 1.0)
                     {
                         _moveController.Reverse();
@@ -435,15 +391,18 @@ public sealed class Dismissible : StatefulWidget
                     }
 
                     _dragExtent = Math.Sign(flingVelocity);
-                    _moveController.Fling(Math.Abs(flingVelocity) * FlingVelocityScale);
+                    _moveController.Fling(velocity: Math.Abs(flingVelocity) * FlingVelocityScale);
                     break;
                 case FlingGestureKind.Reverse:
+                    DebugAssertions.Assert(_dragExtent != 0.0);
+                    DebugAssertions.Assert(!_moveController.IsDismissed);
                     _dragExtent = Math.Sign(flingVelocity);
-                    _moveController.Fling(-Math.Abs(flingVelocity) * FlingVelocityScale);
+                    _moveController.Fling(velocity: -Math.Abs(flingVelocity) * FlingVelocityScale);
                     break;
                 case FlingGestureKind.None:
-                    if (_moveController.Value > 0.0)
+                    if (!_moveController.IsDismissed)
                     {
+                        // We already know it's not completed, we check that above.
                         if (_moveController.Value > DismissThreshold)
                         {
                             _moveController.Forward();
@@ -453,97 +412,35 @@ public sealed class Dismissible : StatefulWidget
                             _moveController.Reverse();
                         }
                     }
+
                     break;
             }
         }
 
-        private FlingGestureKind DescribeFlingGesture(Velocity velocity)
+        private void HandleDismissStatusChanged(AnimationStatus status) => EventLoop.RunAsync(async () =>
         {
-            if (_dragExtent == 0.0)
+            if (status.IsCompleted() && !_dragUnderway)
             {
-                return FlingGestureKind.None;
-            }
-
-            double velocityX = velocity.PixelsPerSecond.Dx;
-            double velocityY = velocity.PixelsPerSecond.Dy;
-            DismissDirection flingDirection;
-            if (DirectionIsXAxis)
-            {
-                if (Math.Abs(velocityX) - Math.Abs(velocityY) < MinFlingVelocityDelta
-                    || Math.Abs(velocityX) < MinFlingVelocity)
-                {
-                    return FlingGestureKind.None;
-                }
-
-                flingDirection = ExtentToDirection(velocityX);
-            }
-            else
-            {
-                if (Math.Abs(velocityY) - Math.Abs(velocityX) < MinFlingVelocityDelta
-                    || Math.Abs(velocityY) < MinFlingVelocity)
-                {
-                    return FlingGestureKind.None;
-                }
-
-                flingDirection = ExtentToDirection(velocityY);
-            }
-
-            return flingDirection == CurrentDismissDirection
-                ? FlingGestureKind.Forward
-                : FlingGestureKind.Reverse;
-        }
-
-        private void HandleDismissUpdateValueChanged()
-        {
-            if (CurrentWidget.OnUpdate is null)
-            {
-                return;
-            }
-
-            bool previousReached = _dismissThresholdReached;
-            _dismissThresholdReached = _moveController.Value > DismissThreshold;
-            CurrentWidget.OnUpdate(new DismissUpdateDetails(
-                direction: CurrentDismissDirection,
-                reached: _dismissThresholdReached,
-                previousReached: previousReached,
-                progress: _moveController.Value));
-        }
-
-        private void HandleDismissStatusChanged(AnimationStatus status)
-        {
-            if (status == AnimationStatus.Completed && !_dragUnderway)
-            {
-                EventLoop.RunAsync(() => HandleMoveCompletedAsync());
+                await HandleMoveCompletedAsync();
             }
 
             if (Mounted)
             {
                 UpdateKeepAlive();
             }
-        }
+        });
 
         private async Task HandleMoveCompletedAsync()
         {
-            if (_handlingMoveCompletion || !Mounted)
+            if (DismissThreshold >= 1.0)
             {
+                _moveController.Reverse();
                 return;
             }
 
-            _handlingMoveCompletion = true;
-            try
+            bool result = await ConfirmStartResizeAnimationAsync();
+            if (Mounted)
             {
-                if (DismissThreshold >= 1.0)
-                {
-                    _moveController.Reverse();
-                    return;
-                }
-
-                bool result = await ConfirmStartResizeAnimationAsync();
-                if (!Mounted)
-                {
-                    return;
-                }
-
                 if (result)
                 {
                     StartResizeAnimation();
@@ -553,15 +450,11 @@ public sealed class Dismissible : StatefulWidget
                     _moveController.Reverse();
                 }
             }
-            finally
-            {
-                _handlingMoveCompletion = false;
-            }
         }
 
         private async Task<bool> ConfirmStartResizeAnimationAsync()
         {
-            if (CurrentWidget.ConfirmDismiss is null)
+            if (Widget.ConfirmDismiss is null)
             {
                 return true;
             }
@@ -570,7 +463,7 @@ public sealed class Dismissible : StatefulWidget
             DismissDirection direction = CurrentDismissDirection;
             try
             {
-                return await CurrentWidget.ConfirmDismiss(direction) ?? false;
+                return await Widget.ConfirmDismiss(direction) ?? false;
             }
             finally
             {
@@ -580,72 +473,115 @@ public sealed class Dismissible : StatefulWidget
 
         private void StartResizeAnimation()
         {
-            if (CurrentWidget.ResizeDuration is null)
+            DebugAssertions.Assert(_moveController.IsCompleted);
+            DebugAssertions.Assert(_resizeController is null);
+            DebugAssertions.Assert(_sizePriorToCollapse is null);
+            if (Widget.ResizeDuration is null)
             {
-                CurrentWidget.OnDismissed?.Invoke(CurrentDismissDirection);
+                Widget.OnDismissed?.Invoke(CurrentDismissDirection);
                 return;
             }
 
-            _sizePriorToCollapse = Context.FindRenderObject() is RenderBox renderBox && renderBox.HasSize
-                ? renderBox.Size
-                : _contentKey.CurrentContext?.FindRenderObject() is RenderBox content && content.HasSize
-                    ? content.Size
-                    : default;
-            _resizeController = new AnimationController(duration: CurrentWidget.ResizeDuration.Value, vsync: this);
+            _resizeController = new AnimationController(duration: Widget.ResizeDuration, vsync: this);
             _resizeController.AddListener(HandleResizeProgressChanged);
-            _resizeController.AddStatusListener(HandleResizeStatusChanged);
-            _resizeAnimation = new MappedDoubleAnimation(
-                _resizeController,
-                value => 1.0 - Curves.Ease.Transform(Math.Clamp((value - 0.4) / 0.6, 0.0, 1.0)));
-            SetState(() => { });
+            _resizeController.AddStatusListener(_ => UpdateKeepAlive());
             _resizeController.Forward();
+            SetState(() =>
+            {
+                _sizePriorToCollapse = Context.Size;
+                _resizeAnimation = _resizeController
+                    .Drive(new CurveTween(curve: ResizeTimeCurve))
+                    .Drive(new Tween<double>(begin: 1.0, end: 0.0));
+            });
         }
 
         private void HandleResizeProgressChanged()
         {
-            if (_resizeController?.Status == AnimationStatus.Completed)
+            if (_resizeController!.IsCompleted)
             {
-                CurrentWidget.OnDismissed?.Invoke(CurrentDismissDirection);
+                Widget.OnDismissed?.Invoke(CurrentDismissDirection);
             }
             else
             {
-                CurrentWidget.OnResize?.Invoke();
+                Widget.OnResize?.Invoke();
             }
         }
 
-        private void HandleResizeStatusChanged(AnimationStatus status)
+        public override Widget Build(BuildContext context)
         {
-            if (Mounted)
+            DebugAssertions.Assert(!DirectionIsXAxis || WidgetsDebug.DebugCheckHasDirectionality(context));
+
+            Widget? background = Widget.Background;
+            if (Widget.SecondaryBackground is not null
+                && CurrentDismissDirection is DismissDirection.EndToStart or DismissDirection.Up)
             {
-                UpdateKeepAlive();
+                background = Widget.SecondaryBackground;
             }
-        }
 
-        private void UpdateMoveAnimation()
-        {
-            double end = Math.Sign(_dragExtent);
-            Offset target = DirectionIsXAxis
-                ? new Offset(end, CurrentWidget.CrossAxisEndOffset)
-                : new Offset(CurrentWidget.CrossAxisEndOffset, end);
-            _moveAnimation = new DismissibleMoveAnimation(_moveController, target);
-        }
-    }
+            if (_resizeAnimation is not null)
+            {
+                // We've been dragged aside, and are now resizing.
+                if (Constants.KDebugMode && _resizeAnimation.Status != AnimationStatus.Forward)
+                {
+                    DebugAssertions.Assert(_resizeAnimation.IsCompleted);
+                    throw new FlutterError(
+                    [
+                        new ErrorSummary("A dismissed Dismissible widget is still part of the tree."),
+                        new ErrorHint(
+                            "Make sure to implement the onDismissed handler and to immediately remove the Dismissible "
+                            + "widget from the application once that handler has fired."),
+                    ]);
+                }
 
-    private sealed class DismissibleMoveAnimation(AnimationController parent, Offset end) : Animation<Offset>
-    {
-        public override Offset Value => new(end.Dx * parent.Value, end.Dy * parent.Value);
+                return new SizeTransition(
+                    sizeFactor: _resizeAnimation,
+                    axis: DirectionIsXAxis ? Axis.Vertical : Axis.Horizontal,
+                    child: new SizedBox(
+                        width: _sizePriorToCollapse!.Value.Width,
+                        height: _sizePriorToCollapse.Value.Height,
+                        child: background));
+            }
 
-        public override AnimationStatus Status => parent.Status;
+            Widget content = new SlideTransition(
+                position: _moveAnimation,
+                child: new KeyedSubtree(key: _contentKey, child: Widget.Child));
 
-        public override void AddListener(Action listener) => parent.AddListener(listener);
+            if (background is not null)
+            {
+                Widget child = content;
+                content = new Stack(children:
+                [
+                    .. _moveAnimation.IsDismissed
+                        ? (Widget[])[]
+                        : [
+                            Positioned.Fill(child: new ClipRect(
+                                clipper: new DismissibleClipper(
+                                    axis: DirectionIsXAxis ? Axis.Horizontal : Axis.Vertical,
+                                    moveAnimation: _moveAnimation),
+                                child: background)),
+                        ],
+                    child,
+                ]);
+            }
 
-        public override void RemoveListener(Action listener) => parent.RemoveListener(listener);
+            // If the DismissDirection is none, we do not add drag gestures because the content
+            // cannot be dragged.
+            if (Widget.Direction == DismissDirection.None)
+            {
+                return content;
+            }
 
-        public override void AddStatusListener(Action<AnimationStatus> listener) => parent.AddStatusListener(listener);
-
-        public override void RemoveStatusListener(Action<AnimationStatus> listener)
-        {
-            parent.RemoveStatusListener(listener);
+            // We are not resizing but we may be being dragging in widget.direction.
+            return new GestureDetector(
+                onHorizontalDragStart: DirectionIsXAxis ? HandleDragStart : null,
+                onHorizontalDragUpdate: DirectionIsXAxis ? HandleDragUpdate : null,
+                onHorizontalDragEnd: DirectionIsXAxis ? HandleDragEnd : null,
+                onVerticalDragStart: DirectionIsXAxis ? null : HandleDragStart,
+                onVerticalDragUpdate: DirectionIsXAxis ? null : HandleDragUpdate,
+                onVerticalDragEnd: DirectionIsXAxis ? null : HandleDragEnd,
+                behavior: Widget.Behavior,
+                dragStartBehavior: Widget.DragStartBehavior,
+                child: content);
         }
     }
 

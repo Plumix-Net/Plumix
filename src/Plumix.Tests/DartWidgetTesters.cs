@@ -80,3 +80,48 @@ internal class TestRoute : PageRoute
     public override Widget BuildPage(BuildContext context) =>
         _child ?? _builder?.Invoke(context) ?? SizedBox.Shrink();
 }
+
+/// <summary>Helpers of flutter/packages/flutter/test/widgets/utils.dart.</summary>
+internal static class DartTestUtils
+{
+    private static readonly Color[] Colors =
+    [
+        new(0xFFFF0000), new(0xFF00FF00), new(0xFF0000FF), new(0xFFFFFF00), new(0xFFFF00FF), new(0xFF00FFFF),
+    ];
+
+    /// <summary>Dart's <c>getTestColor</c>: a color that differs between neighbouring indices.</summary>
+    public static Color GetTestColor(int index) => Colors[index % Colors.Length];
+
+    /// <summary>Dart's <c>memoryEvents</c>: what <paramref name="callback"/> reports about <typeparamref name="T"/>.</summary>
+    public static List<string> MemoryEvents<T>(Action callback)
+    {
+        List<string> events = [];
+        void Listener(ObjectEvent @event)
+        {
+            if (@event.Object is T)
+            {
+                events.Add(@event is ObjectCreated ? "Created" : "Disposed");
+            }
+        }
+
+        FlutterMemoryAllocations.Instance.AddListener(Listener);
+        try
+        {
+            callback();
+        }
+        finally
+        {
+            FlutterMemoryAllocations.Instance.RemoveListener(Listener);
+        }
+
+        return events;
+    }
+
+    /// <summary>Dart's <c>List.removeLast</c>.</summary>
+    public static T RemoveLast<T>(this List<T> list)
+    {
+        T last = list[^1];
+        list.RemoveAt(list.Count - 1);
+        return last;
+    }
+}

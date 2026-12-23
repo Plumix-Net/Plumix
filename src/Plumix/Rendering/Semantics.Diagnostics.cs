@@ -252,11 +252,6 @@ public sealed partial class SemanticsNode : DiagnosticableTree
     /// <remarks>Flutter's <c>SemanticsNode.debugListChildrenInOrder</c>.</remarks>
     public IReadOnlyList<SemanticsNode> DebugListChildrenInOrder(DebugSemanticsDumpOrder childOrder)
     {
-        if (Children.Count == 0)
-        {
-            return [];
-        }
-
         return childOrder switch
         {
             DebugSemanticsDumpOrder.InverseHitTest => ChildrenInHitTestOrder,

@@ -57,17 +57,6 @@ public sealed class DismissibleSizeChangedLayoutTests : IDisposable
 
         Assert.Throws<ArgumentNullException>(() => new Dismissible(null!, child));
         Assert.Throws<ArgumentNullException>(() => new Dismissible(key, null!));
-        Assert.Throws<ArgumentException>(() => new Dismissible(
-            key,
-            child,
-            secondaryBackground: new SizedBox()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Dismissible(
-            key,
-            child,
-            dismissThresholds: new Dictionary<DismissDirection, double>
-            {
-                [DismissDirection.StartToEnd] = -0.1,
-            }));
     }
 
     [Fact]

@@ -45,18 +45,22 @@ public sealed partial class OverscrollIndicatorTests : IDisposable
         Assert.True(stretch.NotificationPredicate(new ScrollUpdateNotification(Metrics())));
     }
 
-    [Fact]
-    public void StretchEffect_ValidatesStrengthAndResolvesDirectionalOrigin()
+    [DebugOnlyFact]
+    public void StretchEffect_AssertsStrengthIsInRange()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new StretchEffect(
+        Assert.Throws<AssertionError>(() => new StretchEffect(
             axis: Axis.Vertical,
             stretchStrength: -1.01,
             child: new SizedBox()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new StretchEffect(
+        Assert.Throws<AssertionError>(() => new StretchEffect(
             axis: Axis.Vertical,
             stretchStrength: double.NaN,
             child: new SizedBox()));
+    }
 
+    [Fact]
+    public void StretchEffect_ResolvesDirectionalOrigin()
+    {
         using var horizontal = new WidgetRenderHarness(Wrap(
             new StretchEffect(
                 axis: Axis.Horizontal,

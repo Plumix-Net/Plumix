@@ -51,12 +51,9 @@ public sealed class StretchEffect : StatelessWidget
         double stretchStrength = 0.0,
         Key? key = null) : base(key)
     {
-        if (!double.IsFinite(stretchStrength) || stretchStrength is < -1.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(stretchStrength),
-                "stretchStrength must be between -1.0 and 1.0.");
-        }
+        DebugAssertions.Assert(
+            stretchStrength is >= -1.0 and <= 1.0,
+            "stretchStrength must be between -1.0 and 1.0");
 
         Axis = axis;
         Child = child ?? throw new ArgumentNullException(nameof(child));
@@ -69,31 +66,27 @@ public sealed class StretchEffect : StatelessWidget
 
     public Widget Child { get; }
 
-    public override Widget Build(BuildContext context)
+    private AlignmentGeometry GetAlignment(TextDirection direction)
     {
-        TextDirection direction = Directionality.Of(context);
-        bool isForward = StretchStrength > 0.0;
-        Alignment alignment;
+        bool isForward = StretchStrength > 0;
         if (Axis == Axis.Vertical)
         {
-            alignment = isForward ? Alignment.TopCenter : Alignment.BottomCenter;
-        }
-        else
-        {
-            alignment = direction == TextDirection.Rtl
-                ? isForward
-                    ? Alignment.CenterRight
-                    : Alignment.CenterLeft
-                : isForward
-                    ? Alignment.CenterLeft
-                    : Alignment.CenterRight;
+            return isForward ? AlignmentDirectional.TopCenter : AlignmentDirectional.BottomCenter;
         }
 
+        return direction == TextDirection.Rtl
+            ? isForward ? AlignmentDirectional.CenterEnd : AlignmentDirectional.CenterStart
+            : isForward ? AlignmentDirectional.CenterStart : AlignmentDirectional.CenterEnd;
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        TextDirection textDirection = Directionality.Of(context);
         double x = Axis == Axis.Horizontal ? 1.0 + Math.Abs(StretchStrength) : 1.0;
         double y = Axis == Axis.Vertical ? 1.0 + Math.Abs(StretchStrength) : 1.0;
         return new Transform(
             transform: Matrix4.Diagonal3Values(x, y, 1.0),
-            alignment: alignment,
+            alignment: GetAlignment(textDirection),
             filterQuality: StretchStrength == 0.0 ? null : FilterQuality.Medium,
             child: Child);
     }

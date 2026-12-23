@@ -203,13 +203,19 @@ public readonly record struct BorderSide : IDiagnosticable
     public const double StrokeAlignCenter = 0.0;
     public const double StrokeAlignOutside = 1.0;
 
+    /// <summary>A black, 1.0 logical pixel wide, solid side: Dart's <c>const BorderSide()</c>.</summary>
+    public BorderSide() : this(null)
+    {
+    }
+
+    /// <param name="color">Opaque black when null.</param>
     public BorderSide(
-        Color color,
+        Color? color = null,
         double width = 1.0,
         BorderStyle style = BorderStyle.Solid,
-        double strokeAlign = StrokeAlignInside) : this()
+        double strokeAlign = StrokeAlignInside)
     {
-        Color = color;
+        Color = color ?? new Color(0xFF000000);
         Width = Math.Max(0, width);
         Style = style;
         StrokeAlign = strokeAlign;

@@ -87,14 +87,8 @@ public class DraggableScrollableController : ChangeNotifier
     {
         AssertAttached();
         ArgumentNullException.ThrowIfNull(curve);
-        if (size is < 0.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(size), "size must be between 0.0 and 1.0.");
-        }
-        if (duration == TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration), "duration must not be zero.");
-        }
+        DebugAssertions.Assert(size is >= 0.0 and <= 1.0);
+        DebugAssertions.Assert(duration != TimeSpan.Zero);
 
         DraggableScrollableSheetScrollController attached = _attachedController!;
         var animationController = AnimationController.Unbounded(
@@ -126,10 +120,7 @@ public class DraggableScrollableController : ChangeNotifier
     public void JumpTo(double size)
     {
         AssertAttached();
-        if (size is < 0.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(size), "size must be between 0.0 and 1.0.");
-        }
+        DebugAssertions.Assert(size is >= 0.0 and <= 1.0);
 
         // Call start activity to interrupt any other playing activities.
         _attachedController!.Extent.StartActivity(onCanceled: () => { });
@@ -146,23 +137,16 @@ public class DraggableScrollableController : ChangeNotifier
         _attachedController!.Reset();
     }
 
-    private void AssertAttached()
-    {
-        if (!IsAttached)
-        {
-            throw new InvalidOperationException(
-                "DraggableScrollableController is not attached to a sheet. A DraggableScrollableController "
-                + "must be used in a DraggableScrollableSheet before any of its methods are called.");
-        }
-    }
+    private void AssertAttached() => DebugAssertions.Assert(
+        IsAttached,
+        "DraggableScrollableController is not attached to a sheet. A DraggableScrollableController "
+        + "must be used in a DraggableScrollableSheet before any of its methods are called.");
 
     internal void Attach(DraggableScrollableSheetScrollController scrollController)
     {
-        if (_attachedController != null)
-        {
-            throw new InvalidOperationException(
-                "Draggable scrollable controller is already attached to a sheet.");
-        }
+        DebugAssertions.Assert(
+            _attachedController is null,
+            "Draggable scrollable controller is already attached to a sheet.");
 
         _attachedController = scrollController;
         _attachedController.Extent.CurrentSizeListenable.AddListener(NotifyListeners);
@@ -225,32 +209,11 @@ public sealed class DraggableScrollableSheet : StatefulWidget
         bool shouldCloseOnMinExtent = true,
         Key? key = null) : base(key)
     {
-        if (minChildSize < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(minChildSize), "minChildSize must be at least 0.0.");
-        }
-        if (maxChildSize > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxChildSize), "maxChildSize must be at most 1.0.");
-        }
-        if (minChildSize > initialChildSize)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(initialChildSize),
-                "initialChildSize must be at least minChildSize.");
-        }
-        if (initialChildSize > maxChildSize)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(initialChildSize),
-                "initialChildSize must be at most maxChildSize.");
-        }
-        if (snapAnimationDuration is { } duration && duration <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(snapAnimationDuration),
-                "snapAnimationDuration must be positive.");
-        }
+        DebugAssertions.Assert(minChildSize >= 0.0);
+        DebugAssertions.Assert(maxChildSize <= 1.0);
+        DebugAssertions.Assert(minChildSize <= initialChildSize);
+        DebugAssertions.Assert(initialChildSize <= maxChildSize);
+        DebugAssertions.Assert(snapAnimationDuration is null || snapAnimationDuration > TimeSpan.Zero);
 
         Builder = builder ?? throw new ArgumentNullException(nameof(builder));
         InitialChildSize = initialChildSize;
@@ -314,24 +277,10 @@ public class DraggableScrollableNotification : Notification, IViewportNotificati
         BuildContext context,
         bool shouldCloseOnMinExtent = true)
     {
-        if (minExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(minExtent), "minExtent must be at least 0.0.");
-        }
-        if (maxExtent > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxExtent), "maxExtent must be at most 1.0.");
-        }
-        if (minExtent > extent || extent > maxExtent)
-        {
-            throw new ArgumentOutOfRangeException(nameof(extent), "extent must be between minExtent and maxExtent.");
-        }
-        if (minExtent > initialExtent || initialExtent > maxExtent)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(initialExtent),
-                "initialExtent must be between minExtent and maxExtent.");
-        }
+        DebugAssertions.Assert(minExtent >= 0.0);
+        DebugAssertions.Assert(maxExtent <= 1.0);
+        DebugAssertions.Assert(minExtent <= extent && extent <= maxExtent);
+        DebugAssertions.Assert(minExtent <= initialExtent && initialExtent <= maxExtent);
 
         Extent = extent;
         MinExtent = minExtent;
@@ -563,18 +512,12 @@ internal sealed class DraggableScrollableSheetState : State<DraggableScrollableS
         for (int index = 0; index < snapSizes.Count; index++)
         {
             double snapSize = snapSizes[index];
-            if (snapSize < CurrentWidget.MinChildSize || snapSize > CurrentWidget.MaxChildSize)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(DraggableScrollableSheet.SnapSizes),
-                    $"{SnapSizeErrorMessage(index)}\nSnap sizes must be between `minChildSize` and `maxChildSize`. ");
-            }
-            if (index != 0 && snapSize <= snapSizes[index - 1])
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(DraggableScrollableSheet.SnapSizes),
-                    $"{SnapSizeErrorMessage(index)}\nSnap sizes must be in ascending order. ");
-            }
+            DebugAssertions.Assert(
+                snapSize >= CurrentWidget.MinChildSize && snapSize <= CurrentWidget.MaxChildSize,
+                $"{SnapSizeErrorMessage(index)}\nSnap sizes must be between `minChildSize` and `maxChildSize`. ");
+            DebugAssertions.Assert(
+                index == 0 || snapSize > snapSizes[index - 1],
+                $"{SnapSizeErrorMessage(index)}\nSnap sizes must be in ascending order. ");
         }
 
         if (snapSizes.Count == 0)
@@ -671,12 +614,7 @@ internal sealed class DraggableSheetExtent
         bool? hasChanged = null,
         bool shouldCloseOnMinExtent = true)
     {
-        if (minSize < 0.0 || maxSize > 1.0 || minSize > initialSize || initialSize > maxSize)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(initialSize),
-                "Requires 0 <= minSize <= initialSize <= maxSize <= 1.");
-        }
+        DebugAssertions.Assert(minSize >= 0.0 && maxSize <= 1.0 && minSize <= initialSize && initialSize <= maxSize);
 
         MinSize = minSize;
         MaxSize = maxSize;

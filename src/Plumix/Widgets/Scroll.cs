@@ -446,6 +446,15 @@ public abstract class AutomaticKeepAliveClientMixin : State
         base.Deactivate();
     }
 
+    // Dart's `AutomaticKeepAliveClientMixin.build`, which every client's `build` has to call.
+    private protected override void OnBuild()
+    {
+        if (WantKeepAlive)
+        {
+            EnsureKeepAlive();
+        }
+    }
+
     public override void Dispose()
     {
         ReleaseKeepAlive();

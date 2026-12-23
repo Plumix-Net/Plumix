@@ -117,17 +117,11 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         bool ignorePointer) : base(repaint)
     {
         ArgumentNullException.ThrowIfNull(fadeoutOpacityAnimation);
-        if (Constants.KDebugMode && shape is not null && radius.HasValue)
-        {
-            throw new ArgumentException("Only one of shape and radius may be provided.");
-        }
+        DebugAssertions.Assert(radius is null || shape is null);
 
-        ValidateNonNegative(nameof(minLength), minLength);
-        ValidateNonNegative(nameof(minOverscrollLength), minOverscrollLength);
-        if (Constants.KDebugMode && minOverscrollLength > minLength)
-        {
-            throw new ArgumentOutOfRangeException(nameof(minOverscrollLength));
-        }
+        DebugAssertions.Assert(minLength >= 0);
+        DebugAssertions.Assert(minOverscrollLength is null or >= 0);
+        DebugAssertions.Assert(minOverscrollLength is null || minOverscrollLength <= minLength);
 
         _repaint = repaint;
         _color = color;
@@ -137,10 +131,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         _textDirection = textDirection;
         _thickness = thickness;
         _padding = padding ?? default;
-        if (Constants.KDebugMode && !_padding.IsNonNegative)
-        {
-            throw new ArgumentOutOfRangeException(nameof(padding));
-        }
+        DebugAssertions.Assert(_padding.IsNonNegative);
         _resolvedPadding = _padding.Resolve(textDirection);
         _mainAxisMargin = mainAxisMargin;
         _crossAxisMargin = crossAxisMargin;
@@ -179,10 +170,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         get => _textDirection;
         set
         {
-            if (Constants.KDebugMode && value is null)
-            {
-                throw new ArgumentNullException(nameof(value));
-            }
+            DebugAssertions.Assert(value is not null);
             _resolvedPadding = _padding.Resolve(value);
             SetField(ref _textDirection, value);
         }
@@ -221,10 +209,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         get => _radius;
         set
         {
-            if (Constants.KDebugMode && Shape is not null && value is not null)
-            {
-                throw new ArgumentException("Only one of shape and radius may be provided.");
-            }
+            DebugAssertions.Assert(Shape is null || value is null);
             SetField(ref _radius, value);
         }
     }
@@ -240,10 +225,7 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         get => _shape;
         set
         {
-            if (Constants.KDebugMode && value is not null && Radius.HasValue)
-            {
-                throw new ArgumentException("Only one of shape and radius may be provided.");
-            }
+            DebugAssertions.Assert(Radius is null || value is null);
             SetField(ref _shape, value);
         }
     }
@@ -313,10 +295,9 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
             return;
         }
 
-        if (Constants.KDebugMode && TextDirection is null)
-        {
-            throw new InvalidOperationException("A TextDirection must be provided before a Scrollbar can be painted.");
-        }
+        DebugAssertions.Assert(
+            TextDirection is not null,
+            "A TextDirection must be provided before a Scrollbar can be painted.");
 
         if (_fadeoutOpacityAnimation.Value == 0)
         {
@@ -558,8 +539,9 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
             or global::Plumix.Widgets.ScrollbarOrientation.Right;
         if (Constants.KDebugMode && verticalOrientation != (axis == Axis.Vertical))
         {
-            throw new InvalidOperationException(
-                $"Scrollbar orientation {orientation} is incompatible with axis direction {axisDirection}.");
+            throw new AssertionError(
+                $"The given ScrollbarOrientation: {orientation} is incompatible with the "
+                + $"current AxisDirection: {axisDirection}.");
         }
 
         bool reversed = axisDirection is AxisDirection.Up or AxisDirection.Left;
@@ -691,21 +673,6 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         NotifyListeners();
     }
 
-    private static void ValidateNonNegative(string name, double value)
-    {
-        if (Constants.KDebugMode && !(value >= 0))
-        {
-            throw new ArgumentOutOfRangeException(name);
-        }
-    }
-
-    private static void ValidateNonNegative(string name, double? value)
-    {
-        if (value.HasValue)
-        {
-            ValidateNonNegative(name, value.Value);
-        }
-    }
 
     private static Color ApplyOpacity(Color color, double opacity) => Color.FromARGB(
         (byte)Math.Clamp((int)Math.Floor(color.Alpha * opacity + 0.5), 0, 255),
@@ -762,25 +729,13 @@ public class RawScrollbar : StatefulWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(child);
-        if (Constants.KDebugMode && thumbVisibility == false && (trackVisibility ?? false))
-        {
-            throw new ArgumentException("A scrollbar track cannot be drawn without a scrollbar thumb.");
-        }
-
-        ValidateNonNegative(nameof(minThumbLength), minThumbLength);
-        if (Constants.KDebugMode && minOverscrollLength is { } overscroll && overscroll > minThumbLength)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(minOverscrollLength),
-                "minOverscrollLength cannot exceed minThumbLength.");
-        }
-
-        ValidateNonNegative(nameof(minOverscrollLength), minOverscrollLength);
-        if (Constants.KDebugMode && radius is not null && shape is not null)
-        {
-            throw new ArgumentException("A scrollbar cannot carry both a radius and a shape.");
-        }
-
+        DebugAssertions.Assert(
+            !(thumbVisibility == false && (trackVisibility ?? false)),
+            "A scrollbar track cannot be drawn without a scrollbar thumb.");
+        DebugAssertions.Assert(minThumbLength >= 0);
+        DebugAssertions.Assert(minOverscrollLength is null || minOverscrollLength <= minThumbLength);
+        DebugAssertions.Assert(minOverscrollLength is null or >= 0);
+        DebugAssertions.Assert(radius is null || shape is null);
 
         Child = child;
         Controller = controller;
@@ -894,15 +849,6 @@ public class RawScrollbar : StatefulWidget
 
     public override State CreateState() => new RawScrollbarState<RawScrollbar>();
 
-    private static void ValidateNonNegative(string name, double value)
-    {
-        if (Constants.KDebugMode && !(value >= 0)) throw new ArgumentOutOfRangeException(name);
-    }
-
-    private static void ValidateNonNegative(string name, double? value)
-    {
-        if (value.HasValue) ValidateNonNegative(name, value.Value);
-    }
 
 
 }
@@ -1046,7 +992,7 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
 
         if (scrollController is null)
         {
-            throw new InvalidOperationException(
+            throw new AssertionError(
                 $"A ScrollController is required when {when}. " +
                 (tryPrimary
                     ? "The Scrollbar was not provided a ScrollController, and attempted to use the " +

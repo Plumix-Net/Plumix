@@ -143,6 +143,10 @@ internal sealed partial class FrameworkDartTester
         gesture.Up();
     }
 
+    /// <summary>Dart's <c>tester.trackpadFling(finder, offset, speed)</c>.</summary>
+    public void TrackpadFling(Finder finder, Offset offset, double speed) =>
+        TrackpadFling(SingleElement(finder, "trackpadFling"), offset, speed);
+
     /// <summary>
     /// Dart's <c>tester.longPress(finder)</c>: down, <c>pump(kLongPressTimeout + kPressTimeout)</c>, up.
     /// </summary>
