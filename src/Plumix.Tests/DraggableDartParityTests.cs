@@ -3333,7 +3333,7 @@ public sealed class DraggableDartParityTests
         Assert.Equal(hitTestBehavior, tester.Widget<Listener>(Find.ByType<Listener>().First).Behavior);
     }
 
-    [Fact(DisplayName = "feedback respect the MouseRegion cursor configure")]
+    [DebugOnlyFact(DisplayName = "feedback respect the MouseRegion cursor configure")]
     public void FeedbackRespectTheMouseRegionCursorConfigure()
     {
         using var tester = new FrameworkDartTester();
@@ -3355,7 +3355,9 @@ public sealed class DraggableDartParityTests
         gesture.Down(location);
         tester.Pump();
 
-        Assert.Equal(SystemMouseCursors.Grabbing, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+        Assert.Equal(
+            SystemMouseCursors.Grabbing,
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
         gesture.Up();
     }
 

@@ -1016,7 +1016,7 @@ public sealed class ModalBarrierDartParityTests
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "uses default mouse cursor")]
+    [DebugOnlyFact(DisplayName = "uses default mouse cursor")]
     public void UsesDefaultMouseCursor()
     {
         using var tester = new FrameworkDartTester();

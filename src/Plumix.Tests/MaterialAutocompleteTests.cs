@@ -37,7 +37,7 @@ public sealed class MaterialAutocompleteTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ExposeFlutterDefaultsAndValidateSplitFieldContract()
     {
         Func<TextEditingValue, IEnumerable<string>> optionsBuilder = value => Options;

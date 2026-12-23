@@ -3320,10 +3320,12 @@ public sealed class ScrollbarDartParityTests
             tester.View.PhysicalSize = size;
             tester.View.DevicePixelRatio = 1.0;
             tester.AddTearDown(tester.View.Reset);
-            return new Plumix.Material.MaterialApp(home: new Plumix.Material.Scaffold(body: new Center(child: new Plumix.Material.DatePickerDialog(
+            var dialog = new Plumix.Material.DatePickerDialog(
                 initialDate: new DateTime(2020, 5, 1),
                 firstDate: new DateTime(2010, 1, 1),
-                lastDate: new DateTime(2030, 1, 1)))));
+                lastDate: new DateTime(2030, 1, 1));
+            return new Plumix.Material.MaterialApp(
+                home: new Plumix.Material.Scaffold(body: new Center(child: dialog)));
         }
 
         var screenSizePortrait = new Size(400.0, 600.0);

@@ -384,7 +384,7 @@ public sealed class ActionsDartParityTests
         Assert.False(focusing);
     }
 
-    [Fact(DisplayName = "Actions FocusableActionDetector changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "Actions FocusableActionDetector changes mouse cursor when hovered")]
     public void FocusableActionDetectorChangesMouseCursorWhenHovered()
     {
         using var tester = new FrameworkDartTester();
@@ -1402,7 +1402,7 @@ public sealed class ActionsDartParityTests
             _invocations);
     }
 
-    [Fact(DisplayName = "Action overriding Throws on infinite recursions")]
+    [DebugOnlyFact(DisplayName = "Action overriding Throws on infinite recursions")]
     public void ThrowsOnInfiniteRecursions()
     {
         using var tester = new FrameworkDartTester();
@@ -1462,7 +1462,7 @@ public sealed class ActionsDartParityTests
         Assert.Contains("debugAssertIsEnabledMutuallyRecursive", exception?.ToString());
     }
 
-    [Fact(DisplayName = "Action overriding Throws on invoking invalid override")]
+    [DebugOnlyFact(DisplayName = "Action overriding Throws on invoking invalid override")]
     public void ThrowsOnInvokingInvalidOverride()
     {
         using var tester = new FrameworkDartTester();
@@ -1571,7 +1571,7 @@ public sealed class ActionsDartParityTests
         Assert.Null(exception);
     }
 
-    [Fact(DisplayName = "Action overriding error message when Actions.maybeFind can not cast Action")]
+    [DebugOnlyFact(DisplayName = "Action overriding error message when Actions.maybeFind can not cast Action")]
     public void ErrorMessageWhenActionsMaybeFindCanNotCastAction()
     {
         using var tester = new FrameworkDartTester();

@@ -116,7 +116,7 @@ public sealed class NavigatorOverlayTests : IDisposable
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void NonOpaqueRoute_LeavesTheRouteBelowOnstage()
     {
         var root = new ProbeRoute("root");

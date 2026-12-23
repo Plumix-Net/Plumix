@@ -676,7 +676,7 @@ public sealed class TreeShapeDartParityTests
         Assert.Same(renderSizedBox, tester.RenderObject<RenderObject>(Find.ByType<SizedBox>()));
     }
 
-    [Fact(DisplayName = "Moving a View keeps its semantics tree stable")]
+    [DebugOnlyFact(DisplayName = "Moving a View keeps its semantics tree stable")]
     public void MovingAViewKeepsItsSemanticsTreeStable()
     {
         using var tester = new FrameworkDartTester();

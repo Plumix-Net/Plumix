@@ -147,7 +147,7 @@ public sealed class DragTargetTests
         inserted.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void OverlayEntry_OpaqueAndMaintainStateMutationsUpdateVisibilityAndMounting()
     {
         int baseBuilds = 0;

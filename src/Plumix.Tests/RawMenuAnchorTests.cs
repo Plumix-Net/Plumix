@@ -24,7 +24,7 @@ public sealed class RawMenuAnchorTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MenuController_DetachedOperationsMatchSourceAsymmetry()
     {
         var controller = new MenuController();
@@ -339,7 +339,7 @@ public sealed class RawMenuAnchorTests : IDisposable
         Assert.Equal([false, true], seen);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Anchor_DetachesItsControllerWhenTheStateIsDisposed()
     {
         var controller = new MenuController();

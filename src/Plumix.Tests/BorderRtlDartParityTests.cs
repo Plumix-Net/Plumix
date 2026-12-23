@@ -717,7 +717,7 @@ public sealed class BorderRtlDartParityTests
         Assert.Equal(at200, BorderDirectional.Lerp(at0, at100, 2.0));
     }
 
-    [Fact(DisplayName = "BorderDirectional.paint")]
+    [DebugOnlyFact(DisplayName = "BorderDirectional.paint")]
     public void BorderDirectionalPaint()
     {
         PaintAssert.Paints(

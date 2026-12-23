@@ -84,7 +84,7 @@ public sealed class RoundedSuperellipseBorderDartParityTests
         Assert.Equal(ShapeBorder.Lerp(c10, directional, 0.0), ShapeBorder.Lerp(directional, c10, 1.0));
     }
 
-    [Fact(DisplayName = "RoundedSuperellipseBorder and CircleBorder")]
+    [DebugOnlyFact(DisplayName = "RoundedSuperellipseBorder and CircleBorder")]
     public void RoundedSuperellipseBorderAndCircleBorder()
     {
         var r = new RoundedSuperellipseBorder(borderRadius: BorderRadius.All(Radius.Circular(10.0)));

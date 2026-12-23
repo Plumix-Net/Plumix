@@ -186,7 +186,7 @@ public sealed class OverlayPortalDartParityTests
         Assert.Equal(expectedSize, overlayChildData?.Size);
     }
 
-    [Fact(DisplayName = "The overlay portal update semantics does not dirty overlay")]
+    [DebugOnlyFact(DisplayName = "The overlay portal update semantics does not dirty overlay")]
     public void TheOverlayPortalUpdateSemanticsDoesNotDirtyOverlay()
     {
         using var tester = new FrameworkDartTester();
@@ -813,7 +813,7 @@ public sealed class OverlayPortalDartParityTests
         Assert.Null(tester.TakeException());
     }
 
-    [Fact(DisplayName = "throws when no Overlay")]
+    [DebugOnlyFact(DisplayName = "throws when no Overlay")]
     public void ThrowsWhenNoOverlay()
     {
         using var tester = new FrameworkDartTester();
@@ -1029,7 +1029,7 @@ public sealed class OverlayPortalDartParityTests
             child: new Overlay(initialEntries: [overlayEntry]));
     }
 
-    [Fact(DisplayName = "Adding/removing overlay child causes repaint Adding child")]
+    [DebugOnlyFact(DisplayName = "Adding/removing overlay child causes repaint Adding child")]
     public void AddingChild()
     {
         using var tester = new FrameworkDartTester();
@@ -1051,7 +1051,7 @@ public sealed class OverlayPortalDartParityTests
         tester.PumpWidget(new SizedBox());
     }
 
-    [Fact(DisplayName = "Adding/removing overlay child causes repaint Removing child")]
+    [DebugOnlyFact(DisplayName = "Adding/removing overlay child causes repaint Removing child")]
     public void RemovingChild()
     {
         using var tester = new FrameworkDartTester();
@@ -1398,7 +1398,10 @@ public sealed class OverlayPortalDartParityTests
 
         var outerEntry = new OverlayEntry(builder: context => new ViewAnchor(
             view: new View(
-                view: new FlutterView(tester.View.PhysicalSize, tester.View.DevicePixelRatio, tester.View.ViewId + 1000),
+                view: new FlutterView(
+                    tester.View.PhysicalSize,
+                    tester.View.DevicePixelRatio,
+                    tester.View.ViewId + 1000),
                 child: new Overlay(key: inner, initialEntries: [innerEntry])),
             child: new Placeholder()));
         tester.AddTearDown(() => DartMatchers.Also(

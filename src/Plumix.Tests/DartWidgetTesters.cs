@@ -92,7 +92,9 @@ internal static class DartTestUtils
     /// <summary>Dart's <c>getTestColor</c>: a color that differs between neighbouring indices.</summary>
     public static Color GetTestColor(int index) => Colors[index % Colors.Length];
 
-    /// <summary>Dart's <c>memoryEvents</c>: what <paramref name="callback"/> reports about <typeparamref name="T"/>.</summary>
+    /// <summary>
+    /// Dart's <c>memoryEvents</c>: what <paramref name="callback"/> reports about <typeparamref name="T"/>.
+    /// </summary>
     public static List<string> MemoryEvents<T>(Action callback)
     {
         List<string> events = [];

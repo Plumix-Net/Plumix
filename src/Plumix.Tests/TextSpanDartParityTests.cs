@@ -333,7 +333,7 @@ public sealed class TextSpanDartParityTests
         Assert.Null(IndexInTree(new TextSpan(text: "foobar")));
     }
 
-    [Fact(DisplayName = "handles mouse cursor")]
+    [DebugOnlyFact(DisplayName = "handles mouse cursor")]
     public void HandlesMouseCursor()
     {
         using var tester = new FrameworkDartTester();

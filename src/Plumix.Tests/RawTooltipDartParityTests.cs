@@ -1347,7 +1347,7 @@ public sealed class RawTooltipDartParityTests
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "has semantic events")]
+    [DebugOnlyFact(DisplayName = "has semantic events")]
     public void HasSemanticEvents()
     {
         using var tester = new FrameworkDartTester();

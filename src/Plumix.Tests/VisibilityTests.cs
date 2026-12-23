@@ -7,7 +7,7 @@ namespace Plumix.Tests;
 
 public sealed class VisibilityTests
 {
-    [Fact]
+    [DebugOnlyFact]
     public void Visibility_DefaultsFactoriesAndGuardsMatchFlutter()
     {
         var child = new SizedBox(width: 20, height: 30);
@@ -52,7 +52,7 @@ public sealed class VisibilityTests
         Assert.Throws<AssertionError>(() => new Visibility(child, maintainFocusability: true));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SliverVisibility_DefaultsFactoriesAndGuardsMatchFlutter()
     {
         var sliver = new SliverToBoxAdapter(new SizedBox(width: 20, height: 30));

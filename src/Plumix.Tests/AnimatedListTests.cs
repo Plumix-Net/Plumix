@@ -23,7 +23,7 @@ public sealed class AnimatedListTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void AnimatedLists_ExposeFlutterDefaultsAndValidateContracts()
     {
         AnimatedItemBuilder builder = (_, _, _) => new SizedBox();
@@ -58,7 +58,7 @@ public sealed class AnimatedListTests : IDisposable
             removedSeparatorBuilder: builder));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void AnimatedGrids_ExposeFlutterDefaultsAndValidateContracts()
     {
         AnimatedItemBuilder builder = (_, _, _) => new SizedBox();

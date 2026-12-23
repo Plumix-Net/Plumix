@@ -34,7 +34,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.True(sheet.ShouldCloseOnMinExtent);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(-0.1, 0.5, 1.0)] // minChildSize < 0
     [InlineData(0.25, 0.5, 1.1)] // maxChildSize > 1
     [InlineData(0.6, 0.5, 1.0)] // minChildSize > initialChildSize
@@ -48,7 +48,7 @@ public sealed class DraggableScrollableSheetTests
             maxChildSize: maxSize));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RejectsNonPositiveSnapAnimationDuration()
     {
         Assert.Throws<AssertionError>(() => new DraggableScrollableSheet(
@@ -78,7 +78,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(150.0, collapsed.SheetBoxHeight(), 3);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(0.6)]
     [InlineData(1.0)]
     public void Drag_MovesTheSheetByTheDraggedPixelsForAnyMaxChildSize(double maxChildSize)
@@ -195,7 +195,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(new[] { 0.25, 0.5, 1.0 }, harness.Extent.SnapSizes);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(new[] { 0.9 })] // above maxChildSize
     [InlineData(new[] { 0.1 })] // below minChildSize
     [InlineData(new[] { 0.6, 0.6, 0.8 })] // not strictly ascending
@@ -205,7 +205,7 @@ public sealed class DraggableScrollableSheetTests
             new SheetHarness(snap: true, snapSizes: snapSizes, maxChildSize: 0.8).Dispose());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SnapSizes_ErrorMessagePointsAtTheInvalidEntry()
     {
         var error = BuildErrors.Throws<AssertionError>(() =>
@@ -362,7 +362,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.Empty(harness.Notifications);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Notification_RejectsExtentsOutsideTheReportedRange()
     {
         using var harness = new SheetHarness();
@@ -377,7 +377,7 @@ public sealed class DraggableScrollableSheetTests
 
     // ---------- Controller ----------
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_IsNotAttachedBeforeTheSheetIsMounted()
     {
         var controller = new DraggableScrollableController();
@@ -416,7 +416,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(0.25, harness.Controller.Size, 6);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_RejectsSizesOutsideTheUnitRangeAndAZeroDuration()
     {
         using var harness = new SheetHarness();
@@ -569,7 +569,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.False(controller.IsAttached);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_CannotBeAttachedToTwoSheetsAtOnce()
     {
         using var harness = new SheetHarness();

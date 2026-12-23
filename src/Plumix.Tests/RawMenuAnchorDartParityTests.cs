@@ -873,7 +873,7 @@ public sealed class RawMenuAnchorDartParityTests
         Assert.False(controller.IsOpen);
     }
 
-    [Fact(DisplayName = "[Default] MenuController is detached on update")]
+    [DebugOnlyFact(DisplayName = "[Default] MenuController is detached on update")]
     public void DefaultMenuControllerIsDetachedOnUpdate()
     {
         using var tester = new FrameworkDartTester();
@@ -892,7 +892,7 @@ public sealed class RawMenuAnchorDartParityTests
         Assert.Contains("_anchor != null", exception.ToString());
     }
 
-    [Fact(DisplayName = "[Group] MenuController is detached on update")]
+    [DebugOnlyFact(DisplayName = "[Group] MenuController is detached on update")]
     public void GroupMenuControllerIsDetachedOnUpdate()
     {
         using var tester = new FrameworkDartTester();
@@ -908,7 +908,7 @@ public sealed class RawMenuAnchorDartParityTests
         Assert.Contains("_anchor != null", exception.ToString());
     }
 
-    [Fact(DisplayName = "[Default] MenuController is detached on dispose")]
+    [DebugOnlyFact(DisplayName = "[Default] MenuController is detached on dispose")]
     public void DefaultMenuControllerIsDetachedOnDispose()
     {
         using var tester = new FrameworkDartTester();
@@ -927,7 +927,7 @@ public sealed class RawMenuAnchorDartParityTests
         Assert.Contains("_anchor != null", exception.ToString());
     }
 
-    [Fact(DisplayName = "[Group] MenuController is detached on dispose")]
+    [DebugOnlyFact(DisplayName = "[Group] MenuController is detached on dispose")]
     public void GroupMenuControllerIsDetachedOnDispose()
     {
         using var tester = new FrameworkDartTester();

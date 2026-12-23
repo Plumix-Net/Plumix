@@ -38,7 +38,7 @@ public sealed class ShapeBorderTests
         Assert.Equal(10.0, outside.StrokeOffset);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BorderSide_CanMergeAndMergeFollowTheSourceTable()
     {
         var green2 = new BorderSide(Green, 2.0);
@@ -181,7 +181,7 @@ public sealed class ShapeBorderTests
             Border.Lerp(Border.All(Green, 10.0), Border.All(Green, 20.0), 0.5));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Border_PaintRejectsNonUniformRadiusAndStrokeAlign()
     {
         var harness = new PaintProbe();

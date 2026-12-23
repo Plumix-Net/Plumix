@@ -99,7 +99,7 @@ public sealed class LinearBorderDartParityTests
         Assert.True(ReferenceEquals(LinearBorderEdge.Lerp(edge, edge, 0.5), edge));
     }
 
-    [Fact(DisplayName = "LinearBorderEdge, LinearBorder toString()")]
+    [DebugOnlyFact(DisplayName = "LinearBorderEdge, LinearBorder toString()")]
     public void LinearBorderEdgeLinearBorderToString()
     {
         Assert.Equal(

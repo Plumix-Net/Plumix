@@ -1705,7 +1705,7 @@ public sealed class DraggableScrollableSheetDartParityTests
         Assert.False(controller2.IsAttached);
     }
 
-    [Fact(DisplayName = "X dispatches creation in constructor.")]
+    [DebugOnlyFact(DisplayName = "X dispatches creation in constructor.")]
     public void XDispatchesCreationInConstructor()
     {
         using var widgetTester = new FrameworkDartTester();
