@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using CoreAnimation;
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.Impeller;
 
 namespace Plumix.iOS;

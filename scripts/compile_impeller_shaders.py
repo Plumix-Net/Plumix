@@ -3,11 +3,11 @@
 
 The Impeller backend (src/Plumix.Impeller) runs a core program by the bundle compiled
 from the same GLSL source (ImpellerShaders matches them by uniform list). Bundles must come from the impellerc
-of the Impeller the backend links, so this uses the tools archive pinned by Plumix.NImpeller's lock file:
+of the Impeller the backend links, so this uses the tools archive pinned by Avalonia.NImpeller's lock file:
 
     cd nimpeller-src && ./build.sh DownloadImpeller --rid <host rid> --tools
 
-Run after changing the material_ui pin or bumping Plumix.NImpeller; commit the outputs.
+Run after changing the material_ui pin or bumping Avalonia.NImpeller; commit the outputs.
 """
 
 from pathlib import Path

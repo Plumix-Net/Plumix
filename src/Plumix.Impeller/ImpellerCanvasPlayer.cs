@@ -1,4 +1,4 @@
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.Rendering;
 using Plumix.UI;
 using Path = Plumix.UI.Path;

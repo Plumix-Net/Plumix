@@ -1,5 +1,5 @@
 using CoreAnimation;
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.Accessibility;
 using Plumix.Gestures;
 using Plumix.Rendering;

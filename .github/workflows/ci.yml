@@ -45,7 +45,7 @@ jobs:
           dotnet test src/Plumix.Tests/Plumix.Tests.csproj -c Debug --logger "console;verbosity=normal" \
             --logger trx --results-directory TestResults
 
-      # The Impeller backend's managed side against the real libimpeller (Plumix.NImpeller.Native.linux-x64);
+      # The Impeller backend's managed side against the real libimpeller (Avalonia.NImpeller.Native.linux-x64);
       # building display lists needs no GPU.
       - name: Test (Impeller backend)
         run: |

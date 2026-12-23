@@ -3,7 +3,7 @@
     <!-- The native Android host, without Avalonia: PlumixActivity, rendering through the Impeller backend
          (Plumix.Impeller, GLES on EGL) on its own raster thread, with the engine embedding's input, IME, autofill,
          accessibility, platform channels, images and system fonts. libimpeller.so comes with
-         Plumix.NImpeller.Native. -->
+         Avalonia.NImpeller.Native. -->
     <PropertyGroup>
         <TargetFramework>net11.0-android</TargetFramework>
         <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>

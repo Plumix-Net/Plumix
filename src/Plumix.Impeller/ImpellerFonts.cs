@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using HarfBuzzSharp;
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.UI;
 using HBBuffer = HarfBuzzSharp.Buffer;
 using HBFont = HarfBuzzSharp.Font;

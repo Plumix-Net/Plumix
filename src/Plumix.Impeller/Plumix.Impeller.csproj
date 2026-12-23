@@ -2,7 +2,7 @@
 
     <!-- The Impeller backend behind the core's seams, shared by the native hosts: display-list playback, glyph-run
          text over HarfBuzz, images, fragment programs, the engine's pointer packet converter and APNG codec.
-         NImpeller comes from the Plumix.NImpeller package (the Plumix-Net/NImpeller fork). -->
+         The bindings are AvaloniaUI's Avalonia.NImpeller package, which does not depend on Avalonia. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -15,17 +15,17 @@
     <PropertyGroup>
         <IsPackable>true</IsPackable>
         <PackageId>Plumix.Impeller</PackageId>
-        <Description>Impeller rendering backend for Plumix's native hosts — display lists, layers, HarfBuzz text as Impeller glyph runs, images and fragment programs on Flutter's renderer, through NImpeller (Plumix.NImpeller).</Description>
+        <Description>Impeller rendering backend for Plumix's native hosts — display lists, layers, HarfBuzz text as Impeller glyph runs, images and fragment programs on Flutter's renderer, through NImpeller (Avalonia.NImpeller).</Description>
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Plumix\Plumix.csproj" />
         <PackageReference Include="HarfBuzzSharp" />
-        <PackageReference Include="Plumix.NImpeller" />
+        <PackageReference Include="Avalonia.NImpeller" />
     </ItemGroup>
 
     <!-- Fragment programs (ImpellerShaders): runtime-stage bundles of the framework's pinned shader sources, compiled
-         by scripts/compile_impeller_shaders.py with the impellerc of Plumix.NImpeller's pinned tools archive, each
+         by scripts/compile_impeller_shaders.py with the impellerc of Avalonia.NImpeller's pinned tools archive, each
          embedded with its GLSL source (the backend matches core programs by its uniforms). -->
     <ItemGroup>
         <EmbeddedResource Include="Shaders\*.frag;Shaders\*.iplr" LogicalName="Plumix.Impeller.Shaders.%(Filename)%(Extension)" />

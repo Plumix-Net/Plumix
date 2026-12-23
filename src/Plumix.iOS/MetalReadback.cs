@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Foundation;
 using Metal;
-using NImpeller;
+using Avalonia.NImpeller;
 using ObjCRuntime;
 
 namespace Plumix.iOS;

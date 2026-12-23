@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.UI;
 
 namespace Plumix.Impeller;
@@ -9,7 +9,7 @@ namespace Plumix.Impeller;
 // runtime-effect programs are SkSL (UI/RuntimeFragmentShader.cs), which Impeller cannot compile; Impeller
 // takes impellerc's runtime-stage bundles, as Flutter's own `shaders:` assets are. The pinned Flutter sources of
 // the programs the framework ships (material_ui's ink_sparkle.frag) are compiled by
-// scripts/compile_impeller_shaders.py with the impellerc matching Plumix.NImpeller and embedded from Shaders/
+// scripts/compile_impeller_shaders.py with the impellerc matching Avalonia.NImpeller and embedded from Shaders/
 // next to their GLSL sources; a core program is matched to the bundle whose source declares the same uniforms
 // in the same order, so its float uniforms (FragmentShader.setFloat order) feed the bundle unchanged.
 

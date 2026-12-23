@@ -14,7 +14,7 @@ targets; the prerelease label says whether it has reached it yet.
 | Our fixes after parity | `X.Y.Z.N` | Plumix-only fixes; never `X.Y.(Z+1)`, which belongs to upstream's next release |
 
 The pin does not move until the port reaches parity with it: a new upstream release is ported only after
-the current one ships as a bare `X.Y.Z`. Precedent: `Plumix.NImpeller` (`3.50.0.5`) and the
+the current one ships as a bare `X.Y.Z`. Precedent: `Avalonia.NImpeller` (`3.50.0.7`) and the
 Xamarin.AndroidX bindings use the upstream version plus a fourth segment.
 
 ## Package lines

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
-using NImpeller;
+using Avalonia.NImpeller;
 using Plumix.Impeller;
 using Plumix.Android.Interop;
 

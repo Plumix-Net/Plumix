@@ -47,7 +47,7 @@ normative may live only there.
 - `src/Sample/Plumix.Browser`: WebAssembly host.
 - `src/Plumix.Impeller`, `src/Plumix.Android`: the native host without Avalonia (umbrella
   `docs/product/native-host.md`): the Impeller backend behind the core's seams (NImpeller from the
-  `Plumix.NImpeller` package, glyph-run text over HarfBuzz, `impellerc` shader bundles in `Plumix.Impeller/Shaders`,
+  `Avalonia.NImpeller` package, glyph-run text over HarfBuzz, `impellerc` shader bundles in `Plumix.Impeller/Shaders`,
   the engine's pointer packet converter) and the Android host (`PlumixActivity`, raster thread, ports of the engine
   embedding's input, IME, autofill, accessibility and platform channels); tests in `src/Plumix.Impeller.Tests`; app
   `src/Sample/Plumix.Sample.Android`.
@@ -133,7 +133,7 @@ ln -s ~/.pub-cache/hosted/pub.dev/material_ui-1.11.1 material-ui-src   # Materia
 ln -s ~/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7 cupertino-ui-src  # Cupertino pub package
 ln -s /path/to/your/Avalonia avalonia-src   # optional, for host/backend questions
 ln -s /path/to/your/skia skia-src           # optional: google/skia chrome/m119 (SkiaSharp 3.119), for Path ports
-ln -s /path/to/your/NImpeller nimpeller-src # optional: Plumix-Net/NImpeller, to work on the Impeller bindings
+ln -s /path/to/your/NImpeller nimpeller-src # optional: AvaloniaUI/NImpeller, for the Impeller bindings
 ```
 
 - `material-ui-src` / `cupertino-ui-src` — source of truth for Material/Cupertino controls. Flutter
@@ -148,9 +148,9 @@ ln -s /path/to/your/NImpeller nimpeller-src # optional: Plumix-Net/NImpeller, to
 - `skia-src` — Skia at `chrome/m119`, the version inside SkiaSharp 3.119 (a sparse checkout of `src/pathops`
   and the `SkPath`/`SkGeometry` sources is enough). Source of truth for `Path`'s managed geometry
   (`src/Plumix/UI/Path*.cs`), which must match the Skia the engine ships.
-- `nimpeller-src` — Plumix-Net/NImpeller, the fork of AvaloniaUI/NImpeller (branch `plumix/packages`) the
-  Impeller prototype's `Plumix.NImpeller` package is built from (upstream's NuGet lacks `ImpellerTypeface` and
-  glyph runs). Only needed to change the bindings; the repository consumes the package.
+- `nimpeller-src` — AvaloniaUI/NImpeller, the source of the `Avalonia.NImpeller` package the Impeller backend uses.
+  Only needed to read the bindings and for the `impellerc` of `scripts/compile_impeller_shaders.py`; check out the
+  commit named in the package's nuspec.
 
 **Pinned Flutter revision: 3.47.0 (`4cf24164269`, `flutter-3.47-candidate.0`). Pinned packages:
 `material_ui` 1.11.1, `cupertino_ui` 1.1.7, `intl` 0.20.3** (what `dart_sample` resolves; they match the package
