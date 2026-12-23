@@ -572,7 +572,8 @@ public abstract class OverlayRoute : Route
     }
 }
 
-/// <summary>An interface for a route that supports predictive back gestures (Dart's <c>PredictiveBackRoute</c>).</summary>
+/// <summary>An interface for a route that supports predictive back gestures
+/// (Dart's <c>PredictiveBackRoute</c>).</summary>
 public interface IPredictiveBackRoute
 {
     /// <summary>Whether this route is the top-most route on the navigator.</summary>

@@ -8488,7 +8488,9 @@ public sealed class EditableTextUpstreamDartParityTests
         Assert.Equal(TextRange.Empty, state.CurrentTextEditingValue.Composing);
 
         // Start composing with a longer value, it should be the same state.
-        state.UpdateEditingValue(new TextEditingValue(text: "你好啊朋友们", composing: new TextRange(Start: 3, End: 6)));
+        state.UpdateEditingValue(new TextEditingValue(
+            text: "你好啊朋友们",
+            composing: new TextRange(Start: 3, End: 6)));
         Assert.Equal("你好啊朋友", state.CurrentTextEditingValue.Text);
         Assert.Equal(TextRange.Empty, state.CurrentTextEditingValue.Composing);
     }
