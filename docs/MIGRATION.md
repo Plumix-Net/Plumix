@@ -24,6 +24,8 @@ full list is in `CHANGELOG.md` under the `Breaking:` prefix.
 | `SnackBar.CreateAnimationController()`, `MaterialBanner.CreateAnimationController()` | pass the `vsync` |
 | `Scrollbar`, `CupertinoScrollbar`, `ScrollbarThemeData` radius as `double` | as `Radius` |
 | `OverlayWidgetBuilder` | `WidgetBuilder` |
+| `IconButton.StyleFrom(shape: BorderRadius.Circular(r))` | `shape: new RoundedRectangleBorder(borderRadius: ...)` |
+| `SemanticsNode.GlobalRect` | apply `Transform` to `Rect` up the `Parent` chain with `MatrixUtils.TransformRect` |
 
 Behavior to check:
 
