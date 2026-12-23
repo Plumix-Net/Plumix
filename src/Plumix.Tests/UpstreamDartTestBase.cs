@@ -85,6 +85,19 @@ public abstract class UpstreamDartTestBase : IDisposable
         Assert.Equal(expected.Bottom, actual.Bottom, epsilon);
     }
 
+    /// <summary>matchers.dart's <c>isNot(isSameColorAs(...))</c>.</summary>
+    internal static void AssertNotSameColor(Color unexpected, Color? actual)
+    {
+        const double threshold = 0.004;
+        Assert.True(
+            actual is null
+            || Math.Abs(unexpected.A - actual.A) > threshold
+            || Math.Abs(unexpected.R - actual.R) > threshold
+            || Math.Abs(unexpected.G - actual.G) > threshold
+            || Math.Abs(unexpected.B - actual.B) > threshold,
+            $"{actual} is the same color as {unexpected}");
+    }
+
     /// <summary>matchers.dart's <c>isSameColorAs</c>: components within 1/255.</summary>
     internal static void AssertSameColor(Color expected, Color? actual)
     {

@@ -35,6 +35,13 @@ internal static class UpstreamDartMatchers
         Math.Max(Math.Abs(actual.Width - expected.Width), Math.Abs(actual.Height - expected.Height)) <= epsilon,
         $"Expected {expected} (±{epsilon}), got {actual}");
 
+    /// <summary>Dart's <c>isMethodCall(method, arguments: arguments)</c>.</summary>
+    public static void ExpectMethodCall(string method, object? arguments, MethodCall actual)
+    {
+        Assert.Equal(method, actual.Method);
+        Assert.Equal(arguments, actual.Arguments);
+    }
+
     /// <summary><c>isNot(moreOrLessEquals(expected, epsilon: epsilon))</c>.</summary>
     public static void NotNear(double expected, double actual, double epsilon) =>
         Assert.True(Math.Abs(actual - expected) > epsilon, $"{actual} is within {epsilon} of {expected}");
