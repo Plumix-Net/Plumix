@@ -32,7 +32,8 @@ internal sealed class TestSemantics(
     int? currentValueLength = null,
     Uri? linkUrl = null,
     IReadOnlyList<TestSemantics>? children = null,
-    IReadOnlyCollection<SemanticsTag>? tags = null)
+    IReadOnlyCollection<SemanticsTag>? tags = null,
+    SemanticsHintOverrides? hintOverrides = null)
 {
     /// <summary>The tags upstream tests write down; as in Dart, <see cref="Match"/> does not compare them.</summary>
     public IReadOnlyCollection<SemanticsTag> Tags { get; } = tags ?? [];
@@ -155,6 +156,11 @@ internal sealed class TestSemantics(
         failure ??= Compare("role", role, data.Role);
         failure ??= Compare("validationResult", validationResult, data.ValidationResult);
         failure ??= Compare("inputType", inputType, data.InputType);
+        if (hintOverrides is not null)
+        {
+            failure ??= new SemanticsMatcher { HintOverrides = hintOverrides }.DescribeData(data);
+        }
+
         failure ??= Compare("linkUrl", linkUrl?.ToString(), data.LinkUrl?.ToString());
         failure ??= Compare("maxValueLength", maxValueLength, data.MaxValueLength);
         failure ??= Compare("currentValueLength", currentValueLength, data.CurrentValueLength);

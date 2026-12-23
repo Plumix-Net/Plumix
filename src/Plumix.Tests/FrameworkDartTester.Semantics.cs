@@ -397,6 +397,12 @@ internal sealed class SemanticsMatcher
     public IReadOnlyDictionary<SemanticsActions, bool> Actions { get; init; } =
         new Dictionary<SemanticsActions, bool>();
 
+    /// <summary>The custom actions the node must offer, hint overrides excluded; null skips the check.</summary>
+    public IReadOnlyList<CustomSemanticsAction>? CustomActions { get; init; }
+
+    /// <summary>The hint overrides the node must carry; null skips the check.</summary>
+    public SemanticsHintOverrides? HintOverrides { get; init; }
+
     /// <summary>Matchers for the node's children, in order; null skips the check.</summary>
     public IReadOnlyList<SemanticsMatcher>? Children { get; init; }
 
@@ -493,6 +499,27 @@ internal sealed class SemanticsMatcher
         if ((MinValue is not null && MinValue != data.MinValue) || (MaxValue is not null && MaxValue != data.MaxValue))
         {
             return $"minValue/maxValue was: {data.MinValue}/{data.MaxValue}";
+        }
+
+        if (CustomActions is not null || HintOverrides is not null)
+        {
+            List<CustomSemanticsAction> expected = [.. CustomActions ?? []];
+            if (HintOverrides?.OnTapHint is { } onTapHint)
+            {
+                expected.Add(CustomSemanticsAction.OverridingAction(onTapHint, SemanticsActions.Tap));
+            }
+
+            if (HintOverrides?.OnLongPressHint is { } onLongPressHint)
+            {
+                expected.Add(CustomSemanticsAction.OverridingAction(onLongPressHint, SemanticsActions.LongPress));
+            }
+
+            List<CustomSemanticsAction> provided =
+                [.. (data.CustomSemanticsActionIds ?? []).Select(id => CustomSemanticsAction.GetAction(id)!)];
+            if (expected.Count != provided.Count || expected.Any(action => !provided.Contains(action)))
+            {
+                return $"custom actions were: {string.Join(", ", provided)} (expected {string.Join(", ", expected)})";
+            }
         }
 
         if (Role is not null && Role != data.Role)
@@ -639,7 +666,10 @@ internal static class SemanticsMatchers
         bool hasDidGainAccessibilityFocusAction = false,
         bool hasDidLoseAccessibilityFocusAction = false,
         bool hasDismissAction = false,
-        IReadOnlyList<SemanticsMatcher>? children = null)
+        IReadOnlyList<SemanticsMatcher>? children = null,
+        string? onTapHint = null,
+        string? onLongPressHint = null,
+        IReadOnlyList<CustomSemanticsAction>? customActions = null)
     {
         return ContainsSemantics(
             identifier, label, hint, value, increasedValue, decreasedValue, tooltip, textDirection, rect, size,
@@ -654,7 +684,8 @@ internal static class SemanticsMatchers
             hasMoveCursorForwardByCharacterAction, hasMoveCursorBackwardByCharacterAction,
             hasMoveCursorForwardByWordAction, hasMoveCursorBackwardByWordAction, hasSetTextAction,
             hasSetSelectionAction, hasCopyAction, hasCutAction, hasPasteAction, hasDidGainAccessibilityFocusAction,
-            hasDidLoseAccessibilityFocusAction, hasDismissAction, children);
+            hasDidLoseAccessibilityFocusAction, hasDismissAction, children, onTapHint, onLongPressHint,
+            customActions);
     }
 
     /// <summary>
@@ -735,7 +766,10 @@ internal static class SemanticsMatchers
         bool? hasDidGainAccessibilityFocusAction = null,
         bool? hasDidLoseAccessibilityFocusAction = null,
         bool? hasDismissAction = null,
-        IReadOnlyList<SemanticsMatcher>? children = null)
+        IReadOnlyList<SemanticsMatcher>? children = null,
+        string? onTapHint = null,
+        string? onLongPressHint = null,
+        IReadOnlyList<CustomSemanticsAction>? customActions = null)
     {
         var flags = new Dictionary<SemanticsFlags, bool>();
         void Flag(SemanticsFlags flag, bool? expected)
@@ -832,6 +866,10 @@ internal static class SemanticsMatchers
             Role = role,
             Flags = flags,
             Actions = actions,
+            CustomActions = customActions,
+            HintOverrides = onTapHint is null && onLongPressHint is null
+                ? null
+                : new SemanticsHintOverrides(onTapHint, onLongPressHint),
             Children = children,
         };
     }
