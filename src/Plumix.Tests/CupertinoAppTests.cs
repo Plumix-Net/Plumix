@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -29,7 +30,7 @@ public sealed class CupertinoAppTests : IDisposable
         SystemChrome.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void App_ExposesPinnedDefaultsAndValidatesRoutingContracts()
     {
         var app = new CupertinoApp(home: new SizedBox());
@@ -52,15 +53,15 @@ public sealed class CupertinoAppTests : IDisposable
         controller.Dispose();
         Assert.True(controller.IsDisposed);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoApp());
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(supportedLocales: [], home: new SizedBox()));
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(
+        Assert.Throws<AssertionError>(() => new CupertinoApp());
+        Assert.Throws<AssertionError>(() => new CupertinoApp(supportedLocales: [], home: new SizedBox()));
+        Assert.Throws<AssertionError>(() => new CupertinoApp(
             home: new SizedBox(),
             routes: new Dictionary<string, WidgetBuilder> { ["/"] = _ => new SizedBox() }));
-        Assert.Throws<ArgumentException>(() => new CupertinoApp(
+        Assert.Throws<AssertionError>(() => new CupertinoApp(
             navigatorKey: new LabeledGlobalKey<NavigatorState>("builder-only navigator"),
             builder: (_, _) => new SizedBox()));
-        Assert.Throws<ArgumentException>(() => CupertinoApp.Router<RouteInformation>());
+        Assert.Throws<AssertionError>(() => CupertinoApp.Router<RouteInformation>());
     }
 
     [Fact]
@@ -183,7 +184,7 @@ public sealed class CupertinoAppTests : IDisposable
         root.UnmountRoot();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ScrollBehavior_MatchesCupertinoPlatformPolicy()
     {
         var behavior = new CupertinoScrollBehavior();
@@ -197,7 +198,7 @@ public sealed class CupertinoAppTests : IDisposable
         var scrollbar = Assert.IsType<CupertinoScrollbar>(behavior.BuildScrollbar(null!, child, details));
         Assert.Same(controller, scrollbar.Controller);
         Assert.Same(child, scrollbar.Child);
-        Assert.Throws<InvalidOperationException>(() => behavior.BuildScrollbar(
+        Assert.Throws<AssertionError>(() => behavior.BuildScrollbar(
             null!,
             child,
             ScrollableDetails.Vertical()));

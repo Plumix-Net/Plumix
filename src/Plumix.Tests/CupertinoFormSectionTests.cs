@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -13,7 +14,7 @@ public sealed class CupertinoFormSectionTests
 {
     private static readonly Size ViewSize = new(360.0, 640.0);
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ExposeSourceDefaultsAndRejectEmptyChildren()
     {
         var child = new Text("Child");
@@ -33,8 +34,8 @@ public sealed class CupertinoFormSectionTests
             inset.Margin);
         Assert.Equal(Clip.None, inset.ClipBehavior);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoFormSection(children: []));
-        Assert.Throws<ArgumentException>(() => CupertinoFormSection.InsetGrouped(children: []));
+        Assert.Throws<AssertionError>(() => new CupertinoFormSection(children: []));
+        Assert.Throws<AssertionError>(() => CupertinoFormSection.InsetGrouped(children: []));
     }
 
     [Fact]

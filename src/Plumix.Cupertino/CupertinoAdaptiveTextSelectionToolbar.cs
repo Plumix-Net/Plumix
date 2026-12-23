@@ -10,11 +10,10 @@ namespace Plumix.Cupertino;
 public class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
 {
     public CupertinoAdaptiveTextSelectionToolbar(
-        IReadOnlyList<Widget> children,
+        IReadOnlyList<Widget>? children,
         TextSelectionToolbarAnchors anchors,
         Key? key = null) : this(children, null, anchors, key)
     {
-        ArgumentNullException.ThrowIfNull(children);
     }
 
     private CupertinoAdaptiveTextSelectionToolbar(
@@ -35,11 +34,10 @@ public class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
     public IReadOnlyList<ContextMenuButtonItem>? ButtonItems { get; }
 
     public static CupertinoAdaptiveTextSelectionToolbar FromButtonItems(
-        IReadOnlyList<ContextMenuButtonItem> buttonItems,
+        IReadOnlyList<ContextMenuButtonItem>? buttonItems,
         TextSelectionToolbarAnchors anchors,
         Key? key = null)
     {
-        ArgumentNullException.ThrowIfNull(buttonItems);
         return new CupertinoAdaptiveTextSelectionToolbar(null, buttonItems, anchors, key);
     }
 
@@ -68,7 +66,7 @@ public class CupertinoAdaptiveTextSelectionToolbar : StatelessWidget
     /// <summary>Dart's <c>CupertinoAdaptiveTextSelectionToolbar.editable</c>.</summary>
     /// <remarks>The default buttons for an editable field.</remarks>
     public static CupertinoAdaptiveTextSelectionToolbar Editable(
-        ClipboardStatus? clipboardStatus,
+        ClipboardStatus clipboardStatus,
         Action? onCopy,
         Action? onCut,
         Action? onPaste,

@@ -408,14 +408,10 @@ public class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionM
         RouteSettings? settings = null,
         bool hasPlatformViews = false) : base(settings)
     {
-        if (topGap is < 0.0 or > 0.9)
-        {
-            throw new ArgumentOutOfRangeException(nameof(topGap), "topGap must be between 0.0 and 0.9.");
-        }
-        if (builder is null && scrollableBuilder is null)
-        {
-            throw new ArgumentException("Either scrollableBuilder or builder must not be null.");
-        }
+        DebugAssertions.Assert(topGap is null or (>= 0.0 and <= 0.9), "topGap must be between 0.0 and 0.9.");
+        DebugAssertions.Assert(
+            builder is not null || scrollableBuilder is not null,
+            "Either scrollableBuilder or builder must not be null.");
 
         _builder = builder;
         ScrollableBuilder = scrollableBuilder;
@@ -1103,18 +1099,13 @@ public static class CupertinoSheets
         bool hasPlatformViews = false)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (topGap is < 0.0 or > 0.9)
-        {
-            throw new ArgumentOutOfRangeException(nameof(topGap), "topGap must be between 0.0 and 0.9.");
-        }
-        if (pageBuilder is null && builder is null && scrollableBuilder is null)
-        {
-            throw new ArgumentException("A pageBuilder, builder, or scrollableBuilder is required.");
-        }
-        if (scrollableBuilder is not null && (pageBuilder is not null || builder is not null))
-        {
-            throw new ArgumentException("scrollableBuilder must be the only builder when provided.");
-        }
+        DebugAssertions.Assert(topGap is null or (>= 0.0 and <= 0.9), "topGap must be between 0.0 and 0.9.");
+        DebugAssertions.Assert(
+            pageBuilder is not null || builder is not null || scrollableBuilder is not null,
+            "A pageBuilder, builder, or scrollableBuilder is required.");
+        DebugAssertions.Assert(
+            scrollableBuilder is null || (pageBuilder is null && builder is null),
+            "scrollableBuilder must be the only builder when provided.");
 
         WidgetBuilder? effectiveBuilder = builder ?? pageBuilder;
         ScrollableWidgetBuilder? routeScrollableBuilder = scrollableBuilder;

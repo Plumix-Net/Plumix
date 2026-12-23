@@ -151,16 +151,28 @@ internal sealed class CupertinoTabViewState : State<CupertinoTabView>
 
     private Route? OnUnknownRoute(RouteSettings settings)
     {
-        if (CurrentWidget.OnUnknownRoute == null)
+        if (Constants.KDebugMode && CurrentWidget.OnUnknownRoute is null)
         {
-            throw new InvalidOperationException(
-                $"Could not find a generator for route {settings} in {GetType().Name}. "
-                + "Generators are searched in Builder, Routes, OnGenerateRoute, then OnUnknownRoute; "
-                + "OnUnknownRoute was not set.");
+            throw new FlutterError(
+                $"Could not find a generator for route {settings} in the {GetType().Name}.\n"
+                + "Generators for routes are searched for in the following order:\n"
+                + " 1. For the \"/\" route, the \"builder\" property, if non-null, is used.\n"
+                + " 2. Otherwise, the \"routes\" table is used, if it has an entry for the route.\n"
+                + " 3. Otherwise, onGenerateRoute is called. It should return a non-null value for any valid route "
+                + "not handled by \"builder\" and \"routes\".\n"
+                + " 4. Finally if all else fails onUnknownRoute is called.\n"
+                + "Unfortunately, onUnknownRoute was not set.");
         }
 
-        Route? result = CurrentWidget.OnUnknownRoute(settings);
-        return result ?? throw new InvalidOperationException(
-            $"The OnUnknownRoute callback returned null for route {settings} in {GetType().Name}.");
+        Route? result = CurrentWidget.OnUnknownRoute!(settings);
+        if (Constants.KDebugMode && result is null)
+        {
+            throw new FlutterError(
+                "The onUnknownRoute callback returned null.\n"
+                + $"When the {GetType().Name} requested the route {settings} from its onUnknownRoute callback, the "
+                + "callback returned null. Such callbacks must never return null.");
+        }
+
+        return result;
     }
 }

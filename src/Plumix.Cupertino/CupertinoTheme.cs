@@ -63,6 +63,12 @@ public class CupertinoTheme : StatelessWidget
                 data: new CupertinoIconThemeData(Color: Data.PrimaryColor),
                 child: Child));
     }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        Data.DebugFillProperties(properties);
+    }
 }
 
 /// <summary>Provides a <see cref="CupertinoTheme"/> to the widgets below it.</summary>
@@ -90,7 +96,7 @@ public class InheritedCupertinoTheme : InheritedTheme
 /// Styling specifications for a <see cref="CupertinoTheme"/>. Unspecified members fall back to the
 /// iOS defaults; use <see cref="NoDefault"/> to observe what was actually specified.
 /// </summary>
-public class CupertinoThemeData : NoDefaultCupertinoThemeData
+public class CupertinoThemeData : NoDefaultCupertinoThemeData, IDiagnosticable
 {
     private readonly CupertinoThemeDefaults _defaults;
 
@@ -210,6 +216,38 @@ public class CupertinoThemeData : NoDefaultCupertinoThemeData
             selectionHandleColor ?? base.SelectionHandleColor,
             applyThemeToAll ?? base.ApplyThemeToAll,
             _defaults);
+    }
+
+    public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        var defaultData = new CupertinoThemeData();
+        properties.Add(new EnumProperty<Brightness>(
+            "brightness", Brightness, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "primaryColor", PrimaryColor, defaultValue: defaultData.PrimaryColor));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "primaryContrastingColor", PrimaryContrastingColor, defaultValue: defaultData.PrimaryContrastingColor));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "barBackgroundColor", BarBackgroundColor, defaultValue: defaultData.BarBackgroundColor));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "scaffoldBackgroundColor", ScaffoldBackgroundColor, defaultValue: defaultData.ScaffoldBackgroundColor));
+        properties.Add(CupertinoColors.CreateCupertinoColorProperty(
+            "selectionHandleColor", SelectionHandleColor, defaultValue: defaultData.SelectionHandleColor));
+        properties.Add(new DiagnosticsProperty<bool>(
+            "applyThemeToAll", ApplyThemeToAll, defaultValue: defaultData.ApplyThemeToAll));
+        TextTheme.DebugFillProperties(properties);
+    }
+
+    public override string ToString() => ToString(DiagnosticLevel.Info);
+
+    /// <summary>Dart's <c>toString({DiagnosticLevel minLevel})</c>.</summary>
+    public virtual string ToString(DiagnosticLevel minLevel)
+    {
+        IDiagnosticable diagnosticable = this;
+        return Constants.KDebugMode
+            ? diagnosticable.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, minLevel)
+            : diagnosticable.ToStringShort();
     }
 
     public override bool Equals(object? obj)

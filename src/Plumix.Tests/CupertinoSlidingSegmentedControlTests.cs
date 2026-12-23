@@ -1,5 +1,6 @@
 using Plumix;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -27,16 +28,16 @@ public sealed class CupertinoSlidingSegmentedControlTests : IDisposable
         PlatformDefaults.DebugIsWebOverride = null;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ConstructorRequiresTwoChildrenAndValidGroupValueAndExposesExactDefaults()
     {
         var empty = new Dictionary<string, Widget>();
         var one = new Dictionary<string, Widget> { ["one"] = new Text("One") };
         IReadOnlyDictionary<string, Widget> children = Children();
 
-        Assert.Throws<ArgumentException>(() => new CupertinoSlidingSegmentedControl<string>(empty, _ => { }));
-        Assert.Throws<ArgumentException>(() => new CupertinoSlidingSegmentedControl<string>(one, _ => { }));
-        Assert.Throws<ArgumentException>(() => new CupertinoSlidingSegmentedControl<string>(
+        Assert.Throws<AssertionError>(() => new CupertinoSlidingSegmentedControl<string>(empty, _ => { }));
+        Assert.Throws<AssertionError>(() => new CupertinoSlidingSegmentedControl<string>(one, _ => { }));
+        Assert.Throws<AssertionError>(() => new CupertinoSlidingSegmentedControl<string>(
             children,
             _ => { },
             groupValue: "missing"));

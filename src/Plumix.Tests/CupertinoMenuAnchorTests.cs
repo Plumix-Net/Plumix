@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Painting;
 using Plumix.Rendering;
@@ -56,7 +57,7 @@ public sealed class CupertinoMenuAnchorTests : IDisposable
         Assert.Equal(new Offset(100.0, 0.5), lines[1].EndOffset);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ExposeSourceDefaultsAndValidateSwipeConfiguration()
     {
         var child = new Text("Anchor");
@@ -82,7 +83,7 @@ public sealed class CupertinoMenuAnchorTests : IDisposable
         Assert.False(item.IsDestructiveAction);
         Assert.False(item.IsDivider);
 
-        Assert.Throws<ArgumentException>(() => new CupertinoMenuAnchor(
+        Assert.Throws<AssertionError>(() => new CupertinoMenuAnchor(
             menuChildren: [item],
             enableSwipe: false,
             enableLongPressToOpen: true));

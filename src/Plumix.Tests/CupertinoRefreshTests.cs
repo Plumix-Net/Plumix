@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -12,7 +13,7 @@ public sealed class CupertinoRefreshTests
 {
     private static readonly Size Viewport = new(320.0, 480.0);
 
-    [Fact]
+    [DebugOnlyFact]
     public void CupertinoSliverRefreshControl_ExposesSourceDefaultsNullBuilderAndGuards()
     {
         var refresh = new CupertinoSliverRefreshControl();
@@ -22,11 +23,11 @@ public sealed class CupertinoRefreshTests
         Assert.NotNull(refresh.Builder);
         Assert.Null(refresh.OnRefresh);
         Assert.Null(new CupertinoSliverRefreshControl(builder: null).Builder);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new CupertinoSliverRefreshControl(refreshTriggerPullDistance: 0.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new CupertinoSliverRefreshControl(refreshIndicatorExtent: -1.0));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new CupertinoSliverRefreshControl(
                 refreshTriggerPullDistance: 50.0,
                 refreshIndicatorExtent: 60.0));
@@ -65,7 +66,7 @@ public sealed class CupertinoRefreshTests
         Assert.IsType<SizedBox>(IndicatorFor(RefreshIndicatorMode.Inactive, pulledExtent: 0.0));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderCupertinoSliverRefresh_UsesOverscrollAndCompensatedLayoutExtentGeometry()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
@@ -103,7 +104,7 @@ public sealed class CupertinoRefreshTests
             overlap: -80.0,
             remainingPaintExtent: 20.0), parentUsesSize: true);
         Assert.Equal(80.0, paintOverflow.Geometry!.PaintExtent);
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<AssertionError>(() =>
             sliver.Layout(Constraints(axisDirection: AxisDirection.Up), parentUsesSize: true));
     }
 

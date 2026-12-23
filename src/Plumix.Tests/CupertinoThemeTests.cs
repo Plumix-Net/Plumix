@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Widgets;
 using Xunit;
 
@@ -328,6 +329,43 @@ public sealed class CupertinoThemeTests
 
         ColorMatchers.AssertSameColorAs(CupertinoColors.SystemPink.Color, captured!.PrimaryColor);
     }
+
+    // Flutter: 'CupertinoTheme diagnostics'
+    [DebugOnlyFact]
+    public void Diagnostics_ListEveryProperty()
+    {
+        var builder = new DiagnosticPropertiesBuilder();
+        new CupertinoThemeData().DebugFillProperties(builder);
+        Assert.Equal(
+            new HashSet<string?>
+            {
+                "brightness",
+                "primaryColor",
+                "primaryContrastingColor",
+                "barBackgroundColor",
+                "scaffoldBackgroundColor",
+                "applyThemeToAll",
+                "textStyle",
+                "actionTextStyle",
+                "actionSmallTextStyle",
+                "tabLabelTextStyle",
+                "navTitleTextStyle",
+                "navLargeTitleTextStyle",
+                "navActionTextStyle",
+                "pickerTextStyle",
+                "dateTimePickerTextStyle",
+                "selectionHandleColor",
+            },
+            builder.Properties.Select(node => node.Name).ToHashSet());
+    }
+
+    // Flutter: 'CupertinoTheme.toStringDeep uses single-line style'
+    [Fact]
+    public void ToStringDeep_UsesSingleLineStyle() => Assert.DoesNotContain(
+        "\n",
+        new CupertinoTheme(new CupertinoThemeData(primaryColor: CupertinoColors.Transparent), new SizedBox())
+            .ToStringDeep()
+            .TrimEnd());
 
     private static Color Variant(CupertinoDynamicColor color, Brightness brightness)
     {

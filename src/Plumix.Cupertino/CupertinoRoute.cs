@@ -785,6 +785,12 @@ internal sealed record CupertinoEdgeShadowDecoration : Decoration
         return new CupertinoEdgeShadowPainter(this, onChanged);
     }
 
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new IterableProperty<Color>("colors", _colors));
+    }
+
     private static Color LerpColor(Color? a, Color? b, double t) => Color.Lerp(a, b, t)!;
 
     private sealed class CupertinoEdgeShadowPainter : BoxPainter

@@ -445,7 +445,9 @@ public class CupertinoPopupSurface : StatelessWidget
 {
     public const double DefaultBlurSigma = 30.0;
 
-    /// <summary>Debug-only kill switch for the saturation color filter.</summary>
+    /// <summary>
+    /// Whether the area beneath this surface is saturated with a color filter; always true when asserts are disabled.
+    /// </summary>
     public static bool DebugIsVibrancePainted { get; set; } = true;
 
     private static readonly IReadOnlyList<double> LightSaturationMatrix =
@@ -470,11 +472,7 @@ public class CupertinoPopupSurface : StatelessWidget
         bool isSurfacePainted = true,
         Key? key = null) : base(key)
     {
-        if (blurSigma < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(blurSigma), "CupertinoPopupSurface requires a non-negative blur sigma.");
-        }
+        DebugAssertions.Assert(blurSigma >= 0, "CupertinoPopupSurface requires a non-negative blur sigma.");
 
         Child = child ?? throw new ArgumentNullException(nameof(child));
         BlurSigma = blurSigma;
@@ -485,23 +483,26 @@ public class CupertinoPopupSurface : StatelessWidget
     public double BlurSigma { get; }
     public bool IsSurfacePainted { get; }
 
-    public override Widget Build(BuildContext context)
+    private ImageFilterConfig? BuildFilter(Brightness? brightness)
     {
-        ImageFilter? filter = null;
-        if (DebugIsVibrancePainted)
+        bool isVibrancePainted = !Constants.KDebugMode || DebugIsVibrancePainted;
+        if (!isVibrancePainted)
         {
-            bool dark = CupertinoTheme.BrightnessOf(context) == Brightness.Dark;
-            ImageFilter saturation = new ImageFilter.ColorMatrix(
-                dark ? DarkSaturationMatrix : LightSaturationMatrix);
-            filter = BlurSigma > 0
-                ? new ImageFilter.Compose(new ImageFilter.Blur(BlurSigma, BlurSigma), saturation)
-                : saturation;
-        }
-        else if (BlurSigma > 0)
-        {
-            filter = new ImageFilter.Blur(BlurSigma, BlurSigma);
+            return BlurSigma == 0 ? null : new ImageFilterConfig.Blur(sigmaX: BlurSigma, sigmaY: BlurSigma);
         }
 
+        var colorFilter = new ImageFilterConfig(new ImageFilter.ColorMatrix(
+            brightness == Brightness.Dark ? DarkSaturationMatrix : LightSaturationMatrix));
+        return BlurSigma == 0
+            ? colorFilter
+            : new ImageFilterConfig.Compose(
+                inner: colorFilter,
+                outer: new ImageFilterConfig.Blur(sigmaX: BlurSigma, sigmaY: BlurSigma));
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        ImageFilterConfig? filter = BuildFilter(CupertinoTheme.MaybeBrightnessOf(context));
         Widget contents = Child;
         if (IsSurfacePainted)
         {
@@ -512,7 +513,7 @@ public class CupertinoPopupSurface : StatelessWidget
 
         if (filter is not null)
         {
-            contents = new BackdropFilter(filter: filter, child: contents);
+            contents = new BackdropFilter(filterConfig: filter, child: contents);
         }
 
         return new ClipRSuperellipse(
@@ -674,10 +675,7 @@ internal sealed class CupertinoAlertActionSection : StatelessWidget
         Action<int, bool> onPressedUpdate,
         Key? key = null) : base(key)
     {
-        if (actions.Count == 0)
-        {
-            throw new ArgumentException("An action section requires at least one action.", nameof(actions));
-        }
+        DebugAssertions.Assert(actions.Count != 0, "An action section requires at least one action.");
 
         Actions = actions;
         ScrollController = scrollController;
@@ -752,7 +750,8 @@ internal sealed class CupertinoDialogDivider : StatelessWidget
                 new BoxConstraints(
                     MinWidth: CupertinoDialogConstants.DividerThickness,
                     MinHeight: CupertinoDialogConstants.DividerThickness),
-                new ColoredBox(Hidden ? HiddenColor : DividerColor, child: new SizedBox())));
+                new DecoratedBox(new BoxDecoration(
+                    Color: Hidden ? CupertinoDynamicColor.Resolve(HiddenColor, context) : DividerColor))));
     }
 }
 

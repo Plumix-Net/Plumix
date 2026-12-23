@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -17,12 +18,9 @@ public class CupertinoPageScaffold : StatefulWidget
         Key? key = null) : base(key)
     {
         Child = child ?? throw new ArgumentNullException(nameof(child));
-        if (navigationBar is not null && navigationBar is not Widget)
-        {
-            throw new ArgumentException(
-                $"{nameof(IObstructingPreferredSizeWidget)} implementations must also be widgets.",
-                nameof(navigationBar));
-        }
+        DebugAssertions.Assert(
+            navigationBar is null or Widget,
+            $"{nameof(IObstructingPreferredSizeWidget)} implementations must also be widgets.");
 
         NavigationBar = navigationBar;
         BackgroundColor = backgroundColor;
@@ -188,6 +186,12 @@ public class CupertinoPageScaffoldBackgroundColor : InheritedWidget
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
         return Color != ((CupertinoPageScaffoldBackgroundColor)oldWidget).Color;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new ColorProperty("page scaffold background color", Color));
     }
 }
 

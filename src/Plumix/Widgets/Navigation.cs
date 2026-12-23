@@ -11,7 +11,15 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
-public record RouteSettings(string? Name = null, object? Arguments = null);
+public record RouteSettings(string? Name = null, object? Arguments = null)
+{
+    public override string ToString()
+    {
+        string name = Name is null ? "none" : $"\"{Name}\"";
+        return $"{Diagnostics.ObjectRuntimeType(this, "RouteSettings")}({name}, {Arguments ?? "null"})";
+    }
+}
+
 public delegate Route? RouteFactory(RouteSettings settings);
 public delegate IReadOnlyList<Route> NavigatorInitialRouteListFactory(
     NavigatorState navigator,

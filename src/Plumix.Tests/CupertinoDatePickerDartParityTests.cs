@@ -233,16 +233,16 @@ public sealed class CupertinoDatePickerDartParityTests : IDisposable
 
     // --- Date picker ---
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_BoundsAreCheckedByMode()
     {
         // Dart asserts minimumDate/maximumDate against the initial value in every mode but `time`, with the time part.
         DateTime initial = new(2018, 10, 10);
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new CupertinoDatePicker(_ => { }, initialDateTime: initial, minimumDate: new DateTime(2018, 10, 11)));
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new CupertinoDatePicker(_ => { }, initialDateTime: initial, maximumDate: new DateTime(2018, 10, 9)));
-        Assert.Throws<ArgumentException>(() => new CupertinoDatePicker(
+        Assert.Throws<AssertionError>(() => new CupertinoDatePicker(
             _ => { },
             mode: CupertinoDatePickerMode.Date,
             initialDateTime: initial,

@@ -37,15 +37,9 @@ public class CupertinoSlider : StatefulWidget
         Color? thumbColor = null,
         Key? key = null) : base(key)
     {
-        if (!(value >= min && value <= max))
-        {
-            throw new ArgumentOutOfRangeException(nameof(value), "Slider value must be between min and max.");
-        }
+        DebugAssertions.Assert(value >= min && value <= max, "Slider value must be between min and max.");
 
-        if (divisions is not null and <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(divisions), "Slider divisions must be greater than zero.");
-        }
+        DebugAssertions.Assert(divisions is null or > 0, "Slider divisions must be greater than zero.");
 
         Value = value;
         OnChanged = onChanged;
@@ -278,10 +272,7 @@ internal sealed class RenderCupertinoSlider : RenderConstrainedBox, IMouseTracke
         MouseCursor? cursor = null)
         : base(additionalConstraints: BoxConstraints.TightFor(width: SliderWidth, height: SliderHeight))
     {
-        if (!(value >= 0.0 && value <= 1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(value), "The normalized slider value must be in [0, 1].");
-        }
+        DebugAssertions.Assert(value >= 0.0 && value <= 1.0, "The normalized slider value must be in [0, 1].");
 
         _value = value;
         _divisions = divisions;
@@ -311,10 +302,7 @@ internal sealed class RenderCupertinoSlider : RenderConstrainedBox, IMouseTracke
         get => _value;
         set
         {
-            if (!(value >= 0.0 && value <= 1.0))
-            {
-                throw new ArgumentOutOfRangeException(nameof(value), "The normalized slider value must be in [0, 1].");
-            }
+            DebugAssertions.Assert(value >= 0.0 && value <= 1.0, "The normalized slider value must be in [0, 1].");
 
             if (value == _value)
             {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Plumix.Foundation;
 using Plumix.Widgets;
 
 namespace Plumix.Cupertino;
@@ -197,8 +198,8 @@ public class DefaultCupertinoLocalizations : CupertinoLocalizations
 
     public override string TabSemanticsLabel(int tabIndex, int tabCount)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabIndex, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabCount, 1);
+        DebugAssertions.Assert(tabIndex >= 1);
+        DebugAssertions.Assert(tabCount >= 1);
         string index = tabIndex.ToString(CultureInfo.InvariantCulture);
         string count = tabCount.ToString(CultureInfo.InvariantCulture);
         return $"Tab {index} of {count}";

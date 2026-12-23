@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Foundation.Intl;
 using Plumix.Widgets;
 
@@ -210,8 +211,8 @@ public abstract partial class GlobalCupertinoLocalizations : CupertinoLocalizati
 
     public override string TabSemanticsLabel(int tabIndex, int tabCount)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabIndex, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabCount, 1);
+        DebugAssertions.Assert(tabIndex >= 1);
+        DebugAssertions.Assert(tabCount >= 1);
         string template = ReplaceFirst(TabSemanticsLabelRaw, "$tabIndex", decimalFormat.Format(tabIndex))!;
         return ReplaceFirst(template, "$tabCount", decimalFormat.Format(tabCount))!;
     }

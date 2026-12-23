@@ -55,8 +55,9 @@ public sealed class CupertinoDialogTests : IDisposable
         harness.Pump(new Size(600, 600));
 
         Color separator = Color.FromARGB(73, 60, 60, 67);
-        var dividers = FindDescendants<RenderColoredBox>(harness.RenderView)
-            .Where(box => ColorMatchers.IsSameColorAs(box.Color, separator))
+        var dividers = FindDescendants<RenderDecoratedBox>(harness.RenderView)
+            .Where(box => box.Decoration is BoxDecoration { Color: { } color }
+                && ColorMatchers.IsSameColorAs(color, separator))
             .ToList();
         Assert.NotEmpty(dividers);
         // The section divider spans the dialog width at the 0.3 hairline thickness.

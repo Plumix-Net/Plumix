@@ -60,10 +60,10 @@ public sealed class CupertinoUiDeltaDartParityTests : IDisposable
     }
 
     // Flutter: bottom_tab_bar_test.dart 'CupertinoTabBar requires at least one item', '... supports one item'
-    [Fact]
+    [DebugOnlyFact]
     public void TabBarRequiresAtLeastOneItem()
     {
-        ArgumentException error = Assert.ThrowsAny<ArgumentException>(() => new CupertinoTabBar(items: []));
+        AssertionError error = Assert.Throws<AssertionError>(() => new CupertinoTabBar(items: []));
         Assert.Contains("CupertinoTabBar requires at least one tab.", error.Message);
 
         _tester.PumpWidget(new CupertinoApp(home: new Align(

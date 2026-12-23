@@ -61,10 +61,7 @@ public class CupertinoTextSelectionToolbar : StatelessWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(children);
-        if (children.Count == 0)
-        {
-            throw new ArgumentException("Toolbar children must not be empty.", nameof(children));
-        }
+        DebugAssertions.Assert(children.Count != 0, "Toolbar children must not be empty.");
 
         AnchorAbove = anchorAbove;
         AnchorBelow = anchorBelow;
@@ -701,10 +698,7 @@ internal sealed class CupertinoTextSelectionToolbarItems : RenderObjectWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(children);
-        if (children.Count == 0)
-        {
-            throw new ArgumentException("Toolbar children must not be empty.", nameof(children));
-        }
+        DebugAssertions.Assert(children.Count != 0, "Toolbar children must not be empty.");
 
         Page = page;
         Children = children;
@@ -1150,10 +1144,7 @@ internal sealed class RenderCupertinoTextSelectionToolbarItems : RenderBox,
         });
 
         // It shouldn't be possible to navigate beyond the last page.
-        if (Page > currentPage)
-        {
-            throw new InvalidOperationException("The toolbar page is beyond the last page.");
-        }
+        DebugAssertions.Assert(Page <= currentPage, "'page <= currentPage': is not true.");
 
         // Position page nav buttons.
         if (currentPage > 0)
@@ -1323,10 +1314,7 @@ internal abstract class CupertinoChevronPainter : CustomPainter
     /// <summary>The three points of the chevron glyph, for a square of the given size.</summary>
     internal (Offset First, Offset Middle, Offset Lower) ChevronPoints(Size size)
     {
-        if (size.Height != size.Width)
-        {
-            throw new ArgumentException($"size must have the same height and width: {size}", nameof(size));
-        }
+        DebugAssertions.Assert(size.Height == size.Width, $"size must have the same height and width: {size}");
 
         double iconSize = size.Height;
 

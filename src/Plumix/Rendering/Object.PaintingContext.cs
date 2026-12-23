@@ -391,7 +391,7 @@ public class PaintingContext : ClipContext
 
     /// <summary>Clips using a rounded rectangle, then paints.</summary>
     /// <remarks>Flutter's <c>PaintingContext.pushClipRRect</c>.</remarks>
-    public ClipRRectLayer? PushClipRRect(
+    public virtual ClipRRectLayer? PushClipRRect(
         bool needsCompositing,
         Offset offset,
         Rect bounds,
@@ -424,7 +424,7 @@ public class PaintingContext : ClipContext
 
     /// <summary>Clips using a rounded superellipse, then paints.</summary>
     /// <remarks>Flutter's <c>PaintingContext.pushClipRSuperellipse</c>.</remarks>
-    public ClipRSuperellipseLayer? PushClipRSuperellipse(
+    public virtual ClipRSuperellipseLayer? PushClipRSuperellipse(
         bool needsCompositing,
         Offset offset,
         Rect bounds,
@@ -457,7 +457,7 @@ public class PaintingContext : ClipContext
 
     /// <summary>Clips using a path, then paints.</summary>
     /// <remarks>Flutter's <c>PaintingContext.pushClipPath</c>.</remarks>
-    public ClipPathLayer? PushClipPath(
+    public virtual ClipPathLayer? PushClipPath(
         bool needsCompositing,
         Offset offset,
         Rect bounds,

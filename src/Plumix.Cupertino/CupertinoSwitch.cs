@@ -39,26 +39,18 @@ public class CupertinoSwitch : StatefulWidget
         DragStartBehavior dragStartBehavior = DragStartBehavior.Start,
         Key? key = null) : base(key)
     {
-        if (activeThumbImage is null && onActiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "onActiveThumbImageError requires activeThumbImage.",
-                nameof(onActiveThumbImageError));
-        }
-        if (inactiveThumbImage is null && onInactiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "onInactiveThumbImageError requires inactiveThumbImage.",
-                nameof(onInactiveThumbImageError));
-        }
-        if (activeTrackColor is not null && activeColor is not null)
-        {
-            throw new ArgumentException("activeTrackColor and activeColor cannot both be supplied.");
-        }
-        if (inactiveTrackColor is not null && trackColor is not null)
-        {
-            throw new ArgumentException("inactiveTrackColor and trackColor cannot both be supplied.");
-        }
+        DebugAssertions.Assert(
+            activeThumbImage is not null || onActiveThumbImageError is null,
+            "onActiveThumbImageError requires activeThumbImage.");
+        DebugAssertions.Assert(
+            inactiveThumbImage is not null || onInactiveThumbImageError is null,
+            "onInactiveThumbImageError requires inactiveThumbImage.");
+        DebugAssertions.Assert(
+            activeTrackColor is null || activeColor is null,
+            "activeTrackColor and activeColor cannot both be supplied.");
+        DebugAssertions.Assert(
+            inactiveTrackColor is null || trackColor is null,
+            "inactiveTrackColor and trackColor cannot both be supplied.");
 
         Value = value;
         OnChanged = onChanged;
@@ -135,6 +127,13 @@ public class CupertinoSwitch : StatefulWidget
     public DragStartBehavior DragStartBehavior { get; }
 
     public override State CreateState() => new CupertinoSwitchState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("value", value: Value, ifTrue: "on", ifFalse: "off", showName: true));
+        properties.Add(new ObjectFlagProperty<Action<bool>>("onChanged", OnChanged, ifNull: "disabled"));
+    }
 
     private sealed class CupertinoSwitchState : ToggleableState<CupertinoSwitch>
     {

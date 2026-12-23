@@ -264,78 +264,62 @@ public class CupertinoDatePicker : StatefulWidget
     {
         ArgumentNullException.ThrowIfNull(onDateTimeChanged);
         DateTime effectiveInitialDateTime = initialDateTime ?? DateTime.Now;
-        if (!(itemExtent > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(itemExtent), "item extent should be greater than 0");
-        }
+        DebugAssertions.Assert(itemExtent > 0.0, "item extent should be greater than 0");
 
-        ValidateInterval(minuteInterval, nameof(minuteInterval));
-        if (effectiveInitialDateTime.Minute % minuteInterval != 0)
-        {
-            throw new ArgumentException("initial minute is not divisible by minute interval", nameof(initialDateTime));
-        }
+        ValidateInterval(minuteInterval);
+        DebugAssertions.Assert(
+            effectiveInitialDateTime.Minute % minuteInterval == 0,
+            "initial minute is not divisible by minute interval");
 
         if (mode == CupertinoDatePickerMode.DateAndTime)
         {
-            if (minimumDate is DateTime minimum && effectiveInitialDateTime < minimum)
-            {
-                throw new ArgumentException("initial date is before minimum date", nameof(initialDateTime));
-            }
+            DebugAssertions.Assert(
+                minimumDate is null || effectiveInitialDateTime >= minimumDate,
+                "initial date is before minimum date");
 
-            if (maximumDate is DateTime maximum && effectiveInitialDateTime > maximum)
-            {
-                throw new ArgumentException("initial date is after maximum date", nameof(initialDateTime));
-            }
+            DebugAssertions.Assert(
+                maximumDate is null || effectiveInitialDateTime <= maximumDate,
+                "initial date is after maximum date");
         }
 
         if (mode is CupertinoDatePickerMode.Date or CupertinoDatePickerMode.MonthYear)
         {
-            if (minimumYear < 1 || effectiveInitialDateTime.Year < minimumYear)
+            DebugAssertions.Assert(
+                minimumYear >= 1 && effectiveInitialDateTime.Year >= minimumYear,
+                "initial year is not greater than minimum year, or minimum year is not positive");
+
+            DebugAssertions.Assert(
+                maximumYear is null || effectiveInitialDateTime.Year <= maximumYear,
+                "initial year is not smaller than maximum year");
+
+            if (Constants.KDebugMode && minimumDate > effectiveInitialDateTime)
             {
-                throw new ArgumentException(
-                    "initial year is not greater than minimum year, or minimum year is not positive",
-                    nameof(minimumYear));
+                throw new AssertionError(
+                    $"initial date {effectiveInitialDateTime} is not greater than or equal to "
+                    + $"minimumDate {minimumDate}");
             }
 
-            if (maximumYear is int lastYear && effectiveInitialDateTime.Year > lastYear)
+            if (Constants.KDebugMode && maximumDate < effectiveInitialDateTime)
             {
-                throw new ArgumentException("initial year is not smaller than maximum year", nameof(maximumYear));
-            }
-
-            if (minimumDate is DateTime minimum && minimum > effectiveInitialDateTime)
-            {
-                throw new ArgumentException(
-                    $"initial date {effectiveInitialDateTime} is not greater than or equal to minimumDate {minimum}",
-                    nameof(initialDateTime));
-            }
-
-            if (maximumDate is DateTime maximum && maximum < effectiveInitialDateTime)
-            {
-                throw new ArgumentException(
-                    $"initial date {effectiveInitialDateTime} is not less than or equal to maximumDate {maximum}",
-                    nameof(initialDateTime));
+                throw new AssertionError(
+                    $"initial date {effectiveInitialDateTime} is not less than or equal to maximumDate {maximumDate}");
             }
         }
 
-        if (showDayOfWeek && mode != CupertinoDatePickerMode.Date)
-        {
-            throw new ArgumentException("showDayOfWeek is only supported in date mode", nameof(showDayOfWeek));
-        }
+        DebugAssertions.Assert(
+            !showDayOfWeek || mode == CupertinoDatePickerMode.Date,
+            "showDayOfWeek is only supported in date mode");
 
-        if (showTimeSeparator && mode is not CupertinoDatePickerMode.Time and not CupertinoDatePickerMode.DateAndTime)
-        {
-            throw new ArgumentException(
-                "showTimeSeparator is only supported in time or dateAndTime modes",
-                nameof(showTimeSeparator));
-        }
+        DebugAssertions.Assert(
+            !showTimeSeparator || mode is CupertinoDatePickerMode.Time or CupertinoDatePickerMode.DateAndTime,
+            "showTimeSeparator is only supported in time or dateAndTime modes");
 
-        if (selectableDayPredicate is not null
+        if (Constants.KDebugMode
+            && selectableDayPredicate is not null
             && initialDateTime is DateTime explicitInitialDate
             && !selectableDayPredicate(explicitInitialDate))
         {
-            throw new ArgumentException(
-                $"{explicitInitialDate} must satisfy provided selectableDayPredicate.",
-                nameof(initialDateTime));
+            throw new AssertionError($"{explicitInitialDate} must satisfy provided selectableDayPredicate.");
         }
 
         Mode = mode;
@@ -498,12 +482,11 @@ public class CupertinoDatePicker : StatefulWidget
             textDirection: Directionality.Of(context)));
     }
 
-    internal static void ValidateInterval(int interval, string parameterName)
+    internal static void ValidateInterval(int interval)
     {
-        if (interval <= 0 || 60 % interval != 0)
-        {
-            throw new ArgumentException("minute interval is not a positive integer factor of 60", parameterName);
-        }
+        DebugAssertions.Assert(
+            interval > 0 && 60 % interval == 0,
+            "minute interval is not a positive integer factor of 60");
     }
 }
 
@@ -2120,33 +2103,24 @@ public class CupertinoTimerPicker : StatefulWidget
     {
         ArgumentNullException.ThrowIfNull(onTimerDurationChanged);
         TimeSpan effectiveDuration = initialTimerDuration ?? TimeSpan.Zero;
-        if (effectiveDuration < TimeSpan.Zero || effectiveDuration >= TimeSpan.FromDays(1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialTimerDuration));
-        }
+        DebugAssertions.Assert(
+            effectiveDuration >= TimeSpan.Zero && effectiveDuration < TimeSpan.FromDays(1.0),
+            "'initialTimerDuration >= Duration.zero && initialTimerDuration < const Duration(days: 1)': is not true.");
 
-        CupertinoDatePicker.ValidateInterval(minuteInterval, nameof(minuteInterval));
-        if (secondInterval <= 0 || 60 % secondInterval != 0)
-        {
-            throw new ArgumentException(
-                "second interval is not a positive integer factor of 60",
-                nameof(secondInterval));
-        }
+        CupertinoDatePicker.ValidateInterval(minuteInterval);
+        DebugAssertions.Assert(
+            secondInterval > 0 && 60 % secondInterval == 0,
+            "second interval is not a positive integer factor of 60");
 
-        if ((int)effectiveDuration.TotalMinutes % minuteInterval != 0)
-        {
-            throw new ArgumentException(nameof(initialTimerDuration));
-        }
+        DebugAssertions.Assert(
+            (int)effectiveDuration.TotalMinutes % minuteInterval == 0,
+            "'initialTimerDuration.inMinutes % minuteInterval == 0': is not true.");
 
-        if ((int)effectiveDuration.TotalSeconds % secondInterval != 0)
-        {
-            throw new ArgumentException(nameof(initialTimerDuration));
-        }
+        DebugAssertions.Assert(
+            (int)effectiveDuration.TotalSeconds % secondInterval == 0,
+            "'initialTimerDuration.inSeconds % secondInterval == 0': is not true.");
 
-        if (!(itemExtent > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(itemExtent), "item extent should be greater than 0");
-        }
+        DebugAssertions.Assert(itemExtent > 0.0, "item extent should be greater than 0");
 
         Mode = mode;
         InitialTimerDuration = effectiveDuration;

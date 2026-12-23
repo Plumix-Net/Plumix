@@ -337,19 +337,13 @@ public class CupertinoSlidingSegmentedControl<T> : StatefulWidget where T : notn
     {
         ArgumentNullException.ThrowIfNull(children);
         ArgumentNullException.ThrowIfNull(onValueChanged);
-        if (children.Count < 2)
-        {
-            throw new ArgumentException(
-                "CupertinoSlidingSegmentedControl requires at least two children.",
-                nameof(children));
-        }
+        DebugAssertions.Assert(
+            children.Count >= 2,
+            "CupertinoSlidingSegmentedControl requires at least two children.");
 
-        if (groupValue is not null && !children.Keys.Contains(groupValue))
-        {
-            throw new ArgumentException(
-                "The groupValue must be either null or one of the keys in the children map.",
-                nameof(groupValue));
-        }
+        DebugAssertions.Assert(
+            groupValue is null || children.Keys.Contains(groupValue),
+            "The groupValue must be either null or one of the keys in the children map.");
 
         Children = children;
         OnValueChanged = onValueChanged;

@@ -16,11 +16,9 @@ public class CupertinoSpellCheckSuggestionsToolbar : StatelessWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(buttonItems);
-        if (buttonItems.Count > MaxSuggestions)
-        {
-            throw new ArgumentException("A Cupertino spell-check toolbar supports at most three items.",
-                nameof(buttonItems));
-        }
+        DebugAssertions.Assert(
+            buttonItems.Count <= MaxSuggestions,
+            "A Cupertino spell-check toolbar supports at most three items.");
 
         Anchors = anchors;
         ButtonItems = buttonItems;

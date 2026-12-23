@@ -262,7 +262,7 @@ public sealed class CupertinoTabViewTests : IDisposable
         Assert.Contains(secondHarness.FindWidgets<Text>(), text => text.Data == "second");
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void UnknownRoutesThrowAndInactiveOrZeroAreaTabsRemainSafe()
     {
         var navigatorKey = new LabeledGlobalKey<NavigatorState>("tab");
@@ -278,16 +278,16 @@ public sealed class CupertinoTabViewTests : IDisposable
         var popHandler = Assert.Single(harness.FindWidgets<NavigatorPopHandler<object?>>());
         Assert.False(popHandler.Enabled);
         Assert.Equal(zeroSize, harness.RenderView.Size);
-        Assert.Throws<InvalidOperationException>(() => { _ = navigatorKey.CurrentState!.PushNamed("/missing"); });
+        Assert.Throws<FlutterError>(() => { _ = navigatorKey.CurrentState!.PushNamed("/missing"); });
 
         using var missingHandlerHarness = new CupertinoThemeTestHarness(Wrap(new CupertinoTabView(
             navigatorKey: new LabeledGlobalKey<NavigatorState>("missing handler"),
             builder: _ => new Text("home"))));
         missingHandlerHarness.Pump(ViewSize);
         Navigator missingHandlerNavigator = Assert.Single(missingHandlerHarness.FindWidgets<Navigator>());
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(
+        FlutterError error = Assert.Throws<FlutterError>(
             () => missingHandlerNavigator.OnUnknownRoute!(new RouteSettings("/missing")));
-        Assert.Contains("OnUnknownRoute was not set", error.Message, StringComparison.Ordinal);
+        Assert.Contains("onUnknownRoute was not set", error.Message, StringComparison.Ordinal);
     }
 
     private static Widget Wrap(Widget child, bool tickerEnabled = true)

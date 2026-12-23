@@ -482,12 +482,12 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = null;
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CupertinoToolbarButtonsAndSpellToolbarExposeFlutterContracts()
     {
-        Assert.Throws<ArgumentException>(() => new CupertinoTextSelectionToolbar(default, default, []));
-        Assert.Throws<ArgumentException>(() => new CupertinoDesktopTextSelectionToolbar(default, []));
-        Assert.Throws<ArgumentException>(() => new CupertinoSpellCheckSuggestionsToolbar(
+        Assert.Throws<AssertionError>(() => new CupertinoTextSelectionToolbar(default, default, []));
+        Assert.Throws<AssertionError>(() => new CupertinoDesktopTextSelectionToolbar(default, []));
+        Assert.Throws<AssertionError>(() => new CupertinoSpellCheckSuggestionsToolbar(
             default,
             Enumerable.Range(0, 4)
                 .Select(index => new ContextMenuButtonItem(() => { }, label: index.ToString()))

@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -31,12 +32,12 @@ public sealed class CupertinoScrollbarTests
 
         Assert.Equal(3, CupertinoScrollbar.DefaultThickness);
         Assert.Equal(8.0, CupertinoScrollbar.DefaultThicknessWhileDragging);
-        Assert.Equal(1.5, CupertinoScrollbar.DefaultRadius);
-        Assert.Equal(4.0, CupertinoScrollbar.DefaultRadiusWhileDragging);
+        Assert.Equal(Radius.Circular(1.5), CupertinoScrollbar.DefaultRadius);
+        Assert.Equal(Radius.Circular(4.0), CupertinoScrollbar.DefaultRadiusWhileDragging);
 
         Assert.Equal(CupertinoScrollbar.DefaultThickness, scrollbar.Thickness);
         Assert.Equal(CupertinoScrollbar.DefaultThicknessWhileDragging, scrollbar.ThicknessWhileDragging);
-        Assert.Equal(CupertinoScrollbar.DefaultRadius, scrollbar.Radius!.Value.X);
+        Assert.Equal(CupertinoScrollbar.DefaultRadius, scrollbar.Radius);
         Assert.Equal(CupertinoScrollbar.DefaultRadiusWhileDragging, scrollbar.RadiusWhileDragging);
         Assert.False(scrollbar.ThumbVisibility);
         Assert.Null(scrollbar.Controller);
@@ -58,18 +59,15 @@ public sealed class CupertinoScrollbarTests
         Assert.Equal(0, scrollbar.CrossAxisMargin);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void IsARawScrollbarAndValidatesDraggingMetrics()
     {
         Assert.IsAssignableFrom<RawScrollbar>(new CupertinoScrollbar(child: new SizedBox()));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
+        Assert.Throws<AssertionError>(() => new CupertinoScrollbar(
             child: new SizedBox(),
             thicknessWhileDragging: double.PositiveInfinity));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
-            child: new SizedBox(),
-            radiusWhileDragging: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoScrollbar(
+        Assert.Throws<AssertionError>(() => new CupertinoScrollbar(
             child: new SizedBox(),
             thickness: double.PositiveInfinity));
     }

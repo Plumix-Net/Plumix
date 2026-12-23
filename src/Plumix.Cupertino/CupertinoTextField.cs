@@ -732,34 +732,22 @@ public class CupertinoTextField : StatefulWidget
         TextInputAction? textInputAction,
         TextInputType? keyboardType)
     {
-        if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
-        {
-            throw new ArgumentException("obscuringCharacter must contain exactly one UTF-16 character.",
-                nameof(obscuringCharacter));
-        }
-        if (maxLines.HasValue && maxLines.Value <= 0) throw new ArgumentOutOfRangeException(nameof(maxLines));
-        if (minLines.HasValue && minLines.Value <= 0) throw new ArgumentOutOfRangeException(nameof(minLines));
-        if (maxLines.HasValue && minLines.HasValue && maxLines.Value < minLines.Value)
-        {
-            throw new ArgumentException("minLines can't be greater than maxLines.", nameof(minLines));
-        }
-        if (expands && (maxLines.HasValue || minLines.HasValue))
-        {
-            throw new ArgumentException("minLines and maxLines must be null when expands is true.", nameof(expands));
-        }
-        if (obscureText && maxLines != 1)
-        {
-            throw new ArgumentException("Obscured fields cannot be multiline.", nameof(obscureText));
-        }
-        if (maxLength.HasValue && maxLength.Value <= 0) throw new ArgumentOutOfRangeException(nameof(maxLength));
-        if (textInputAction == UI.TextInputAction.Newline
-            && maxLines != 1
-            && keyboardType == TextInputType.Text)
-        {
-            throw new ArgumentException(
-                "Use keyboardType TextInputType.multiline when using TextInputAction.newline on a multiline field.",
-                nameof(textInputAction));
-        }
+        DebugAssertions.Assert(
+            !string.IsNullOrEmpty(obscuringCharacter) && obscuringCharacter.Length == 1,
+            "obscuringCharacter must contain exactly one UTF-16 character.");
+        DebugAssertions.Assert(maxLines is null or > 0, "'maxLines == null || maxLines > 0': is not true.");
+        DebugAssertions.Assert(minLines is null or > 0, "'minLines == null || minLines > 0': is not true.");
+        DebugAssertions.Assert(
+            !maxLines.HasValue || !minLines.HasValue || maxLines.Value >= minLines.Value,
+            "minLines can't be greater than maxLines.");
+        DebugAssertions.Assert(
+            !expands || !maxLines.HasValue && !minLines.HasValue,
+            "minLines and maxLines must be null when expands is true.");
+        DebugAssertions.Assert(!obscureText || maxLines == 1, "Obscured fields cannot be multiline.");
+        DebugAssertions.Assert(maxLength is null or > 0, "'maxLength == null || maxLength > 0': is not true.");
+        DebugAssertions.Assert(
+            textInputAction != UI.TextInputAction.Newline || maxLines == 1 || keyboardType != TextInputType.Text,
+            "Use keyboardType TextInputType.multiline when using TextInputAction.newline on a multiline field.");
     }
 }
 

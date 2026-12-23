@@ -187,15 +187,15 @@ public sealed class CupertinoActivityIndicatorTests : IDisposable
         Assert.True(full.ShouldRepaint(new CupertinoActivityIndicatorPainter(otherPosition, LightTickColor, 10, 1.0)));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ActivityIndicator_ConstructorMatchesFlutterAssertions()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoActivityIndicator(radius: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoActivityIndicator(radius: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoActivityIndicator(radius: double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(() => new CupertinoActivityIndicator(radius: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoActivityIndicator(radius: -1));
+        Assert.Throws<AssertionError>(() => new CupertinoActivityIndicator(radius: double.NaN));
+        Assert.Throws<AssertionError>(
             () => CupertinoActivityIndicator.PartiallyRevealed(progress: -0.1));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => CupertinoActivityIndicator.PartiallyRevealed(progress: 1.1));
 
         var widget = new CupertinoActivityIndicator();
@@ -261,13 +261,13 @@ public sealed class CupertinoActivityIndicatorTests : IDisposable
         Assert.Equal(default, renderPaint!.Size);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void LinearActivityIndicator_ConstructorMatchesFlutterAssertions()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoLinearActivityIndicator(0.5, height: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoLinearActivityIndicator(0.5, height: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoLinearActivityIndicator(-0.1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoLinearActivityIndicator(1.1));
+        Assert.Throws<AssertionError>(() => new CupertinoLinearActivityIndicator(0.5, height: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoLinearActivityIndicator(0.5, height: -1));
+        Assert.Throws<AssertionError>(() => new CupertinoLinearActivityIndicator(-0.1));
+        Assert.Throws<AssertionError>(() => new CupertinoLinearActivityIndicator(1.1));
 
         var widget = new CupertinoLinearActivityIndicator(0.3);
         Assert.Equal(0.3, widget.Progress, 3);

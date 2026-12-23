@@ -34,12 +34,7 @@ public class CupertinoCheckbox : StatefulWidget
         string? semanticLabel = null,
         Key? key = null) : base(key)
     {
-        if (!tristate && value is null)
-        {
-            throw new ArgumentException(
-                "Checkbox value cannot be null when tristate is false.",
-                nameof(value));
-        }
+        DebugAssertions.Assert(tristate || value is not null, "Checkbox value cannot be null when tristate is false.");
 
         Value = value;
         OnChanged = onChanged;

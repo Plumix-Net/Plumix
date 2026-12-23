@@ -7,7 +7,7 @@ namespace Plumix.Cupertino;
 // Dart parity source: cupertino_ui/lib/src/text_theme.dart
 
 /// <summary>Cupertino typography: the text styles every Cupertino control resolves through.</summary>
-public class CupertinoTextThemeData
+public class CupertinoTextThemeData : IDiagnosticable
 {
     internal static readonly TextStyle DefaultTextStyle = new(
         Inherit: false,
@@ -218,6 +218,41 @@ public class CupertinoTextThemeData
             navActionTextStyle ?? _navActionTextStyle,
             pickerTextStyle ?? _pickerTextStyle,
             dateTimePickerTextStyle ?? _dateTimePickerTextStyle);
+    }
+
+    public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        var defaultData = new CupertinoTextThemeData();
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "textStyle", TextStyle, defaultValue: defaultData.TextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "actionTextStyle", ActionTextStyle, defaultValue: defaultData.ActionTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "actionSmallTextStyle", ActionSmallTextStyle, defaultValue: defaultData.ActionSmallTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "tabLabelTextStyle", TabLabelTextStyle, defaultValue: defaultData.TabLabelTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "navTitleTextStyle", NavTitleTextStyle, defaultValue: defaultData.NavTitleTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "navLargeTitleTextStyle", NavLargeTitleTextStyle, defaultValue: defaultData.NavLargeTitleTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "navActionTextStyle", NavActionTextStyle, defaultValue: defaultData.NavActionTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "pickerTextStyle", PickerTextStyle, defaultValue: defaultData.PickerTextStyle));
+        properties.Add(new DiagnosticsProperty<TextStyle>(
+            "dateTimePickerTextStyle", DateTimePickerTextStyle, defaultValue: defaultData.DateTimePickerTextStyle));
+    }
+
+    public override string ToString() => ToString(DiagnosticLevel.Info);
+
+    /// <summary>Dart's <c>toString({DiagnosticLevel minLevel})</c>.</summary>
+    public virtual string ToString(DiagnosticLevel minLevel)
+    {
+        IDiagnosticable diagnosticable = this;
+        return Constants.KDebugMode
+            ? diagnosticable.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, minLevel)
+            : diagnosticable.ToStringShort();
     }
 
     public override bool Equals(object? obj)

@@ -64,10 +64,9 @@ public class CupertinoListSection : StatelessWidget
         Color? separatorColor,
         Key? key) : base(key)
     {
-        if ((children is null || children.Count == 0) && header is null)
-        {
-            throw new ArgumentException("A list section requires at least one child or a header.");
-        }
+        DebugAssertions.Assert(
+            children is not null && children.Count != 0 || header is not null,
+            "A list section requires at least one child or a header.");
 
         Type = type;
         Header = header;

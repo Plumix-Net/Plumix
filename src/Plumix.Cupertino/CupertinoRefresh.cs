@@ -33,10 +33,9 @@ internal sealed class CupertinoSliverRefresh : SingleChildRenderObjectWidget
         Widget? child = null,
         Key? key = null) : base(child, key)
     {
-        if (!double.IsFinite(refreshIndicatorLayoutExtent) || refreshIndicatorLayoutExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorLayoutExtent));
-        }
+        DebugAssertions.Assert(
+            refreshIndicatorLayoutExtent >= 0.0,
+            "'refreshIndicatorLayoutExtent >= 0.0': is not true.");
 
         RefreshIndicatorLayoutExtent = refreshIndicatorLayoutExtent;
         HasLayoutExtent = hasLayoutExtent;
@@ -71,10 +70,7 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
         bool hasLayoutExtent,
         RenderBox? child = null)
     {
-        if (!double.IsFinite(refreshIndicatorExtent) || refreshIndicatorExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(refreshIndicatorExtent >= 0.0, "'refreshIndicatorExtent >= 0.0': is not true.");
 
         _refreshIndicatorExtent = refreshIndicatorExtent;
         _hasLayoutExtent = hasLayoutExtent;
@@ -86,10 +82,7 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
         get => _refreshIndicatorExtent;
         set
         {
-            if (!double.IsFinite(value) || value < 0.0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value));
-            }
+            DebugAssertions.Assert(value >= 0.0, "'value >= 0.0': is not true.");
 
             if (_refreshIndicatorExtent == value)
             {
@@ -121,12 +114,13 @@ internal sealed class RenderCupertinoSliverRefresh : RenderSliverSingleBoxAdapte
     protected override void PerformLayout()
     {
         SliverConstraints constraints = Constraints;
-        if (constraints.AxisDirection != AxisDirection.Down
-            || constraints.GrowthDirection != GrowthDirection.Forward)
-        {
-            throw new InvalidOperationException(
-                "CupertinoSliverRefreshControl only supports downward, forward-growing slivers.");
-        }
+        // Only pulling to refresh from the top is currently supported.
+        DebugAssertions.Assert(
+            constraints.AxisDirection == AxisDirection.Down,
+            "'constraints.axisDirection == AxisDirection.down': is not true.");
+        DebugAssertions.Assert(
+            constraints.GrowthDirection == GrowthDirection.Forward,
+            "'constraints.growthDirection == GrowthDirection.forward': is not true.");
 
         double layoutExtent = (_hasLayoutExtent ? 1.0 : 0.0) * _refreshIndicatorExtent;
         if (layoutExtent != LayoutExtentOffsetCompensation)
@@ -224,23 +218,14 @@ public class CupertinoSliverRefreshControl : StatefulWidget
         RefreshCallback? onRefresh,
         Key? key) : base(key)
     {
-        if (!double.IsFinite(refreshTriggerPullDistance) || refreshTriggerPullDistance <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshTriggerPullDistance));
-        }
+        DebugAssertions.Assert(refreshTriggerPullDistance > 0.0, "'refreshTriggerPullDistance > 0.0': is not true.");
 
-        if (!double.IsFinite(refreshIndicatorExtent) || refreshIndicatorExtent < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(refreshIndicatorExtent >= 0.0, "'refreshIndicatorExtent >= 0.0': is not true.");
 
-        if (refreshTriggerPullDistance < refreshIndicatorExtent)
-        {
-            throw new ArgumentException(
-                "The refresh indicator cannot take more space in its final state than the amount "
-                + "initially created by overscrolling.",
-                nameof(refreshIndicatorExtent));
-        }
+        DebugAssertions.Assert(
+            refreshTriggerPullDistance >= refreshIndicatorExtent,
+            "The refresh indicator cannot take more space in its final state than the amount "
+            + "initially created by overscrolling.");
 
         RefreshTriggerPullDistance = refreshTriggerPullDistance;
         RefreshIndicatorExtent = refreshIndicatorExtent;
@@ -392,7 +377,7 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
                     {
                         _ = HapticFeedback.MediumImpact();
                         SchedulerBinding.Instance.AddPostFrameCallback(
-                            _ => StartRefreshTask(CurrentWidget.OnRefresh));
+                            _ => StartRefreshTask());
                     }
 
                     return RefreshIndicatorMode.Armed;
@@ -449,14 +434,14 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
             });
     }
 
-    private void StartRefreshTask(RefreshCallback callback)
+    private void StartRefreshTask()
     {
         if (!Mounted)
         {
             return;
         }
 
-        _refreshTask = callback();
+        _refreshTask = CurrentWidget.OnRefresh!();
         EventLoop.RunAsync(() => CompleteRefreshTaskAsync(_refreshTask));
         SetState(() => _hasSliverLayoutExtent = true);
     }
@@ -468,17 +453,18 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
         {
             await refreshTask;
         }
-        catch
+        finally
         {
-            // Dart's whenComplete transition runs for both successful and failed refresh futures.
+            // Dart's `whenComplete`: runs after a failed refresh too, and the error stays unhandled.
+            if (Mounted)
+            {
+                SetState(() => _refreshTask = null);
+                // Trigger one more transition because by this time, BoxConstraint's
+                // MaxHeight might already be resting at 0 in which case no
+                // calls to TransitionNextState will occur anymore and the
+                // state may be stuck in a non-inactive state.
+                RefreshState = TransitionNextState();
+            }
         }
-
-        if (!Mounted || !ReferenceEquals(_refreshTask, refreshTask))
-        {
-            return;
-        }
-
-        SetState(() => _refreshTask = null);
-        RefreshState = TransitionNextState();
     }
 }

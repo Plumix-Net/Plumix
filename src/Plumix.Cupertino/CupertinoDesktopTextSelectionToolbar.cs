@@ -46,10 +46,7 @@ public class CupertinoDesktopTextSelectionToolbar : StatelessWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(children);
-        if (children.Count == 0)
-        {
-            throw new ArgumentException("Toolbar children must not be empty.", nameof(children));
-        }
+        DebugAssertions.Assert(children.Count != 0, "Toolbar children must not be empty.");
 
         Anchor = anchor;
         Children = children;

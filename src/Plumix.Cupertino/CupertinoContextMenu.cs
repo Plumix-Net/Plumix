@@ -112,10 +112,7 @@ public class CupertinoContextMenu : StatefulWidget
         Key? key) : base(key)
     {
         ArgumentNullException.ThrowIfNull(actions);
-        if (actions.Count == 0)
-        {
-            throw new ArgumentException("CupertinoContextMenu actions must not be empty.", nameof(actions));
-        }
+        DebugAssertions.Assert(actions.Count != 0, "CupertinoContextMenu actions must not be empty.");
 
         Actions = actions;
         Builder = builder ?? throw new ArgumentNullException(nameof(builder));

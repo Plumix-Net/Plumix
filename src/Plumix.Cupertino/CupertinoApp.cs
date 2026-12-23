@@ -79,10 +79,7 @@ public class CupertinoApp : StatefulWidget
         LocaleListResolutionCallback = localeListResolutionCallback;
         LocaleResolutionCallback = localeResolutionCallback;
         SupportedLocales = supportedLocales ?? DefaultSupportedLocalesValue;
-        if (SupportedLocales.Count == 0)
-        {
-            throw new ArgumentException("Supported locales cannot be empty.", nameof(supportedLocales));
-        }
+        DebugAssertions.Assert(SupportedLocales.Count != 0, "Supported locales cannot be empty.");
 
         ShowPerformanceOverlay = showPerformanceOverlay;
         CheckerboardRasterCacheImages = checkerboardRasterCacheImages;
@@ -126,12 +123,9 @@ public class CupertinoApp : StatefulWidget
         bool useInheritedMediaQuery = false,
         Key? key = null)
     {
-        if (routerDelegate is null && routerConfig is null)
-        {
-            throw new ArgumentException(
-                "Either one of routerDelegate or routerConfig must be provided.",
-                nameof(routerDelegate));
-        }
+        DebugAssertions.Assert(
+            routerDelegate is not null || routerConfig is not null,
+            "Either one of routerDelegate or routerConfig must be provided.");
 
         RouterHost host = WidgetsApp.CreateRouterHost(
             routerDelegate,
@@ -210,10 +204,7 @@ public class CupertinoApp : StatefulWidget
         LocaleListResolutionCallback = localeListResolutionCallback;
         LocaleResolutionCallback = localeResolutionCallback;
         SupportedLocales = supportedLocales ?? DefaultSupportedLocalesValue;
-        if (SupportedLocales.Count == 0)
-        {
-            throw new ArgumentException("Supported locales cannot be empty.", nameof(supportedLocales));
-        }
+        DebugAssertions.Assert(SupportedLocales.Count != 0, "Supported locales cannot be empty.");
 
         ShowPerformanceOverlay = showPerformanceOverlay;
         CheckerboardRasterCacheImages = checkerboardRasterCacheImages;
@@ -278,33 +269,25 @@ public class CupertinoApp : StatefulWidget
         IReadOnlyList<NavigatorObserver> navigatorObservers,
         TransitionBuilder? builder)
     {
-        if (home != null && onGenerateInitialRoutes != null)
-        {
-            throw new ArgumentException(
-                "Home and onGenerateInitialRoutes cannot both be specified.",
-                nameof(onGenerateInitialRoutes));
-        }
+        DebugAssertions.Assert(
+            home == null || onGenerateInitialRoutes == null,
+            "Home and onGenerateInitialRoutes cannot both be specified.");
 
-        if (home != null && routes.ContainsKey(Navigator.DefaultRouteName))
-        {
-            throw new ArgumentException("Home and a '/' route cannot both be specified.", nameof(routes));
-        }
+        DebugAssertions.Assert(
+            home == null || !routes.ContainsKey(Navigator.DefaultRouteName),
+            "Home and a '/' route cannot both be specified.");
 
         bool hasRoutes = home != null
                          || routes.Count > 0
                          || onGenerateRoute != null
                          || onUnknownRoute != null;
-        if (!hasRoutes && builder == null)
-        {
-            throw new ArgumentException(
-                "Either routing properties or builder must provide the application content.");
-        }
+        DebugAssertions.Assert(
+            hasRoutes || builder != null,
+            "Either routing properties or builder must provide the application content.");
 
-        if (!hasRoutes && (navigatorKey != null || initialRoute != null || navigatorObservers.Count > 0))
-        {
-            throw new ArgumentException(
-                "Navigator properties cannot be used when builder is the only application content.");
-        }
+        DebugAssertions.Assert(
+            hasRoutes || navigatorKey == null && initialRoute == null && navigatorObservers.Count <= 0,
+            "Navigator properties cannot be used when builder is the only application content.");
     }
 
     private sealed class CupertinoAppState : State<CupertinoApp>
@@ -493,13 +476,15 @@ public class CupertinoScrollBehavior : ScrollBehavior
         return GetPlatform(context) switch
         {
             TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                new CupertinoScrollbar(
-                    controller: details.Controller
-                                ?? throw new InvalidOperationException(
-                                    "A desktop Cupertino scrollbar requires a ScrollController."),
-                    child: child),
+                BuildDesktopScrollbar(child, details),
             _ => child,
         };
+    }
+
+    private static CupertinoScrollbar BuildDesktopScrollbar(Widget child, ScrollableDetails details)
+    {
+        DebugAssertions.Assert(details.Controller is not null, "'details.controller != null': is not true.");
+        return new CupertinoScrollbar(controller: details.Controller, child: child);
     }
 
     public override Widget BuildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details)

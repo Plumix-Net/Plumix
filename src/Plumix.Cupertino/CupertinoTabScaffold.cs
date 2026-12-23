@@ -14,10 +14,7 @@ public class CupertinoTabController : ChangeNotifier
 
     public CupertinoTabController(int initialIndex = 0)
     {
-        if (initialIndex < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialIndex));
-        }
+        DebugAssertions.Assert(initialIndex >= 0, "'initialIndex >= 0': is not true.");
 
         _index = initialIndex;
     }
@@ -29,10 +26,7 @@ public class CupertinoTabController : ChangeNotifier
         get => _index;
         set
         {
-            if (value < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value));
-            }
+            DebugAssertions.Assert(value >= 0, "'value >= 0': is not true.");
 
             if (_index == value)
             {
@@ -65,12 +59,11 @@ public class CupertinoTabScaffold : StatefulWidget
     {
         TabBar = tabBar ?? throw new ArgumentNullException(nameof(tabBar));
         TabBuilder = tabBuilder ?? throw new ArgumentNullException(nameof(tabBuilder));
-        if (controller is not null && controller.Index >= tabBar.Items.Count)
+        if (Constants.KDebugMode && controller is not null && controller.Index >= tabBar.Items.Count)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(controller),
-                $"The controller's current index {controller.Index} is out of bounds for "
-                + $"the tab bar with {tabBar.Items.Count} tabs.");
+            throw new AssertionError(
+                $"The CupertinoTabController's current index {controller.Index} is out of bounds for "
+                + $"the tab bar with {tabBar.Items.Count} tabs");
         }
 
         Controller = controller;
@@ -241,12 +234,12 @@ internal sealed class CupertinoTabScaffoldState : RestorationState<CupertinoTabS
 
     private void OnCurrentIndexChange()
     {
-        if (Controller.Index < 0 || Controller.Index >= CurrentWidget.TabBar.Items.Count)
+        if (Constants.KDebugMode
+            && !(Controller.Index >= 0 && Controller.Index < CurrentWidget.TabBar.Items.Count))
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(Controller.Index),
-                $"The current index {Controller.Index} is out of bounds for "
-                + $"the tab bar with {CurrentWidget.TabBar.Items.Count} tabs.");
+            throw new AssertionError(
+                $"The {GetType().Name}'s current index {Controller.Index} is out of bounds for "
+                + $"the tab bar with {CurrentWidget.TabBar.Items.Count} tabs");
         }
 
         SetState(() => { });
@@ -269,10 +262,7 @@ internal sealed class TabSwitchingView : StatefulWidget
         IndexedWidgetBuilder tabBuilder,
         Key? key = null) : base(key)
     {
-        if (tabCount <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tabCount));
-        }
+        DebugAssertions.Assert(tabCount > 0, "'tabCount > 0': is not true.");
 
         CurrentTabIndex = currentTabIndex;
         TabCount = tabCount;
@@ -402,10 +392,7 @@ public class RestorableCupertinoTabController : RestorableChangeNotifier<Cuperti
 
     public RestorableCupertinoTabController(int initialIndex = 0)
     {
-        if (initialIndex < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialIndex));
-        }
+        DebugAssertions.Assert(initialIndex >= 0, "'initialIndex >= 0': is not true.");
 
         _initialIndex = initialIndex;
     }

@@ -26,7 +26,7 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ControllerAndScaffold_ExposePinnedDefaultsAndGuards()
     {
         var controller = new CupertinoTabController();
@@ -38,8 +38,8 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         Assert.Equal(0, notifications);
         controller.Index = 2;
         Assert.Equal(1, notifications);
-        Assert.Throws<ArgumentOutOfRangeException>(() => controller.Index = -1);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTabController(-1));
+        Assert.Throws<AssertionError>(() => controller.Index = -1);
+        Assert.Throws<AssertionError>(() => new CupertinoTabController(-1));
 
         CupertinoTabBar tabBar = BuildTabBar(3, currentIndex: 1);
         IndexedWidgetBuilder builder = (_, index) => new Text($"Page {index}");
@@ -51,7 +51,7 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         Assert.Null(scaffold.BackgroundColor);
         Assert.True(scaffold.ResizeToAvoidBottomInset);
         Assert.Null(scaffold.RestorationId);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTabScaffold(
+        Assert.Throws<AssertionError>(() => new CupertinoTabScaffold(
             BuildTabBar(2),
             builder,
             controller: new CupertinoTabController(2)));
@@ -62,7 +62,7 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         Assert.Equal(2, defaultValue.Index);
         Assert.Equal(1, restoredValue.Index);
         Assert.Throws<InvalidOperationException>(() => restorable.FromPrimitives(null));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RestorableCupertinoTabController(-1));
+        Assert.Throws<AssertionError>(() => new RestorableCupertinoTabController(-1));
 
         controller.Dispose();
     }
@@ -142,7 +142,7 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         second.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ControllerRejectsAnIndexOutsideTheMountedTabBar()
     {
         using var controller = new CupertinoTabController();
@@ -165,7 +165,7 @@ public sealed class CupertinoTabScaffoldTests : IDisposable
         }
 
         Assert.NotNull(reported);
-        ArgumentOutOfRangeException error = Assert.IsType<ArgumentOutOfRangeException>(reported!.Exception);
+        AssertionError error = Assert.IsType<AssertionError>(reported!.Exception);
         Assert.Contains("with 2 tabs", error.Message, StringComparison.Ordinal);
         controller.Index = 1;
     }

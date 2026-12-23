@@ -1,4 +1,5 @@
 using Plumix.Cupertino;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -17,7 +18,7 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
 
     public void Dispose() => FocusManager.Instance.ResetForTests();
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ExposesFlutterDefaultsAndContracts()
     {
         var field = new CupertinoTextFormFieldRow();
@@ -31,16 +32,16 @@ public sealed class CupertinoTextFormFieldRowTests : IDisposable
         Assert.Null(field.OnChanged);
 
         var controller = new TextEditingController("external");
-        Assert.Throws<ArgumentException>(() => new CupertinoTextFormFieldRow(
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(
             controller: controller,
             initialValue: "duplicate"));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextFormFieldRow(obscuringCharacter: string.Empty));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextFormFieldRow(maxLines: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextFormFieldRow(minLines: 0));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextFormFieldRow(maxLines: 1, minLines: 2));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextFormFieldRow(expands: true));
-        Assert.Throws<ArgumentException>(() => new CupertinoTextFormFieldRow(obscureText: true, maxLines: 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CupertinoTextFormFieldRow(maxLength: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(obscuringCharacter: string.Empty));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(maxLines: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(minLines: 0));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(maxLines: 1, minLines: 2));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(expands: true));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(obscureText: true, maxLines: 2));
+        Assert.Throws<AssertionError>(() => new CupertinoTextFormFieldRow(maxLength: 0));
         controller.Dispose();
     }
 

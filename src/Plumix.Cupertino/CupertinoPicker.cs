@@ -163,27 +163,13 @@ public class CupertinoPicker : StatefulWidget
         ChangeReportingBehavior changeReportingBehavior,
         Key? key) : base(key)
     {
-        if (!(diameterRatio > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(diameterRatio),
-                RenderListWheelViewport.DiameterRatioZeroMessage);
-        }
+        DebugAssertions.Assert(diameterRatio > 0.0, RenderListWheelViewport.DiameterRatioZeroMessage);
 
-        if (!(magnification > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(magnification));
-        }
+        DebugAssertions.Assert(magnification > 0.0, "'magnification > 0.0': is not true.");
 
-        if (!(itemExtent > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(itemExtent));
-        }
+        DebugAssertions.Assert(itemExtent > 0.0, "'itemExtent > 0.0': is not true.");
 
-        if (!(squeeze > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(squeeze));
-        }
+        DebugAssertions.Assert(squeeze > 0.0, "'squeeze > 0.0': is not true.");
 
         DiameterRatio = diameterRatio;
         BackgroundColor = backgroundColor;
