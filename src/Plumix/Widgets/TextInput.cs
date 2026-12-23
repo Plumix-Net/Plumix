@@ -526,7 +526,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return new TextEditingController(initialValue.Text, initialValue.Selection, initialValue.Composing);
     }
 
-    public TextSelection Selection
+    public virtual TextSelection Selection
     {
         get => Value.Selection;
         set
@@ -747,11 +747,10 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
         return ApplyAndReportChange(nextText, collapsedSelection, composing: null);
     }
 
-    public bool ClearComposing()
+    /// <summary>Set the composing region to an empty range.</summary>
+    public virtual void ClearComposing()
     {
-        TextEditingValue previousValue = Value;
         Value = Value.CopyWith(composing: TextRange.Empty);
-        return previousValue != Value;
     }
 
     internal bool DeleteBackward()
@@ -848,7 +847,7 @@ public class TextEditingController : ValueNotifier<TextEditingValue>
             composing: null);
     }
 
-    public void Clear()
+    public virtual void Clear()
     {
         SetValue(
             text: string.Empty,
@@ -1168,26 +1167,21 @@ public partial class EditableText : StatefulWidget
         IReadOnlyList<Locale>? hintLocales = null,
         Key? key = null) : base(key)
     {
-        if (textScaler is not null && textScaleFactor is not null)
-        {
-            throw new ArgumentException(
-                "textScaleFactor is deprecated and cannot be specified when textScaler is specified.",
-                nameof(textScaleFactor));
-        }
-
-        if (string.IsNullOrEmpty(obscuringCharacter) || obscuringCharacter.Length != 1)
-        {
-            throw new ArgumentException(
-                "obscuringCharacter must contain exactly one UTF-16 character.",
-                nameof(obscuringCharacter));
-        }
-
-        if (maxLines.HasValue && maxLines.Value <= 0) throw new ArgumentOutOfRangeException(nameof(maxLines));
-        if (minLines.HasValue && minLines.Value <= 0) throw new ArgumentOutOfRangeException(nameof(minLines));
-        if (maxLines.HasValue && minLines.HasValue && minLines.Value > maxLines.Value)
-            throw new ArgumentException("minLines cannot be greater than maxLines.", nameof(minLines));
-        if (expands && (minLines.HasValue || maxLines.HasValue))
-            throw new ArgumentException("minLines and maxLines must be null when expands is true.", nameof(expands));
+        DebugAssertions.Assert(obscuringCharacter.Length == 1);
+        DebugAssertions.Assert(maxLines is null || maxLines > 0);
+        DebugAssertions.Assert(minLines is null || minLines > 0);
+        DebugAssertions.Assert(
+            maxLines is null || minLines is null || maxLines >= minLines,
+            "minLines can't be greater than maxLines");
+        DebugAssertions.Assert(
+            !expands || (maxLines is null && minLines is null),
+            "minLines and maxLines must be null when expands is true.");
+        DebugAssertions.Assert(!obscureText || maxLines == 1, "Obscured fields cannot be multiline.");
+        DebugAssertions.Assert(
+            spellCheckConfiguration is null
+            || spellCheckConfiguration == SpellCheckConfiguration.Disabled
+            || spellCheckConfiguration.MisspelledTextStyle is not null,
+            "spellCheckConfiguration must specify a misspelledTextStyle if spell check behavior is desired");
         Controller = controller;
         FocusNode = focusNode;
         Style = style;
@@ -1249,12 +1243,6 @@ public partial class EditableText : StatefulWidget
         ShowSelectionHandles = showSelectionHandles;
         OnSelectionHandleTapped = onSelectionHandleTapped;
         SpellCheckConfiguration = spellCheckConfiguration;
-        if (spellCheckConfiguration is { SpellCheckEnabled: true, MisspelledTextStyle: null })
-        {
-            throw new ArgumentException(
-                "An enabled spellCheckConfiguration must specify misspelledTextStyle.",
-                nameof(spellCheckConfiguration));
-        }
         OnSelectionChanged = onSelectionChanged;
         RendererIgnoresPointer = rendererIgnoresPointer;
         KeyboardAppearance = keyboardAppearance;
@@ -1947,7 +1935,7 @@ public partial class EditableText : StatefulWidget
             {
                 // Default behavior if the developer did not provide an onEditingComplete callback:
                 // finalize editing and remove focus, or move it to the next/previous field.
-                _ = _controller!.ClearComposing();
+                _controller!.ClearComposing();
                 if (shouldUnfocus)
                 {
                     switch (action)
@@ -2031,6 +2019,18 @@ public partial class EditableText : StatefulWidget
             _lastKnownRemoteTextEditingValue = TextEditingValue;
         }
 
+
+        /// <inheritdoc/>
+        public bool OnFocusReceived()
+        {
+            if (Mounted && !_focusNode!.HasFocus && Widget.FocusNode.CanRequestFocus)
+            {
+                Widget.FocusNode.RequestFocus();
+                return true;
+            }
+
+            return false;
+        }
 
         /// <inheritdoc/>
         public void ConnectionClosed()
@@ -2402,7 +2402,7 @@ public partial class EditableText : StatefulWidget
         /// obscured text is replaced by the obscuring character, received spell check results style the
         /// misspelled words, and otherwise the controller builds the span, underlining the composing
         /// region while the field is focused and editable.
-        public TextSpan BuildTextSpan()
+        public virtual TextSpan BuildTextSpan()
         {
             TextStyle style = _style;
             TextEditingValue value = _controller!.Value;
@@ -2661,7 +2661,7 @@ public partial class EditableText : StatefulWidget
             else if (!_focusNode.HasFocus)
             {
                 CloseInputConnectionIfNeeded();
-                _ = _controller!.ClearComposing();
+                _controller!.ClearComposing();
             }
         }
 
@@ -2699,7 +2699,7 @@ public partial class EditableText : StatefulWidget
         private readonly AutomaticKeepAliveClient _keepAlive = new();
 
         /// Dart's `wantKeepAlive`: a focused field stays alive when scrolled away.
-        private bool WantKeepAlive => _focusNode?.HasFocus == true;
+        public virtual bool WantKeepAlive => _focusNode?.HasFocus == true;
 
         private void UpdateKeepAlive()
         {

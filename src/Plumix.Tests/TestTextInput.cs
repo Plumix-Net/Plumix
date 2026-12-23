@@ -172,6 +172,8 @@ internal sealed class TestTextInput : IDisposable
                     failure = error;
                 }
             });
+        // The caller awaits this in Dart, so the microtasks the action scheduled have run.
+        EventLoop.FlushMicrotasks();
         if (failure is not null)
         {
             throw failure;

@@ -448,6 +448,13 @@ internal sealed class MockClipboard : IDisposable
     /// <summary>Dart's <c>clipboardData['text']</c>.</summary>
     public string? Text { get; set; }
 
+    /// <summary>Dart's <c>clipboardData</c>.</summary>
+    public Dictionary<string, object?> ClipboardData
+    {
+        get => new() { ["text"] = Text };
+        set => Text = value["text"] as string;
+    }
+
     public Task<object?> HandleMethodCallAsync(MethodCall methodCall) => Task.FromResult(HandleMethodCall(methodCall));
 
     public object? HandleMethodCall(MethodCall methodCall)

@@ -805,10 +805,11 @@ public partial class EditableText
             // lambda on every rebuild), the TextSelectionOverlay does not need to be recreated.
             //
             // We just need to trigger a rebuild of the currently-shown toolbar so its overlay entry
-            // picks up the new closure.
+            // picks up the new closure. Dart compares the closures here. The C# compiler caches the
+            // delegate of an inline lambda, so an equal delegate may still capture changed variables:
+            // the comparison would miss exactly the update this exists for.
             TextSelectionOverlay? selectionOverlay = _selectionOverlay;
             if (selectionOverlay is { ToolbarIsVisible: true }
-                && Widget.ContextMenuBuilder != oldWidget.ContextMenuBuilder
                 && (Widget.ContextMenuBuilder is null) == (oldWidget.ContextMenuBuilder is null))
             {
                 // Deferred to the next frame because ShowToolbar() calls renderBox.LocalToGlobal(),

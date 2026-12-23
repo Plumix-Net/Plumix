@@ -456,6 +456,26 @@ internal static class WidgetsTestUtils
         ? uri.AbsolutePath
         : uri.OriginalString.Split('#')[0].Split('?')[0];
 
+    /// <summary>
+    /// <c>TestDefaultBinaryMessenger.setMockMethodCallHandler</c> for the running test: the handler goes with the
+    /// tester, so it cannot answer the calls of the next test.
+    /// </summary>
+    public static void SetMockMethodCallHandler(this MethodChannel channel, Func<MethodCall, object?>? handler)
+    {
+        if (handler is null)
+        {
+            channel.SetPlatformMethodCallHandler(null);
+            return;
+        }
+
+        channel.SetPlatformMethodCallHandler(call =>
+        {
+            object? result = handler(call);
+            return result as Task<object?> ?? Task.FromResult(result);
+        });
+        FrameworkDartTester.Current?.AddTearDown(() => channel.SetPlatformMethodCallHandler(null));
+    }
+
     /// <summary>Dart's <c>Uri.fragment</c>, which also answers for a relative reference.</summary>
     public static string DartFragment(this Uri uri)
     {

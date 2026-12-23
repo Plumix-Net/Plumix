@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text.RegularExpressions;
 using Plumix.Painting;
 using Plumix.UI;
@@ -7,68 +8,205 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
-public sealed record SuggestionSpan(TextRange Range, IReadOnlyList<string> Suggestions);
+/// <summary>
+/// A data structure representing a range of misspelled text and the suggested replacements for this range.
+/// </summary>
+public sealed record SuggestionSpan(TextRange Range, IReadOnlyList<string> Suggestions)
+{
+    /// <inheritdoc />
+    public bool Equals(SuggestionSpan? other)
+    {
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
 
-public sealed record SpellCheckResults(string SpellCheckedText, IReadOnlyList<SuggestionSpan> SuggestionSpans);
+        return other is not null
+            && other.Range.Start == Range.Start
+            && other.Range.End == Range.End
+            && other.Suggestions.SequenceEqual(Suggestions);
+    }
 
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Range.Start);
+        hash.Add(Range.End);
+        foreach (string suggestion in Suggestions)
+        {
+            hash.Add(suggestion);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    /// <inheritdoc />
+    public override string ToString() =>
+        $"SuggestionSpan(range: {Range}, suggestions: [{string.Join(", ", Suggestions)}])";
+}
+
+/// <summary>
+/// A data structure grouping together the <see cref="SuggestionSpan"/>s and related text of results returned by
+/// a spell checker.
+/// </summary>
+public sealed record SpellCheckResults(string SpellCheckedText, IReadOnlyList<SuggestionSpan> SuggestionSpans)
+{
+    /// <inheritdoc />
+    public bool Equals(SpellCheckResults? other)
+    {
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        return other is not null
+            && other.SpellCheckedText == SpellCheckedText
+            && other.SuggestionSpans.SequenceEqual(SuggestionSpans);
+    }
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(SpellCheckedText);
+        foreach (SuggestionSpan span in SuggestionSpans)
+        {
+            hash.Add(span);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    /// <inheritdoc />
+    public override string ToString() =>
+        $"SpellCheckResults(spellCheckText: {SpellCheckedText}, "
+        + $"suggestionSpans: [{string.Join(", ", SuggestionSpans)}])";
+}
+
+/// <summary>Determines how spell check results are received for text input.</summary>
 public interface ISpellCheckService
 {
+    /// <summary>Facilitates a spell check request.</summary>
+    /// <remarks>
+    /// Returns a task that resolves with the <see cref="SuggestionSpan"/>s for all misspelled words in the given
+    /// <paramref name="text"/> for the given <paramref name="locale"/>, or null when the request was canceled.
+    /// </remarks>
     Task<IReadOnlyList<SuggestionSpan>?> FetchSpellCheckSuggestions(Locale locale, string text);
 }
 
+/// <summary>The service used by default to fetch spell check results for text input.</summary>
+/// <remarks>
+/// Any widget may use this service to spell check text by calling <see cref="FetchSpellCheckSuggestions"/>. It
+/// asks the host over <see cref="SystemChannels.SpellCheck"/>; a host that answers there also reports so with
+/// <see cref="PlatformDispatcher.UpdateNativeSpellCheckServiceDefined"/>.
+/// </remarks>
 public class DefaultSpellCheckService : ISpellCheckService
 {
-    public static Func<Locale, string, Task<IReadOnlyList<SuggestionSpan>?>>? PlatformHandler { get; set; }
-
-    public SpellCheckResults? LastSavedResults { get; private set; }
-
-    public async Task<IReadOnlyList<SuggestionSpan>?> FetchSpellCheckSuggestions(Locale locale, string text)
+    /// <summary>
+    /// Creates service to spell check text input by default via communication over the spell check
+    /// <see cref="MethodChannel"/>.
+    /// </summary>
+    public DefaultSpellCheckService()
     {
-        if (PlatformHandler is null) return null;
-        IReadOnlyList<SuggestionSpan>? received;
-        try
-        {
-            received = await PlatformHandler(locale, text);
-        }
-        catch
-        {
-            return null;
-        }
-
-        if (received is null) return null;
-        IReadOnlyList<SuggestionSpan> results = LastSavedResults?.SpellCheckedText == text
-            ? MergeResults(LastSavedResults.SuggestionSpans, received)
-            : received;
-        LastSavedResults = new SpellCheckResults(text, results);
-        return results;
+        SpellCheckChannel = SystemChannels.SpellCheck;
     }
 
+    /// <summary>The last received results from the shell side.</summary>
+    public SpellCheckResults? LastSavedResults { get; set; }
+
+    /// <summary>The channel used to communicate with the shell side to complete spell check requests.</summary>
+    public MethodChannel SpellCheckChannel { get; set; }
+
+    /// <summary>Merges two lists of spell check <see cref="SuggestionSpan"/>s.</summary>
+    /// <remarks>
+    /// Used in cases where the text has not changed, but the spell check results received from the shell side
+    /// have. This case is caused by IMEs (GBoard, for instance) that ignore the composing region when spell
+    /// checking text. Assumes that both lists are sorted by range start and apply to the same text.
+    /// </remarks>
     public static IReadOnlyList<SuggestionSpan> MergeResults(
         IReadOnlyList<SuggestionSpan> oldResults,
         IReadOnlyList<SuggestionSpan> newResults)
     {
-        var merged = new List<SuggestionSpan>(oldResults.Count + newResults.Count);
-        int oldIndex = 0;
-        int newIndex = 0;
-        while (oldIndex < oldResults.Count && newIndex < newResults.Count)
+        List<SuggestionSpan> mergedResults = [];
+        int oldSpanPointer = 0;
+        int newSpanPointer = 0;
+
+        while (oldSpanPointer < oldResults.Count && newSpanPointer < newResults.Count)
         {
-            SuggestionSpan oldSpan = oldResults[oldIndex];
-            SuggestionSpan newSpan = newResults[newIndex];
-            if (oldSpan.Range.Start <= newSpan.Range.Start)
+            SuggestionSpan oldSpan = oldResults[oldSpanPointer];
+            SuggestionSpan newSpan = newResults[newSpanPointer];
+
+            if (oldSpan.Range.Start == newSpan.Range.Start)
             {
-                merged.Add(oldSpan);
-                oldIndex++;
-                if (oldSpan.Range.Start == newSpan.Range.Start) newIndex++;
+                mergedResults.Add(oldSpan);
+                oldSpanPointer++;
+                newSpanPointer++;
+            }
+            else if (oldSpan.Range.Start < newSpan.Range.Start)
+            {
+                mergedResults.Add(oldSpan);
+                oldSpanPointer++;
             }
             else
             {
-                merged.Add(newSpan);
-                newIndex++;
+                mergedResults.Add(newSpan);
+                newSpanPointer++;
             }
         }
-        for (; oldIndex < oldResults.Count; oldIndex++) merged.Add(oldResults[oldIndex]);
-        for (; newIndex < newResults.Count; newIndex++) merged.Add(newResults[newIndex]);
-        return merged;
+
+        mergedResults.AddRange(oldResults.Skip(oldSpanPointer));
+        mergedResults.AddRange(newResults.Skip(newSpanPointer));
+
+        return mergedResults;
+    }
+
+    /// <inheritdoc />
+    public virtual async Task<IReadOnlyList<SuggestionSpan>?> FetchSpellCheckSuggestions(Locale locale, string text)
+    {
+        IList? rawResults;
+        string languageTag = locale.ToLanguageTag();
+
+        try
+        {
+            rawResults = await SpellCheckChannel.InvokeMethod<IList>(
+                "SpellCheck.initiateSpellCheck",
+                new List<object?> { languageTag, text });
+        }
+        catch (Exception)
+        {
+            // Spell check request canceled due to pending request.
+            return null;
+        }
+
+        if (rawResults is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<SuggestionSpan> suggestionSpans = rawResults
+            .Cast<IDictionary>()
+            .Select(resultMap => new SuggestionSpan(
+                new TextRange((int)resultMap["startIndex"]!, (int)resultMap["endIndex"]!),
+                ((IList)resultMap["suggestions"]!).Cast<string>().ToList()))
+            .ToList();
+
+        if (LastSavedResults is not null)
+        {
+            // Merge current and previous spell check results if between requests,
+            // the text has not changed but the spell check results have.
+            bool textHasNotChanged = LastSavedResults.SpellCheckedText == text;
+            bool spansHaveChanged = LastSavedResults.SuggestionSpans.SequenceEqual(suggestionSpans);
+
+            if (textHasNotChanged && spansHaveChanged)
+            {
+                suggestionSpans = MergeResults(LastSavedResults.SuggestionSpans, suggestionSpans);
+            }
+        }
+
+        LastSavedResults = new SpellCheckResults(text, suggestionSpans);
+
+        return suggestionSpans;
     }
 }
 
@@ -113,6 +251,28 @@ public sealed record SpellCheckConfiguration
             misspelledTextStyle ?? MisspelledTextStyle,
             spellCheckSuggestionsToolbarBuilder ?? SpellCheckSuggestionsToolbarBuilder);
     }
+
+    /// <inheritdoc />
+    public override string ToString() =>
+        $"SpellCheckConfiguration({(SpellCheckEnabled ? "enabled" : "disabled")}, "
+        + $"service: {SpellCheckService?.ToString() ?? "null"}, "
+        + $"text style: {MisspelledTextStyle?.ToString() ?? "null"}, "
+        + $"toolbar builder: {SpellCheckSuggestionsToolbarBuilder?.ToString() ?? "null"})";
+
+    /// <inheritdoc />
+    public bool Equals(SpellCheckConfiguration? other) =>
+        other is not null
+        && Equals(other.SpellCheckService, SpellCheckService)
+        && other.MisspelledTextStyle == MisspelledTextStyle
+        && other.SpellCheckSuggestionsToolbarBuilder == SpellCheckSuggestionsToolbarBuilder
+        && other.SpellCheckEnabled == SpellCheckEnabled;
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(
+        SpellCheckService,
+        MisspelledTextStyle,
+        SpellCheckSuggestionsToolbarBuilder,
+        SpellCheckEnabled);
 }
 
 /// <summary>
