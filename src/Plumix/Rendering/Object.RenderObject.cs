@@ -1634,7 +1634,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// <summary>
     /// Paint this render object into the given context at the given offset.
     /// </summary>
-    public abstract void Paint(PaintingContext ctx, Offset offset);
+    public virtual void Paint(PaintingContext ctx, Offset offset)
+    {
+    }
 
     public virtual void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {

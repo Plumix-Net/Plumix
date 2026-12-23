@@ -21,12 +21,9 @@ public class PageController : ScrollController
         Action<ScrollPosition>? onDetach = null)
         : base(keepScrollOffset: keepPage, onAttach: onAttach, onDetach: onDetach)
     {
-        if (!double.IsFinite(viewportFraction) || viewportFraction <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(viewportFraction),
-                "viewportFraction must be positive and finite.");
-        }
+        DebugAssertions.Assert(
+            double.IsFinite(viewportFraction) && viewportFraction > 0.0,
+            "viewportFraction must be positive and finite.");
 
         InitialPage = initialPage;
         KeepPage = keepPage;
@@ -50,18 +47,14 @@ public class PageController : ScrollController
     {
         get
         {
-            if (Positions.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    "PageController.page cannot be accessed before a PageView is built with it.");
-            }
+            DebugAssertions.Assert(
+                Positions.Count != 0,
+                "PageController.page cannot be accessed before a PageView is built with it.");
 
-            if (Positions.Count > 1)
-            {
-                throw new InvalidOperationException(
-                    "The page property cannot be read when multiple PageViews are attached to the "
-                    + "same PageController.");
-            }
+            DebugAssertions.Assert(
+                Positions.Count <= 1,
+                "The page property cannot be read when multiple PageViews are attached to the "
+                + "same PageController.");
 
             return ((PagePosition)Positions[0]).Page;
         }
@@ -140,16 +133,9 @@ public class PageController : ScrollController
     /// <summary>Dart parity: <c>_debugCheckPageControllerAttached</c>.</summary>
     private void DebugCheckPageControllerAttached()
     {
-        if (Positions.Count == 0)
-        {
-            throw new InvalidOperationException("PageController is not attached to a PageView.");
-        }
+        DebugAssertions.Assert(Positions.Count != 0, "PageController is not attached to a PageView.");
 
-        if (Positions.Count > 1)
-        {
-            throw new InvalidOperationException(
-                "Multiple PageViews are attached to the same PageController.");
-        }
+        DebugAssertions.Assert(Positions.Count <= 1, "Multiple PageViews are attached to the same PageController.");
     }
 }
 
@@ -255,10 +241,9 @@ internal sealed class PagePosition(
 
     private static double CheckViewportFraction(double viewportFraction)
     {
-        if (!double.IsFinite(viewportFraction) || viewportFraction <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(viewportFraction));
-        }
+        DebugAssertions.Assert(
+            double.IsFinite(viewportFraction) && viewportFraction > 0.0,
+            "double.IsFinite(viewportFraction) && viewportFraction > 0.0");
 
         return viewportFraction;
     }
@@ -358,10 +343,7 @@ internal sealed class PagePosition(
 
     public double GetPageFromPixels(double pixels, double viewportDimension)
     {
-        if (viewportDimension <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(viewportDimension));
-        }
+        DebugAssertions.Assert(viewportDimension > 0.0, "viewportDimension > 0.0");
 
         double actual = Math.Max(0.0, pixels - InitialPageOffset)
                         / (viewportDimension * ViewportFraction);
@@ -651,14 +633,11 @@ public class PageView : StatefulWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(childrenDelegate);
-        if (scrollCacheExtent != null && scrollCacheExtent.Value > 0.0 != allowImplicitScrolling)
-        {
-            throw new ArgumentException(
-                "scrollCacheExtent and allowImplicitScrolling must be consistent: scrollCacheExtent "
-                + "must be greater than 0.0 when allowImplicitScrolling is true, and must be 0.0 "
-                + "when allowImplicitScrolling is false.",
-                nameof(scrollCacheExtent));
-        }
+        DebugAssertions.Assert(
+            scrollCacheExtent == null || scrollCacheExtent.Value > 0.0 == allowImplicitScrolling,
+            "scrollCacheExtent and allowImplicitScrolling must be consistent: scrollCacheExtent "
+            + "must be greater than 0.0 when allowImplicitScrolling is true, and must be 0.0 "
+            + "when allowImplicitScrolling is false.");
 
         ChildrenDelegate = childrenDelegate;
         Controller = controller;

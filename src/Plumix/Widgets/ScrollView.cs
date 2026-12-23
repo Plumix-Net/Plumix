@@ -494,13 +494,14 @@ public class ListView : BoxScrollView
             hitTestBehavior: hitTestBehavior,
             key: key)
     {
-        if (!((itemExtent is null && prototypeItem is null)
-              || (itemExtent is null && itemExtentBuilder is null)
-              || (prototypeItem is null && itemExtentBuilder is null)))
-        {
-            throw new ArgumentException(
-                "You can only pass one of itemExtent, prototypeItem and itemExtentBuilder.");
-        }
+        DebugAssertions.Assert(
+            (itemExtent is null
+            && prototypeItem is null)
+            || (itemExtent is null
+            && itemExtentBuilder is null)
+            || (prototypeItem is null
+            && itemExtentBuilder is null),
+            "You can only pass one of itemExtent, prototypeItem and itemExtentBuilder.");
 
         ItemExtent = itemExtent;
         ItemExtentBuilder = itemExtentBuilder;

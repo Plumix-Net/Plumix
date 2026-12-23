@@ -102,14 +102,14 @@ public sealed class ScrollViewTests
             () => ListView.Builder(static (_, _) => new SizedBox(), itemCount: -1));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ListView_WithTwoExtentStrategies_Throws()
     {
-        Assert.Throws<ArgumentException>(
+        Assert.ThrowsAny<AssertionError>(
             () => new ListView(itemExtent: 10, prototypeItem: new SizedBox()));
-        Assert.Throws<ArgumentException>(
+        Assert.ThrowsAny<AssertionError>(
             () => new ListView(itemExtent: 10, itemExtentBuilder: static (_, _) => 10));
-        Assert.Throws<ArgumentException>(
+        Assert.ThrowsAny<AssertionError>(
             () => ListView.Custom(
                 new SliverChildListDelegate([]),
                 prototypeItem: new SizedBox(),

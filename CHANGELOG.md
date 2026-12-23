@@ -8,6 +8,9 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+- Fixed: `RenderObject.Paint` is virtual and paints nothing by default, not abstract (`object.dart`).
+- Breaking: `PageController`, `ScrollController.Position`, `ListView` misuse is a debug assert, as in Dart.
+- Fixed: a `ScrollAction` on a primary controller with several positions explains itself (`scrollable_helpers.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

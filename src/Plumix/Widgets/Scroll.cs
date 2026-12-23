@@ -632,10 +632,15 @@ public class ScrollController : ChangeNotifier
 
     internal ScrollPosition? PrimaryPosition => _positions.Count == 0 ? null : _positions[0];
 
-    public ScrollPosition Position => _positions.Count == 1
-        ? _positions[0]
-        : throw new InvalidOperationException(
-            $"ScrollController.Position requires exactly one attached ScrollPosition; found {_positions.Count}.");
+    public ScrollPosition Position
+    {
+        get
+        {
+            DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
+            DebugAssertions.Assert(_positions.Count == 1, "ScrollController attached to multiple scroll views.");
+            return _positions.Single();
+        }
+    }
 
     /// <summary>
     /// Creates a <see cref="ScrollPosition"/> for use by a <see cref="Scrollable"/> widget.
