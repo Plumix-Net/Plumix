@@ -206,14 +206,12 @@ public sealed class ImageProviderDecorationTests : IDisposable
     }
 
     [Fact]
-    public async Task ResizeImage_ValidatesDimensionsAndKeysUnderlyingProvider()
+    public async Task ResizeImage_KeysUnderlyingProvider()
     {
         var provider = new TestImageProvider(
             "source",
             () => Task.FromResult(new ImageInfo(AvaloniaImages.Wrap(new FakeImage(new Size(10, 10))))));
         Assert.Same(provider, ResizeImage.ResizeIfNeeded(null, null, provider));
-        Assert.Throws<ArgumentException>(() => new ResizeImage(provider));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ResizeImage(provider, width: 0));
 
         var resize = new ResizeImage(provider, width: 40, allowUpscaling: false);
         var first = await resize.ObtainKey(ImageConfiguration.Empty);
@@ -331,7 +329,7 @@ public sealed class ImageProviderDecorationTests : IDisposable
         public int LoadCount { get; private set; }
         public ImageStreamCompleter? LastCompleter { get; private set; }
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
-        protected override ImageStreamCompleter LoadImage(string key)
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode)
         {
             LoadCount++;
             return LastCompleter = new OneFrameImageStreamCompleter(_loader(), debugLabel: key);
@@ -344,7 +342,7 @@ public sealed class ImageProviderDecorationTests : IDisposable
         {
             throw new InvalidOperationException("key failed");
         }
-        protected override ImageStreamCompleter LoadImage(string key) => throw new NotSupportedException();
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) => throw new NotSupportedException();
     }
 
     private sealed class MemoryAssetBundle : AssetBundle

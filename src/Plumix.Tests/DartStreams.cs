@@ -13,6 +13,9 @@ internal sealed class StreamController<T> : IObservable<T>, IDisposable
     /// <summary>Dart's <c>controller.stream</c>.</summary>
     public IObservable<T> Stream => this;
 
+    /// <summary>Dart's <c>controller.hasListener</c>.</summary>
+    public bool HasListener => _observer is not null;
+
     /// <summary>Dart's <c>controller.add</c>.</summary>
     public void Add(T value) => Enqueue(observer => observer.OnNext(value));
 

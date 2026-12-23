@@ -328,7 +328,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) =>
             ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key) =>
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) =>
             new OneFrameImageStreamCompleter(
                 Task.FromResult(new ImageInfo(AvaloniaImages.Wrap(new FakeImage(new Size(10, 10))), debugLabel: key)));
     }

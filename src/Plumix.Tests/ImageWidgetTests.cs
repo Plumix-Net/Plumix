@@ -68,7 +68,7 @@ public sealed class ImageWidgetTests : IDisposable
     }
 
     [Fact]
-    public void FadeInImage_DefaultsFactoriesAndGuardsMatchFlutterSurface()
+    public void FadeInImage_DefaultsAndFactoriesMatchFlutterSurface()
     {
         byte[] bytes = [1, 2, 3];
         var placeholder = new MemoryImage(bytes);
@@ -114,16 +114,6 @@ public sealed class ImageWidgetTests : IDisposable
         Assert.IsType<AssetImage>(FadeInImage.AssetNetwork(
             "images/placeholder.png",
             "https://example.com/asset.png").Placeholder);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => new FadeInImage(
-            placeholder,
-            target,
-            fadeOutDuration: TimeSpan.FromMilliseconds(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new FadeInImage(placeholder, target, width: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => FadeInImage.MemoryNetwork(
-            bytes,
-            "https://example.com/image.png",
-            imageCacheWidth: 0));
     }
 
     [Fact]
@@ -462,7 +452,7 @@ public sealed class ImageWidgetTests : IDisposable
 
         public ImageStreamCompleter? LastCompleter { get; private set; }
 
-        protected override ImageStreamCompleter LoadImage(string key)
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode)
         {
             return LastCompleter = new OneFrameImageStreamCompleter(_image, key);
         }
@@ -481,7 +471,7 @@ public sealed class ImageWidgetTests : IDisposable
 
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key) => new SynchronousImageCompleter(_image, key);
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) => new SynchronousImageCompleter(_image, key);
     }
 
     private sealed class SynchronousImageCompleter : ImageStreamCompleter

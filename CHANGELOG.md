@@ -44,6 +44,14 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `ImageConfiguration` uses `Locale` and `TargetPlatform`; `ImageTargetPlatform` is gone.
 - Fixed: images resolve with the locale of `Localizations`, not the current culture (`image.dart`).
 - Fixed: `AssetBundle` prints its identity as in Dart (`asset_bundle.dart`).
+- Fixed: `ImageInfo` has Dart's equality and text; disposed completers report Dart's error (`image_stream.dart`).
+- Breaking: `ImageProvider.LoadImage` takes the decoder; there is no one-argument overload (`image_provider.dart`).
+- Breaking: `ResizeImage` misuse is a debug assert; `ResizeImageKey` has no public members (`image_provider.dart`).
+- Fixed: image providers print as in Dart; image load errors name the provider and its key (`image_provider.dart`).
+- Fixed: undecodable image data is reported as "Invalid image data" on desktop too.
+- Fixed: clamping a clamped or linear `TextScaler` combines the ranges as in Dart (`text_scaler.dart`).
+- Breaking: `TextScaler` misuse is a debug assert, not `ArgumentOutOfRangeException` (`text_scaler.dart`).
+- Fixed: `FadeInImage` no longer rejects sizes and durations Dart accepts (`fade_in_image.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

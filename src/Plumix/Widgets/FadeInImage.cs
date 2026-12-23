@@ -39,10 +39,6 @@ public class FadeInImage : StatefulWidget
     {
         TimeSpan effectiveFadeOutDuration = fadeOutDuration ?? TimeSpan.FromMilliseconds(300);
         TimeSpan effectiveFadeInDuration = fadeInDuration ?? TimeSpan.FromMilliseconds(700);
-        ValidateDuration(effectiveFadeOutDuration, nameof(fadeOutDuration));
-        ValidateDuration(effectiveFadeInDuration, nameof(fadeInDuration));
-        ValidateDimension(width, nameof(width));
-        ValidateDimension(height, nameof(height));
 
         Placeholder = placeholder ?? throw new ArgumentNullException(nameof(placeholder));
         Image = image ?? throw new ArgumentNullException(nameof(image));
@@ -250,22 +246,6 @@ public class FadeInImage : StatefulWidget
     }
 
     public override State CreateState() => new FadeInImageState();
-
-    private static void ValidateDuration(TimeSpan duration, string parameterName)
-    {
-        if (duration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(parameterName);
-        }
-    }
-
-    private static void ValidateDimension(double? dimension, string parameterName)
-    {
-        if (dimension.HasValue && (!double.IsFinite(dimension.Value) || dimension.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(parameterName);
-        }
-    }
 
     private sealed class FadeInImageState : State<FadeInImage>
     {

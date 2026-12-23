@@ -571,6 +571,13 @@ internal static class PaintAssert
         Paints(context.Calls, pattern);
     }
 
+    /// <summary><c>expect(path, isPathThat(includes: ..., excludes: ...))</c>.</summary>
+    public static void PathThat(
+        Plumix.UI.Path? path,
+        IEnumerable<Offset>? includes = null,
+        IEnumerable<Offset>? excludes = null) =>
+        Assert.Null(PaintPattern.CheckPath(path, includes ?? [], excludes ?? []));
+
     /// <summary><c>expect((Canvas canvas) => ..., paintsAssertion)</c>.</summary>
     public static void PaintsAssertion(Action<Canvas> paint) =>
         Assert.Throws<AssertionError>(() => paint(new TestRecordingPaintingContext().Canvas));

@@ -433,6 +433,8 @@ public abstract class ImageProvider
     public abstract Task<ImageCacheStatus?> ObtainCacheStatus(
         ImageConfiguration configuration,
         ImageErrorListener? handleError = null);
+
+    public override string ToString() => $"{Diagnostics.ObjectRuntimeType(this, "ImageConfiguration")}()";
 }
 
 public abstract class ImageProvider<T> : ImageProvider where T : notnull
@@ -623,11 +625,13 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
     }
 
     public abstract ValueTask<T> ObtainKey(ImageConfiguration configuration);
-    // Retain the published one-argument override for existing providers. New providers override the
-    // decoder-taking overload, which also lets ResizeImage configure every frame's decode size.
-    protected virtual ImageStreamCompleter LoadImage(T key) =>
+
+    /// <summary>
+    /// Converts a key into an <see cref="ImageStreamCompleter"/>, and begins fetching the image; the bytes are
+    /// decoded with <paramref name="decode"/>, which lets <see cref="ResizeImage"/> choose the size.
+    /// </summary>
+    protected virtual ImageStreamCompleter LoadImage(T key, ImageDecoderCallback decode) =>
         throw new NotSupportedException("Implement LoadImage to load this provider's image.");
-    protected virtual ImageStreamCompleter LoadImage(T key, ImageDecoderCallback decode) => LoadImage(key);
 
     internal sealed override ImageStreamCompleter LoadImageWithDecoder(object key, ImageDecoderCallback decode) =>
         LoadImage((T)key, decode);
@@ -643,7 +647,7 @@ public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
     public MemoryImage(byte[] bytes, double scale = 1.0)
     {
         Bytes = bytes ?? throw new ArgumentNullException(nameof(bytes));
-        Scale = ValidateScale(scale);
+        Scale = scale;
     }
 
     public byte[] Bytes { get; }
@@ -651,14 +655,11 @@ public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 
     public override ValueTask<MemoryImage> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(this);
 
-    protected override ImageStreamCompleter LoadImage(MemoryImage key)
-        => LoadImage(key, Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize);
-
     protected override ImageStreamCompleter LoadImage(MemoryImage key, ImageDecoderCallback decode)
     {
         return new MultiFrameImageStreamCompleter(
             DecodeCodecAsync(key.Bytes, decode), key.Scale,
-            debugLabel: $"MemoryImage({key.Bytes.Length} bytes)");
+            debugLabel: $"MemoryImage({Diagnostics.DescribeIdentity(key.Bytes)})");
     }
 
     public bool Equals(MemoryImage? other)
@@ -671,28 +672,15 @@ public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 
     public override bool Equals(object? obj) => Equals(obj as MemoryImage);
     public override int GetHashCode() => HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Bytes), Scale);
-    public override string ToString() => FormattableString.Invariant($"MemoryImage({Bytes.Length} bytes, scale: {Scale:0.0})");
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "MemoryImage")}({Diagnostics.DescribeIdentity(Bytes)}, "
+        + $"scale: {DartFormat.Fixed(Scale)})";
 
     internal static async Task<Codec> DecodeCodecAsync(byte[] bytes, ImageDecoderCallback decode)
     {
         await Task.Yield();
-        if (bytes.Length == 0)
-        {
-            throw new InvalidOperationException("Image bytes are empty and cannot be decoded.");
-        }
-
         ImmutableBuffer buffer = await ImmutableBuffer.FromUint8List(bytes);
         return await decode(buffer);
-    }
-
-    internal static double ValidateScale(double scale)
-    {
-        if (!double.IsFinite(scale) || scale <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(scale), "Image scale must be finite and positive.");
-        }
-
-        return scale;
     }
 }
 
@@ -702,7 +690,7 @@ public class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
     {
         if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentException("File path is required.", nameof(filePath));
         FilePath = IOPath.GetFullPath(filePath);
-        Scale = MemoryImage.ValidateScale(scale);
+        Scale = scale;
     }
 
     public string FilePath { get; }
@@ -710,12 +698,13 @@ public class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
 
     public override ValueTask<FileImage> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(this);
 
-    protected override ImageStreamCompleter LoadImage(FileImage key)
-        => LoadImage(key, Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize);
-
     protected override ImageStreamCompleter LoadImage(FileImage key, ImageDecoderCallback decode)
     {
-        return new MultiFrameImageStreamCompleter(LoadAsync(key, decode), key.Scale, debugLabel: key.FilePath);
+        return new MultiFrameImageStreamCompleter(
+            LoadAsync(key, decode),
+            key.Scale,
+            debugLabel: key.FilePath,
+            informationCollector: () => [new ErrorDescription($"Path: {FilePath}")]);
     }
 
     private static async Task<Codec> LoadAsync(FileImage key, ImageDecoderCallback decode)
@@ -724,7 +713,7 @@ public class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
         if (bytes.Length == 0)
         {
             EventLoop.ScheduleMicrotask(() => ImageCache.Shared.Evict(key));
-            throw new InvalidOperationException($"{key.FilePath} is empty and cannot be loaded as an image.");
+            throw new InvalidOperationException($"File: '{key.FilePath}' is empty and cannot be loaded as an image.");
         }
 
         return await MemoryImage.DecodeCodecAsync(bytes, decode).ConfigureAwait(false);
@@ -739,7 +728,8 @@ public class FileImage : ImageProvider<FileImage>, IEquatable<FileImage>
 
     public override bool Equals(object? obj) => Equals(obj as FileImage);
     public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(FilePath), Scale);
-    public override string ToString() => $"FileImage(\"{FilePath}\", scale: {Scale:0.0})";
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "FileImage")}(\"{FilePath}\", scale: {DartFormat.Fixed(Scale)})";
 }
 
 public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage>
@@ -756,7 +746,7 @@ public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage
     {
         if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("URL is required.", nameof(url));
         Url = url;
-        Scale = MemoryImage.ValidateScale(scale);
+        Scale = scale;
         Headers = headers is null
             ? null
             : new ReadOnlyDictionary<string, string>(headers.ToDictionary(
@@ -771,9 +761,6 @@ public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage
 
     public override ValueTask<NetworkImage> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(this);
 
-    protected override ImageStreamCompleter LoadImage(NetworkImage key)
-        => LoadImage(key, Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize);
-
     protected override ImageStreamCompleter LoadImage(NetworkImage key, ImageDecoderCallback decode)
     {
         MultiFrameImageStreamCompleter? completer = null;
@@ -781,7 +768,15 @@ public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage
         {
             if (completer is { IsDisposed: false }) completer.ReportImageChunkEvent(@event);
         }));
-        completer = new MultiFrameImageStreamCompleter(task, key.Scale, debugLabel: key.Url);
+        completer = new MultiFrameImageStreamCompleter(
+            task,
+            key.Scale,
+            debugLabel: key.Url,
+            informationCollector: () =>
+            [
+                new DiagnosticsProperty<ImageProvider>("Image provider", this),
+                new DiagnosticsProperty<NetworkImage>("Image key", key),
+            ]);
         return completer;
     }
 
@@ -821,6 +816,11 @@ public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage
                 onChunk(new ImageChunkEvent(loaded, expected));
             }
 
+            if (bytes.Length == 0)
+            {
+                throw new InvalidOperationException($"NetworkImage is an empty file: {request.RequestUri}");
+            }
+
             return await MemoryImage.DecodeCodecAsync(bytes.ToArray(), decode).ConfigureAwait(false);
         }
         catch
@@ -855,7 +855,13 @@ public class NetworkImage : ImageProvider<NetworkImage>, IEquatable<NetworkImage
         return hash.ToHashCode();
     }
 
-    public override string ToString() => $"NetworkImage(\"{Url}\", scale: {Scale:0.0})";
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "NetworkImage")}(\"{Url}\", scale: {DartFormat.Fixed(Scale)}, "
+        + $"webHtmlElementStrategy: never, headers: {DescribeHeaders()})";
+
+    private string DescribeHeaders() => Headers is null
+        ? "null"
+        : $"{{{string.Join(", ", Headers.Select(header => $"{header.Key}: {header.Value}"))}}}";
 }
 
 public class NetworkImageLoadException : Exception
@@ -871,16 +877,27 @@ public class NetworkImageLoadException : Exception
     public Uri Uri { get; }
 }
 
-public sealed record AssetBundleImageKey(AssetBundle Bundle, string Name, double Scale);
+public sealed record AssetBundleImageKey(AssetBundle Bundle, string Name, double Scale)
+{
+    public override string ToString() =>
+        $"AssetBundleImageKey(bundle: {Bundle}, name: \"{Name}\", scale: {BindingBase.DartDoubleToString(Scale)})";
+}
 
 public abstract class AssetBundleImageProvider : ImageProvider<AssetBundleImageKey>
 {
-    protected override ImageStreamCompleter LoadImage(AssetBundleImageKey key)
-        => LoadImage(key, Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize);
-
     protected override ImageStreamCompleter LoadImage(AssetBundleImageKey key, ImageDecoderCallback decode)
     {
-        return new MultiFrameImageStreamCompleter(LoadAsync(key, decode), key.Scale, debugLabel: key.Name);
+        return new MultiFrameImageStreamCompleter(
+            LoadAsync(key, decode),
+            key.Scale,
+            debugLabel: key.Name,
+            informationCollector: Constants.KDebugMode
+                ? () =>
+                [
+                    new DiagnosticsProperty<ImageProvider>("Image provider", this),
+                    new DiagnosticsProperty<AssetBundleImageKey>("Image key", key),
+                ]
+                : null);
     }
 
     private static async Task<Codec> LoadAsync(AssetBundleImageKey key, ImageDecoderCallback decode)
@@ -910,7 +927,7 @@ public class ExactAssetImage : AssetBundleImageProvider, IEquatable<ExactAssetIm
     {
         if (string.IsNullOrWhiteSpace(assetName)) throw new ArgumentException("Asset name is required.", nameof(assetName));
         AssetName = assetName;
-        Scale = MemoryImage.ValidateScale(scale);
+        Scale = scale;
         Bundle = bundle;
         Package = package;
     }
@@ -939,6 +956,10 @@ public class ExactAssetImage : AssetBundleImageProvider, IEquatable<ExactAssetIm
 
     public override bool Equals(object? obj) => Equals(obj as ExactAssetImage);
     public override int GetHashCode() => HashCode.Combine(KeyName, Scale, Bundle);
+
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "ExactAssetImage")}(name: \"{KeyName}\", "
+        + $"scale: {DartFormat.Fixed(Scale)}, bundle: {Bundle?.ToString() ?? "null"})";
 }
 
 public class AssetImage : AssetBundleImageProvider, IEquatable<AssetImage>
@@ -1014,6 +1035,10 @@ public class AssetImage : AssetBundleImageProvider, IEquatable<AssetImage>
 
     public override bool Equals(object? obj) => Equals(obj as AssetImage);
     public override int GetHashCode() => HashCode.Combine(KeyName, Bundle);
+
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "AssetImage")}(bundle: {Bundle?.ToString() ?? "null"}, "
+        + $"name: \"{KeyName}\")";
 }
 
 /// <summary>Configures the behavior for <see cref="ResizeImage"/>.</summary>
@@ -1039,26 +1064,20 @@ public class ResizeImageKey : IEquatable<ResizeImageKey>
         ResizeImagePolicy policy,
         int? width,
         int? height,
-        bool allowUpscaling,
-        ImageProvider provider,
-        ImageConfiguration configuration)
+        bool allowUpscaling)
     {
         ProviderCacheKey = providerCacheKey;
         Policy = policy;
         Width = width;
         Height = height;
         AllowUpscaling = allowUpscaling;
-        Provider = provider;
-        Configuration = configuration;
     }
 
-    public object ProviderCacheKey { get; }
+    internal object ProviderCacheKey { get; }
     internal ResizeImagePolicy Policy { get; }
-    public int? Width { get; }
-    public int? Height { get; }
-    public bool AllowUpscaling { get; }
-    internal ImageProvider Provider { get; }
-    internal ImageConfiguration Configuration { get; }
+    internal int? Width { get; }
+    internal int? Height { get; }
+    internal bool AllowUpscaling { get; }
 
     public bool Equals(ResizeImageKey? other)
     {
@@ -1083,12 +1102,7 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
         ResizeImagePolicy policy = ResizeImagePolicy.Exact,
         bool allowUpscaling = false)
     {
-        if (width is <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-        if (height is <= 0) throw new ArgumentOutOfRangeException(nameof(height));
-        if (!width.HasValue && !height.HasValue)
-        {
-            throw new ArgumentException("ResizeImage requires width, height, or both.");
-        }
+        DebugAssertions.Assert(width is not null || height is not null, "ResizeImage requires a width or a height.");
 
         ImageProvider = imageProvider ?? throw new ArgumentNullException(nameof(imageProvider));
         Width = width;
@@ -1120,13 +1134,8 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
             policy: Policy,
             width: Width,
             height: Height,
-            allowUpscaling: AllowUpscaling,
-            provider: ImageProvider,
-            configuration: configuration);
+            allowUpscaling: AllowUpscaling);
     }
-
-    protected override ImageStreamCompleter LoadImage(ResizeImageKey key)
-        => LoadImage(key, Painting.PaintingBinding.Instance.InstantiateImageCodecWithSize);
 
     protected override ImageStreamCompleter LoadImage(ResizeImageKey key, ImageDecoderCallback decode)
     {
@@ -1141,7 +1150,7 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
             return decode(buffer, GetTargetSize);
         }
 
-        ImageStreamCompleter completer = key.Provider.LoadImageWithDecoder(key.ProviderCacheKey, DecodeResize);
+        ImageStreamCompleter completer = ImageProvider.LoadImageWithDecoder(key.ProviderCacheKey, DecodeResize);
         if (!Foundation.Constants.KReleaseMode)
         {
             completer.DebugLabel = $"{completer.DebugLabel} - Resized({key.Width}×{key.Height})";

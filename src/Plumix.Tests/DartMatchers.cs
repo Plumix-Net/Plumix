@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text.RegularExpressions;
+using Plumix.Painting;
 using Plumix.UI;
 using Xunit;
 
@@ -17,6 +18,24 @@ internal static class DartMatchers
     {
         Assert.Equal(expected.Dx, actual.Dx, epsilon);
         Assert.Equal(expected.Dy, actual.Dy, epsilon);
+    }
+
+    /// <summary><c>within&lt;HSVColor&gt;(distance: ..., from: ...)</c>: the hue counts as a 0..1 component.</summary>
+    public static void Near(HSVColor expected, HSVColor actual, double epsilon)
+    {
+        Assert.Equal(expected.Alpha, actual.Alpha, epsilon);
+        Assert.Equal(expected.Hue / 360.0, actual.Hue / 360.0, epsilon);
+        Assert.Equal(expected.Saturation, actual.Saturation, epsilon);
+        Assert.Equal(expected.Value, actual.Value, epsilon);
+    }
+
+    /// <summary><c>within&lt;HSLColor&gt;(distance: ..., from: ...)</c>: the hue counts as a 0..1 component.</summary>
+    public static void Near(HSLColor expected, HSLColor actual, double epsilon)
+    {
+        Assert.Equal(expected.Alpha, actual.Alpha, epsilon);
+        Assert.Equal(expected.Hue / 360.0, actual.Hue / 360.0, epsilon);
+        Assert.Equal(expected.Saturation, actual.Saturation, epsilon);
+        Assert.Equal(expected.Lightness, actual.Lightness, epsilon);
     }
 
     public static void Near(Size expected, Size actual, double epsilon = Epsilon)

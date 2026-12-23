@@ -29,6 +29,12 @@ internal sealed class AvaloniaImageBackend : IImageBackend
         using SKData encoded = SKData.Create(stream);
         ApngImageCodec? animatedPng = ApngImageCodec.TryCreate(buffer.Bytes);
         SKCodec? descriptor = animatedPng is null ? SKCodec.Create(encoded) : null;
+        if (animatedPng is null && descriptor is null)
+        {
+            // The engine's message, which the other hosts report as well.
+            throw new ArgumentException("Invalid image data", nameof(buffer));
+        }
+
         stream.Position = 0;
         using Bitmap? intrinsic = animatedPng is null && (descriptor is null || descriptor.FrameCount <= 1)
             ? new Bitmap(stream)

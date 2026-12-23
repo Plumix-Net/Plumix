@@ -43,6 +43,7 @@ public abstract class UpstreamDartTestBase : IDisposable
         }
         finally
         {
+            TestRenderingFlutterBinding.Reset();
             PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
             FocusManager.Instance.HighlightStrategy = _previousStrategy;
             Scheduler.TimeDilation = _previousTimeDilation;
