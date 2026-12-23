@@ -126,13 +126,6 @@ public sealed class CupertinoApp : StatefulWidget
         bool useInheritedMediaQuery = false,
         Key? key = null)
     {
-        if (routerDelegate is null && routerConfig is null)
-        {
-            throw new ArgumentException(
-                "Either one of routerDelegate or routerConfig must be provided.",
-                nameof(routerDelegate));
-        }
-
         RouterHost host = WidgetsApp.CreateRouterHost(
             routerDelegate,
             routeInformationParser,
@@ -435,7 +428,7 @@ public sealed class CupertinoApp : StatefulWidget
                     actions: CurrentWidget.Actions,
                     restorationScopeId: CurrentWidget.RestorationScopeId,
                     useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
-                    key: null);
+                    key: new GlobalObjectKey<State>(this));
             }
 
             return new WidgetsApp(
@@ -470,7 +463,8 @@ public sealed class CupertinoApp : StatefulWidget
                 shortcuts: CurrentWidget.Shortcuts,
                 actions: CurrentWidget.Actions,
                 restorationScopeId: CurrentWidget.RestorationScopeId,
-                useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery);
+                useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
+                key: new GlobalObjectKey<State>(this));
         }
 
         private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
@@ -490,16 +484,16 @@ public sealed class CupertinoScrollBehavior : ScrollBehavior
 
     public override Widget BuildScrollbar(BuildContext context, Widget child, ScrollableDetails details)
     {
-        return GetPlatform(context) switch
+        switch (GetPlatform(context))
         {
-            TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                new CupertinoScrollbar(
-                    controller: details.Controller
-                                ?? throw new InvalidOperationException(
-                                    "A desktop Cupertino scrollbar requires a ScrollController."),
-                    child: child),
-            _ => child,
-        };
+            case TargetPlatform.Linux:
+            case TargetPlatform.MacOS:
+            case TargetPlatform.Windows:
+                DebugAssertions.Assert(details.Controller is not null, "details.controller != null");
+                return new CupertinoScrollbar(controller: details.Controller, child: child);
+            default:
+                return child;
+        }
     }
 
     public override Widget BuildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details)

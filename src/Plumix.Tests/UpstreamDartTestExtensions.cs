@@ -1,6 +1,8 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
+using Xunit;
 
 // C#-only test infrastructure: the flutter_test helpers the `*UpstreamDartParityTests` classes need on top of
 // `FrameworkDartTester` and `PaintPattern`.
@@ -9,6 +11,81 @@ namespace Plumix.Tests;
 
 internal static class UpstreamDartTestExtensions
 {
+    // matchers.dart's `precisionErrorTolerance`, the default epsilon of `moreOrLessEquals` and its siblings.
+    internal const double PrecisionErrorTolerance = 1e-10;
+
+    /// <summary>Dart's <c>Duration(milliseconds: value)</c>.</summary>
+    public static TimeSpan Ms(double value) => TimeSpan.FromMilliseconds(value);
+
+    /// <summary>Dart's <c>await future</c> on a framework future.</summary>
+    public static void Await(Task task)
+    {
+        Assert.True(EventLoopPump.SpinUntil(() => task.IsCompleted), "the future never completed");
+        task.GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc cref="Await(Task)"/>
+    public static T Await<T>(Task<T> task)
+    {
+        Await((Task)task);
+        return task.Result;
+    }
+
+    /// <summary><c>moreOrLessEquals(expected, epsilon: epsilon)</c> and <c>closeTo</c>.</summary>
+    public static void Near(double expected, double? actual, double epsilon = PrecisionErrorTolerance) =>
+        Assert.True(
+            actual is { } value && Math.Abs(value - expected) <= epsilon,
+            $"Expected {expected} (±{epsilon}), got {actual}");
+
+    /// <summary><c>offsetMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
+    public static void Near(Offset expected, Offset actual, double epsilon = PrecisionErrorTolerance) =>
+        Assert.True((actual - expected).Distance <= epsilon, $"Expected {expected} (±{epsilon}), got {actual}");
+
+    /// <summary><c>rectMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
+    public static void Near(Rect expected, Rect actual, double epsilon = PrecisionErrorTolerance)
+    {
+        double[] deltas =
+        [
+            actual.Left - expected.Left,
+            actual.Top - expected.Top,
+            actual.Right - expected.Right,
+            actual.Bottom - expected.Bottom,
+        ];
+        Assert.True(
+            deltas.All(delta => Math.Abs(delta) <= epsilon),
+            $"Expected {expected} (±{epsilon}), got {actual}");
+    }
+
+    /// <summary>mock_canvas.dart's <c>..drrect(outer:, inner:, color:)</c>.</summary>
+    public static PaintPattern DRRect(
+        this PaintPattern pattern,
+        RRect? outer = null,
+        RRect? inner = null,
+        Color? color = null) => pattern.Something(call =>
+    {
+        if (call.Method != "drawDRRect")
+        {
+            return false;
+        }
+
+        if (outer is { } expectedOuter)
+        {
+            Assert.Equal(expectedOuter, call.RRect);
+        }
+
+        if (inner is { } expectedInner)
+        {
+            Assert.Equal(expectedInner, call.InnerRRect);
+        }
+
+        if (color is not null)
+        {
+            ColorMatchers.AssertSameColorAs(color, call.Color);
+        }
+
+        return true;
+    });
+
     /// <summary>
     /// flutter_test's <c>FinderBase.hitTestable({at})</c>: only the matches a pointer at that point reaches.
     /// </summary>

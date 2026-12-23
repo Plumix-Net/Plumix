@@ -133,8 +133,11 @@ public abstract class ButtonStyleButton : StatefulWidget
             return null;
         }
 
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-            states.Contains(WidgetState.Disabled) ? disabled : enabled);
+        return WidgetStateProperty<Color?>.FromMap(
+        [
+            new(WidgetState.Disabled, disabled),
+            new(WidgetStatesConstraint.Any, enabled),
+        ]);
     }
 
     /// <summary>
@@ -219,7 +222,7 @@ public abstract class ButtonStyleButton : StatefulWidget
             return null;
         }
 
-        if (overlayColor is { Alpha: 0 })
+        if (overlayColor is { A: 0.0 })
         {
             return WidgetStateProperty<Color?>.All(overlayColor);
         }
@@ -230,25 +233,12 @@ public abstract class ButtonStyleButton : StatefulWidget
     /// <summary>Dart's default overlay table: pressed 0.1, hovered 0.08, focused 0.1, otherwise null.</summary>
     internal static WidgetStateProperty<Color?> StateOverlay(Color color)
     {
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-        {
-            if (states.Contains(WidgetState.Pressed))
-            {
-                return WithOpacity(color, 0.1);
-            }
-
-            if (states.Contains(WidgetState.Hovered))
-            {
-                return WithOpacity(color, 0.08);
-            }
-
-            if (states.Contains(WidgetState.Focused))
-            {
-                return WithOpacity(color, 0.1);
-            }
-
-            return null;
-        });
+        return WidgetStateProperty<Color?>.FromMap(
+        [
+            new(WidgetState.Pressed, WithOpacity(color, 0.1)),
+            new(WidgetState.Hovered, WithOpacity(color, 0.08)),
+            new(WidgetState.Focused, WithOpacity(color, 0.1)),
+        ]);
     }
 
     /// <summary>
@@ -259,8 +249,11 @@ public abstract class ButtonStyleButton : StatefulWidget
         MouseCursor? enabledMouseCursor,
         MouseCursor? disabledMouseCursor)
     {
-        return WidgetStateProperty<MouseCursor?>.ResolveWith(states =>
-            states.Contains(WidgetState.Disabled) ? disabledMouseCursor : enabledMouseCursor);
+        return WidgetStateProperty<MouseCursor?>.FromMap(
+        [
+            new(WidgetState.Disabled, disabledMouseCursor),
+            new(WidgetStatesConstraint.Any, enabledMouseCursor),
+        ]);
     }
 
     /// <summary>

@@ -1184,19 +1184,19 @@ public sealed class RouterTests : IDisposable
         Assert.Equal(1, delegatePops);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void WidgetsAppRouter_ValidatesTheDelegateCombinations()
     {
         var routerDelegate = new SimpleRouterDelegate((_, _) => new SizedBox());
         var config = new RouterConfig<RouteInformation>(routerDelegate: routerDelegate);
 
-        _ = Assert.Throws<ArgumentException>(() => WidgetsApp.Router<RouteInformation>(
+        _ = Assert.Throws<AssertionError>(() => WidgetsApp.Router<RouteInformation>(
             color: Colors.Blue));
-        _ = Assert.Throws<ArgumentException>(() => WidgetsApp.Router(
+        _ = Assert.Throws<AssertionError>(() => WidgetsApp.Router(
             color: Colors.Blue,
             routerDelegate: routerDelegate,
             routerConfig: config));
-        _ = Assert.Throws<ArgumentException>(() => WidgetsApp.Router(
+        _ = Assert.Throws<AssertionError>(() => WidgetsApp.Router(
             color: Colors.Blue,
             routerDelegate: routerDelegate,
             routeInformationProvider: new SimpleRouteInformationProvider(Info("initial"))));

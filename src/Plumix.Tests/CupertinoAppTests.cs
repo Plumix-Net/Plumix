@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Cupertino;
 using Plumix.Gestures;
 using Plumix.Rendering;
@@ -29,7 +30,7 @@ public sealed class CupertinoAppTests : IDisposable
         SystemChrome.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void App_ExposesPinnedDefaultsAndValidatesRoutingContracts()
     {
         var app = new CupertinoApp(home: new SizedBox());
@@ -60,7 +61,7 @@ public sealed class CupertinoAppTests : IDisposable
         Assert.Throws<ArgumentException>(() => new CupertinoApp(
             navigatorKey: new LabeledGlobalKey<NavigatorState>("builder-only navigator"),
             builder: (_, _) => new SizedBox()));
-        Assert.Throws<ArgumentException>(() => CupertinoApp.Router<RouteInformation>());
+        Assert.Throws<AssertionError>(() => CupertinoApp.Router<RouteInformation>());
     }
 
     [Fact]
@@ -197,10 +198,13 @@ public sealed class CupertinoAppTests : IDisposable
         var scrollbar = Assert.IsType<CupertinoScrollbar>(behavior.BuildScrollbar(null!, child, details));
         Assert.Same(controller, scrollbar.Controller);
         Assert.Same(child, scrollbar.Child);
-        Assert.Throws<InvalidOperationException>(() => behavior.BuildScrollbar(
-            null!,
-            child,
-            ScrollableDetails.Vertical()));
+        if (Constants.KDebugMode)
+        {
+            Assert.Throws<AssertionError>(() => behavior.BuildScrollbar(
+                null!,
+                child,
+                ScrollableDetails.Vertical()));
+        }
 
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.IOS;
         var iosPhysics = Assert.IsType<BouncingScrollPhysics>(behavior.GetScrollPhysics(null!));

@@ -42,11 +42,16 @@ public partial class Canvas
     public virtual void DrawDRRect(RRect outer, RRect inner, Paint paint)
     {
         ArgumentNullException.ThrowIfNull(paint);
-        DrawShape("drawDRRect", call => call with { RRect = outer }, CanvasShapeKind.DRRect, paint, op =>
-        {
-            op.RRect = outer;
-            op.Inner = inner;
-        });
+        DrawShape(
+            "drawDRRect",
+            call => call with { RRect = outer, InnerRRect = inner },
+            CanvasShapeKind.DRRect,
+            paint,
+            op =>
+            {
+                op.RRect = outer;
+                op.Inner = inner;
+            });
     }
 
     /// <summary>Draws an axis-aligned oval with the given <see cref="Paint"/>.</summary>

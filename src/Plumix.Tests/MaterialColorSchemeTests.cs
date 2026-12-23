@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Material;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -151,18 +152,18 @@ public sealed class MaterialColorSchemeTests
         Assert.Equal(scheme.Error, theme.ColorScheme.Error);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ThemeData_ColorSchemeSeed_GeneratesScheme_AndGuardsConflicts()
     {
         Color seed = new Color(0xFF006495);
         var theme = new ThemeData(colorSchemeSeed: seed, brightness: Brightness.Dark);
 
         Assert.Equal(ColorScheme.FromSeed(seed, Brightness.Dark), theme.ColorScheme);
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new ThemeData(colorSchemeSeed: seed, colorScheme: ColorScheme.Light()));
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new ThemeData(colorSchemeSeed: seed, primaryColor: Colors.Red));
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new ThemeData(brightness: Brightness.Dark, colorScheme: ColorScheme.Light()));
     }
 

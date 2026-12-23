@@ -502,9 +502,7 @@ public sealed record MediaQueryData
             DisableAnimations: platformData?.DisableAnimations ?? accessibilityFeatures.DisableAnimations,
             InvertColors: platformData?.InvertColors ?? accessibilityFeatures.InvertColors,
             NavigationMode: platformData?.NavigationMode ?? NavigationMode.Traditional,
-            PlatformBrightness: platformData?.PlatformBrightness
-                                ?? dispatcherData?.PlatformBrightness
-                                ?? Brightness.Light,
+            PlatformBrightness: platformData?.PlatformBrightness ?? platformDispatcher.PlatformBrightness,
             HighContrast: platformData?.HighContrast ?? accessibilityFeatures.HighContrast,
             SupportsAnnounce: platformData?.SupportsAnnounce ?? accessibilityFeatures.SupportsAnnounce,
             ViewId: view.ViewId,

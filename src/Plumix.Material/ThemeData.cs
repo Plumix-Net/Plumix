@@ -496,48 +496,29 @@ public sealed record ThemeData : IDiagnosticable
         double? contrastLevel = null)
     {
         Platform = platform ?? PlatformDefaults.TargetPlatform;
-        if (brightness.HasValue
-            && colorScheme is not null
-            && brightness.Value != colorScheme.Brightness)
-        {
-            throw new ArgumentException(
-                "ThemeData brightness must match ColorScheme brightness.");
-        }
-        if (colorSchemeSeed != null && colorScheme is not null)
-        {
-            throw new ArgumentException(
-                "Only one of colorSchemeSeed and colorScheme may be specified.");
-        }
-        if (colorSchemeSeed != null && primaryColor != null)
-        {
-            throw new ArgumentException(
-                "Only one of colorSchemeSeed and primaryColor may be specified.");
-        }
-        if (colorSchemeSeed != null && primarySwatch is not null)
-        {
-            throw new ArgumentException(
-                "Only one of colorSchemeSeed and primarySwatch may be specified.");
-        }
-
-        if (contrastLevel is double level
-            && !(level + Constants.PrecisionErrorTolerance >= -1.0
-                 && level - Constants.PrecisionErrorTolerance <= 1.0))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(contrastLevel),
-                level,
-                "contrastLevel must be between -1.0 and 1.0 inclusive.");
-        }
-
         double effectiveContrastLevel = contrastLevel ?? ContrastLevel.Standard;
-        if (colorSchemeSeed == null && !IsUsingPredefinedContrastLevel(effectiveContrastLevel))
-        {
-            throw new ArgumentException(
-                "colorSchemeSeed must be provided to use a custom contrastLevel. Without a colorSchemeSeed, "
-                + "contrastLevel must be ContrastLevel.Standard (0.0), ContrastLevel.Medium (0.5), or "
-                + "ContrastLevel.High (1.0).",
-                nameof(contrastLevel));
-        }
+        DebugAssertions.Assert(
+            effectiveContrastLevel + Constants.PrecisionErrorTolerance >= -1.0
+            && effectiveContrastLevel - Constants.PrecisionErrorTolerance <= 1.0,
+            "contrastLevel must be between -1.0 and 1.0 inclusive.");
+        DebugAssertions.Assert(
+            colorSchemeSeed is not null || IsUsingPredefinedContrastLevel(effectiveContrastLevel),
+            "colorSchemeSeed must be provided to use a custom contrastLevel. Without a colorSchemeSeed, "
+            + "contrastLevel must be ContrastLevel.Standard (0.0), ContrastLevel.Medium (0.5), or "
+            + "ContrastLevel.High (1.0).");
+        DebugAssertions.Assert(
+            brightness is null || colorScheme is null || brightness == colorScheme.Brightness,
+            "ThemeData.brightness does not match ColorScheme.brightness. "
+            + "Either override ColorScheme.brightness or ThemeData.brightness to match the other.");
+        DebugAssertions.Assert(
+            colorSchemeSeed is null || colorScheme is null,
+            "Only one of colorSchemeSeed and colorScheme may be specified.");
+        DebugAssertions.Assert(
+            colorSchemeSeed is null || primarySwatch is null,
+            "Only one of colorSchemeSeed and primarySwatch may be specified.");
+        DebugAssertions.Assert(
+            colorSchemeSeed is null || primaryColor is null,
+            "Only one of colorSchemeSeed and primaryColor may be specified.");
 
         Brightness effectiveBrightness = brightness ?? colorScheme?.Brightness ?? Brightness.Light;
         bool isDark = effectiveBrightness == Brightness.Dark;

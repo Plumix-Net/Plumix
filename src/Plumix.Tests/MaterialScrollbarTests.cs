@@ -627,7 +627,7 @@ public sealed class MaterialScrollbarTests
         var raw = Assert.IsAssignableFrom<RawScrollbar>(tree.FindWidget<RawScrollbar>());
         Assert.Equal(CupertinoScrollbar.DefaultThickness, cupertino.Thickness);
         Assert.Equal(CupertinoScrollbar.DefaultThicknessWhileDragging, cupertino.ThicknessWhileDragging);
-        Assert.Equal(Radius.Circular(CupertinoScrollbar.DefaultRadius), cupertino.Radius);
+        Assert.Equal(CupertinoScrollbar.DefaultRadius, cupertino.Radius);
         Assert.Equal(TimeSpan.FromMilliseconds(250), raw.FadeDuration);
         Assert.Equal(TimeSpan.FromMilliseconds(1200), raw.TimeToFade);
         Assert.Equal(TimeSpan.FromMilliseconds(100), raw.PressDuration);

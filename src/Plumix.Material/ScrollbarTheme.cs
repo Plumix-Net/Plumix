@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Rendering;
 using Plumix.Widgets;
 
 namespace Plumix.Material;
@@ -11,7 +12,7 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
         WidgetStateProperty<bool?>? thumbVisibility = null,
         WidgetStateProperty<double?>? thickness = null,
         WidgetStateProperty<bool?>? trackVisibility = null,
-        double? radius = null,
+        Radius? radius = null,
         IWidgetStateProperty<Color?>? thumbColor = null,
         IWidgetStateProperty<Color?>? trackColor = null,
         IWidgetStateProperty<Color?>? trackBorderColor = null,
@@ -20,10 +21,6 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
         double? minThumbLength = null,
         bool? interactive = null)
     {
-        ValidateNonNegative(nameof(radius), radius);
-        ValidateNonNegative(nameof(crossAxisMargin), crossAxisMargin);
-        ValidateNonNegative(nameof(mainAxisMargin), mainAxisMargin);
-        ValidateNonNegative(nameof(minThumbLength), minThumbLength);
         ThumbVisibility = thumbVisibility;
         Thickness = thickness;
         TrackVisibility = trackVisibility;
@@ -41,7 +38,7 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
     public WidgetStateProperty<double?>? Thickness { get; init; }
     public WidgetStateProperty<bool?>? TrackVisibility { get; init; }
     public bool? Interactive { get; init; }
-    public double? Radius { get; init; }
+    public Radius? Radius { get; init; }
     public IWidgetStateProperty<Color?>? ThumbColor { get; init; }
     public IWidgetStateProperty<Color?>? TrackColor { get; init; }
     public IWidgetStateProperty<Color?>? TrackBorderColor { get; init; }
@@ -54,7 +51,7 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
         WidgetStateProperty<double?>? thickness = null,
         WidgetStateProperty<bool?>? trackVisibility = null,
         bool? interactive = null,
-        double? radius = null,
+        Radius? radius = null,
         IWidgetStateProperty<Color?>? thumbColor = null,
         IWidgetStateProperty<Color?>? trackColor = null,
         IWidgetStateProperty<Color?>? trackBorderColor = null,
@@ -76,14 +73,6 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
             minThumbLength: minThumbLength ?? MinThumbLength);
     }
 
-    private static void ValidateNonNegative(string name, double? value)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(name);
-        }
-    }
-
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         ArgumentNullException.ThrowIfNull(properties);
@@ -95,7 +84,7 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
             "trackVisibility", TrackVisibility, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<bool?>(
             "interactive", Interactive, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<double?>(
+        properties.Add(new DiagnosticsProperty<Radius?>(
             "radius", Radius, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
             "thumbColor", ThumbColor, defaultValue: DiagnosticsDefaults.NullValue));

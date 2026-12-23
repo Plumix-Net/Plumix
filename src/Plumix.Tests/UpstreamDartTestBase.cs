@@ -4,43 +4,58 @@ using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
 
-// C#-only test infrastructure: no Dart parity source. The scaffolding the ports of Flutter's own material_ui
-// tests share: flutter_test's `addTearDown`, its tolerant matchers and `await` on a framework `Future`.
-
 namespace Plumix.Tests;
 
-/// <summary>Base of the <c>*UpstreamDartParityTests</c> classes.</summary>
+// C#-only test infrastructure: the per-test state flutter_test keeps for the ported material_ui suites
+// (`*UpstreamDartParityTests`) — the default platform, `addTearDown` — and the matchers they share.
+
+/// <summary>
+/// The scope of one ported <c>testWidgets</c>: Android as the default platform, a 3x view and
+/// <c>addTearDown</c>, all undone when xUnit disposes the test class.
+/// </summary>
 public abstract class UpstreamDartTestBase : IDisposable
 {
-    // matchers.dart's `precisionErrorTolerance`, the default epsilon of `moreOrLessEquals` and its siblings.
-    internal const double PrecisionErrorTolerance = 1e-10;
+    private static Stack<Action> s_tearDowns = new();
 
-    private readonly Stack<Action> _tearDowns = new();
     private readonly TargetPlatform? _previousPlatform = PlatformDefaults.DebugTargetPlatformOverride;
+    private readonly FocusHighlightStrategy _previousStrategy;
+    private readonly double _previousTimeDilation = Scheduler.TimeDilation;
 
     protected UpstreamDartTestBase()
     {
         FocusManager.Instance.ResetForTests();
+        _previousStrategy = FocusManager.Instance.HighlightStrategy;
         SemanticsNode.DebugResetSemanticsIdCounter();
+        s_tearDowns = new Stack<Action>();
+        PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
     }
 
     public void Dispose()
     {
         GC.SuppressFinalize(this);
-        while (_tearDowns.Count > 0)
+        try
         {
-            _tearDowns.Pop()();
+            // flutter_test runs the tear-downs last added first.
+            while (s_tearDowns.TryPop(out Action? tearDown))
+            {
+                tearDown();
+            }
         }
-
-        PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
-        FocusManager.Instance.ResetForTests();
+        finally
+        {
+            PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
+            FocusManager.Instance.HighlightStrategy = _previousStrategy;
+            Scheduler.TimeDilation = _previousTimeDilation;
+            FocusManager.Instance.ResetForTests();
+        }
     }
 
-    /// <summary>flutter_test's <c>addTearDown</c>: runs after the tester unmounted the tree.</summary>
-    internal void AddTearDown(Action tearDown) => _tearDowns.Push(tearDown);
+    /// <summary>flutter_test's <c>addTearDown</c>: runs after the tree is unmounted.</summary>
+    internal static void AddTearDown(Action tearDown) => s_tearDowns.Push(tearDown);
 
-    /// <summary>Dart's <c>Duration(milliseconds: value)</c>.</summary>
-    internal static TimeSpan Ms(double value) => TimeSpan.FromMilliseconds(value);
+    /// <summary>flutter_test's own view: 800x600 logical pixels at 3x.</summary>
+    internal static FrameworkDartTester CreateTester(bool semanticsEnabled = true) =>
+        new(devicePixelRatio: 3.0, semanticsEnabled: semanticsEnabled);
 
     /// <summary>Dart's cascade on an expression (<c>value..property = …</c>).</summary>
     internal static T With<T>(T value, Action<T> configure)
@@ -49,39 +64,27 @@ public abstract class UpstreamDartTestBase : IDisposable
         return value;
     }
 
-    /// <summary>Dart's <c>await future</c> on a framework future.</summary>
-    internal static void Await(Task task)
+    /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
+    internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
+        Assert.True((expected - actual).Distance <= epsilon, $"{actual} is not within {epsilon} of {expected}");
+
+    /// <summary>matchers.dart's <c>rectMoreOrLessEquals</c>.</summary>
+    internal static void AssertWithin(Rect expected, Rect actual, double epsilon)
     {
-        Assert.True(EventLoopPump.SpinUntil(() => task.IsCompleted), "the future never completed");
-        task.GetAwaiter().GetResult();
+        Assert.Equal(expected.Left, actual.Left, epsilon);
+        Assert.Equal(expected.Top, actual.Top, epsilon);
+        Assert.Equal(expected.Right, actual.Right, epsilon);
+        Assert.Equal(expected.Bottom, actual.Bottom, epsilon);
     }
 
-    /// <inheritdoc cref="Await(Task)"/>
-    internal static T Await<T>(Task<T> task)
+    /// <summary>matchers.dart's <c>isSameColorAs</c>: components within 1/255.</summary>
+    internal static void AssertSameColor(Color expected, Color? actual)
     {
-        Await((Task)task);
-        return task.Result;
+        const double threshold = 0.004;
+        Assert.NotNull(actual);
+        Assert.Equal(expected.A, actual.A, threshold);
+        Assert.Equal(expected.R, actual.R, threshold);
+        Assert.Equal(expected.G, actual.G, threshold);
+        Assert.Equal(expected.B, actual.B, threshold);
     }
-
-    /// <summary><c>moreOrLessEquals(expected, epsilon: epsilon)</c> and <c>closeTo</c>.</summary>
-    internal static void Near(double expected, double? actual, double epsilon = PrecisionErrorTolerance) =>
-        Assert.True(
-            actual is { } value && Math.Abs(value - expected) <= epsilon,
-            $"Expected {expected} (±{epsilon}), got {actual}");
-
-    /// <summary><c>offsetMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
-    internal static void Near(Offset expected, Offset actual, double epsilon = PrecisionErrorTolerance) =>
-        Assert.True((actual - expected).Distance <= epsilon, $"Expected {expected} (±{epsilon}), got {actual}");
-
-    /// <summary><c>rectMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
-    internal static void Near(Rect expected, Rect actual, double epsilon = PrecisionErrorTolerance) =>
-        Assert.True(
-            new[]
-            {
-                actual.Left - expected.Left,
-                actual.Top - expected.Top,
-                actual.Right - expected.Right,
-                actual.Bottom - expected.Bottom,
-            }.All(delta => Math.Abs(delta) <= epsilon),
-            $"Expected {expected} (±{epsilon}), got {actual}");
 }

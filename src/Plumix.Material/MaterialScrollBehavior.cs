@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -23,16 +24,16 @@ public class MaterialScrollBehavior : ScrollBehavior
             return child;
         }
 
-        return GetPlatform(context) switch
+        switch (GetPlatform(context))
         {
-            TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                new Scrollbar(
-                    child: child,
-                    controller: details.Controller
-                                ?? throw new InvalidOperationException(
-                                    "A desktop Material scrollbar requires a ScrollController.")),
-            _ => child,
-        };
+            case TargetPlatform.Linux:
+            case TargetPlatform.MacOS:
+            case TargetPlatform.Windows:
+                DebugAssertions.Assert(details.Controller is not null, "details.controller != null");
+                return new Scrollbar(child: child, controller: details.Controller);
+            default:
+                return child;
+        }
     }
 
     public override Widget BuildOverscrollIndicator(

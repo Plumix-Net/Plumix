@@ -358,27 +358,27 @@ public sealed class MaterialThemeDataTests
 
     // ---- Constructor guards -------------------------------------------------------------
 
-    [Fact]
+    [DebugOnlyFact]
     public void ThemeData_ColorSchemeSeed_IsExclusiveWithSchemeSwatchAndPrimaryColor()
     {
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorSchemeSeed: MaterialColors.Blue,
             colorScheme: ColorScheme.Light()));
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorSchemeSeed: MaterialColors.Blue,
             primaryColor: MaterialColors.Green));
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorSchemeSeed: MaterialColors.Blue,
             primarySwatch: MaterialColors.Green));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ThemeData_BrightnessMustMatchColorSchemeBrightness()
     {
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorScheme: ColorScheme.Light(),
             brightness: Brightness.Dark));
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorScheme: ColorScheme.Dark(),
             brightness: Brightness.Light));
     }
@@ -641,19 +641,19 @@ public sealed class MaterialThemeDataTests
         Assert.Equal(ColorScheme.FromSeed(MaterialColors.Blue, contrastLevel: 0.25), theme.ColorScheme);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ContrastLevel_CustomValueRequiresASeedColor()
     {
-        Assert.Throws<ArgumentException>(() => new ThemeData(contrastLevel: 0.25));
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(() => new ThemeData(contrastLevel: 0.25));
+        Assert.Throws<AssertionError>(
             () => new ThemeData(colorScheme: ColorScheme.Light(), contrastLevel: 0.25));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ContrastLevel_ThrowsOutsideTheValidRange()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ThemeData(contrastLevel: -1.5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ThemeData(contrastLevel: 1.5));
+        Assert.Throws<AssertionError>(() => new ThemeData(contrastLevel: -1.5));
+        Assert.Throws<AssertionError>(() => new ThemeData(contrastLevel: 1.5));
     }
 
     [Fact]

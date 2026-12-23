@@ -32,7 +32,7 @@ public sealed class Scrollbar : StatelessWidget
         bool? thumbVisibility = null,
         bool? trackVisibility = null,
         double? thickness = null,
-        double? radius = null,
+        Radius? radius = null,
         ScrollNotificationPredicate? notificationPredicate = null,
         bool? interactive = null,
         ScrollbarOrientation? scrollbarOrientation = null,
@@ -54,7 +54,7 @@ public sealed class Scrollbar : StatelessWidget
     public bool? ThumbVisibility { get; }
     public bool? TrackVisibility { get; }
     public double? Thickness { get; }
-    public double? Radius { get; }
+    public Radius? Radius { get; }
     public ScrollNotificationPredicate? NotificationPredicate { get; }
     public bool? Interactive { get; }
     public ScrollbarOrientation? ScrollbarOrientation { get; }
@@ -95,7 +95,7 @@ public sealed class Scrollbar : StatelessWidget
             bool? thumbVisibility = null,
             bool? trackVisibility = null,
             double? thickness = null,
-            double? radius = null,
+            Radius? radius = null,
             ScrollNotificationPredicate? notificationPredicate = null,
             bool? interactive = null,
             ScrollbarOrientation? scrollbarOrientation = null,

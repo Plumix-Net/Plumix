@@ -1685,17 +1685,55 @@ public sealed partial class NavigatorState : RestorationState<Navigator>
             throw new ArgumentException("routeName cannot be null or whitespace.", nameof(routeName));
         }
 
-        var settings = new RouteSettings(Name: routeName, Arguments: arguments);
-        Route? route = CurrentWidget.OnGenerateRoute?.Invoke(settings);
-        if (route is null && !allowNull)
+        if (CurrentWidget.OnGenerateRoute is null)
         {
-            route = CurrentWidget.OnUnknownRoute?.Invoke(settings);
+            return allowNull
+                ? null
+                : throw new FlutterError(
+                    $"Navigator.onGenerateRoute was null, but the route named \"{routeName}\" was referenced.\n"
+                    + "To use the Navigator API with named routes (pushNamed, pushReplacementNamed, or "
+                    + "pushNamedAndRemoveUntil), the Navigator must be provided with an "
+                    + "onGenerateRoute handler.\n"
+                    + "The Navigator was:\n"
+                    + $"  {this}");
         }
 
+        var settings = new RouteSettings(Name: routeName, Arguments: arguments);
+        Route? route = CurrentWidget.OnGenerateRoute(settings);
         if (route is null && !allowNull)
         {
-            throw new InvalidOperationException(
-                $"Neither onGenerateRoute nor onUnknownRoute generated route '{routeName}'.");
+            if (CurrentWidget.OnUnknownRoute is null)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary(
+                        "Navigator.onGenerateRoute returned null when requested to build route "
+                        + $"\"{routeName}\"."),
+                    new ErrorDescription(
+                        "The onGenerateRoute callback must never return null, unless an onUnknownRoute "
+                        + "callback is provided as well."),
+                    new DiagnosticsProperty<NavigatorState>(
+                        "The Navigator was",
+                        this,
+                        style: DiagnosticsTreeStyle.ErrorProperty),
+                ]);
+            }
+
+            route = CurrentWidget.OnUnknownRoute(settings);
+            if (route is null)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary(
+                        "Navigator.onUnknownRoute returned null when requested to build route "
+                        + $"\"{routeName}\"."),
+                    new ErrorDescription("The onUnknownRoute callback must never return null."),
+                    new DiagnosticsProperty<NavigatorState>(
+                        "The Navigator was",
+                        this,
+                        style: DiagnosticsTreeStyle.ErrorProperty),
+                ]);
+            }
         }
 
         return route;

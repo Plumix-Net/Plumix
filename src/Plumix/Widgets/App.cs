@@ -334,15 +334,12 @@ public sealed class WidgetsApp : StatefulWidget
     {
         if (routerConfig is not null)
         {
-            if (routeInformationProvider is not null
-                || routeInformationParser is not null
-                || routerDelegate is not null
-                || backButtonDispatcher is not null)
-            {
-                throw new ArgumentException(
-                    "If the routerConfig is provided, all the other router delegates must not be provided.",
-                    nameof(routerConfig));
-            }
+            DebugAssertions.Assert(
+                routeInformationProvider is null
+                && routeInformationParser is null
+                && routerDelegate is null
+                && backButtonDispatcher is null,
+                "If the routerConfig is provided, all the other router delegates must not be provided");
 
             return new RouterHost(
                 usesRouterWithDelegates: false,
@@ -353,19 +350,12 @@ public sealed class WidgetsApp : StatefulWidget
                 build: (_, _) => RouterStatics.WithConfig(routerConfig, restorationScopeId: "router"));
         }
 
-        if (routerDelegate is null)
-        {
-            throw new ArgumentException(
-                "Either one of routerDelegate or routerConfig must be provided.",
-                nameof(routerDelegate));
-        }
-
-        if (routeInformationProvider is not null && routeInformationParser is null)
-        {
-            throw new ArgumentException(
-                "If routeInformationProvider is provided, routeInformationParser must also be provided.",
-                nameof(routeInformationParser));
-        }
+        DebugAssertions.Assert(
+            routerDelegate is not null,
+            "Either one of routerDelegate or routerConfig must be provided");
+        DebugAssertions.Assert(
+            routeInformationProvider is null || routeInformationParser is not null,
+            "If routeInformationProvider is provided, routeInformationParser must also be provided");
 
         return new RouterHost(
             usesRouterWithDelegates: true,
@@ -374,7 +364,7 @@ public sealed class WidgetsApp : StatefulWidget
             routeInformationParser: routeInformationParser,
             routerConfig: null,
             build: (provider, dispatcher) => new Plumix.Widgets.Router<T>(
-                routerDelegate: routerDelegate,
+                routerDelegate: routerDelegate!,
                 routeInformationProvider: provider,
                 routeInformationParser: routeInformationParser,
                 backButtonDispatcher: dispatcher,
@@ -912,7 +902,7 @@ public sealed class WidgetsApp : StatefulWidget
                     initialRouteName: InitialRouteName,
                     onGenerateRoute: GenerateRoute,
                     onGenerateInitialRoutes: initialRouteFactory,
-                    onUnknownRoute: CurrentWidget.OnUnknownRoute,
+                    onUnknownRoute: UnknownRoute,
                     observers: CurrentWidget.NavigatorObservers,
                     routeTraversalEdgeBehavior: Constants.KIsWeb
                         ? TraversalEdgeBehavior.LeaveFlutterView
@@ -948,6 +938,32 @@ public sealed class WidgetsApp : StatefulWidget
             }
 
             return CurrentWidget.OnGenerateRoute?.Invoke(settings);
+        }
+
+        /// <summary>Dart's <c>_WidgetsAppState._onUnknownRoute</c>.</summary>
+        private Route UnknownRoute(RouteSettings settings)
+        {
+            if (CurrentWidget.OnUnknownRoute is null)
+            {
+                throw new FlutterError(
+                    $"Could not find a generator for route {settings} in the {GetType().Name}.\n"
+                    + "Make sure your root app widget has provided a way to generate \n"
+                    + "this route.\n"
+                    + "Generators for routes are searched for in the following order:\n"
+                    + " 1. For the \"/\" route, the \"home\" property, if non-null, is used.\n"
+                    + " 2. Otherwise, the \"routes\" table is used, if it has an entry for the route.\n"
+                    + " 3. Otherwise, onGenerateRoute is called. It should return a "
+                    + "non-null value for any valid route not handled by \"home\" and \"routes\".\n"
+                    + " 4. Finally if all else fails onUnknownRoute is called.\n"
+                    + "Unfortunately, onUnknownRoute was not set.");
+            }
+
+            return CurrentWidget.OnUnknownRoute(settings)
+                   ?? throw new FlutterError(
+                       "The onUnknownRoute callback returned null.\n"
+                       + $"When the {GetType().Name} requested the route {settings} from its "
+                       + "onUnknownRoute callback, the callback returned null. Such callbacks "
+                       + "must never return null.");
         }
 
         private static KeyEventResult HandleRootKeyEvent(FocusNode node, UI.KeyEvent @event)
