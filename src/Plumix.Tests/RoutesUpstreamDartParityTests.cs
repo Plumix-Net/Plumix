@@ -1883,7 +1883,10 @@ public sealed class RoutesUpstreamDartParityTests
         {
             buildCount++;
             RoutePopDisposition? popDisposition = ModalRoute.PopDispositionOf(context);
-            return new Text($"popDisposition: {(popDisposition == RoutePopDisposition.DoNotPop ? "doNotPop" : popDisposition?.ToString().ToLowerInvariant())}");
+            string? disposition = popDisposition == RoutePopDisposition.DoNotPop
+                ? "doNotPop"
+                : popDisposition?.ToString().ToLowerInvariant();
+            return new Text($"popDisposition: {disposition}");
         }
 
         tester.PumpWidget(new TestWidgetsApp(navigatorKey: navigator, home: new Builder(builder: BuildCounter)));

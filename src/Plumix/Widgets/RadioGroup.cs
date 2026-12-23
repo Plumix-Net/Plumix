@@ -35,208 +35,164 @@ public class RadioGroup<T> : StatefulWidget
         return new RadioGroupState();
     }
 
-    private sealed class RadioGroupState : State<RadioGroup<T>>
+    private sealed class RadioGroupState : State<RadioGroup<T>>, RadioGroupRegistry<T>
     {
-        private readonly RegistryImpl _registry;
-        private readonly IReadOnlyDictionary<ShortcutActivator, Intent> _shortcuts;
-        private readonly RadioGroupShortcutManager _shortcutManager;
+        private readonly RadioGroupShortcutManager _radioGroupShortcutManager;
+        private readonly HashSet<RadioClient<T>> _radios = [];
+        private bool _debugHasScheduledSingleSelectionCheck;
 
         public RadioGroupState()
         {
-            _registry = new RegistryImpl(this);
-            _shortcuts = new Dictionary<ShortcutActivator, Intent>
-            {
-                [new SingleActivator(LogicalKeyboardKey.ArrowLeft)] =
-                    new VoidCallbackIntent(_registry.SelectPreviousRadio),
-                [new SingleActivator(LogicalKeyboardKey.ArrowRight)] =
-                    new VoidCallbackIntent(_registry.SelectNextRadio),
-                [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new VoidCallbackIntent(_registry.SelectNextRadio),
-                [new SingleActivator(LogicalKeyboardKey.ArrowUp)] =
-                    new VoidCallbackIntent(_registry.SelectPreviousRadio),
-                [new SingleActivator(LogicalKeyboardKey.Space)] = new VoidCallbackIntent(_registry.ToggleFocusedRadio),
-            };
-            _shortcutManager = new RadioGroupShortcutManager(_shortcuts, _registry);
+            _radioGroupShortcutManager = new RadioGroupShortcutManager(
+                new Dictionary<ShortcutActivator, Intent>
+                {
+                    [new SingleActivator(LogicalKeyboardKey.ArrowLeft)] = new VoidCallbackIntent(SelectPreviousRadio),
+                    [new SingleActivator(LogicalKeyboardKey.ArrowRight)] = new VoidCallbackIntent(SelectNextRadio),
+                    [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new VoidCallbackIntent(SelectNextRadio),
+                    [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new VoidCallbackIntent(SelectPreviousRadio),
+                    [new SingleActivator(LogicalKeyboardKey.Space)] = new VoidCallbackIntent(ToggleFocusedRadio),
+                },
+                this);
         }
 
-        private RadioGroup<T> CurrentWidget => (RadioGroup<T>)StateWidget;
-
-        public override void DidUpdateWidget(RadioGroup<T> oldWidget)
+        /// <summary>Schedules a check for the end of the frame, when every radio has its new value.</summary>
+        private void DebugScheduleSingleSelectionCheck()
         {
-            _registry.ValidateSingleSelection();
+            if (!Constants.KDebugMode || _debugHasScheduledSingleSelectionCheck)
+            {
+                return;
+            }
+
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
+                {
+                    _debugHasScheduledSingleSelectionCheck = false;
+                    if (!Mounted || DebugCheckOnlySingleSelection())
+                    {
+                        return;
+                    }
+
+                    throw new FlutterError(
+                        "RadioGroupPolicy can't be used for a radio group that allows multiple selection.");
+                },
+                debugLabel: "RadioGroup.singleSelectionCheck");
+            _debugHasScheduledSingleSelectionCheck = true;
+        }
+
+        private bool DebugCheckOnlySingleSelection() => _radios.Count(radio => IsSelected(radio, GroupValue)) < 2;
+
+        public T? GroupValue => Widget.GroupValue;
+
+        public Action<T?> OnChanged => Widget.OnChanged;
+
+        public override void Dispose()
+        {
+            _radioGroupShortcutManager.Dispose();
+            base.Dispose();
+        }
+
+        public void RegisterClient(RadioClient<T> radio)
+        {
+            ArgumentNullException.ThrowIfNull(radio);
+            _radios.Add(radio);
+            DebugScheduleSingleSelectionCheck();
+        }
+
+        public void UnregisterClient(RadioClient<T> radio) => _radios.Remove(radio);
+
+        private void ToggleFocusedRadio()
+        {
+            RadioClient<T>? radio = _radios.FirstOrDefault(candidate => candidate.FocusNode.HasFocus);
+            if (radio == null)
+            {
+                return;
+            }
+
+            if (!IsSelected(radio, Widget.GroupValue))
+            {
+                OnChanged(radio.RadioValue);
+                return;
+            }
+
+            if (radio.Tristate)
+            {
+                OnChanged(default);
+            }
+        }
+
+        private void SelectNextRadio() => SelectRadioInDirection(forward: true);
+
+        private void SelectPreviousRadio() => SelectRadioInDirection(forward: false);
+
+        private void SelectRadioInDirection(bool forward)
+        {
+            if (_radios.Count < 2)
+            {
+                return;
+            }
+
+            FocusNode? currentFocus = _radios.FirstOrDefault(radio => radio.FocusNode.HasFocus)?.FocusNode;
+            if (currentFocus == null)
+            {
+                // The focused node is either a non interactive radio or other controls.
+                return;
+            }
+
+            List<FocusNode> nodesInEffectiveOrder = ReadingOrderTraversalPolicy.Sort(
+                _radios.Where(radio => radio.Enabled).Select(radio => radio.FocusNode)).ToList();
+            DebugAssertions.Assert(nodesInEffectiveOrder.Count > 0);
+            if (!forward)
+            {
+                nodesInEffectiveOrder.Reverse();
+            }
+
+            // When the current focus is at the end, the next focus should wrap around.
+            int currentIndex = nodesInEffectiveOrder.IndexOf(currentFocus);
+            FocusNode nextFocus = currentIndex >= 0 && currentIndex + 1 < nodesInEffectiveOrder.Count
+                ? nodesInEffectiveOrder[currentIndex + 1]
+                : nodesInEffectiveOrder[0];
+            RadioClient<T> radioToSelect = _radios.First(radio => ReferenceEquals(radio.FocusNode, nextFocus));
+            OnChanged(radioToSelect.RadioValue);
+            nextFocus.RequestFocus();
         }
 
         public override Widget Build(BuildContext context)
         {
-            _registry.ValidateSingleSelection();
-            Widget result = new RadioGroupStateScope<T>(
-                registry: _registry,
-                groupValue: CurrentWidget.GroupValue,
-                child: CurrentWidget.Child);
-            result = new FocusTraversalGroup(
-                policy: new SkipUnselectedRadioPolicy(_registry.Radios, CurrentWidget.GroupValue),
-                child: result);
-            result = new Shortcuts(
-                manager: _shortcutManager,
-                child: result);
+            DebugScheduleSingleSelectionCheck();
+
             return new Semantics(
                 container: true,
                 role: SemanticsRole.RadioGroup,
-                child: result);
+                child: new Shortcuts(
+                    manager: _radioGroupShortcutManager,
+                    child: new FocusTraversalGroup(
+                        policy: new SkipUnselectedRadioPolicy(_radios, Widget.GroupValue),
+                        child: new RadioGroupStateScope<T>(
+                            registry: this,
+                            groupValue: Widget.GroupValue,
+                            child: Widget.Child))));
         }
 
-        public override void Dispose()
-        {
-            _shortcutManager.Dispose();
-            _registry.Dispose();
+        private static bool IsSelected(RadioClient<T> radio, T? groupValue) =>
+            EqualityComparer<T?>.Default.Equals(radio.RadioValue, groupValue);
 
-            base.Dispose();
-        }
-
-        private sealed class RegistryImpl : RadioGroupRegistry<T>
+        private sealed class RadioGroupShortcutManager : ShortcutManager
         {
             private readonly RadioGroupState _state;
-            private readonly HashSet<RadioClient<T>> _radios = [];
 
-            public RegistryImpl(RadioGroupState state)
+            public RadioGroupShortcutManager(
+                IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts,
+                RadioGroupState state) : base(shortcuts)
             {
                 _state = state;
             }
 
-            public IReadOnlyCollection<RadioClient<T>> Radios => _radios;
-
-            public override T? GroupValue => _state.CurrentWidget.GroupValue;
-
-            public override Action<T?> OnChanged => _state.CurrentWidget.OnChanged;
-
-            public override void RegisterClient(RadioClient<T> radio)
-            {
-                ArgumentNullException.ThrowIfNull(radio);
-                _radios.Add(radio);
-                ValidateSingleSelection();
-            }
-
-            public override void UnregisterClient(RadioClient<T> radio)
-            {
-                _radios.Remove(radio);
-            }
-
-            public void ToggleFocusedRadio()
-            {
-                RadioClient<T>? radio = _radios.FirstOrDefault(candidate => candidate.FocusNode.HasFocus);
-                if (radio == null)
-                {
-                    return;
-                }
-
-                if (!IsSelected(radio))
-                {
-                    OnChanged(radio.RadioValue);
-                    return;
-                }
-
-                if (radio.Tristate)
-                {
-                    OnChanged(default);
-                }
-            }
-
-            public void SelectNextRadio()
-            {
-                SelectRadioInDirection(forward: true);
-            }
-
-            public void SelectPreviousRadio()
-            {
-                SelectRadioInDirection(forward: false);
-            }
-
-            public void ValidateSingleSelection()
-            {
-                int selectedCount = _radios.Count(IsSelected);
-                if (selectedCount > 1)
-                {
-                    throw new InvalidOperationException(
-                        "RadioGroupPolicy can't be used for a radio group that allows multiple selection.");
-                }
-            }
-
-            public void Dispose()
-            {
-                _radios.Clear();
-            }
-
-            private void SelectRadioInDirection(bool forward)
-            {
-                if (_radios.Count < 2)
-                {
-                    return;
-                }
-
-                FocusNode? currentFocus = _radios
-                    .FirstOrDefault(radio => radio.FocusNode.HasFocus)
-                    ?.FocusNode;
-                if (currentFocus == null)
-                {
-                    return;
-                }
-
-                IReadOnlyList<FocusNode> sorted = ReadingOrderTraversalPolicy.Sort(
-                    _radios
-                        .Where(radio => radio.Enabled)
-                        .Select(radio => radio.FocusNode)).ToList();
-                if (sorted.Count == 0)
-                {
-                    return;
-                }
-
-                int currentIndex = IndexOfReference(sorted, currentFocus);
-                int nextIndex = currentIndex < 0
-                    ? 0
-                    : forward
-                        ? (currentIndex + 1) % sorted.Count
-                        : (currentIndex - 1 + sorted.Count) % sorted.Count;
-                FocusNode nextFocus = sorted[nextIndex];
-                RadioClient<T> radioToSelect = _radios.First(radio => ReferenceEquals(radio.FocusNode, nextFocus));
-                OnChanged(radioToSelect.RadioValue);
-                nextFocus.RequestFocus();
-            }
-
-            private bool IsSelected(RadioClient<T> radio)
-            {
-                return EqualityComparer<T?>.Default.Equals(radio.RadioValue, GroupValue);
-            }
-
-            private static int IndexOfReference(IReadOnlyList<FocusNode> nodes, FocusNode target)
-            {
-                for (int index = 0; index < nodes.Count; index++)
-                {
-                    if (ReferenceEquals(nodes[index], target))
-                    {
-                        return index;
-                    }
-                }
-
-                return -1;
-            }
-        }
-
-        private sealed class RadioGroupShortcutManager : ShortcutManager
-        {
-            private readonly RegistryImpl _registry;
-
-            public RadioGroupShortcutManager(
-                IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts,
-                RegistryImpl registry) : base(shortcuts)
-            {
-                _registry = registry;
-            }
-
             public override KeyEventResult HandleKeypress(BuildContext context, KeyEvent @event)
             {
-                bool radioHasFocus = _registry.Radios.Any(radio => radio.FocusNode.HasFocus);
-                return radioHasFocus
-                    ? base.HandleKeypress(context, @event)
-                    : KeyEventResult.Ignored;
+                bool radioHasFocus = _state._radios.Any(radio => radio.FocusNode.HasFocus);
+                // Ignore the event if no radio is focused. This prevents this handler from unintentionally
+                // consuming an event meant for a non-radio widget that currently has focus.
+                return radioHasFocus ? base.HandleKeypress(context, @event) : KeyEventResult.Ignored;
             }
         }
 
@@ -259,7 +215,7 @@ public class RadioGroup<T> : StatefulWidget
             {
                 List<FocusNode> nodesInReadingOrder =
                     base.SortDescendants(descendants, currentNode).ToList();
-                RadioClient<T>? selected = _radios.FirstOrDefault(IsSelected);
+                RadioClient<T>? selected = _radios.FirstOrDefault(radio => IsSelected(radio, _groupValue));
 
                 if (selected == null)
                 {
@@ -287,24 +243,27 @@ public class RadioGroup<T> : StatefulWidget
                     descendants.Where(node => !nodesToSkip.Contains(node)),
                     currentNode);
             }
-
-            private bool IsSelected(RadioClient<T> radio)
-            {
-                return EqualityComparer<T?>.Default.Equals(radio.RadioValue, _groupValue);
-            }
         }
     }
 }
 
-public abstract class RadioGroupRegistry<T>
+/// <summary>
+/// An interface for registering a group of radios: <see cref="RadioGroup{T}"/> implements it and hands it to its
+/// descendant radios.
+/// </summary>
+public interface RadioGroupRegistry<T>
 {
-    public abstract T? GroupValue { get; }
+    /// <summary>The group value.</summary>
+    T? GroupValue { get; }
 
-    public abstract Action<T?> OnChanged { get; }
+    /// <summary>Registers a radio client.</summary>
+    void RegisterClient(RadioClient<T> radio);
 
-    public abstract void RegisterClient(RadioClient<T> radio);
+    /// <summary>Unregisters a radio client.</summary>
+    void UnregisterClient(RadioClient<T> radio);
 
-    public abstract void UnregisterClient(RadioClient<T> radio);
+    /// <summary>The callback when the value changes.</summary>
+    Action<T?> OnChanged { get; }
 }
 
 public interface RadioClient<T>

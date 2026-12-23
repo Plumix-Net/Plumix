@@ -156,30 +156,30 @@ public sealed class RestorationPropertiesTests : IDisposable
         Assert.Equal(1, property.DidUpdateValueCallCount);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorableEnum_RejectsADefaultThatIsNotInTheValueSet()
     {
         var values = new[] { RestorableTestEnum.One, RestorableTestEnum.Two, RestorableTestEnum.Three };
 
-        Assert.Throws<ArgumentException>(() => new RestorableEnum<RestorableTestEnum>(
+        Assert.Throws<AssertionError>(() => new RestorableEnum<RestorableTestEnum>(
             RestorableTestEnum.Four,
             values));
-        Assert.Throws<ArgumentException>(() => new RestorableEnumN<RestorableTestEnum>(
+        Assert.Throws<AssertionError>(() => new RestorableEnumN<RestorableTestEnum>(
             RestorableTestEnum.Four,
             values));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorableEnum_RejectsUnknownValuesOnSetAndOnRestore()
     {
         var values = new[] { RestorableTestEnum.One, RestorableTestEnum.Two, RestorableTestEnum.Three };
         var strict = new RestorableEnum<RestorableTestEnum>(RestorableTestEnum.One, values);
         var nullable = new RestorableEnumN<RestorableTestEnum>(null, values);
 
-        Assert.Throws<ArgumentException>(() => strict.Value = RestorableTestEnum.Four);
-        Assert.Throws<ArgumentException>(() => nullable.Value = RestorableTestEnum.Four);
-        Assert.Throws<ArgumentException>(() => strict.FromPrimitives("Four"));
-        Assert.Throws<ArgumentException>(() => nullable.FromPrimitives("Four"));
+        Assert.Throws<AssertionError>(() => strict.Value = RestorableTestEnum.Four);
+        Assert.Throws<AssertionError>(() => nullable.Value = RestorableTestEnum.Four);
+        Assert.Throws<AssertionError>(() => strict.FromPrimitives("Four"));
+        Assert.Throws<AssertionError>(() => nullable.FromPrimitives("Four"));
 
         Assert.Equal(RestorableTestEnum.Two, strict.FromPrimitives("Two"));
         Assert.Equal(RestorableTestEnum.Two, nullable.FromPrimitives("Two"));

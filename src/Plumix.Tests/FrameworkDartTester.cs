@@ -81,6 +81,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
         // AutomatedTestWidgetsFlutterBinding.runTest gives every test its own semantics ids from 1.
         SemanticsNode.DebugResetSemanticsIdCounter();
         WidgetsBinding.Instance.ResetLifecycleStateForTests();
+        FocusManager.Instance.PrepareForTests();
         _timers = fakeGestureTimers ? new FakeGestureTimers() : null;
         Size size = logicalSize ?? new Size(800, 600);
         _flutterView = new FlutterView(

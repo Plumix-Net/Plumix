@@ -96,14 +96,11 @@ public class NestedScrollView : StatefulWidget
     public static SliverOverlapAbsorberHandle SliverOverlapAbsorberHandleFor(BuildContext context)
     {
         InheritedNestedScrollView? target = context.DependOnInheritedWidgetOfExactType<InheritedNestedScrollView>();
-        if (target == null)
-        {
-            throw new InvalidOperationException(
-                "NestedScrollView.SliverOverlapAbsorberHandleFor must be called with a context that "
-                + "contains a NestedScrollView.");
-        }
-
-        return target.State.AbsorberHandle;
+        DebugAssertions.Assert(
+            target is not null,
+            "NestedScrollView.sliverOverlapAbsorberHandleFor must be called with a context that contains a "
+            + "NestedScrollView.");
+        return target!.State.AbsorberHandle;
     }
 
     internal IReadOnlyList<Widget> BuildSlivers(
@@ -259,10 +256,7 @@ internal sealed class NestedScrollViewCustomScrollView : CustomScrollView
         AxisDirection axisDirection,
         IReadOnlyList<Widget> slivers)
     {
-        if (ShrinkWrap)
-        {
-            throw new InvalidOperationException("A NestedScrollView's outer view cannot shrink wrap.");
-        }
+        DebugAssertions.Assert(!ShrinkWrap);
 
         return new NestedScrollViewViewport(
             axisDirection: axisDirection,
@@ -834,8 +828,8 @@ internal sealed class NestedScrollCoordinator : IScrollActivityDelegate, IScroll
 
     double IScrollActivityDelegate.SetPixels(double pixels)
     {
-        throw new InvalidOperationException(
-            "A NestedScrollView coordinator does not own a scroll offset of its own.");
+        DebugAssertions.Assert(false);
+        return 0.0;
     }
 
     public IScrollHoldController Hold(Action? holdCancelCallback)
@@ -1395,12 +1389,8 @@ internal sealed class NestedOuterBallisticScrollActivity : BallisticScrollActivi
         ITickerProvider vsync,
         bool shouldIgnorePointer) : base(position, simulation, vsync, shouldIgnorePointer)
     {
-        if (metrics.MinRange >= metrics.MaxRange)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(metrics),
-                "An outer ballistic activity needs a non-empty range to travel through.");
-        }
+        DebugAssertions.Assert(metrics.MinRange != metrics.MaxRange);
+        DebugAssertions.Assert(metrics.MaxRange > metrics.MinRange);
 
         _coordinator = coordinator;
         _metrics = metrics;

@@ -145,7 +145,7 @@ public partial class EditableText
                 return new RevealedOffset(scrollController.Offset, rect);
             }
 
-            RenderEditable renderEditable = RenderEditable!;
+            RenderEditable renderEditable = RenderEditableObject;
             Size editableSize = renderEditable.Size;
             double additionalOffset;
             Offset unitOffset;
@@ -188,7 +188,7 @@ public partial class EditableText
         /// reveals the caret in every enclosing viewport, with no padding and no animation.</remarks>
         public void BringIntoView(TextPosition position)
         {
-            RenderEditable renderEditable = RenderEditable!;
+            RenderEditable renderEditable = RenderEditableObject;
             Rect localRect = renderEditable.GetLocalRectForCaret(position);
             RevealedOffset targetOffset = GetOffsetToRevealCaret(localRect);
             EffectiveScrollController.JumpTo(targetOffset.Offset);
@@ -335,7 +335,7 @@ public partial class EditableText
         /// Dart's `_updateSizeAndTransform`. Must be called after layout.
         private void UpdateSizeAndTransform()
         {
-            RenderEditable renderEditable = RenderEditable!;
+            RenderEditable renderEditable = RenderEditableObject;
             Size size = renderEditable.Size;
             Matrix4 transform = renderEditable.GetTransformTo(null);
             _textInputConnection!.SetEditableSizeAndTransform(size, transform);
@@ -393,7 +393,7 @@ public partial class EditableText
         // ---------------------------------------------------------- floating cursor
 
         /// Dart's `_floatingCursorOffset`: the floating cursor is positioned by its vertical center.
-        private Offset FloatingCursorOffset => new(0, RenderEditable!.PreferredLineHeight / 2);
+        private Offset FloatingCursorOffset => new(0, RenderEditableObject.PreferredLineHeight / 2);
 
         /// <inheritdoc/>
         /// <remarks>Dart's <c>EditableTextState.updateFloatingCursor</c>.</remarks>
@@ -405,7 +405,7 @@ public partial class EditableText
                 _floatingCursorResetController.AddListener(OnFloatingCursorResetTick);
             }
 
-            RenderEditable renderEditable = RenderEditable!;
+            RenderEditable renderEditable = RenderEditableObject;
             switch (point.State)
             {
                 case FloatingCursorDragState.Start:
@@ -477,7 +477,7 @@ public partial class EditableText
         /// when the animation completes, commits a one-finger move as a force-press selection.
         private void OnFloatingCursorResetTick()
         {
-            RenderEditable renderEditable = RenderEditable!;
+            RenderEditable renderEditable = RenderEditableObject;
             Rect caretRect = renderEditable.GetLocalRectForCaret(_lastTextPosition!.Value);
             Offset finalPosition = new Offset(caretRect.Left, caretRect.Center.Dy) - FloatingCursorOffset;
             if (_floatingCursorResetController!.Status.IsCompleted())

@@ -354,13 +354,13 @@ public sealed class SafeAreaTests
         Assert.Equal(2.5, legacy.TextScaleFactor);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MediaQueryData_RejectsBothTextScalingCompatibilityInputs()
     {
-        Assert.Throws<ArgumentException>(() => new MediaQueryData(
+        Assert.Throws<AssertionError>(() => new MediaQueryData(
             TextScaleFactor: 2.0,
             TextScaler: TextScaler.NoScaling));
-        Assert.Throws<ArgumentException>(() => new MediaQueryData().CopyWith(
+        Assert.Throws<AssertionError>(() => new MediaQueryData().CopyWith(
             textScaleFactor: 2.0,
             textScaler: TextScaler.NoScaling));
     }

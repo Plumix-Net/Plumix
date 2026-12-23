@@ -183,6 +183,7 @@ public sealed class FocusableActionDetectorTests : IDisposable
         var last = new FocusNode();
         using var harness = WidgetHarness.WithTraversalGroup(
             new Row(
+                textDirection: TextDirection.Ltr,
                 children:
                 [
                     new Focus(
@@ -197,6 +198,8 @@ public sealed class FocusableActionDetectorTests : IDisposable
                         focusNode: last,
                         child: new SizedBox(width: 20, height: 20)),
                 ]));
+
+        harness.Layout(new Size(800, 600));
 
         Assert.True(PumpFocus(FocusManager.Instance.FocusNext));
         Assert.Same(last, FocusManager.Instance.PrimaryFocus);

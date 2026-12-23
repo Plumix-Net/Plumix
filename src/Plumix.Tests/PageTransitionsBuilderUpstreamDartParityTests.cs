@@ -292,7 +292,7 @@ public sealed class PageTransitionsBuilderUpstreamDartParityTests
         }
 
         Assert.Equal(
-            PlatformDefaults.DebugDefaultTargetPlatform,
+            PlatformDefaults.TargetPlatform,
             Theme.Of(tester.Element(Find.Text("push"))).Platform);
         Finds.OneWidget(FindOpenUpwardsPageTransition());
 

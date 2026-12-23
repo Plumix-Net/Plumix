@@ -22,7 +22,7 @@ public sealed class MagnifierTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RawMagnifier_UsesFlutterDefaultsAndValidatesContracts()
     {
         var widget = new RawMagnifier(size: new Size(80, 40));
@@ -33,8 +33,7 @@ public sealed class MagnifierTests : IDisposable
         Assert.Equal(1, widget.Decoration.Opacity);
         Assert.Null(widget.Decoration.Shadows);
         Assert.Equal(0, ShapeBorderGeometry.ResolveRadius(widget.Decoration.Shape).TopLeft.X);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RawMagnifier(new Size(-1, 10)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RawMagnifier(new Size(10, 10), magnificationScale: 0));
+        Assert.Throws<AssertionError>(() => new RawMagnifier(new Size(10, 10), magnificationScale: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new MagnifierDecoration(opacity: 1.1));
     }
 
@@ -113,7 +112,7 @@ public sealed class MagnifierTests : IDisposable
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MagnifierController_ShiftWithinBoundsUsesShortestTranslationAndGuardsSize()
     {
         var bounds = Rect.FromLTWH(10, 20, 100, 80);
@@ -127,7 +126,7 @@ public sealed class MagnifierTests : IDisposable
         Assert.Equal(
             Rect.FromLTWH(30, 40, 30, 20),
             MagnifierController.ShiftWithinBounds(Rect.FromLTWH(30, 40, 30, 20), bounds));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
             MagnifierController.ShiftWithinBounds(Rect.FromLTWH(0, 0, 101, 20), bounds));
     }
 

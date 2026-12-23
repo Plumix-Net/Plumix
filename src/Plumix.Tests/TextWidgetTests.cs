@@ -415,7 +415,7 @@ public sealed class TextWidgetTests
         Assert.Equal(144, paragraph.TextScaler.Scale(12));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void TextAndRichText_KeepLegacyScaleFactorCompatibility()
     {
         var owner = TestBuildOwner.Create();
@@ -431,11 +431,11 @@ public sealed class TextWidgetTests
         var richText = new RichText(new TextSpan(text: "rich"), textScaleFactor: 2.0);
         Assert.Equal(TextScaler.Linear(2.0), richText.TextScaler);
         Assert.Equal(2.0, richText.TextScaleFactor);
-        Assert.Throws<ArgumentException>(() => new Text(
+        Assert.Throws<AssertionError>(() => new Text(
             "invalid",
             textScaleFactor: 2.0,
             textScaler: TextScaler.NoScaling));
-        Assert.Throws<ArgumentException>(() => new RichText(
+        Assert.Throws<AssertionError>(() => new RichText(
             new TextSpan(text: "invalid"),
             textScaler: TextScaler.Linear(1.5),
             textScaleFactor: 2.0));

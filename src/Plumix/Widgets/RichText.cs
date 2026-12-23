@@ -50,17 +50,11 @@ public class RichText : MultiChildRenderObjectWidget
         : base(WidgetSpan.ExtractFromInlineSpan(text, ResolveTextScaler(textScaler, textScaleFactor)), key)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (maxLines is <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxLines), "Max lines must be greater than zero.");
-        }
-
-        if (selectionRegistrar is not null && selectionColor is null)
-        {
-            throw new ArgumentException(
-                "A selection registrar requires a selection color.",
-                nameof(selectionColor));
-        }
+        DebugAssertions.Assert(maxLines is null or > 0);
+        DebugAssertions.Assert(selectionRegistrar is null || selectionColor is not null);
+        DebugAssertions.Assert(
+            textScaleFactor == 1.0 || textScaler is null || ReferenceEquals(textScaler, Painting.TextScaler.NoScaling),
+            "Use textScaler instead.");
 
         Text = text;
         TextAlign = textAlign;
@@ -219,21 +213,15 @@ public class RichText : MultiChildRenderObjectWidget
                ?? 1.0;
     }
 
-
     private static TextScaler ResolveTextScaler(TextScaler? textScaler, double textScaleFactor)
     {
-        if (textScaleFactor != 1.0)
+        return (textScaler, textScaleFactor) switch
         {
-            if (textScaler is not null && !ReferenceEquals(textScaler, Painting.TextScaler.NoScaling))
-            {
-                throw new ArgumentException(
-                    "TextScaleFactor cannot be specified with a non-default TextScaler.",
-                    nameof(textScaleFactor));
-            }
-
-            return Painting.TextScaler.Linear(textScaleFactor);
-        }
-
-        return textScaler ?? Painting.TextScaler.NoScaling;
+            (null, 1.0) => Painting.TextScaler.NoScaling,
+            (null, _) => Painting.TextScaler.Linear(textScaleFactor),
+            _ when !ReferenceEquals(textScaler, Painting.TextScaler.NoScaling) => textScaler,
+            _ when textScaleFactor == 1.0 => Painting.TextScaler.NoScaling,
+            _ => Painting.TextScaler.Linear(textScaleFactor),
+        };
     }
 }

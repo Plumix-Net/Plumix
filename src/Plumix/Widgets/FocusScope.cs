@@ -133,7 +133,7 @@ public class Focus : StatefulWidget
     /// <summary>Whether the node, rather than this widget, owns the focus configuration.</summary>
     internal virtual bool UsingExternalFocus => false;
 
-    private protected bool? RawCanRequestFocus { get; }
+    internal bool? RawCanRequestFocus { get; }
 
     private protected bool? RawSkipTraversal { get; }
 
@@ -315,7 +315,10 @@ internal class FocusState : State<Focus>
             FocusNode.DescendantsAreFocusable = Widget.DescendantsAreFocusable;
             FocusNode.DescendantsAreTraversable = Widget.DescendantsAreTraversable;
             FocusNode.SkipTraversal = Widget.SkipTraversal;
-            FocusNode.CanRequestFocus = Widget.CanRequestFocus;
+            if (Widget.RawCanRequestFocus is { } canRequestFocus)
+            {
+                FocusNode.CanRequestFocus = canRequestFocus;
+            }
         }
 
         _couldRequestFocus = FocusNode.CanRequestFocus;
@@ -383,7 +386,11 @@ internal class FocusState : State<Focus>
 #pragma warning restore CS0618
 
                 FocusNode.SkipTraversal = Widget.SkipTraversal;
-                FocusNode.CanRequestFocus = Widget.CanRequestFocus;
+                if (Widget.RawCanRequestFocus is { } canRequestFocus)
+                {
+                    FocusNode.CanRequestFocus = canRequestFocus;
+                }
+
                 FocusNode.DescendantsAreFocusable = Widget.DescendantsAreFocusable;
                 FocusNode.DescendantsAreTraversable = Widget.DescendantsAreTraversable;
             }

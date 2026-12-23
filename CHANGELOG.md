@@ -21,6 +21,15 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `Restorable*` methods of `Navigator` check their arguments and route builder in debug (`navigator.dart`).
 - Fixed: Dart text of `Navigator.Of` errors, `ToString` of routes and bindings (`navigator.dart`, `routes.dart`).
 - `AppLifecycleListener.Dispose` can be overridden (`app_lifecycle_listener.dart`).
+- Fixed: `Shortcuts`, `ShortcutManager`, `CallbackShortcuts` and the shortcut registry follow Dart (shortcuts.dart)
+- Breaking: `ShortcutRegistryEntry.Registry` is public; registry misuse throws `FlutterError` (shortcuts.dart)
+- Fixed: `FocusNode.Rect`, `Size` and `Offset` use the semantic bounds, not normalized (focus_manager.dart)
+- Fixed: `Focus` leaves the node alone when `canRequestFocus` is not given (focus_scope.dart)
+- Breaking: `RadioGroupRegistry<T>` is an interface; the single-selection check runs after the frame (radio_group.dart)
+- Breaking: `Locale` keeps its subtags, maps deprecated ones, and prints as `en_US` (platform_dispatcher.dart)
+- Fixed: misuse of enum restoration, `RawRadio`, `MediaQueryData`, `RichText` is an assertion, as in Dart
+- Fixed: `Router.Of` without a router throws `FlutterError`; `MagnifierInfo` has a description (router.dart)
+- Fixed: the headless text engine applies bidi embeddings and overrides
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

@@ -352,10 +352,9 @@ public class RawRadio<T> : StatefulWidget
         RadioBuilder builder,
         Key? key = null) : base(key)
     {
-        if (enabled && groupRegistry is null)
-        {
-            throw new ArgumentException("An enabled RawRadio must have a group registry.", nameof(groupRegistry));
-        }
+        DebugAssertions.Assert(
+            !enabled || groupRegistry is not null,
+            "an enabled raw radio must have a registry");
 
         Value = value;
         MouseCursor = mouseCursor ?? throw new ArgumentNullException(nameof(mouseCursor));
@@ -403,12 +402,11 @@ internal sealed class RawRadioState<T> : ToggleableState<RawRadio<T>>, RadioClie
         get => _registry;
         set
         {
-            if (ReferenceEquals(_registry, value))
+            if (!ReferenceEquals(_registry, value))
             {
-                return;
+                _registry?.UnregisterClient(this);
             }
 
-            _registry?.UnregisterClient(this);
             _registry = value;
             _registry?.RegisterClient(this);
         }

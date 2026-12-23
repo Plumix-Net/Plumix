@@ -518,10 +518,36 @@ public class CharacterActivator : Diagnosticable, IMenuSerializableShortcut, IEq
     public override int GetHashCode() => HashCode.Combine(Character, Control, Alt, Meta, IncludeRepeats);
 }
 
-public class ShortcutManager : ChangeNotifier
+/// <summary>A pair of an activator and the intent it triggers. Dart's <c>_ActivatorIntentPair</c>.</summary>
+internal sealed class ActivatorIntentPair : Diagnosticable
+{
+    public ActivatorIntentPair(ShortcutActivator activator, Intent intent)
+    {
+        Activator = activator;
+        Intent = intent;
+    }
+
+    public ShortcutActivator Activator { get; }
+
+    public Intent Intent { get; }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<string>("activator", Activator.DebugDescribeKeys()));
+        properties.Add(new DiagnosticsProperty<Intent>("intent", Intent));
+    }
+}
+
+/// <summary>
+/// A manager of keyboard shortcut bindings used by <see cref="Shortcuts"/> to handle key events.
+/// </summary>
+public class ShortcutManager : ChangeNotifier, IDiagnosticable
 {
     private IReadOnlyDictionary<ShortcutActivator, Intent> _shortcuts;
+    private IndexedShortcutMap? _indexedShortcutsCache;
 
+    /// <summary>Constructs a <see cref="ShortcutManager"/>.</summary>
     public ShortcutManager(
         IReadOnlyDictionary<ShortcutActivator, Intent>? shortcuts = null,
         bool modal = false)
@@ -535,6 +561,15 @@ public class ShortcutManager : ChangeNotifier
         Modal = modal;
     }
 
+    /// <summary>
+    /// True if the <see cref="ShortcutManager"/> should not pass on keys that it doesn't handle to any
+    /// key-handling widgets that are ancestors to this one.
+    /// </summary>
+    public bool Modal { get; }
+
+    /// <summary>
+    /// The shortcut map. When the map is changed, listeners to this manager will be notified.
+    /// </summary>
     public IReadOnlyDictionary<ShortcutActivator, Intent> Shortcuts
     {
         get => _shortcuts;
@@ -550,25 +585,6 @@ public class ShortcutManager : ChangeNotifier
             _indexedShortcutsCache = null;
             NotifyListeners();
         }
-    }
-
-    public bool Modal { get; }
-
-    public virtual KeyEventResult HandleKeypress(BuildContext context, KeyEvent @event)
-    {
-        Intent? intent = Find(@event, HardwareKeyboard.Instance);
-        FlutterAction? action = intent == null ? null : Actions.MaybeFind(context, intent);
-        if (intent != null && action != null)
-        {
-            (bool enabled, object? result) = Actions.Of(context)
-                .InvokeActionIfEnabled(action, intent, context);
-            if (enabled)
-            {
-                return action.ToKeyEventResultObject(intent, result);
-            }
-        }
-
-        return Modal ? KeyEventResult.SkipRemainingHandlers : KeyEventResult.Ignored;
     }
 
     private static bool MapsEqual(
@@ -592,64 +608,91 @@ public class ShortcutManager : ChangeNotifier
         return true;
     }
 
-    private IndexedShortcutMap? _indexedShortcutsCache;
-
-    private IndexedShortcutMap IndexedShortcuts => _indexedShortcutsCache ??= IndexShortcuts(_shortcuts);
-
     /// <summary>
     /// Dart keys `_indexedShortcuts` by a nullable `LogicalKeyboardKey`; .NET dictionaries reject a
     /// null key, so the untriggered activators live in their own list.
     /// </summary>
     private sealed record IndexedShortcutMap(
-        Dictionary<LogicalKeyboardKey, List<(ShortcutActivator Activator, Intent Intent)>> ByTrigger,
-        List<(ShortcutActivator Activator, Intent Intent)> WithoutTrigger);
+        Dictionary<LogicalKeyboardKey, List<ActivatorIntentPair>> ByTrigger,
+        List<ActivatorIntentPair> WithoutTrigger);
 
     private static IndexedShortcutMap IndexShortcuts(IReadOnlyDictionary<ShortcutActivator, Intent> source)
     {
-        var byTrigger = new Dictionary<LogicalKeyboardKey, List<(ShortcutActivator, Intent)>>();
-        var withoutTrigger = new List<(ShortcutActivator, Intent)>();
+        var byTrigger = new Dictionary<LogicalKeyboardKey, List<ActivatorIntentPair>>();
+        var withoutTrigger = new List<ActivatorIntentPair>();
         foreach ((ShortcutActivator activator, Intent intent) in source)
         {
+            var pair = new ActivatorIntentPair(activator, intent);
             IReadOnlySet<LogicalKeyboardKey>? triggers = activator.Triggers;
             if (triggers == null)
             {
-                withoutTrigger.Add((activator, intent));
+                withoutTrigger.Add(pair);
                 continue;
             }
 
             foreach (LogicalKeyboardKey trigger in triggers)
             {
-                if (!byTrigger.TryGetValue(trigger, out List<(ShortcutActivator, Intent)>? pairs))
+                if (!byTrigger.TryGetValue(trigger, out List<ActivatorIntentPair>? pairs))
                 {
                     pairs = [];
                     byTrigger[trigger] = pairs;
                 }
 
-                pairs.Add((activator, intent));
+                pairs.Add(pair);
             }
         }
 
         return new IndexedShortcutMap(byTrigger, withoutTrigger);
     }
 
+    private IndexedShortcutMap IndexedShortcuts => _indexedShortcutsCache ??= IndexShortcuts(Shortcuts);
+
+    private IEnumerable<ActivatorIntentPair> GetCandidates(LogicalKeyboardKey key) =>
+    [
+        .. IndexedShortcuts.ByTrigger.GetValueOrDefault(key) ?? [],
+        .. IndexedShortcuts.WithoutTrigger,
+    ];
+
+    /// <summary>
+    /// Returns the intent, if any, that matches the current set of pressed keys.
+    /// </summary>
     private Intent? Find(KeyEvent @event, HardwareKeyboard state)
     {
-        IndexedShortcutMap indexed = IndexedShortcuts;
-        List<(ShortcutActivator Activator, Intent Intent)> candidates =
-        [
-            .. indexed.ByTrigger.GetValueOrDefault(@event.LogicalKey) ?? [],
-            .. indexed.WithoutTrigger,
-        ];
-
-        foreach ((ShortcutActivator activator, Intent intent) in candidates)
+        foreach (ActivatorIntentPair activatorIntent in GetCandidates(@event.LogicalKey))
         {
-            if (activator.Accepts(@event, state))
+            if (activatorIntent.Activator.Accepts(@event, state))
             {
-                return intent;
+                return activatorIntent.Intent;
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Handles a key press <paramref name="event"/> in the given <paramref name="context"/>.
+    /// </summary>
+    /// <remarks>
+    /// If a key mapping is found, then the associated action will be invoked using the intent activated by
+    /// the key map and the currently focused widget's context.
+    /// </remarks>
+    public virtual KeyEventResult HandleKeypress(BuildContext context, KeyEvent @event)
+    {
+        Intent? intent = Find(@event, HardwareKeyboard.Instance);
+        BuildContext? primaryContext = FocusManager.Instance.PrimaryFocus?.Context;
+        if (intent != null
+            && primaryContext != null
+            && Actions.MaybeFind(primaryContext, intent) is { } action)
+        {
+            (bool enabled, object? invokeResult) = Actions.Of(primaryContext)
+                .InvokeActionIfEnabled(action, intent, primaryContext);
+            if (enabled)
+            {
+                return action.ToKeyEventResultObject(intent, invokeResult);
+            }
+        }
+
+        return Modal ? KeyEventResult.SkipRemainingHandlers : KeyEventResult.Ignored;
     }
 
     public virtual void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -659,10 +702,22 @@ public class ShortcutManager : ChangeNotifier
             "shortcuts", Shortcuts));
         properties.Add(new FlagProperty("modal", value: Modal, ifTrue: "modal", defaultValue: false));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
+/// <summary>
+/// A widget that creates key bindings to specific actions for its descendants.
+/// </summary>
 public class Shortcuts : StatefulWidget
 {
+    private readonly IReadOnlyDictionary<ShortcutActivator, Intent> _shortcuts;
+
+    /// <summary>
+    /// Creates a const <see cref="Shortcuts"/> widget that owns the map of shortcuts and creates its own
+    /// manager.
+    /// </summary>
     public Shortcuts(
         IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts,
         Widget child,
@@ -670,12 +725,16 @@ public class Shortcuts : StatefulWidget
         bool includeSemantics = true,
         Key? key = null) : base(key)
     {
-        ShortcutsMap = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
+        _shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
         Child = child ?? throw new ArgumentNullException(nameof(child));
         DebugLabel = debugLabel;
         IncludeSemantics = includeSemantics;
     }
 
+    /// <summary>
+    /// Creates a <see cref="Shortcuts"/> widget that uses the <paramref name="manager"/> to manage the map
+    /// of shortcuts. Dart's <c>Shortcuts.manager</c>.
+    /// </summary>
     public Shortcuts(
         ShortcutManager manager,
         Widget child,
@@ -684,49 +743,71 @@ public class Shortcuts : StatefulWidget
         Key? key = null) : base(key)
     {
         Manager = manager ?? throw new ArgumentNullException(nameof(manager));
-        ShortcutsMap = new Dictionary<ShortcutActivator, Intent>();
+        _shortcuts = new Dictionary<ShortcutActivator, Intent>();
         Child = child ?? throw new ArgumentNullException(nameof(child));
         DebugLabel = debugLabel;
         IncludeSemantics = includeSemantics;
     }
 
+    /// <summary>
+    /// The <see cref="ShortcutManager"/> that will manage the mapping between key combinations and actions;
+    /// if null, this widget creates and owns one.
+    /// </summary>
     public ShortcutManager? Manager { get; }
 
-    public IReadOnlyDictionary<ShortcutActivator, Intent> ShortcutsMap { get; }
+    /// <summary>
+    /// The map of shortcuts that describes the mapping between a key sequence and an <see cref="Intent"/>.
+    /// Dart's <c>shortcuts</c>: C# does not allow a member with the name of its class.
+    /// </summary>
+    public IReadOnlyDictionary<ShortcutActivator, Intent> ShortcutsMap => Manager?.Shortcuts ?? _shortcuts;
 
-    internal IReadOnlyDictionary<ShortcutActivator, Intent> EffectiveShortcuts =>
-        Manager?.Shortcuts ?? ShortcutsMap;
-
+    /// <summary>The child widget for this <see cref="Shortcuts"/> widget.</summary>
     public Widget Child { get; }
 
+    /// <summary>The debug label that is printed for this node when logged.</summary>
     public string? DebugLabel { get; }
 
+    /// <summary>Whether <see cref="Focus"/> adds semantics for this node.</summary>
     public bool IncludeSemantics { get; }
 
     public override State CreateState() => new ShortcutsState();
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<ShortcutManager?>(
+            "manager", Manager, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ShortcutMapProperty(
+            "shortcuts", ShortcutsMap, description: string.IsNullOrEmpty(DebugLabel) ? null : DebugLabel));
+    }
 
     private sealed class ShortcutsState : State<Shortcuts>
     {
         private ShortcutManager? _internalManager;
 
-        private Shortcuts Current => (Shortcuts)StateWidget;
+        private ShortcutManager Manager => Widget.Manager ?? _internalManager!;
 
-        private ShortcutManager EffectiveManager => Current.Manager ?? _internalManager!;
+        public override void Dispose()
+        {
+            _internalManager?.Dispose();
+            base.Dispose();
+        }
 
         public override void InitState()
         {
-            if (Current.Manager == null)
+            base.InitState();
+            if (Widget.Manager == null)
             {
-                _internalManager = new ShortcutManager(Current.ShortcutsMap);
+                _internalManager = new ShortcutManager { Shortcuts = Widget.ShortcutsMap };
             }
         }
 
         public override void DidUpdateWidget(Shortcuts oldWidget)
         {
-            var oldShortcuts = (Shortcuts)oldWidget;
-            if (!ReferenceEquals(oldShortcuts.Manager, Current.Manager))
+            base.DidUpdateWidget(oldWidget);
+            if (!Equals(Widget.Manager, oldWidget.Manager))
             {
-                if (Current.Manager != null)
+                if (Widget.Manager != null)
                 {
                     _internalManager?.Dispose();
                     _internalManager = null;
@@ -737,50 +818,35 @@ public class Shortcuts : StatefulWidget
                 }
             }
 
-            if (_internalManager != null)
+            if (_internalManager is not null)
             {
-                _internalManager.Shortcuts = Current.ShortcutsMap;
+                _internalManager.Shortcuts = Widget.ShortcutsMap;
             }
         }
+
+        private KeyEventResult HandleOnKeyEvent(FocusNode node, KeyEvent @event) =>
+            node.Context is { } context ? Manager.HandleKeypress(context, @event) : KeyEventResult.Ignored;
 
         public override Widget Build(BuildContext context)
         {
             return new Focus(
-                child: Current.Child,
-                includeSemantics: Current.IncludeSemantics,
+                debugLabel: Widget.DebugLabel is not null
+                    ? $"{nameof(Shortcuts)}: {Widget.DebugLabel}"
+                    : nameof(Shortcuts),
                 canRequestFocus: false,
-                skipTraversal: true,
-                onKeyEvent: HandleKeyEvent);
+                onKeyEvent: HandleOnKeyEvent,
+                includeSemantics: Widget.IncludeSemantics,
+                child: Widget.Child);
         }
-
-        public override void Dispose()
-        {
-            _internalManager?.Dispose();
-
-            base.Dispose();
-        }
-
-        private KeyEventResult HandleKeyEvent(FocusNode node, KeyEvent @event)
-        {
-            Element? focusedElement = FocusManager.Instance.PrimaryFocus?.AttachmentElement;
-            return focusedElement == null
-                ? KeyEventResult.Ignored
-                : EffectiveManager.HandleKeypress(focusedElement, @event);
-        }
-    }
-
-    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
-    {
-        base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<ShortcutManager?>(
-            "manager", Manager, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new ShortcutMapProperty(
-            "shortcuts", ShortcutsMap, description: string.IsNullOrEmpty(DebugLabel) ? null : DebugLabel));
     }
 }
 
+/// <summary>
+/// A widget that binds key combinations to specific callbacks.
+/// </summary>
 public class CallbackShortcuts : StatelessWidget
 {
+    /// <summary>Creates a const <see cref="CallbackShortcuts"/> widget.</summary>
     public CallbackShortcuts(
         IReadOnlyDictionary<ShortcutActivator, System.Action> bindings,
         Widget child,
@@ -790,58 +856,83 @@ public class CallbackShortcuts : StatelessWidget
         Child = child ?? throw new ArgumentNullException(nameof(child));
     }
 
+    /// <summary>A map of key combinations to callbacks used to define the shortcut bindings.</summary>
     public IReadOnlyDictionary<ShortcutActivator, System.Action> Bindings { get; }
 
+    /// <summary>The widget below this widget in the tree.</summary>
     public Widget Child { get; }
+
+    // A helper function to make the stack trace more useful if the callback throws, by providing the
+    // activator and event as arguments that will appear in the stack trace.
+    private bool ApplyKeyEventBinding(ShortcutActivator activator, KeyEvent @event)
+    {
+        if (activator.Accepts(@event, HardwareKeyboard.Instance))
+        {
+            Bindings[activator]();
+            return true;
+        }
+
+        return false;
+    }
 
     public override Widget Build(BuildContext context)
     {
-        var intents = new Dictionary<ShortcutActivator, Intent>();
-        var actions = new Dictionary<Type, FlutterAction>();
-        foreach ((ShortcutActivator activator, System.Action callback) in Bindings)
-        {
-            var intent = new VoidCallbackIntent(callback);
-            intents.Add(activator, intent);
-        }
+        return new Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, @event) =>
+            {
+                KeyEventResult result = KeyEventResult.Ignored;
+                // Activates all key bindings that match, returns "handled" if any handle it.
+                foreach (ShortcutActivator activator in Bindings.Keys)
+                {
+                    result = ApplyKeyEventBinding(activator, @event) ? KeyEventResult.Handled : result;
+                }
 
-        actions.Add(typeof(VoidCallbackIntent), new VoidCallbackAction());
-        return new Shortcuts(
-            shortcuts: intents,
-            child: new Actions(actions, Child));
+                return result;
+            },
+            child: Child);
     }
 }
 
+/// <summary>
+/// An entry returned by <see cref="ShortcutRegistry.AddAll"/> that allows the caller to identify the
+/// shortcuts they registered with the <see cref="ShortcutRegistry"/> through the
+/// <see cref="ShortcutRegistrar"/>.
+/// </summary>
 public class ShortcutRegistryEntry : IDisposable
 {
-    private ShortcutRegistry? _registry;
-
+    // Tokens can only be created by the ShortcutRegistry.
     internal ShortcutRegistryEntry(ShortcutRegistry registry)
     {
-        _registry = registry;
+        Registry = registry;
     }
 
-    public void ReplaceAll(IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
-    {
-        if (_registry == null)
-        {
-            throw new ObjectDisposedException(nameof(ShortcutRegistryEntry));
-        }
+    /// <summary>The <see cref="ShortcutRegistry"/> that this entry was issued by.</summary>
+    public ShortcutRegistry Registry { get; }
 
-        _registry.ReplaceAll(this, shortcuts);
-    }
+    /// <summary>Replaces the given shortcut bindings in the <see cref="ShortcutRegistry"/> that this entry
+    /// was created from.</summary>
+    public void ReplaceAll(IReadOnlyDictionary<ShortcutActivator, Intent> value) => Registry.ReplaceAll(this, value);
 
-    public void Dispose()
-    {
-        ShortcutRegistry? registry = _registry;
-        _registry = null;
-        registry?.Remove(this);
-    }
+    /// <summary>
+    /// Called when the entry is no longer needed: the shortcuts associated with this entry are removed. The
+    /// entry must not be used afterwards.
+    /// </summary>
+    public virtual void Dispose() => Registry.DisposeEntry(this);
 }
 
+/// <summary>
+/// A class used by <see cref="ShortcutRegistrar"/> that allows adding or removing shortcut bindings by
+/// descendants of the <see cref="ShortcutRegistrar"/>.
+/// </summary>
 public class ShortcutRegistry : ChangeNotifier
 {
-    private readonly Dictionary<ShortcutRegistryEntry, IReadOnlyDictionary<ShortcutActivator, Intent>> _entries = [];
+    private readonly Dictionary<ShortcutRegistryEntry, IReadOnlyDictionary<ShortcutActivator, Intent>>
+        _registeredShortcuts = [];
+
     private bool _notificationScheduled;
+    private bool _disposed;
 
     /// <summary>Creates an instance of <see cref="ShortcutRegistry"/>.</summary>
     public ShortcutRegistry()
@@ -852,77 +943,54 @@ public class ShortcutRegistry : ChangeNotifier
         }
     }
 
+    public override void Dispose()
+    {
+        base.Dispose();
+        _disposed = true;
+    }
 
+    /// <summary>
+    /// Gets the combined shortcut bindings from all contexts that are registered with this
+    /// <see cref="ShortcutRegistry"/>.
+    /// </summary>
     public IReadOnlyDictionary<ShortcutActivator, Intent> Shortcuts
     {
         get
         {
-            var combined = new Dictionary<ShortcutActivator, Intent>();
-            foreach (IReadOnlyDictionary<ShortcutActivator, Intent> entry in _entries.Values)
+            _ = DebugAssertNotDisposed(this);
+            var result = new Dictionary<ShortcutActivator, Intent>();
+            foreach (IReadOnlyDictionary<ShortcutActivator, Intent> entry in _registeredShortcuts.Values)
             {
                 foreach ((ShortcutActivator activator, Intent intent) in entry)
                 {
-                    if (!combined.TryAdd(activator, intent))
-                    {
-                        throw new InvalidOperationException(
-                            $"A shortcut for {activator.DebugDescribeKeys()} is registered more than once.");
-                    }
+                    result[activator] = intent;
                 }
             }
 
-            return combined;
+            return result;
         }
     }
 
-    public ShortcutRegistryEntry AddAll(IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
+    /// <summary>
+    /// Adds all the shortcut bindings in the given map to this <see cref="ShortcutRegistry"/>, and returns
+    /// an entry for managing those bindings.
+    /// </summary>
+    public ShortcutRegistryEntry AddAll(IReadOnlyDictionary<ShortcutActivator, Intent> value)
     {
-        ArgumentNullException.ThrowIfNull(shortcuts);
+        ArgumentNullException.ThrowIfNull(value);
+        _ = DebugAssertNotDisposed(this);
+        DebugAssertions.Assert(value.Count > 0, "Cannot register an empty map of shortcuts");
         var entry = new ShortcutRegistryEntry(this);
-        _entries.Add(entry, shortcuts);
+        _registeredShortcuts[entry] = value;
+        DebugCheckForDuplicates();
         NotifyListenersNextFrame();
         return entry;
     }
 
-    public static ShortcutRegistry Of(BuildContext context)
-    {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "ShortcutRegistry.Of() requires a ShortcutRegistrar ancestor.");
-    }
-
-    public static ShortcutRegistry? MaybeOf(BuildContext context)
-    {
-        return context.DependOnInheritedWidgetOfExactType<ShortcutRegistrarScope>()?.Registry;
-    }
-
-    public override void Dispose()
-    {
-        _entries.Clear();
-        base.Dispose();
-    }
-
-    internal void ReplaceAll(
-        ShortcutRegistryEntry entry,
-        IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
-    {
-        ArgumentNullException.ThrowIfNull(shortcuts);
-        if (!_entries.ContainsKey(entry))
-        {
-            throw new InvalidOperationException("The shortcut registry entry is no longer registered.");
-        }
-
-        _entries[entry] = shortcuts;
-        NotifyListenersNextFrame();
-    }
-
-    internal void Remove(ShortcutRegistryEntry entry)
-    {
-        if (_entries.Remove(entry))
-        {
-            NotifyListenersNextFrame();
-        }
-    }
-
+    // Subscriber notification has to happen in the next frame because shortcuts are often registered that
+    // affect things in the overlay or different parts of the tree, and so can cause build ordering issues if
+    // notifications happen during the build. The _notificationScheduled check makes sure we only notify once
+    // per frame.
     private void NotifyListenersNextFrame()
     {
         if (_notificationScheduled)
@@ -930,22 +998,127 @@ public class ShortcutRegistry : ChangeNotifier
             return;
         }
 
+        SchedulerBinding.Instance.AddPostFrameCallback(
+            _ =>
+            {
+                _notificationScheduled = false;
+                if (!_disposed)
+                {
+                    NotifyListeners();
+                }
+            },
+            debugLabel: "ShortcutRegistry.notifyListeners");
         _notificationScheduled = true;
-        SchedulerBinding.Instance.AddPostFrameCallback(_ =>
+    }
+
+    /// <summary>
+    /// Returns the <see cref="ShortcutRegistry"/> that belongs to the <see cref="ShortcutRegistrar"/> which
+    /// most tightly encloses the given <see cref="BuildContext"/>.
+    /// </summary>
+    public static ShortcutRegistry Of(BuildContext context)
+    {
+        return MaybeOf(context)
+               ?? throw new FlutterError(
+                   $"Unable to find a {nameof(ShortcutRegistrar)} widget in the context.\n"
+                   + $"{nameof(ShortcutRegistrar)}.of() was called with a context that does not contain a "
+                   + $"{nameof(ShortcutRegistrar)} widget.\n"
+                   + $"No {nameof(ShortcutRegistrar)} ancestor could be found starting from the context that was "
+                   + $"passed to {nameof(ShortcutRegistrar)}.of().\n"
+                   + "The context used was:\n"
+                   + $"  {context}");
+    }
+
+    /// <summary>
+    /// Returns the <see cref="ShortcutRegistry"/> of the <see cref="ShortcutRegistrar"/> that most tightly
+    /// encloses the given <see cref="BuildContext"/>, or null.
+    /// </summary>
+    public static ShortcutRegistry? MaybeOf(BuildContext context)
+    {
+        return context.DependOnInheritedWidgetOfExactType<ShortcutRegistrarScope>()?.Registry;
+    }
+
+    // Replaces all the shortcuts associated with the given entry from this registry.
+    internal void ReplaceAll(ShortcutRegistryEntry entry, IReadOnlyDictionary<ShortcutActivator, Intent> value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        _ = DebugAssertNotDisposed(this);
+        DebugCheckEntryIsValid(entry);
+        _registeredShortcuts[entry] = value;
+        DebugCheckForDuplicates();
+        NotifyListenersNextFrame();
+    }
+
+    // Removes all the shortcuts associated with the given entry from this registry.
+    internal void DisposeEntry(ShortcutRegistryEntry entry)
+    {
+        DebugCheckEntryIsValid(entry);
+        if (_registeredShortcuts.Remove(entry))
         {
-            _notificationScheduled = false;
-            NotifyListeners();
-        });
+            NotifyListenersNextFrame();
+        }
+    }
+
+    private void DebugCheckEntryIsValid(ShortcutRegistryEntry entry)
+    {
+        if (!Constants.KDebugMode || _registeredShortcuts.ContainsKey(entry))
+        {
+            return;
+        }
+
+        if (ReferenceEquals(entry.Registry, this))
+        {
+            throw new FlutterError(
+                $"entry {Diagnostics.DescribeIdentity(entry)} is invalid.\n"
+                + "The entry has already been disposed of. Tokens are not valid after "
+                + "dispose is called on them, and should no longer be used.");
+        }
+
+        throw new FlutterError(
+            $"Foreign entry {Diagnostics.DescribeIdentity(entry)} used.\n"
+            + "This entry was not created by this registry, it was created by "
+            + $"{Diagnostics.DescribeIdentity(entry.Registry)}, and should be used with that "
+            + "registry instead.");
+    }
+
+    private void DebugCheckForDuplicates()
+    {
+        if (!Constants.KDebugMode)
+        {
+            return;
+        }
+
+        var previous = new Dictionary<ShortcutActivator, ShortcutRegistryEntry>();
+        foreach ((ShortcutRegistryEntry entry, IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
+                 in _registeredShortcuts)
+        {
+            foreach (ShortcutActivator shortcut in shortcuts.Keys)
+            {
+                if (previous.TryGetValue(shortcut, out ShortcutRegistryEntry? previousEntry))
+                {
+                    throw new FlutterError(
+                        $"{nameof(ShortcutRegistry)}: Received a duplicate registration for the "
+                        + $"shortcut {shortcut} in {Diagnostics.DescribeIdentity(entry)} and {previousEntry}.");
+                }
+
+                previous[shortcut] = entry;
+            }
+        }
     }
 }
 
+/// <summary>
+/// A widget that holds a <see cref="ShortcutRegistry"/> which allows descendants to add, remove, or replace
+/// shortcuts.
+/// </summary>
 public class ShortcutRegistrar : StatefulWidget
 {
+    /// <summary>Creates a const <see cref="ShortcutRegistrar"/>.</summary>
     public ShortcutRegistrar(Widget child, Key? key = null) : base(key)
     {
         Child = child ?? throw new ArgumentNullException(nameof(child));
     }
 
+    /// <summary>The widget below this widget in the tree.</summary>
     public Widget Child { get; }
 
     public override State CreateState() => new ShortcutRegistrarState();
@@ -955,33 +1128,31 @@ public class ShortcutRegistrar : StatefulWidget
         private readonly ShortcutRegistry _registry = new();
         private readonly ShortcutManager _manager = new();
 
-        private ShortcutRegistrar Current => (ShortcutRegistrar)StateWidget;
-
         public override void InitState()
         {
+            base.InitState();
             _registry.AddListener(HandleShortcutsChanged);
-            HandleShortcutsChanged();
         }
 
-        public override Widget Build(BuildContext context)
-        {
-            return new Shortcuts(
-                manager: _manager,
-                child: new ShortcutRegistrarScope(_registry, Current.Child));
-        }
+        // This shouldn't need to update the widget, and avoids calling setState during build phase.
+        private void HandleShortcutsChanged() => _manager.Shortcuts = _registry.Shortcuts;
 
         public override void Dispose()
         {
             _registry.RemoveListener(HandleShortcutsChanged);
             _registry.Dispose();
             _manager.Dispose();
-
             base.Dispose();
         }
 
-        private void HandleShortcutsChanged()
+        public override Widget Build(BuildContext context)
         {
-            _manager.Shortcuts = _registry.Shortcuts;
+            return new ShortcutRegistrarScope(
+                registry: _registry,
+                child: new Shortcuts(
+                    manager: _manager,
+                    debugLabel: "<Shortcut Registrar>",
+                    child: Widget.Child));
         }
     }
 }
@@ -995,8 +1166,6 @@ internal sealed class ShortcutRegistrarScope : InheritedWidget
 
     public ShortcutRegistry Registry { get; }
 
-    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
-    {
-        return !ReferenceEquals(((ShortcutRegistrarScope)oldWidget).Registry, Registry);
-    }
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
+        !Equals(Registry, ((ShortcutRegistrarScope)oldWidget).Registry);
 }

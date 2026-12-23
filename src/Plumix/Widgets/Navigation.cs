@@ -2177,7 +2177,8 @@ internal sealed class ModalScopeState : State<ModalScope>
     private Widget? _page;
 
     /// <summary>The scope the route hands focus to; owned by this state, as it is in Flutter.</summary>
-    internal FocusScopeNode FocusScopeNode { get; } = new();
+    internal FocusScopeNode FocusScopeNode { get; } =
+        new(debugLabel: $"{nameof(ModalScopeState)} Focus Scope");
 
     private ModalScope CurrentWidget => (ModalScope)StateWidget;
 

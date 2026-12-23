@@ -271,15 +271,15 @@ internal sealed class TestRadioGroupRegistry<T> : RadioGroupRegistry<T>
 {
     public HashSet<RadioClient<T>> Clients { get; } = [];
 
-    public override T? GroupValue => GroupValueField;
+    public T? GroupValue => GroupValueField;
 
     public T? GroupValueField { get; set; }
 
-    public override Action<T?> OnChanged => newValue => GroupValueField = newValue;
+    public Action<T?> OnChanged => newValue => GroupValueField = newValue;
 
-    public override void RegisterClient(RadioClient<T> radio) => Clients.Add(radio);
+    public void RegisterClient(RadioClient<T> radio) => Clients.Add(radio);
 
-    public override void UnregisterClient(RadioClient<T> radio) => Clients.Remove(radio);
+    public void UnregisterClient(RadioClient<T> radio) => Clients.Remove(radio);
 }
 
 /// <summary>Flutter's <c>TestRadioGroup</c>: hosts a <see cref="RadioGroup{T}"/> with a mutable value.</summary>
@@ -455,6 +455,13 @@ internal static class WidgetsTestUtils
     public static string DartPath(this Uri uri) => uri.IsAbsoluteUri
         ? uri.AbsolutePath
         : uri.OriginalString.Split('#')[0].Split('?')[0];
+
+    /// <summary>Dart's <c>Uri.fragment</c>, which also answers for a relative reference.</summary>
+    public static string DartFragment(this Uri uri)
+    {
+        int hash = uri.OriginalString.IndexOf('#');
+        return hash < 0 ? string.Empty : uri.OriginalString[(hash + 1)..];
+    }
 
     /// <summary>Dart's <c>Uri.queryParametersAll</c>.</summary>
     public static Dictionary<string, List<string>> DartQueryParametersAll(this Uri uri)

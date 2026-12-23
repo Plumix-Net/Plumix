@@ -122,7 +122,7 @@ public static class Router
         var scope = context.DependOnInheritedWidgetOfExactType<RouterScope>();
         if (scope is null)
         {
-            throw new InvalidOperationException(
+            throw new FlutterError(
                 "Router operation requested with a context that does not include a Router.\n"
                 + "The context used to retrieve the Router must be that of a widget that "
                 + "is a descendant of a Router widget.");
@@ -251,12 +251,7 @@ internal sealed class RouterState<T> : RouterStateBase<T>
         RegisterForRestoration(_routeInformation, "route");
         if (_routeInformation.Value is not null)
         {
-            if (CurrentWidget.RouteInformationParser is null)
-            {
-                throw new InvalidOperationException(
-                    "A routeInformationParser must be provided to restore a Router from its restoration data.");
-            }
-
+            DebugAssertions.Assert(CurrentWidget.RouteInformationParser is not null);
             ProcessRouteInformation(
                 _routeInformation.Value,
                 () => CurrentWidget.RouterDelegate.SetRestoredRoutePath);

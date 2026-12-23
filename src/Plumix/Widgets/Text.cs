@@ -87,12 +87,9 @@ public class Text : StatelessWidget
         TextHeightBehavior? textHeightBehavior,
         Color? selectionColor) : base(key)
     {
-        if (textScaler is not null && textScaleFactor is not null)
-        {
-            throw new ArgumentException(
-                "textScaleFactor is deprecated and cannot be specified when textScaler is specified.",
-                nameof(textScaleFactor));
-        }
+        DebugAssertions.Assert(
+            textScaler is null || textScaleFactor is null,
+            "textScaleFactor is deprecated and cannot be specified when textScaler is specified.");
 
         Data = data;
         TextSpan = textSpan;

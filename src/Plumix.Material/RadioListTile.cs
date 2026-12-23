@@ -539,17 +539,17 @@ public class RadioListTile<T> : StatefulWidget
                 _state = state;
             }
 
-            public override T? GroupValue => _state._registry is null
+            public T? GroupValue => _state._registry is null
                 ? _state.CurrentWidget.GroupValue
                 : _state._registry.GroupValue;
 
-            public override Action<T?> OnChanged => HandleChange;
+            public Action<T?> OnChanged => HandleChange;
 
-            public override void RegisterClient(RadioClient<T> radio)
+            public void RegisterClient(RadioClient<T> radio)
             {
             }
 
-            public override void UnregisterClient(RadioClient<T> radio)
+            public void UnregisterClient(RadioClient<T> radio)
             {
             }
 

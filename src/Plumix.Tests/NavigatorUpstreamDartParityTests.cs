@@ -926,7 +926,8 @@ public sealed class NavigatorUpstreamDartParityTests
                         return new MaterialPageRoute<bool>(
                             builder: context => new OnTapPage(
                                 id: "/",
-                                onTap: () => EventLoop.RunAsync(async () => firstReturnValue = (bool?)await Navigator.PushNamed(context, "/A"))),
+                                onTap: () => EventLoop.RunAsync(async () =>
+                                    firstReturnValue = (bool?)await Navigator.PushNamed(context, "/A"))),
                             settings: settings);
                     }
                     case "/A":
@@ -934,7 +935,8 @@ public sealed class NavigatorUpstreamDartParityTests
                         return new MaterialPageRoute<bool>(
                             builder: context => new OnTapPage(
                                 id: "A",
-                                onTap: () => EventLoop.RunAsync(async () => secondReturnValue = (bool?)await Navigator.PushNamed(context, "/B"))),
+                                onTap: () => EventLoop.RunAsync(async () =>
+                                    secondReturnValue = (bool?)await Navigator.PushNamed(context, "/B"))),
                             settings: settings);
                     }
                     case "/B":
@@ -1683,7 +1685,8 @@ public sealed class NavigatorUpstreamDartParityTests
             pageBuilder: (context, animation, secondaryAnimation) =>
             {
                 log.Add(
-                    $"building {ModalRoute.SettingsOf(context)!.Name} - canPop: {(ModalRoute.CanPopOf(context)!.Value ? "true" : "false")}");
+                    $"building {ModalRoute.SettingsOf(context)!.Name} - canPop: "
+                        + $"{(ModalRoute.CanPopOf(context)!.Value ? "true" : "false")}");
                 return new Placeholder();
             });
         tester.PumpWidget(new MaterialApp(
@@ -1715,7 +1718,8 @@ public sealed class NavigatorUpstreamDartParityTests
             pageBuilder: (context, animation, secondaryAnimation) =>
             {
                 log.Add(
-                    $"building {ModalRoute.SettingsOf(context)!.Name} - canPop: {(ModalRoute.CanPopOf(context)!.Value ? "true" : "false")}");
+                    $"building {ModalRoute.SettingsOf(context)!.Name} - canPop: "
+                        + $"{(ModalRoute.CanPopOf(context)!.Value ? "true" : "false")}");
                 return new Placeholder();
             }));
         Assert.Equal(expected, log);
@@ -5243,9 +5247,13 @@ public sealed class NavigatorUpstreamDartParityTests
         public SlideInOutPageRoute(WidgetBuilder bodyBuilder,
             RouteSettings? settings = null) : base(pageBuilder: (context, animation,
                 secondaryAnimation) => bodyBuilder(context), transitionsBuilder: (context, animation,
-                    secondaryAnimation, child) => new SlideTransition(position: new Tween<Offset>(
-                        begin: new Offset(1.0, 0.0),
-                            end: Offset.Zero).Animate(animation), child: new SlideTransition(position: new Tween<Offset>(begin: Offset.Zero, end: new Offset(-1.0, 0.0)).Animate(secondaryAnimation), child: child)), settings: settings)
+                    secondaryAnimation, child) => new SlideTransition(
+                        position: new Tween<Offset>(begin: new Offset(1.0, 0.0), end: Offset.Zero).Animate(animation),
+                        child: new SlideTransition(
+                            position: new Tween<Offset>(begin: Offset.Zero, end: new Offset(-1.0, 0.0))
+                                .Animate(secondaryAnimation),
+                            child: child)),
+                settings: settings)
         {
         }
 
@@ -5360,7 +5368,8 @@ public sealed class NavigatorUpstreamDartParityTests
                     exitingPageRoute.MarkForComplete();
                     if (hasPagelessRoute)
                     {
-                        IReadOnlyList<RouteTransitionRecord> pagelessRoutes = pageRouteToPagelessRoutes[exitingPageRoute]!;
+                        IReadOnlyList<RouteTransitionRecord> pagelessRoutes =
+                            pageRouteToPagelessRoutes[exitingPageRoute]!;
                         foreach (var pagelessRoute in pagelessRoutes)
                         {
                             pagelessRoute.MarkForComplete();

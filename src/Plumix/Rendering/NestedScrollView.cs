@@ -302,28 +302,26 @@ public class RenderSliverOverlapInjector : RenderSliver
         _currentLayoutExtent = Handle.LayoutExtent;
         // Flutter reads layoutExtent for both; the absorber always reports the same value for each.
         _currentMaxExtent = Handle.LayoutExtent;
-        if (_currentLayoutExtent == null || _currentMaxExtent == null)
-        {
-            throw new InvalidOperationException(
-                "SliverOverlapInjector has found no absorbed extent to inject.\n "
-                + "The SliverOverlapAbsorber must be an earlier descendant of a common "
-                + "ancestor Viewport, so that it will always be laid out before the "
-                + "SliverOverlapInjector during a particular frame.\n "
-                + "The SliverOverlapAbsorber is typically contained in the list of slivers "
-                + "provided by NestedScrollView.headerSliverBuilder.\n");
-        }
+        DebugAssertions.Assert(
+            _currentLayoutExtent != null && _currentMaxExtent != null,
+            "SliverOverlapInjector has found no absorbed extent to inject.\n "
+            + "The SliverOverlapAbsorber must be an earlier descendant of a common "
+            + "ancestor Viewport, so that it will always be laid out before the "
+            + "SliverOverlapInjector during a particular frame.\n "
+            + "The SliverOverlapAbsorber is typically contained in the list of slivers "
+            + "provided by NestedScrollView.headerSliverBuilder.\n");
 
         double clampedPaintExtent = Math.Min(
-            _currentLayoutExtent.Value,
+            _currentLayoutExtent!.Value,
             constraints.RemainingPaintExtent);
         double clampedLayoutExtent = Math.Min(
-            _currentLayoutExtent.Value - constraints.ScrollOffset,
+            _currentLayoutExtent!.Value - constraints.ScrollOffset,
             constraints.RemainingPaintExtent);
         Geometry = new SliverGeometry(
-            ScrollExtent: _currentLayoutExtent.Value,
+            ScrollExtent: _currentLayoutExtent!.Value,
             PaintExtent: Math.Max(0.0, clampedPaintExtent),
             LayoutExtent: Math.Max(0.0, clampedLayoutExtent),
-            MaxPaintExtent: _currentMaxExtent.Value);
+            MaxPaintExtent: _currentMaxExtent!.Value);
     }
 
     /// <summary>An injector has no content of its own to paint.</summary>
