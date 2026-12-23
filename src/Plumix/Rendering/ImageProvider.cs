@@ -588,7 +588,7 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
     }
 }
 
-public sealed class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
+public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 {
     public MemoryImage(byte[] bytes, double scale = 1.0)
     {
@@ -613,7 +613,10 @@ public sealed class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryI
 
     public bool Equals(MemoryImage? other)
     {
-        return other is not null && ReferenceEquals(Bytes, other.Bytes) && Scale.Equals(other.Scale);
+        return other is not null
+               && other.GetType() == GetType()
+               && ReferenceEquals(Bytes, other.Bytes)
+               && Scale.Equals(other.Scale);
     }
 
     public override bool Equals(object? obj) => Equals(obj as MemoryImage);

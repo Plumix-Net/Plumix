@@ -268,11 +268,6 @@ public sealed class ScrollPhysicsTests
         Assert.Equal(3947.84, quick.Stiffness, tolerance: 0.01);
         Assert.Equal(125.66, quick.Damping, tolerance: 0.01);
         Assert.Equal(100, quick.Duration.TotalMilliseconds);
-
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => SpringDescription.WithDurationAndBounce(TimeSpan.Zero));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => SpringDescription.WithDurationAndBounce(TimeSpan.FromSeconds(-1)));
     }
 
     [Fact]

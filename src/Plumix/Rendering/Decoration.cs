@@ -1,3 +1,4 @@
+using Plumix.Widgets;
 using Plumix.UI;
 using Plumix.Foundation;
 using Plumix.Painting;
@@ -259,10 +260,7 @@ public readonly record struct BorderSide : IDiagnosticable
     /// Creates a [BorderSide] that represents the addition of the two given [BorderSide]s.
     public static BorderSide Merge(BorderSide a, BorderSide b)
     {
-        if (!CanMerge(a, b))
-        {
-            throw new ArgumentException("The given border sides cannot be merged.");
-        }
+        DebugAssertions.Assert(CanMerge(a, b), "canMerge(a, b)");
 
         bool aIsNone = a.Style == BorderStyle.None && a.Width == 0.0;
         bool bIsNone = b.Style == BorderStyle.None && b.Width == 0.0;

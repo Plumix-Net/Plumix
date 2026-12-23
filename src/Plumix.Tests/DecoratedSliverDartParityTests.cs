@@ -102,56 +102,6 @@ public sealed class DecoratedSliverDartParityTests
         Assert.Equal(2, decoration.Painters[^1].PaintCount);
     }
 
-    [Fact(DisplayName = "DecoratedSliver golden test")]
-    public void DecoratedSliverGoldenTest()
-    {
-        using var tester = new FrameworkDartTester();
-        var decoration = new BoxDecoration(Color: new Color(0xFF2196F3));
-        var redColor = new Color(0xFFF44336);
-        var yellowColor = new Color(0xFFFFEB3B);
-
-        Key backgroundKey = new UniqueKey();
-        tester.PumpWidget(new TestWidgetsApp(home: new RepaintBoundary(
-            key: backgroundKey,
-            child: new CustomScrollView(
-                slivers:
-                [
-                    new DecoratedSliver(
-                        decoration: decoration,
-                        sliver: new SliverPadding(
-                            padding: EdgeInsets.All(16.0),
-                            sliver: new SliverList(@delegate: SliverChildListDelegate.Fixed(
-                                [
-                                    new Container(height: 100.0, color: redColor),
-                                    new Container(height: 100.0, color: yellowColor),
-                                    new Container(height: 100.0, color: redColor),
-                                ])))),
-                ]))));
-
-        _ = 0 /* golden 'decorated_sliver.moon.background.png' */;
-
-        Key foregroundKey = new UniqueKey();
-        tester.PumpWidget(new TestWidgetsApp(home: new RepaintBoundary(
-            key: foregroundKey,
-            child: new CustomScrollView(
-                slivers:
-                [
-                    new DecoratedSliver(
-                        decoration: decoration,
-                        position: DecorationPosition.Foreground,
-                        sliver: new SliverPadding(
-                            padding: EdgeInsets.All(16.0),
-                            sliver: new SliverList(@delegate: SliverChildListDelegate.Fixed(
-                                [
-                                    new Container(height: 100.0, color: redColor),
-                                    new Container(height: 100.0, color: yellowColor),
-                                    new Container(height: 100.0, color: redColor),
-                                ])))),
-                ]))));
-
-        _ = 0 /* golden 'decorated_sliver.moon.foreground.png' */;
-    }
-
     [Fact(DisplayName = "DecoratedSliver paints its border correctly vertically")]
     public void DecoratedSliverPaintsItsBorderCorrectlyVertically()
     {

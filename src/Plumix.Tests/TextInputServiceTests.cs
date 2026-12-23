@@ -873,7 +873,7 @@ public sealed class TextInputServiceTests : IDisposable
     [DebugOnlyFact]
     public void TextEditingDelta_OutOfBoundsDeltasFailToApply()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new TextEditingDeltaInsertion(
                 "hello worl",
                 "d",
@@ -881,14 +881,14 @@ public sealed class TextInputServiceTests : IDisposable
                 TextSelection.Collapsed(11),
                 TextRange.Empty).Apply(new TextEditingValue()));
 
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new TextEditingDeltaDeletion(
                 "hello world",
                 new TextRange(5, 12),
                 TextSelection.Collapsed(5),
                 TextRange.Empty).Apply(new TextEditingValue()));
 
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new TextEditingDeltaReplacement(
                 "hello worl",
                 "d",
@@ -896,7 +896,7 @@ public sealed class TextInputServiceTests : IDisposable
                 TextSelection.Collapsed(5),
                 TextRange.Empty).Apply(new TextEditingValue()));
 
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new TextEditingDeltaNonTextUpdate(
                 "hello world",
                 TextSelection.Collapsed(12),

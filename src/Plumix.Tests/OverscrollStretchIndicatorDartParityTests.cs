@@ -163,7 +163,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(0.0, 250.0), box2.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(0.0, 500.0), box3.LocalToGlobal(Offset.Zero));
-        _ = 0 /* golden 'overscroll_stretch.vertical.start.png' */;
 
         TestGesture gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -174,7 +173,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dy > 255.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dy > 510.0);
-        _ = 0 /* golden 'overscroll_stretch.vertical.start.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -191,7 +189,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(-150.0, box1.LocalToGlobal(Offset.Zero).Dy);
         Assert.Equal(100.0, box2.LocalToGlobal(Offset.Zero).Dy);
         Assert.Equal(350.0, box3.LocalToGlobal(Offset.Zero).Dy);
-        _ = 0 /* golden 'overscroll_stretch.vertical.end.png' */;
 
         gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -202,7 +199,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dy < -165);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dy < 90.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dy < 350.0);
-        _ = 0 /* golden 'overscroll_stretch.vertical.end.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -245,7 +241,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dy < 350.0);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dy < 100.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dy < -150.0);
-        _ = 0 /* golden 'overscroll_stretch.vertical.reverse.png' */;
     }
 
     [Fact(DisplayName = "Stretch overscroll works in reverse - horizontal")]
@@ -280,7 +275,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dx < 500.0);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx < 200.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx < -100.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.reverse.png' */;
     }
 
     [Fact(DisplayName = "Stretch overscroll works in reverse - horizontal - RTL")]
@@ -312,7 +306,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(300.0, 0.0), box2.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(600.0, 0.0), box3.LocalToGlobal(Offset.Zero));
-        _ = 0 /* golden 'overscroll_stretch.horizontal.reverse.rtl.start.png' */;
 
         TestGesture gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -324,7 +317,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx > 305.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx > 610.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.reverse.rtl.start.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -341,7 +333,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(-100.0, box1.LocalToGlobal(Offset.Zero).Dx);
         Assert.Equal(200.0, box2.LocalToGlobal(Offset.Zero).Dx);
         Assert.Equal(500.0, box3.LocalToGlobal(Offset.Zero).Dx);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.reverse.rtl.end.png' */;
 
         gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -352,7 +343,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dx < -116.0);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx < 190.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx < 500.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.reverse.rtl.end.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -385,7 +375,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(300.0, 0.0), box2.LocalToGlobal(Offset.Zero));
         Assert.Equal(new Offset(600.0, 0.0), box3.LocalToGlobal(Offset.Zero));
-        _ = 0 /* golden 'overscroll_stretch.horizontal.start.png' */;
 
         TestGesture gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -396,7 +385,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(Offset.Zero, box1.LocalToGlobal(Offset.Zero));
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx > 305.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx > 610.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.start.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -413,7 +401,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.Equal(-100.0, box1.LocalToGlobal(Offset.Zero).Dx);
         Assert.Equal(200.0, box2.LocalToGlobal(Offset.Zero).Dx);
         Assert.Equal(500.0, box3.LocalToGlobal(Offset.Zero).Dx);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.end.png' */;
 
         gesture = tester.StartGesture(
             tester.GetCenter(Find.ByType<CustomScrollView>()),
@@ -424,7 +411,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dx < -116.0);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx < 190.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx < 500.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.end.stretched.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();
@@ -473,7 +459,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Assert.True(box1.LocalToGlobal(Offset.Zero).Dx < 500.0);
         Assert.True(box2.LocalToGlobal(Offset.Zero).Dx < 200.0);
         Assert.True(box3.LocalToGlobal(Offset.Zero).Dx < -100.0);
-        _ = 0 /* golden 'overscroll_stretch.horizontal.rtl.png' */;
     }
 
     [Fact(DisplayName = "Disallow stretching overscroll")]
@@ -658,7 +643,6 @@ public sealed class OverscrollStretchIndicatorDartParityTests
         Finds.OneWidget(Find.Text("Index 1"));
         Assert.True(tester.GetCenter(Find.Text("Index 1")).Dy > 0);
         // Image should not show the text overlapping the red area below the list.
-        _ = 0 /* golden 'overscroll_stretch.no_overflow.png' */;
 
         gesture.Up();
         tester.PumpAndSettle();

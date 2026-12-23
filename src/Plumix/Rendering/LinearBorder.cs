@@ -1,4 +1,5 @@
 using Plumix.UI;
+using Plumix.Widgets;
 using Path = Plumix.UI.Path;
 
 namespace Plumix.Rendering;
@@ -10,11 +11,7 @@ public sealed record LinearBorderEdge
 {
     public LinearBorderEdge(double size = 1.0, double alignment = 0.0)
     {
-        if (size < 0.0 || size > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(size), "The size argument must be between 0.0 and 1.0.");
-        }
-
+        DebugAssertions.Assert(size >= 0.0 && size <= 1.0, "size >= 0.0 && size <= 1.0");
         Size = size;
         Alignment = alignment;
     }
@@ -44,15 +41,13 @@ public sealed record LinearBorderEdge
         var builder = new System.Text.StringBuilder("LinearBorderEdge(");
         if (Size != 1.0)
         {
-            builder.Append(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"size: {Size}");
+            builder.Append($"size: {DartFormat.Number(Size)}");
         }
 
         if (Alignment != 0.0)
         {
             builder.Append(Size != 1.0 ? ", " : string.Empty)
-                .Append(System.Globalization.CultureInfo.InvariantCulture, $"alignment: {Alignment}");
+                .Append($"alignment: {DartFormat.Number(Alignment)}");
         }
 
         builder.Append(')');
@@ -272,20 +267,31 @@ public sealed record LinearBorder : OutlinedBorder
 
     private static void DrawEdge(Canvas canvas, Rect rect, Color color)
     {
-        // A zero-width paint: a degenerate edge strokes as a one-device-pixel hairline.
-        var paint = new Paint { Color = color };
+        // A degenerate edge strokes as a one-device-pixel hairline.
+        bool isHairline = rect.Width == 0.0 || rect.Height == 0.0;
+        var paint = new Paint
+        {
+            Color = color,
+            StrokeWidth = 0.0,
+            Style = isHairline ? PaintingStyle.Stroke : PaintingStyle.Fill,
+        };
+        var path = new Path();
+        path.MoveTo(rect.Left, rect.Top);
         if (rect.Width == 0.0)
         {
-            canvas.DrawLine(rect.TopLeft, new Offset(rect.Left, rect.Bottom), paint);
-            return;
+            path.LineTo(rect.Left, rect.Bottom);
         }
-
-        if (rect.Height == 0.0)
+        else if (rect.Height == 0.0)
         {
-            canvas.DrawLine(rect.TopLeft, new Offset(rect.Right, rect.Top), paint);
-            return;
+            path.LineTo(rect.Right, rect.Top);
+        }
+        else
+        {
+            path.LineTo(rect.Right, rect.Top);
+            path.LineTo(rect.Right, rect.Bottom);
+            path.LineTo(rect.Left, rect.Bottom);
         }
 
-        canvas.DrawRect(rect, paint);
+        canvas.DrawPath(path, paint);
     }
 }

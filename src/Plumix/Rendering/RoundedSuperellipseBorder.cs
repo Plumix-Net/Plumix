@@ -219,12 +219,12 @@ internal sealed record RoundedSuperellipseToCircleBorder : OutlinedBorder
 
     public override Path GetInnerPath(Rect rect, TextDirection? textDirection = null)
     {
-        return Fallback.GetInnerPath(rect, textDirection);
+        return BuildPath(rect, textDirection, -LerpDouble(Side.Width, 0.0, Side.StrokeAlign));
     }
 
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
     {
-        return Fallback.GetOuterPath(rect, textDirection);
+        return BuildPath(rect, textDirection, inflation: null);
     }
 
     public override bool PreferPaintInterior => true;
@@ -235,17 +235,53 @@ internal sealed record RoundedSuperellipseToCircleBorder : OutlinedBorder
         Paint paint,
         TextDirection? textDirection = null)
     {
-        Fallback.PaintInterior(canvas, rect, paint, textDirection);
+        if (Geometry.AdjustBorderRadius(rect, textDirection) == Rendering.BorderRadius.Zero)
+        {
+            canvas.DrawRect(Geometry.AdjustRect(rect), paint);
+            return;
+        }
+
+        canvas.DrawRSuperellipse(BuildShape(rect, textDirection, inflation: null), paint);
     }
 
     public override void Paint(Canvas canvas, Rect rect, TextDirection? textDirection = null)
     {
-        Fallback.Paint(canvas, rect, textDirection);
+        if (Side.Style == BorderStyle.None)
+        {
+            return;
+        }
+
+        canvas.DrawRSuperellipse(BuildShape(rect, textDirection, Side.StrokeOffset / 2.0), Side.ToPaint());
     }
 
-    private RoundedRectangleToCircleBorder Fallback =>
-        new(Side, BorderRadius, Circularity, Eccentricity);
+    public override string ToString() => Geometry.Describe("RoundedSuperellipseBorder");
 
+    public bool Equals(RoundedSuperellipseToCircleBorder? other)
+    {
+        return other is not null
+               && other.Side == Side
+               && other.BorderRadius == BorderRadius
+               && other.Circularity == Circularity;
+    }
+
+    public override int GetHashCode() => HashCode.Combine(Side, BorderRadius, Circularity);
+
+    // Dart: _ShapeToCircleBorder, whose rect and radius adjustments both morphs share.
+    private RoundedRectangleToCircleBorder Geometry => new(Side, BorderRadius, Circularity, Eccentricity);
+
+    private RSuperellipse BuildShape(Rect rect, TextDirection? textDirection, double? inflation)
+    {
+        RSuperellipse shape = Geometry.AdjustBorderRadius(rect, textDirection)
+            .ToRSuperellipse(Geometry.AdjustRect(rect));
+        return inflation is { } amount ? shape.Inflate(amount) : shape;
+    }
+
+    private Path BuildPath(Rect rect, TextDirection? textDirection, double? inflation)
+    {
+        var path = new Path();
+        path.AddRSuperellipse(BuildShape(rect, textDirection, inflation));
+        return path;
+    }
     private static RoundedSuperellipseToCircleBorder CopyWithValues(
         BorderSide side,
         BorderRadiusGeometry borderRadius,
