@@ -6,6 +6,7 @@ using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
+using static Plumix.Tests.UpstreamDartMatchers;
 using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
@@ -2307,5 +2308,170 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
                     label: new Text("X"))))));
             Assert.Equal(Size.Zero, tester.GetSize(Find.ByType<ElevatedButton>()));
         }
+    }
+
+    [Fact(DisplayName = "testName")]
+    public void TestName()
+    {
+        foreach (double textScaleFactor in TextScaleFactorOptions)
+        {
+            foreach (var textDirection in TextDirectionOptions)
+            {
+                foreach (var icon in IconOptions)
+                {
+                    string testName = string.Join(", ", ((string[])[
+                        $"ElevatedButton, text scale {textScaleFactor}",
+                        ..(icon is not null ? (IEnumerable<string>)["with icon"] : []),
+                        ..(textDirection == TextDirection.Rtl ? (IEnumerable<string>)["RTL"] : [])
+                    ]));
+                    using FrameworkDartTester tester = CreateTester();
+                    tester.PumpWidget(new MaterialApp(
+                        theme: new ThemeData(
+                            useMaterial3: false,
+                            colorScheme: ColorScheme.Light(),
+                            elevatedButtonTheme: new ElevatedButtonThemeData(style: ElevatedButton.StyleFrom(
+                                minimumSize: new Size(
+                                64,
+                                36)))),
+                        home: new Builder(builder: _ =>
+                        {
+                            return MediaQuery.WithClampedTextScaling(
+                                minScaleFactor: textScaleFactor,
+                                maxScaleFactor: textScaleFactor,
+                                child: new Directionality(
+                                    textDirection: textDirection,
+                                    child: new Scaffold(body: new Center(child: icon is null
+                                        ? new ElevatedButton(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            child: new Text("button", key: LabelKey))
+                                        : ElevatedButton.Icon(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            icon: icon,
+                                            label: new Text("button", key: LabelKey))))));
+                        })));
+
+                    Element paddingElement = tester.Element(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByType<Padding>()));
+                    Assert.Equal(textDirection, Directionality.Of(paddingElement));
+                    var paddingWidget = ((Padding)paddingElement.Widget);
+
+                    // Compute expected padding, and check.
+                    double expectedStart = icon is not null
+                        ? PaddingWithIconStart[textScaleFactor]
+                        : PaddingWithoutIconStart[textScaleFactor];
+                    double expectedEnd = icon is not null
+                        ? PaddingWithIconEnd[textScaleFactor]
+                        : PaddingWithoutIconEnd[textScaleFactor];
+                    EdgeInsets expectedPadding = EdgeInsetsDirectional.FromSTEB(
+                        expectedStart,
+                        0,
+                        expectedEnd,
+                        0).Resolve(textDirection);
+
+                    Assert.Equal(expectedPadding, paddingWidget.Insets.Resolve(textDirection));
+
+                    // Measure padding in terms of the difference between the button and its label child
+                    // and check that.
+                    RenderBox labelRenderBox = tester.RenderObject<RenderBox>(Find.ByKey(LabelKey));
+                    Rect labelBounds = GlobalBounds(labelRenderBox);
+                    RenderBox? iconRenderBox = icon is null
+                        ? null
+                        : tester.RenderObject<RenderBox>(Find.ByKey(IconKey));
+                    Rect? iconBounds = icon is null ? null : GlobalBounds(iconRenderBox!);
+                    Rect childBounds = icon is null ? labelBounds : labelBounds.ExpandToInclude(iconBounds!.Value);
+
+                    // We measure the `InkResponse` descendant of the button
+                    // element, because the button has a larger `RenderBox`
+                    // which accommodates the minimum tap target with a height
+                    // of 48.
+                    RenderBox buttonRenderBox = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByWidgetPredicate(widget => widget is InkResponse)));
+                    Rect buttonBounds = GlobalBounds(buttonRenderBox);
+                    EdgeInsets visuallyMeasuredPadding = PaddingBetween(parent: buttonBounds, child: childBounds);
+
+                    // Since there is a requirement of a minimum width of 64
+                    // and a minimum height of 36 on material buttons, the visual
+                    // padding of smaller buttons may not match their settings.
+                    // Therefore, we only test buttons that are large enough.
+                    if (buttonBounds.Width > 64)
+                    {
+                        Assert.Equal(expectedPadding.Left, visuallyMeasuredPadding.Left);
+                        Assert.Equal(expectedPadding.Right, visuallyMeasuredPadding.Right);
+                    }
+
+                    if (buttonBounds.Height > 36)
+                    {
+                        Assert.Equal(expectedPadding.Top, visuallyMeasuredPadding.Top);
+                        Assert.Equal(expectedPadding.Bottom, visuallyMeasuredPadding.Bottom);
+                    }
+
+                    // Check the gap between the icon and the label
+                    if (icon is not null)
+                    {
+                        double gapWidth = textDirection == TextDirection.Ltr
+                            ? labelBounds.Left - iconBounds!.Value.Right
+                            : iconBounds!.Value.Left - labelBounds.Right;
+                        Assert.Equal(PaddingWithIconGap[textScaleFactor], gapWidth);
+                    }
+
+                    // Check the text's height - should be consistent with the textScaleFactor.
+                    RenderBox textRenderObject = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(LabelKey),
+                        matching: Find.ByElementPredicate(element => element.Widget is RichText)));
+                    double textHeight = textRenderObject.PaintBounds.Size.Height;
+                    double expectedTextHeight = 14 * textScaleFactor;
+                    Near(expectedTextHeight, textHeight, 0.5);
+                }
+            }
+        }
+    }
+
+    [Fact(DisplayName = "M3E ElevatedButton resolves selected and unselected colors")]
+    public void M3EElevatedButtonResolvesSelectedAndUnselectedColors()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        void PumpButton(bool isSelected)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(
+                    elevatedButtonTheme: new ElevatedButtonThemeData(variant: StyleVariant.Material3Expressive)),
+                home: new Center(child: new ElevatedButton(
+                    isSelected: isSelected,
+                    onPressed: () => { },
+                    child: new Text("Button")))));
+        }
+
+        PumpButton(false);
+        Assert.Equal(
+            Theme.Of(tester.Element(Find.ByType<ElevatedButton>())).ColorScheme.SurfaceContainerLow,
+            tester.Widget<Material.Material>(Find.Descendant(
+                of: Find.ByType<ElevatedButton>(),
+                matching: Find.ByType<Material.Material>())).Color);
+
+        PumpButton(true);
+        Assert.Equal(
+            Theme.Of(tester.Element(Find.ByType<ElevatedButton>())).ColorScheme.Primary,
+            tester.Widget<Material.Material>(Find.Descendant(
+                of: Find.ByType<ElevatedButton>(),
+                matching: Find.ByType<Material.Material>())).Color);
+    }
+
+    [Fact(DisplayName = "M3E ElevatedButton uses size variants")]
+    public void M3EElevatedButtonUsesSizeVariants()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(
+            theme: new ThemeData(
+                elevatedButtonTheme: new ElevatedButtonThemeData(variant: StyleVariant.Material3Expressive)),
+            home: new Center(child: new ElevatedButton(
+                style: new ButtonStyle(SizeVariant: ButtonSizeVariant.Medium),
+                onPressed: () => { },
+                child: new Text("Button")))));
+
+        Assert.Equal(56.0, tester.GetSize(Find.ByType<ElevatedButton>()).Height);
     }
 }

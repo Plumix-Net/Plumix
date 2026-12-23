@@ -72,7 +72,7 @@ public sealed class DataTableThemeUpstreamDartParityTests : UpstreamDartTestBase
         List<string> description = builder.Properties.Where(
             node => !node.IsFiltered(DiagnosticLevel.Info)).Select<DiagnosticsNode, string>(
                 node => node.ToString()).ToList();
-        string resolver = WidgetStateProperty<Color?>.ResolveWith(_ => null).ToString()!;
+        string resolver = Diagnostics.DescribeValue(WidgetStateProperty<Color?>.ResolveWith(_ => null));
 
         Assert.Equal($"decoration: BoxDecoration(color: {new Color(0xfffffff0)})", description[0]);
         Assert.Equal($"dataRowColor: {resolver}", description[1]);
@@ -526,4 +526,11 @@ public sealed class DataTableThemeUpstreamDartParityTests : UpstreamDartTestBase
     }
 
     private static Finder FindFirstContainerFor(string text) => Find.WidgetWithText<Container>(text).First;
+
+    [Fact(DisplayName = "DataTableThemeData copyWith, ==, hashCode basics")]
+    public void DataTableThemeDataCopyWithHashCodeBasics()
+    {
+        Assert.Equal(new DataTableThemeData().CopyWith(), new DataTableThemeData());
+        Assert.Equal(new DataTableThemeData().CopyWith().GetHashCode(), new DataTableThemeData().GetHashCode());
+    }
 }

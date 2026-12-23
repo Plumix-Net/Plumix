@@ -169,7 +169,7 @@ public static class Diagnostics
         {
             null => "null",
             bool flag => flag ? "true" : "false",
-            string text => text,
+            string literal => literal,
             TimeSpan duration => DescribeDuration(duration),
             // dart:ui's `Size.toString` and `Offset.toString`; Avalonia's own spell them `w, h`.
             Size size => $"Size({Fixed(size.Width)}, {Fixed(size.Height)})",
@@ -188,7 +188,10 @@ public static class Diagnostics
             System.Collections.IList list => $"[{string.Join(", ", list.Cast<object?>().Select(DescribeValue))}]",
             IFormattable formattable when value is not Enum =>
                 formattable.ToString(null, CultureInfo.InvariantCulture),
-            _ => value.ToString() ?? string.Empty,
+            // Dart's default `Object.toString`; .NET's prints the full type name.
+            _ => value.ToString() is { } text && text != value.GetType().ToString()
+                ? text
+                : $"Instance of '{DescribeType(value.GetType())}'",
         };
     }
 

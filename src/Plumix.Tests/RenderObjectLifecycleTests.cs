@@ -171,7 +171,7 @@ public sealed class RenderObjectLifecycleTests
         if (Constants.KDebugMode)
         {
             string dump = layer.ToStringDeep(minLevel: DiagnosticLevel.Debug);
-            Assert.Contains("owner: System.Object", dump, StringComparison.Ordinal);
+            Assert.Contains("owner: Instance of 'Object'", dump, StringComparison.Ordinal);
             Assert.Contains("creator: creator", dump, StringComparison.Ordinal);
             Assert.Contains("engine layer: TestEngineLayer", dump, StringComparison.Ordinal);
             Assert.Contains("handles: 1", dump, StringComparison.Ordinal);

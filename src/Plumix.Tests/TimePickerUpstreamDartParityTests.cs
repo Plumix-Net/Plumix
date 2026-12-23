@@ -2700,4 +2700,121 @@ public sealed class TimePickerUpstreamDartParityTests : UpstreamDartTestBase
         tester.Tap(Find.Text(materialLocalizations.OkButtonLabel));
         tester.PumpAndSettle(TimeSpan.FromSeconds(1));
     }
+
+    [Fact(DisplayName = "Material3 - Dial background uses correct default color")]
+    public void Material3DialBackgroundUsesCorrectDefaultColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var theme = new ThemeData();
+        Widget BuildTimePicker(ThemeData themeData)
+        {
+            return new MaterialApp(
+                theme: themeData,
+                home: new Material.Material(child: new Center(child: new Builder(builder: context =>
+                {
+                    return new ElevatedButton(
+                        child: new Text("X"),
+                        onPressed: () =>
+                        {
+                            MaterialTimePickers.ShowTimePicker(
+                                context: context,
+                                initialTime: new TimeOfDay(hour: 7, minute: 0));
+                        });
+                }))));
+        }
+
+        tester.PumpWidget(BuildTimePicker(theme));
+
+        // Open the time picker dialog.
+        tester.Tap(Find.Text("X"));
+        tester.PumpAndSettle();
+
+        // Test default dial background color.
+        RenderBox dial = tester.FirstRenderObject<RenderBox>(Find.ByType<CustomPaint>());
+        PaintAssert.Paints(
+            dial,
+            PaintPattern.Paints
+                .Circle(color: theme.ColorScheme.SurfaceContainerHighest)
+                .Circle(color: new Color(theme.ColorScheme.Primary.Value)));
+
+        tester.Tap(Find.Text(OkString)); // dismiss the dialog
+        tester.PumpAndSettle();
+
+        // Test dial background color when theme color scheme is changed.
+        theme = theme.CopyWith(colorScheme: theme.ColorScheme.CopyWith(surfaceVariant: new Color(0xffff0000)));
+        tester.PumpWidget(BuildTimePicker(theme));
+
+        // Open the time picker dialog.
+        tester.Tap(Find.Text("X"));
+        tester.PumpAndSettle();
+
+        dial = tester.FirstRenderObject<RenderBox>(Find.ByType<CustomPaint>());
+        PaintAssert.Paints(
+            dial,
+            PaintPattern.Paints
+                .Circle(color: theme.ColorScheme.SurfaceContainerHighest)
+                .Circle(color: new Color(theme.ColorScheme.Primary.Value)));
+    }
+
+    [Fact(DisplayName = "Barrier color")]
+    public void BarrierColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Material
+            .Material(child: new Center(child: new Builder(builder: context =>
+        {
+            return new ElevatedButton(
+                child: new Text("X"),
+                onPressed: () => MaterialTimePickers.ShowTimePicker(
+                    context: context,
+                    initialTime: new TimeOfDay(hour: 7, minute: 0)));
+        })))));
+
+        // Open the dialog.
+        tester.Tap(Find.ByType<ElevatedButton>());
+        tester.PumpAndSettle();
+        Assert.Equal(MaterialColors.Black54, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+
+        // Dismiss the dialog.
+        tester.TapAt(new Offset(10.0, 10.0));
+
+        tester.PumpWidget(new MaterialApp(home: new Material
+            .Material(child: new Center(child: new Builder(builder: context =>
+        {
+            return new ElevatedButton(
+                child: new Text("X"),
+                onPressed: () => MaterialTimePickers.ShowTimePicker(
+                    context: context,
+                    barrierColor: MaterialColors.Pink,
+                    initialTime: new TimeOfDay(hour: 7, minute: 0)));
+        })))));
+
+        // Open the dialog.
+        tester.Tap(Find.ByType<ElevatedButton>());
+        tester.PumpAndSettle();
+        Assert.Equal(MaterialColors.Pink, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+    }
+
+    [Fact(DisplayName = "Barrier Label")]
+    public void BarrierLabel()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Material
+            .Material(child: new Center(child: new Builder(builder: context =>
+        {
+            return new ElevatedButton(
+                child: new Text("X"),
+                onPressed: () => MaterialTimePickers.ShowTimePicker(
+                    context: context,
+                    barrierLabel: "Custom Label",
+                    initialTime: new TimeOfDay(hour: 7, minute: 0)));
+        })))));
+
+        // Open the dialog.
+        tester.Tap(Find.ByType<ElevatedButton>());
+        tester.PumpAndSettle();
+        Assert.Equal(
+            "Custom Label",
+            tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).SemanticsLabel);
+    }
 }

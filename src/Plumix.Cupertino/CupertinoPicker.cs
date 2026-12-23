@@ -440,39 +440,41 @@ internal sealed class CupertinoPickerSemantics : SingleChildRenderObjectWidget
 
 internal sealed class RenderCupertinoPickerSemantics : RenderProxyBox
 {
-    private FixedExtentScrollController _controller;
+    private FixedExtentScrollController _controller = null!;
     private TextDirection _textDirection;
     private int _currentIndex;
 
-    public RenderCupertinoPickerSemantics(
-        FixedExtentScrollController controller,
-        TextDirection textDirection)
+    public RenderCupertinoPickerSemantics(FixedExtentScrollController controller, TextDirection textDirection)
     {
-        _controller = controller;
         _textDirection = textDirection;
-        _currentIndex = controller.InitialItem;
+        UpdateController(null, controller);
     }
 
     public FixedExtentScrollController Controller
     {
         get => _controller;
-        set
+        set => UpdateController(_controller, value);
+    }
+
+    // This method exists to allow controller to be non-null. It is only called with a null oldValue from constructor.
+    private void UpdateController(FixedExtentScrollController? oldValue, FixedExtentScrollController value)
+    {
+        if (ReferenceEquals(value, oldValue))
         {
-            if (ReferenceEquals(value, _controller))
-            {
-                return;
-            }
-
-            if (Attached)
-            {
-                _controller.RemoveListener(HandleScrollUpdate);
-                value.AddListener(HandleScrollUpdate);
-            }
-
-            _controller = value;
-            _currentIndex = value.InitialItem;
-            MarkNeedsSemanticsUpdate();
+            return;
         }
+
+        if (oldValue is not null)
+        {
+            oldValue.RemoveListener(HandleScrollUpdate);
+        }
+        else
+        {
+            _currentIndex = value.InitialItem;
+        }
+
+        value.AddListener(HandleScrollUpdate);
+        _controller = value;
     }
 
     public TextDirection TextDirection
@@ -490,23 +492,25 @@ internal sealed class RenderCupertinoPickerSemantics : RenderProxyBox
         }
     }
 
-    protected override void OnAttach()
-    {
-        base.OnAttach();
-        _controller.AddListener(HandleScrollUpdate);
-    }
+    private void HandleIncrease() => _controller.JumpToItem(_currentIndex + 1);
 
-    protected override void OnDetach()
+    private void HandleDecrease() => _controller.JumpToItem(_currentIndex - 1);
+
+    private void HandleScrollUpdate()
     {
-        _controller.RemoveListener(HandleScrollUpdate);
-        base.OnDetach();
+        if (_controller.SelectedItem == _currentIndex)
+        {
+            return;
+        }
+
+        _currentIndex = _controller.SelectedItem;
+        MarkNeedsSemanticsUpdate();
     }
 
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
         base.DescribeSemanticsConfiguration(configuration);
         configuration.IsSemanticBoundary = true;
-        configuration.ExplicitChildNodes = true;
         configuration.TextDirection = _textDirection;
     }
 
@@ -515,12 +519,20 @@ internal sealed class RenderCupertinoPickerSemantics : RenderProxyBox
         SemanticsConfiguration config,
         IReadOnlyList<SemanticsNode> children)
     {
-        var indexedChildren = new Dictionary<int, SemanticsNode>();
-        foreach (SemanticsNode child in children)
+        if (children.Count == 0)
         {
-            CollectIndexedChildren(child, indexedChildren);
+            base.AssembleSemanticsNode(node, config, children);
+            return;
         }
 
+        SemanticsNode scrollable = children[0];
+        var indexedChildren = new Dictionary<int, SemanticsNode>();
+        scrollable.VisitChildren(child =>
+        {
+            DebugAssertions.Assert(child.IndexInParent is not null);
+            indexedChildren[child.IndexInParent!.Value] = child;
+            return true;
+        });
         if (!indexedChildren.TryGetValue(_currentIndex, out SemanticsNode? current))
         {
             node.UpdateWith(config);
@@ -528,6 +540,11 @@ internal sealed class RenderCupertinoPickerSemantics : RenderProxyBox
         }
 
         string currentLabel = current.Label ?? string.Empty;
+        // If the current item has an empty label (e.g., wrapped with ExcludeSemantics),
+        // don't set any semantics configuration to avoid assertion errors.
+        // The semantics system requires that if "value" is empty, "increasedValue"
+        // and "decreasedValue" must also be empty, and no increase/decrease actions
+        // should be set.
         if (currentLabel.Length == 0)
         {
             node.UpdateWith(config);
@@ -535,51 +552,30 @@ internal sealed class RenderCupertinoPickerSemantics : RenderProxyBox
         }
 
         config.Value = currentLabel;
-        if (indexedChildren.TryGetValue(_currentIndex + 1, out SemanticsNode? next)
-            && !string.IsNullOrEmpty(next.Label))
+        SemanticsNode? previousChild = indexedChildren.GetValueOrDefault(_currentIndex - 1);
+        SemanticsNode? nextChild = indexedChildren.GetValueOrDefault(_currentIndex + 1);
+        // Only set increase/decrease actions if the adjacent item has a non-empty label.
+        // Items wrapped with ExcludeSemantics will have empty labels and should not
+        // be navigable via accessibility actions.
+        if (!string.IsNullOrEmpty(nextChild?.Label))
         {
-            config.IncreasedValue = next.Label;
+            config.IncreasedValue = nextChild.Label;
             config.AddActionHandler(SemanticsActions.Increase, HandleIncrease);
         }
 
-        if (indexedChildren.TryGetValue(_currentIndex - 1, out SemanticsNode? previous)
-            && !string.IsNullOrEmpty(previous.Label))
+        if (!string.IsNullOrEmpty(previousChild?.Label))
         {
-            config.DecreasedValue = previous.Label;
+            config.DecreasedValue = previousChild.Label;
             config.AddActionHandler(SemanticsActions.Decrease, HandleDecrease);
         }
 
         node.UpdateWith(config);
     }
 
-    private static void CollectIndexedChildren(
-        SemanticsNode node,
-        Dictionary<int, SemanticsNode> indexedChildren)
+    public override void Dispose()
     {
-        if (node.IndexInParent is int index)
-        {
-            indexedChildren[index] = node;
-        }
-
-        foreach (SemanticsNode child in node.Children)
-        {
-            CollectIndexedChildren(child, indexedChildren);
-        }
-    }
-
-    private void HandleIncrease() => _controller.JumpToItem(_currentIndex + 1);
-
-    private void HandleDecrease() => _controller.JumpToItem(_currentIndex - 1);
-
-    private void HandleScrollUpdate()
-    {
-        if (!_controller.HasClients || _controller.SelectedItem == _currentIndex)
-        {
-            return;
-        }
-
-        _currentIndex = _controller.SelectedItem;
-        MarkNeedsSemanticsUpdate();
+        base.Dispose();
+        _controller.RemoveListener(HandleScrollUpdate);
     }
 }
 

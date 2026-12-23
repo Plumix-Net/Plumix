@@ -171,6 +171,7 @@ public sealed partial record ToggleButtonsThemeData : IDiagnosticable
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         ArgumentNullException.ThrowIfNull(properties);
+        TextStyle?.DebugFillProperties(properties, prefix: "textStyle.");
         properties.Add(new DiagnosticsProperty<BoxConstraints?>(
             "constraints", Constraints, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new ColorProperty("color", Color, defaultValue: DiagnosticsDefaults.NullValue));

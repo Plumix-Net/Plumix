@@ -9,6 +9,11 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
 - `SensitiveContent`, `SensitiveContentService`; Android 15+ hides the view while sharing (`sensitive_content.dart`).
+- Fixed: diagnostics print an object without its own `ToString` as `Instance of 'X'` (`diagnostics.dart`).
+- Fixed: `ToggleButtonsThemeData` lists its text style in diagnostics (`toggle_buttons_theme.dart`).
+- Fixed: `AnimatedIcon` keeps a fractional opacity and paints with the canvas calls of Flutter (`animated_icons.dart`).
+- Fixed: `AdaptiveTextSelectionToolbar` takes null children and buttons (`adaptive_text_selection_toolbar.dart`).
+- Fixed: `CupertinoPicker` semantics keep the current item when the scroll controller is replaced (`picker.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

@@ -561,7 +561,8 @@ public sealed class ScrollbarThemeUpstreamDartParityTests : UpstreamDartTestBase
     }
 
     // Dart prints an opaque `Instance of '_WidgetStatePropertyWith<T>'` here.
-    private static string Resolver<T>() => WidgetStateProperty<T>.ResolveWith(_ => default!).ToString()!;
+    private static string Resolver<T>() =>
+        Diagnostics.DescribeValue(WidgetStateProperty<T>.ResolveWith(_ => default!));
 
     // skip: kIsWeb
     [DebugOnlyFact(DisplayName = "ScrollbarTheme implements debugFillProperties")]

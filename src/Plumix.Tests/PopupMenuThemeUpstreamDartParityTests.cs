@@ -146,7 +146,7 @@ public sealed class PopupMenuThemeUpstreamDartParityTests : UpstreamDartTestBase
                 $"shadowColor: {new Color(0xfffffff2)}",
                 $"surfaceTintColor: {new Color(0xfffffff3)}",
                 $"text style: TextStyle(inherit: true, color: {new Color(0xfffffff4)})",
-                $"labelTextStyle: {labelTextStyle}",
+                $"labelTextStyle: {Diagnostics.DescribeValue(labelTextStyle)}",
                 "enableFeedback: false",
                 "mouseCursor: WidgetStateMouseCursor(clickable)",
                 "position: over",
