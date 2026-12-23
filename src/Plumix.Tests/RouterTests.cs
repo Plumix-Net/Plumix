@@ -253,10 +253,10 @@ public sealed class RouterTests : IDisposable
         Pump(harness);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Router_ThrowsWhenAProviderIsGivenWithoutAParser()
     {
-        ArgumentException failure = Assert.Throws<ArgumentException>(() => new Router<RouteInformation>(
+        AssertionError failure = Assert.Throws<AssertionError>(() => new Router<RouteInformation>(
             routerDelegate: new SimpleRouterDelegate((_, _) => new SizedBox()),
             routeInformationProvider: new SimpleRouteInformationProvider(Info("initial"))));
 
@@ -266,10 +266,10 @@ public sealed class RouterTests : IDisposable
             StringComparison.Ordinal);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RouterConfig_RequiresProviderAndParserTogether()
     {
-        _ = Assert.Throws<ArgumentException>(() => new RouterConfig<RouteInformation>(
+        _ = Assert.Throws<AssertionError>(() => new RouterConfig<RouteInformation>(
             routerDelegate: new SimpleRouterDelegate((_, _) => new SizedBox()),
             routeInformationParser: new SimpleRouteInformationParser()));
     }

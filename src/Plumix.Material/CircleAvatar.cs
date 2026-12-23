@@ -113,8 +113,7 @@ public class CircleAvatar : StatelessWidget
         {
             avatarChild = new Center(
                 child: MediaQuery.WithNoTextScaling(
-                    context,
-                    new IconTheme(
+                    child: new IconTheme(
                         data: theme.IconTheme.CopyWith(color: textStyle.Color),
                         child: new DefaultTextStyle(
                             style: textStyle,

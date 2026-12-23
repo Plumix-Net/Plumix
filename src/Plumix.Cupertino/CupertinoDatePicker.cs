@@ -1216,7 +1216,6 @@ internal sealed class CupertinoDatePickerDateTimeState : State<CupertinoDatePick
             : DatePickerStatics.KPickerWidth;
 
         return MediaQuery.WithNoTextScaling(
-            context,
             child: DefaultTextStyle.Merge(
                 style: DatePickerStatics.KDefaultPickerTextStyle,
                 child: new CustomMultiChildLayout(
@@ -1694,7 +1693,6 @@ internal sealed class CupertinoDatePickerDateState : State<CupertinoDatePicker>
             : DatePickerStatics.KPickerWidth;
 
         return MediaQuery.WithNoTextScaling(
-            context,
             child: DefaultTextStyle.Merge(
                 style: DatePickerStatics.KDefaultPickerTextStyle,
                 child: new CustomMultiChildLayout(
@@ -2067,7 +2065,6 @@ internal sealed class CupertinoDatePickerMonthYearState : State<CupertinoDatePic
             : DatePickerStatics.KPickerWidth;
 
         return MediaQuery.WithNoTextScaling(
-            context,
             child: DefaultTextStyle.Merge(
                 style: DatePickerStatics.KDefaultPickerTextStyle,
                 child: new CustomMultiChildLayout(
@@ -2703,7 +2700,6 @@ internal sealed class CupertinoTimerPickerState : State<CupertinoTimerPicker>
 
             // The native iOS picker's text scaling is fixed, so we will also fix it as well in our picker.
             return MediaQuery.WithNoTextScaling(
-                layoutContext,
                 child: new CupertinoTheme(
                     data: themeData.CopyWith(
                         textTheme: themeData.TextTheme.CopyWith(

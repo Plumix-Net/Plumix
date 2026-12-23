@@ -1345,8 +1345,7 @@ internal sealed class HourMinuteTextFieldState : RestorationState<HourMinuteText
                 ? defaultTheme.HourMinuteInputSize24Hour.Height
                 : defaultTheme.HourMinuteInputSize.Height,
             child: MediaQuery.WithNoTextScaling(
-                context,
-                new UnmanagedRestorationScope(
+                child: new UnmanagedRestorationScope(
                     bucket: Bucket,
                     child: new Semantics(
                         label: Current.SemanticHintText,

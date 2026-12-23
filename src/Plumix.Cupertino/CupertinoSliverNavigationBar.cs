@@ -527,9 +527,8 @@ internal sealed class CupertinoSliverNavigationBarState : State<CupertinoSliverN
             staticBar: false, // This one scrolls.
             context: context);
 
-        return new Builder(builder: outerContext => MediaQuery.WithNoTextScaling(
-            outerContext,
-            new AnimatedBuilder(
+        return MediaQuery.WithNoTextScaling(
+            child: new AnimatedBuilder(
                 animation: _searchAnimation,
                 builder: (builderContext, _) => new SliverPersistentHeader(
                     pinned: true, // iOS navigation bars are always pinned.
@@ -560,6 +559,6 @@ internal sealed class CupertinoSliverNavigationBarState : State<CupertinoSliverN
                             : CurrentWidget.BottomMode ?? NavigationBarBottomMode.Automatic,
                         bottomHeight: BottomHeight,
                         controller: _animationController,
-                        searchable: CurrentWidget.Searchable)))));
+                        searchable: CurrentWidget.Searchable))));
     }
 }

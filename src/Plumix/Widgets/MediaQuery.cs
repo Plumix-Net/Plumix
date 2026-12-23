@@ -978,11 +978,17 @@ public class MediaQuery : InheritedModel<object>
             });
     }
 
-    public static Widget WithNoTextScaling(BuildContext context, Widget child)
+    public static Widget WithNoTextScaling(Widget child, Key? key = null)
     {
-        return new MediaQuery(
-            data: Of(context).CopyWith(textScaler: Painting.TextScaler.NoScaling),
-            child: child);
+        return new Builder(
+            key: key,
+            builder: context =>
+            {
+                WidgetsDebug.DebugCheckHasMediaQuery(context);
+                return new MediaQuery(
+                    data: Of(context).CopyWith(textScaler: Painting.TextScaler.NoScaling),
+                    child: child);
+            });
     }
 
     public static Widget RemovePadding(

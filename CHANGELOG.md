@@ -160,6 +160,19 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `ReorderableListView` checks for an `Overlay` (`reorderable_list.dart`).
 - Fixed: `SegmentedButton` `StyleFrom`, overlay order, borders and semantics follow Flutter.
 - Classes that Flutter leaves open for extension are no longer `sealed` in all three libraries.
+- Breaking: Cupertino, `WidgetsApp`, `RawScrollbar` and `ScrollbarPainter` argument checks are Dart's asserts.
+- Breaking: `CupertinoLocalizations.TabSemanticsLabel` checks its arguments with asserts (debug only).
+- Breaking: `CupertinoUserInterfaceLevel.Of` throws Dart's `FlutterError` when there is no ancestor.
+- Breaking: `CupertinoScrollbar` radius, `radiusWhileDragging` and their defaults are `Radius`, as in Dart.
+- Fixed: `CupertinoSliverRefreshControl` no longer swallows an error of the refresh task.
+- Fixed: `CupertinoAdaptiveTextSelectionToolbar` accepts null children and button items (an empty toolbar).
+- Fixed: `CupertinoPopupSurface` uses the light matrix without a theme brightness and an unbounded blur.
+- Fixed: `CupertinoTabView` reports an unknown route with Dart's `FlutterError`.
+- Fixed: `RouteSettings.ToString()` and `Page.ToString()` match Dart's.
+- Fixed: Cupertino theme, text theme, switch and interface level list their properties in diagnostics.
+- `PaintingContext.PushClipRRect`, `PushClipRSuperellipse` and `PushClipPath` are virtual, as in Dart.
+- Breaking: `MediaQuery.WithNoTextScaling` takes `child` and `key` without a context, as in Dart.
+- Breaking: `Router`, `RouterConfig` and Material localization argument checks are Dart's asserts (debug only).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

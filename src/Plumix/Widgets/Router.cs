@@ -39,11 +39,9 @@ public class RouterConfig<T>
         BackButtonDispatcher? backButtonDispatcher = null)
     {
         ArgumentNullException.ThrowIfNull(routerDelegate);
-        if (routeInformationProvider is null != (routeInformationParser is null))
-        {
-            throw new ArgumentException(
-                "The routeInformationProvider and routeInformationParser must both be provided or both be null.");
-        }
+        DebugAssertions.Assert(
+            routeInformationProvider is null == (routeInformationParser is null),
+            "'(routeInformationProvider == null) == (routeInformationParser == null)': is not true.");
 
         RouterDelegate = routerDelegate;
         RouteInformationProvider = routeInformationProvider;
@@ -176,12 +174,9 @@ public class Router<T> : StatefulWidget
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(routerDelegate);
-        if (routeInformationProvider is not null && routeInformationParser is null)
-        {
-            throw new ArgumentException(
-                "A routeInformationParser must be provided when a routeInformationProvider is specified.",
-                nameof(routeInformationParser));
-        }
+        DebugAssertions.Assert(
+            routeInformationProvider is null || routeInformationParser is not null,
+            "A routeInformationParser must be provided when a routeInformationProvider is specified.");
 
         RouterDelegate = routerDelegate;
         RouteInformationProvider = routeInformationProvider;

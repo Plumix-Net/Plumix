@@ -172,8 +172,7 @@ internal sealed class CupertinoTabScaffoldState : RestorationState<CupertinoTabS
             [
                 content,
                 MediaQuery.WithNoTextScaling(
-                    context,
-                    new Align(
+                    child: new Align(
                         alignment: Alignment.BottomCenter,
                         child: CurrentWidget.TabBar.CopyWith(
                             currentIndex: Controller.Index,

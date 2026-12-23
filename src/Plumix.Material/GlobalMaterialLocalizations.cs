@@ -217,8 +217,8 @@ public abstract partial class GlobalMaterialLocalizations : MaterialLocalization
 
     public override string TabLabel(int tabIndex, int tabCount)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabIndex, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabCount, 1);
+        DebugAssertions.Assert(tabIndex >= 1, "'tabIndex >= 1': is not true.");
+        DebugAssertions.Assert(tabCount >= 1, "'tabCount >= 1': is not true.");
         string template = ReplaceFirst(TabLabelRaw, "$tabIndex", FormatDecimal(tabIndex));
         return ReplaceFirst(template, "$tabCount", FormatDecimal(tabCount));
     }

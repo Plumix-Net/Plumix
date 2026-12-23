@@ -854,9 +854,8 @@ internal sealed class NavBarCancelButton : StatelessWidget
     public override Widget Build(BuildContext context)
     {
         var localizations = CupertinoLocalizations.Of(context);
-        return new Builder(builder: builderContext => MediaQuery.WithNoTextScaling(
-            builderContext,
-            new Align(
+        return MediaQuery.WithNoTextScaling(
+            child: new Align(
                 alignment: Alignment.CenterLeft,
                 child: new Opacity(
                     opacity: Opacity,
@@ -866,7 +865,7 @@ internal sealed class NavBarCancelButton : StatelessWidget
                         child: new Text(
                             localizations.CancelButtonLabel,
                             maxLines: 1,
-                            overflow: TextOverflow.Clip))))));
+                            overflow: TextOverflow.Clip)))));
     }
 }
 

@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Cupertino;
 using Plumix.Material;
 using Plumix.UI;
@@ -99,8 +100,11 @@ public sealed class GlobalMaterialLocalizationsTests
         Assert.NotNull(tabLabel);
         Assert.DoesNotContain("$tabIndex", tabLabel, StringComparison.Ordinal);
         Assert.DoesNotContain("$tabCount", tabLabel, StringComparison.Ordinal);
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabLabel(0, 5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabLabel(2, 0));
+        if (Constants.KDebugMode)
+        {
+            Assert.Throws<AssertionError>(() => localizations.TabLabel(0, 5));
+            Assert.Throws<AssertionError>(() => localizations.TabLabel(2, 0));
+        }
 
         var tenOClock = new TimeOfDay(10, 0);
         Assert.NotNull(localizations.FormatHour(tenOClock));

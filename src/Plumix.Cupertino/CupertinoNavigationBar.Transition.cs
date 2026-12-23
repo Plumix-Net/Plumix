@@ -227,13 +227,12 @@ internal sealed class NavigationBarTransition : StatelessWidget
         }
 
         // The text scaling is disabled to avoid odd transitions between pages.
-        return new Builder(builder: builderContext => MediaQuery.WithNoTextScaling(
-            builderContext,
-            new SizedBox(
+        return MediaQuery.WithNoTextScaling(
+            child: new SizedBox(
                 height: Math.Max(HeightTween.GetBeginValue(), HeightTween.GetEndValue())
-                        + MediaQuery.PaddingOf(builderContext).Top,
+                        + MediaQuery.PaddingOf(context).Top,
                 width: double.PositiveInfinity,
-                child: new Stack(children: children))));
+                child: new Stack(children: children)));
     }
 }
 

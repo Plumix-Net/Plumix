@@ -139,7 +139,7 @@ internal sealed class CupertinoPageScaffoldState : State<CupertinoPageScaffold>,
                 top: 0.0,
                 left: 0.0,
                 right: 0.0,
-                child: MediaQuery.WithNoTextScaling(context, navigationBarWidget)));
+                child: MediaQuery.WithNoTextScaling(navigationBarWidget)));
         }
 
         children.Add(new Positioned(

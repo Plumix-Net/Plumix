@@ -412,7 +412,7 @@ public class DefaultMaterialLocalizations : MaterialLocalizations
 
     public override string LicensesPackageDetailText(int licenseCount)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(licenseCount);
+        DebugAssertions.Assert(licenseCount >= 0, "'licenseCount >= 0': is not true.");
         return licenseCount switch
         {
             0 => "No licenses.",
@@ -430,8 +430,8 @@ public class DefaultMaterialLocalizations : MaterialLocalizations
 
     public override string TabLabel(int tabIndex, int tabCount)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabIndex, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(tabCount, 1);
+        DebugAssertions.Assert(tabIndex >= 1, "'tabIndex >= 1': is not true.");
+        DebugAssertions.Assert(tabCount >= 1, "'tabCount >= 1': is not true.");
         return $"Tab {tabIndex} of {tabCount}";
     }
 
@@ -843,8 +843,7 @@ public class DefaultMaterialLocalizations : MaterialLocalizations
 
     private static string FormatTwoDigitZeroPad(int number)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(number);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(number, 100);
+        DebugAssertions.Assert(number is >= 0 and < 100, "'0 <= number && number < 100': is not true.");
         return number < 10 ? $"0{number}" : number.ToString(CultureInfo.InvariantCulture);
     }
 

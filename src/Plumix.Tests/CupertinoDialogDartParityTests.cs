@@ -719,8 +719,7 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
     public void TitleSectionIsEmpty()
     {
         Tester.PumpWidget(AppThatLaunchesDialog(context => MediaQuery.WithNoTextScaling(
-            context,
-            new CupertinoAlertDialog(actions: [AlertAction("One"), AlertAction("Two")]))));
+            child: new CupertinoAlertDialog(actions: [AlertAction("One"), AlertAction("Two")]))));
         TapText("Go");
         Tester.Pump();
         // An empty content section does not render some empty space in the dialog.
@@ -734,8 +733,7 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
     public void ButtonSectionIsEmpty()
     {
         Tester.PumpWidget(AppThatLaunchesDialog(context => MediaQuery.WithNoTextScaling(
-            context,
-            new CupertinoAlertDialog(title: new Text("The title"), content: new Text("The content.")))));
+            child: new CupertinoAlertDialog(title: new Text("The title"), content: new Text("The content.")))));
         TapText("Go");
         Tester.Pump();
         Assert.Equal(Tester.GetSize(Modal), Tester.GetSize(Find.ByType<CupertinoAlertContentSection>()));
