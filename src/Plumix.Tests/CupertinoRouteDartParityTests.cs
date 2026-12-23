@@ -23,7 +23,8 @@ public sealed class CupertinoRouteDartParityTests : CupertinoDartTestBase
     private static Finder PageOf(string text) =>
         Find.Ancestor(of: Find.Text(text), matching: Find.ByType<CupertinoPageScaffold>());
 
-    private static Widget CenteredPage(string text) => new CupertinoPageScaffold(child: new Center(child: new Text(text)));
+    private static Widget CenteredPage(string text) =>
+        new CupertinoPageScaffold(child: new Center(child: new Text(text)));
 
     private static CupertinoPageRoute<object?> TitledRoute(string title) => new(
         title: title,
@@ -247,7 +248,8 @@ public sealed class CupertinoRouteDartParityTests : CupertinoDartTestBase
         Tester.Pump();
         ExpectTop(50, 156.3);
         ExpectTop(50, 308.1);
-        foreach (double top in (double[])[411.03, 484.35, 530.67, 557.61, 573.88, 583.86, 590.26, 594.58, 597.66, 600.0])
+        double[] tops = [411.03, 484.35, 530.67, 557.61, 573.88, 583.86, 590.26, 594.58, 597.66, 600.0];
+        foreach (double top in tops)
         {
             ExpectTop(40, top);
         }
@@ -711,15 +713,18 @@ public sealed class CupertinoRouteDartParityTests : CupertinoDartTestBase
     {
         var rootObserver = new RecordingObserver();
         var nestedObserver = new RecordingObserver();
-        Tester.PumpWidget(NestedNavigatorApp(rootObserver, nestedObserver, context => _ = (dialog, useRootNavigator) switch
-        {
-            (false, null) => CupertinoDialogs.ShowCupertinoModalPopup<object?>(context, _ => new SizedBox()),
-            (false, { } root) => CupertinoDialogs.ShowCupertinoModalPopup<object?>(
-                context, _ => new SizedBox(), useRootNavigator: root),
-            (true, null) => CupertinoDialogs.ShowCupertinoDialog<object?>(context, _ => new SizedBox()),
-            (true, { } root) => CupertinoDialogs.ShowCupertinoDialog<object?>(
-                context, _ => new SizedBox(), useRootNavigator: root),
-        }));
+        Tester.PumpWidget(NestedNavigatorApp(
+            rootObserver,
+            nestedObserver,
+            context => _ = (dialog, useRootNavigator) switch
+            {
+                (false, null) => CupertinoDialogs.ShowCupertinoModalPopup<object?>(context, _ => new SizedBox()),
+                (false, { } root) => CupertinoDialogs.ShowCupertinoModalPopup<object?>(
+                    context, _ => new SizedBox(), useRootNavigator: root),
+                (true, null) => CupertinoDialogs.ShowCupertinoDialog<object?>(context, _ => new SizedBox()),
+                (true, { } root) => CupertinoDialogs.ShowCupertinoDialog<object?>(
+                    context, _ => new SizedBox(), useRootNavigator: root),
+            }));
         // Open the popup or the dialog.
         TapText("tap");
 

@@ -125,7 +125,7 @@ public sealed class CupertinoScaffoldDartParityTests : CupertinoDartTestBase
         Assert.Equal(600.0, Tester.GetSize(Find.ByType<Container>()).Height);
     }
 
-    [Fact(DisplayName = "Contents bottom padding are not consumed by viewInsets when resizeToAvoidBottomInset overridden")]
+    [Fact(DisplayName = "Contents bottom padding are not consumed by viewInsets without resizeToAvoidBottomInset")]
     public void ContentsBottomPaddingIsNotConsumedByViewInsets()
     {
         Widget Child() => new CupertinoPageScaffold(
@@ -476,7 +476,7 @@ public sealed class CupertinoScaffoldDartParityTests : CupertinoDartTestBase
         Assert.Equal([0, 1, 2], tapped);
     }
 
-    [Fact(DisplayName = "tabs announce semantics / CupertinoTabBar item semanticsLabel overrides label for accessibility")]
+    [Fact(DisplayName = "tabs announce semantics / item semanticsLabel overrides label for accessibility")]
     public void TabsAnnounceSemantics()
     {
         using var semantics = new SemanticsTester(Tester);

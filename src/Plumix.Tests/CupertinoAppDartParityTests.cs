@@ -105,7 +105,7 @@ public sealed class CupertinoAppDartParityTests : CupertinoDartTestBase
     private PlatformRouteInformationProvider NewRouteInformationProvider() =>
         Track(new PlatformRouteInformationProvider(Info("initial")), value => value.Dispose());
 
-    [Theory(DisplayName = "CupertinoApp.router works, with onNavigationNotification, without a parser and with a config")]
+    [Theory(DisplayName = "CupertinoApp.router works (onNavigationNotification, no parser, config)")]
     [InlineData("parser")]
     [InlineData("onNavigationNotification")]
     [InlineData("noParser")]

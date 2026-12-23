@@ -289,4 +289,84 @@ public sealed class CupertinoRadioDartParityTests : IDisposable
                 color: focusColor ?? defaultFocusColor));
         _tester.PumpWidget(new SizedBox());
     }
+
+    // 'Radio can be controlled by keyboard shortcuts'.
+    [Fact]
+    public void KeyboardShortcuts_SelectTheFocusedRadio()
+    {
+        FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTraditional;
+        int groupValue = 1;
+        using var focusNode2 = new FocusNode();
+        _tester.PumpWidget(new CupertinoApp(home: new Center(child: new StatefulBuilder((_, setState) =>
+        {
+            CupertinoRadio<int> Radio(int value, bool autofocus = false, FocusNode? focusNode = null) => new(
+                value: value,
+                groupValue: groupValue,
+                onChanged: newValue => setState(() => groupValue = newValue),
+                autofocus: autofocus,
+                focusNode: focusNode);
+            return new SizedBox(
+                width: 200,
+                height: 100,
+                child: new Row(children: [Radio(0, autofocus: true), Radio(1), Radio(2, focusNode: focusNode2)]));
+        }))));
+        _tester.PumpAndSettle();
+        _tester.SendKeyEvent(LogicalKeyboardKey.Enter);
+        _tester.PumpAndSettle();
+        // On web, radios don't respond to the enter key.
+        Assert.Equal(0, groupValue);
+
+        focusNode2.RequestFocus();
+        _tester.PumpAndSettle();
+        _tester.SendKeyEvent(LogicalKeyboardKey.Space);
+        _tester.PumpAndSettle();
+        Assert.Equal(2, groupValue);
+        _tester.PumpWidget(new SizedBox());
+    }
+
+    // 'Radio default mouse cursor', 'Radio configures mouse cursor' and 'Mouse cursor resolves in
+    // disabled/hovered/focused states'.
+    [Fact]
+    public void MouseCursor_ResolvesUnderARealMouse()
+    {
+        FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTraditional;
+        using var focusNode = new FocusNode();
+        WidgetStateMouseCursor stateful = WidgetStateMouseCursor.ResolveWith(states =>
+            states.Contains(WidgetState.Disabled) ? SystemMouseCursors.Forbidden
+            : states.Contains(WidgetState.Focused) ? SystemMouseCursors.Basic
+            : SystemMouseCursors.Click);
+
+        void PumpRadio(MouseCursor? cursor, bool enabled = true) => _tester.PumpWidget(new CupertinoApp(
+            home: new Center(child: new CupertinoRadio<int>(
+                value: 1,
+                groupValue: 1,
+                onChanged: enabled ? _ => { } : null,
+                mouseCursor: cursor,
+                focusNode: enabled ? focusNode : null))));
+
+        PumpRadio(null);
+        TestGesture gesture = _tester.CreateGesture(PointerDeviceKind.Mouse);
+        gesture.AddPointer(_tester.GetCenter(FindRadio()));
+        _tester.Pump();
+        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        Assert.Equal(SystemMouseCursors.Basic, Active());
+
+        PumpRadio(SystemMouseCursors.Forbidden);
+        _tester.Pump();
+        Assert.Equal(SystemMouseCursors.Forbidden, Active());
+
+        PumpRadio(stateful);
+        _tester.Pump();
+        Assert.Equal(SystemMouseCursors.Click, Active());
+
+        focusNode.RequestFocus();
+        _tester.Pump();
+        Assert.Equal(SystemMouseCursors.Basic, Active());
+
+        PumpRadio(stateful, enabled: false);
+        _tester.Pump();
+        Assert.Equal(SystemMouseCursors.Forbidden, Active());
+        gesture.RemovePointer();
+        _tester.PumpWidget(new SizedBox());
+    }
 }
