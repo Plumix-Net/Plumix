@@ -14,34 +14,6 @@ public sealed class DragTargetDemoPage : StatefulWidget
 
 internal sealed class DragTargetDemoPageState : State
 {
-    private OverlayEntry? _entry;
-
-    public override void InitState()
-    {
-        base.InitState();
-        _entry = new OverlayEntry(_ => new DragTargetDemoContent());
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        return new Overlay(initialEntries: [_entry!]);
-    }
-
-    public override void Dispose()
-    {
-        _entry!.Dispose();
-        _entry = null;
-        base.Dispose();
-    }
-}
-
-internal sealed class DragTargetDemoContent : StatefulWidget
-{
-    public override State CreateState() => new DragTargetDemoContentState();
-}
-
-internal sealed class DragTargetDemoContentState : State
-{
     private readonly OverlayPortalController _portalController = new("drag-demo");
     private readonly object _portalGroup = new();
     private int _acceptedCount;
