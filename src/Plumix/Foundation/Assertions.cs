@@ -574,7 +574,7 @@ public class FlutterErrorDetails : Diagnosticable
 
     /// Renders an exception the way Dart's `Error.toString`/`Exception.toString` do: the runtime
     /// type, a colon, and the message — never .NET's stack-trace-carrying `ToString`.
-    private static string DescribeException(Exception error) =>
+    internal static string DescribeException(Exception error) =>
         $"{Diagnostics.DescribeType(error.GetType())}: {error.Message}";
 
     private static bool IsNumber(object value) =>

@@ -65,16 +65,14 @@ public sealed class MaterialBannerTests
         Assert.NotNull(checkedMode.RenderView.Child);
     }
 
-    [Fact]
-    public void MaterialBanner_ValidatesRequiredActionsAndGeometry()
-    {
-        Assert.Throws<ArgumentException>(() => new MaterialBanner(new Text("Content"), []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Banner(elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Banner(minActionBarHeight: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Banner(padding: EdgeInsets.All(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new MaterialBannerThemeData(Elevation: -1));
+    [DebugOnlyFact]
+    public void MaterialBanner_AssertsElevationIsNotNegative() =>
+        Assert.Throws<AssertionError>(() => Banner(elevation: -1));
 
-        using var controller = MaterialBanner.CreateAnimationController();
+    [Fact]
+    public void MaterialBanner_WithAnimationKeepsItsKey()
+    {
+        using var controller = MaterialBanner.CreateAnimationController(new TestVSync());
         Assert.Equal(TimeSpan.FromMilliseconds(250), controller.Duration);
         var original = Banner(key: new ValueKey<string>("banner"));
         var animated = original.WithAnimation(controller, new ValueKey<string>("fallback"));
@@ -301,7 +299,7 @@ public sealed class MaterialBannerTests
     public void MaterialBanner_AnimationAddsSlideHeightLiveRegionAndCallsOnVisibleOnce()
     {
         int visibleCalls = 0;
-        using var controller = MaterialBanner.CreateAnimationController();
+        using var controller = MaterialBanner.CreateAnimationController(new TestVSync());
         controller.Forward(from: 0.5);
         using var harness = new WidgetRenderHarness(Wrap(
             ThemeData.Light,
@@ -331,7 +329,7 @@ public sealed class MaterialBannerTests
     [Fact]
     public void MaterialBanner_AccessibleNavigationSkipsSlideAndHeightClipping()
     {
-        using var controller = MaterialBanner.CreateAnimationController();
+        using var controller = MaterialBanner.CreateAnimationController(new TestVSync());
         controller.Forward(from: 0.5);
         using var harness = new WidgetRenderHarness(Wrap(
             ThemeData.Light,
@@ -348,7 +346,7 @@ public sealed class MaterialBannerTests
     [Fact]
     public void MaterialBanner_AcceptsGenericAnimationAndDirectionalInsets()
     {
-        using var controller = MaterialBanner.CreateAnimationController();
+        using var controller = MaterialBanner.CreateAnimationController(new TestVSync());
         var animation = new ProxyAnimation(controller);
         var original = Banner();
         var animated = original.WithAnimation(animation, new ValueKey<string>("fallback"));

@@ -775,7 +775,7 @@ public sealed class MaterialAboutTests : IDisposable
             new CaptureContext(value => captured = value, new Text("bare"))));
         harness.Pump(new Size(400, 300));
 
-        Assert.Throws<InvalidOperationException>(() => MasterDetailFlow.Of(captured!));
+        Assert.Throws<FlutterError>(() => MasterDetailFlow.Of(captured!));
     }
 
     // ---- helpers ----

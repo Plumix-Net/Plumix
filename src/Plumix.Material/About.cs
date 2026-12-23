@@ -447,7 +447,15 @@ internal sealed class PackagesViewState : State<PackagesView>
             case ConnectionState.Done:
                 if (snapshot.HasError)
                 {
-                    return new Center(child: new Text(snapshot.Error!.ToString()));
+                    if (Constants.KDebugMode)
+                    {
+                        FlutterError.ReportError(new FlutterErrorDetails(
+                            snapshot.Error!,
+                            stack: snapshot.StackTrace,
+                            context: new ErrorDescription("while decoding the license file")));
+                    }
+
+                    return new Center(child: new Text(FlutterErrorDetails.DescribeException(snapshot.Error!)));
                 }
 
                 InitDefaultDetailPage(snapshot.Data!, context);
@@ -931,8 +939,10 @@ internal sealed class MasterDetailFlow : StatefulWidget
         pageOpener ??= context.FindAncestorStateOfType<MasterDetailFlowState>();
         if (pageOpener is null)
         {
-            throw new InvalidOperationException(
-                "Master Detail operation requested with a context that does not include a Master Detail Flow.");
+            throw new FlutterError(
+                "Master Detail operation requested with a context that does not include a Master Detail Flow.\n"
+                + "The context used to open a detail page from the Master Detail Flow must be that of a widget that is a "
+                + "descendant of a Master Detail Flow widget.");
         }
 
         return new MasterDetailFlowProxy(pageOpener);
