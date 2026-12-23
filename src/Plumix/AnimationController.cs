@@ -35,7 +35,7 @@ public class AnimationController : Animation<double>, IDisposable
     private static readonly Tolerance _flingTolerance =
         new(distance: 0.01, velocity: double.PositiveInfinity);
 
-    private readonly List<Action> _listeners = [];
+    private readonly HashedObserverList<Action> _listeners = new();
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
 
     private Ticker? _ticker;
@@ -159,7 +159,7 @@ public class AnimationController : Animation<double>, IDisposable
     /// simulation, so a duration-driven animation reports its interpolated velocity as well.
     /// </remarks>
     public double Velocity => IsAnimating
-        ? _simulation!.DX(_lastElapsedDuration!.Value.TotalSeconds)
+        ? _simulation!.DX(_lastElapsedDuration!.Value.TotalMicroseconds / 1000000.0)
         : 0.0;
 
     /// <summary>
@@ -593,9 +593,8 @@ public class AnimationController : Animation<double>, IDisposable
 
     private void Tick(TimeSpan elapsed)
     {
-
         _lastElapsedDuration = elapsed;
-        double elapsedInSeconds = elapsed.TotalSeconds;
+        double elapsedInSeconds = elapsed.TotalMicroseconds / 1000000.0;
         _value = Math.Clamp(_simulation!.X(elapsedInSeconds), LowerBound, UpperBound);
         bool done = _simulation.IsDone(elapsedInSeconds);
         if (done)
@@ -640,39 +639,14 @@ public class AnimationController : Animation<double>, IDisposable
         NotifyStatusListeners(newStatus);
     }
 
-    // Dart's `notifyListeners` snapshots the list and re-checks membership before every call, so a
-    // listener removed by an earlier listener in the same notification is not invoked.
-    private void NotifyListeners()
-    {
-        if (_listeners.Count == 0)
-        {
-            return;
-        }
+    /// <summary>Calls all the listeners. Dart's <c>AnimationLocalListenersMixin.notifyListeners</c>.</summary>
+    protected void NotifyListeners() => AnimationListenerHelpers.NotifyListeners(_listeners, this);
 
-        foreach (Action listener in _listeners.ToArray())
-        {
-            if (_listeners.Contains(listener))
-            {
-                listener();
-            }
-        }
-    }
-
-    private void NotifyStatusListeners(AnimationStatus status)
-    {
-        if (_statusListeners.Count == 0)
-        {
-            return;
-        }
-
-        foreach (Action<AnimationStatus> listener in _statusListeners.ToArray())
-        {
-            if (_statusListeners.Contains(listener))
-            {
-                listener(status);
-            }
-        }
-    }
+    /// <summary>
+    /// Calls all the status listeners. Dart's <c>AnimationLocalStatusListenersMixin.notifyStatusListeners</c>.
+    /// </summary>
+    protected void NotifyStatusListeners(AnimationStatus status) =>
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, status, this);
 }
 
 /// <summary>Dart parity source: the private <c>_InterpolationSimulation</c> of animation_controller.dart.</summary>
@@ -693,7 +667,7 @@ internal sealed class InterpolationSimulation : Simulation
         _begin = begin;
         _end = end;
         _curve = curve;
-        _durationInSeconds = duration.TotalSeconds * scale;
+        _durationInSeconds = (duration.TotalMicroseconds * scale) / 1000000.0;
     }
 
     public override double X(double time)
@@ -741,10 +715,10 @@ internal sealed class RepeatingSimulation : Simulation
         _reverse = reverse;
         _directionSetter = directionSetter;
         _count = count;
-        _periodInSeconds = period.TotalSeconds;
+        _periodInSeconds = period.TotalMicroseconds / 1000000.0;
         _initialT = max == min
             ? 0.0
-            : (Math.Clamp(initialValue, min, max) - min) / (max - min) * period.TotalSeconds;
+            : (Math.Clamp(initialValue, min, max) - min) / (max - min) * _periodInSeconds;
         if (_periodInSeconds <= 0.0)
         {
             throw new ArgumentOutOfRangeException(nameof(period));

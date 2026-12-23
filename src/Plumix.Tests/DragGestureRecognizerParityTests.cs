@@ -411,7 +411,7 @@ public sealed partial class DragGestureRecognizerTests
         Route(down);
         Assert.Equal(0, starts);
         tap.Dispose();
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
         Assert.Equal(1, starts);
         Route(Up(5, default));
         drag.Dispose();

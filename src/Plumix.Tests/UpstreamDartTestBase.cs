@@ -19,6 +19,7 @@ public abstract class UpstreamDartTestBase : IDisposable
 
     private readonly TargetPlatform? _previousPlatform = PlatformDefaults.DebugTargetPlatformOverride;
     private readonly FocusHighlightStrategy _previousStrategy;
+    private readonly bool _previousDisableShadows;
     private readonly double _previousTimeDilation = Scheduler.TimeDilation;
 
     protected UpstreamDartTestBase()
@@ -30,6 +31,7 @@ public abstract class UpstreamDartTestBase : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
         // flutter_test_config.dart turns it on for every test of the package.
         RenderingDebug.CheckIntrinsicSizes = true;
+        _previousDisableShadows = RenderingDebug.DisableShadows;
     }
 
     public virtual void Dispose()
@@ -50,12 +52,20 @@ public abstract class UpstreamDartTestBase : IDisposable
             FocusManager.Instance.HighlightStrategy = _previousStrategy;
             Scheduler.TimeDilation = _previousTimeDilation;
             RenderingDebug.CheckIntrinsicSizes = false;
+            RenderingDebug.DisableShadows = _previousDisableShadows;
             FocusManager.Instance.ResetForTests();
         }
     }
 
     /// <summary>flutter_test's <c>addTearDown</c>: runs after the tree is unmounted.</summary>
     internal static void AddTearDown(Action tearDown) => s_tearDowns.Push(tearDown);
+
+    /// <summary>scheduler_tester.dart's <c>tick</c>: one frame at the absolute <paramref name="duration"/>.</summary>
+    internal static void Tick(TimeSpan duration)
+    {
+        SchedulerBinding.Instance.HandleBeginFrame(duration);
+        SchedulerBinding.Instance.HandleDrawFrame();
+    }
 
     /// <summary>flutter_test's own view: 800x600 logical pixels at 3x.</summary>
     internal static FrameworkDartTester CreateTester(bool semanticsEnabled = true) =>

@@ -8,11 +8,23 @@ namespace Plumix.Gestures;
 /// <summary>The client owned by one pointer accepted by a multi-drag recognizer.</summary>
 public abstract class Drag : IDrag
 {
-    public abstract void Update(DragUpdateDetails details);
+    /// <summary>The pointer has moved. The default implementation does nothing.</summary>
+    public virtual void Update(DragUpdateDetails details)
+    {
+    }
 
-    public abstract void End(DragEndDetails details);
+    /// <summary>The pointer is no longer in contact with the screen. The default implementation does nothing.</summary>
+    public virtual void End(DragEndDetails details)
+    {
+    }
 
-    public abstract void Cancel();
+    /// <summary>
+    /// The input from the pointer is no longer directed towards this receiver, for example because the user was
+    /// interrupted by a system-modal dialog. The default implementation does nothing.
+    /// </summary>
+    public virtual void Cancel()
+    {
+    }
 }
 
 /// <summary>

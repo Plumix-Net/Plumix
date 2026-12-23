@@ -194,7 +194,7 @@ public sealed class GestureArenaTests : IDisposable
 
         Assert.False(member.Accepted);
 
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
         Assert.True(member.Accepted);
     }
 
@@ -247,13 +247,13 @@ public sealed class GestureArenaTests : IDisposable
         Assert.True(second.Rejected);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Add_OnAClosedArenaIsRejected()
     {
         _binding.GestureArena.Add(1, new RecordingMember());
         _binding.GestureArena.Close(1);
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<AssertionError>(
             () => _binding.GestureArena.Add(1, new RecordingMember()));
     }
 

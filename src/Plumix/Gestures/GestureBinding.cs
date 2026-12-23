@@ -100,6 +100,8 @@ public sealed class GestureBinding : IHitTestTarget
                 library: "gestures library",
                 context: new ErrorDescription("while handling a pointer data packet")));
         }
+
+        EndEventLoopTurn();
     }
 
     private static double? DevicePixelRatioForView(int viewId)
@@ -139,6 +141,7 @@ public sealed class GestureBinding : IHitTestTarget
         ArgumentNullException.ThrowIfNull(@event);
         _pendingPointerEvents.AddLast(new QueuedPointerEvent(root, @event));
         FlushPointerEventQueue();
+        EndEventLoopTurn();
     }
 
     /// <summary>
@@ -150,6 +153,17 @@ public sealed class GestureBinding : IHitTestTarget
         using EventLoop.FrameworkThreadScope scope = EventLoop.EnterFrameworkThread();
         ArgumentNullException.ThrowIfNull(@event);
         HandleQueuedPointerEvent(new QueuedPointerEvent(null, @event));
+        EndEventLoopTurn();
+    }
+
+    // A host delivers each event in an event-loop turn of its own, so the microtasks it queued (a default
+    // arena win, say) run once every target and route has seen it.
+    private void EndEventLoopTurn()
+    {
+        if (!_flushingPointerEvents)
+        {
+            EventLoop.FlushMicrotasks();
+        }
     }
 
     /// <summary>
@@ -265,6 +279,9 @@ public sealed class GestureBinding : IHitTestTarget
                 _frameCallbackScheduled = false;
                 _frameTime = SamplingClock.Now();
                 _frameTimeAge?.Reset();
+                // Reset timer to match phase of latest frame callback.
+                _resamplingTimer?.Cancel();
+                _resamplingTimer = Timer.Periodic(SamplingInterval, _ => HandleSampleTimeChanged());
                 if (ResamplingEnabled)
                 {
                     SampleResampledEvents();
@@ -420,9 +437,6 @@ public sealed class GestureBinding : IHitTestTarget
         {
             DispatchEvent(eventWithDelta, result);
         }
-
-        // A default arena win is a microtask in Dart, after every target and router saw the event.
-        GestureArena.FlushDefaultResolutions();
     }
 
     private HitTestResult HitTestInView(RenderView root, Offset position)

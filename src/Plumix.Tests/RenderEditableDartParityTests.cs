@@ -1524,6 +1524,7 @@ public sealed class RenderEditableDartParityTests
         }
         finally
         {
+            GestureBinding.Instance.GestureArena.Close(pointer);
             GestureBinding.Instance.GestureArena.Sweep(pointer);
             editable.Dispose();
             offset.Dispose();

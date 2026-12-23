@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+
 // Dart parity source: flutter/packages/flutter/lib/src/gestures/lsq_solver.dart
 
 namespace Plumix.Gestures;
@@ -12,6 +14,14 @@ internal sealed class PolynomialFit
     public double[] Coefficients { get; }
 
     public double Confidence { get; set; }
+
+    public override string ToString()
+    {
+        string coefficients = string.Join(
+            ", ",
+            Coefficients.Select(coefficient => Diagnostics.ToStringAsPrecision(coefficient, 3)));
+        return $"PolynomialFit([{coefficients}], confidence: {Diagnostics.ToStringAsFixed(Confidence, 3)})";
+    }
 }
 
 internal sealed class LeastSquaresSolver

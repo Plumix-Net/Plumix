@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+
 // Dart parity source: flutter/packages/flutter/lib/src/physics/friction_simulation.dart
 
 namespace Plumix.Physics;
@@ -111,10 +113,11 @@ public class FrictionSimulation : Simulation
 
     public override bool IsDone(double time) => Math.Abs(DX(time)) < Tolerance.Velocity;
 
-    public override string ToString()
-    {
-        return FormattableString.Invariant($"FrictionSimulation(cₓ: {_drag:F1}, x₀: {_x:F1}, dx₀: {_v:F1})");
-    }
+    public override string ToString() => $"FrictionSimulation({DescribeParameters()})";
+
+    private protected string DescribeParameters() =>
+        $"cₓ: {Diagnostics.ToStringAsFixed(_drag, 1)}, x₀: {Diagnostics.ToStringAsFixed(_x, 1)}, "
+        + $"dx₀: {Diagnostics.ToStringAsFixed(_v, 1)}";
 
     private static double DragFor(
         double startPosition,
@@ -173,8 +176,7 @@ public class BoundedFrictionSimulation : FrictionSimulation
                || Math.Abs(X(time) - _maxX) < Tolerance.Distance;
     }
 
-    public override string ToString()
-    {
-        return FormattableString.Invariant($"BoundedFrictionSimulation(x: {_minX:F1}..{_maxX:F1})");
-    }
+    public override string ToString() =>
+        $"BoundedFrictionSimulation({DescribeParameters()}, "
+        + $"x: {Diagnostics.ToStringAsFixed(_minX, 1)}..{Diagnostics.ToStringAsFixed(_maxX, 1)})";
 }

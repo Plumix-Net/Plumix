@@ -12,7 +12,14 @@ public sealed record VelocityEstimate(
     Offset PixelsPerSecond,
     double Confidence,
     TimeSpan Duration,
-    Offset Offset);
+    Offset Offset)
+{
+    public override string ToString() =>
+        $"VelocityEstimate({Diagnostics.ToStringAsFixed(PixelsPerSecond.Dx, 1)}, "
+        + $"{Diagnostics.ToStringAsFixed(PixelsPerSecond.Dy, 1)}; offset: {Diagnostics.DescribeValue(Offset)}, "
+        + $"duration: {Diagnostics.DescribeValue(Duration)}, "
+        + $"confidence: {Diagnostics.ToStringAsFixed(Confidence, 1)})";
+}
 
 public class VelocityTracker
 {
@@ -130,7 +137,12 @@ public class VelocityTracker
         return new VelocityEstimate(default, 1.0, TimeSpan.Zero, default);
     }
 
-    protected readonly record struct PointAtTime(Offset Position, DateTime TimestampUtc);
+    protected readonly record struct PointAtTime(Offset Position, DateTime TimestampUtc)
+    {
+        public override string ToString() =>
+            $"_PointAtTime({Diagnostics.DescribeValue(Position)} at "
+            + $"{Diagnostics.DescribeValue(TimestampUtc - default(DateTime))})";
+    }
 }
 
 public class IOSScrollViewFlingVelocityTracker : VelocityTracker
@@ -145,16 +157,18 @@ public class IOSScrollViewFlingVelocityTracker : VelocityTracker
 
     public override void AddPosition(DateTime timestampUtc, Offset position)
     {
+        RestartSampleClock();
         PointAtTime? previousPoint = _touchSamples[_index];
+#if DEBUG
         if (previousPoint != null && previousPoint.Value.TimestampUtc > timestampUtc)
         {
-            throw new ArgumentException(
-                $"The position being added ({position}) has a smaller timestamp ({timestampUtc:O}) "
-                + $"than its predecessor: {previousPoint.Value}.",
-                nameof(timestampUtc));
+            throw new FlutterError(
+                $"The position being added ({position}) has a smaller timestamp "
+                + $"({Diagnostics.DescribeValue(timestampUtc - default(DateTime))}) "
+                + $"than its predecessor: {previousPoint.Value}.");
         }
+#endif
 
-        RestartSampleClock();
         _index = (_index + 1) % SampleSize;
         _touchSamples[_index] = new PointAtTime(position, timestampUtc);
     }
@@ -183,9 +197,10 @@ public class IOSScrollViewFlingVelocityTracker : VelocityTracker
             return default;
         }
 
-        double seconds = (end.Value.TimestampUtc - start.Value.TimestampUtc).TotalSeconds;
-        return seconds > 0.0
-            ? (end.Value.Position - start.Value.Position) / seconds
+        double microseconds = (end.Value.TimestampUtc - start.Value.TimestampUtc).TotalMicroseconds;
+        DebugAssertions.Assert(microseconds >= 0.0);
+        return microseconds > 0.0
+            ? (end.Value.Position - start.Value.Position) * 1000.0 / (microseconds / 1000.0)
             : default;
     }
 
@@ -204,7 +219,8 @@ public class IOSScrollViewFlingVelocityTracker : VelocityTracker
 
         if (oldestSample == null || newestSample == null)
         {
-            throw new InvalidOperationException("There must be at least 1 point in the velocity samples.");
+            DebugAssertions.Assert(false, "There must be at least 1 point in _touchSamples");
+            return new VelocityEstimate(default, 0.0, TimeSpan.Zero, default);
         }
 
         return new VelocityEstimate(

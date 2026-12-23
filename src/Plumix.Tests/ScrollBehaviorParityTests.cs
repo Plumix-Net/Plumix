@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -75,9 +76,16 @@ public sealed class ScrollBehaviorParityTests : IDisposable
 
         Assert.Equal(1450, ios.GetVelocity().PixelsPerSecond.Dx, precision: 6);
         Assert.Equal(2050, macos.GetVelocity().PixelsPerSecond.Dx, precision: 6);
-        Assert.Throws<InvalidOperationException>(
-            () => new IOSScrollViewFlingVelocityTracker(PointerDeviceKind.Touch).GetVelocity());
-        Assert.Throws<ArgumentException>(() => ios.AddPosition(start, new Offset(0, 0)));
+    }
+
+    [DebugOnlyFact]
+    public void PlatformVelocityTrackersAssertValidSamples()
+    {
+        DateTime start = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+        var ios = new IOSScrollViewFlingVelocityTracker(PointerDeviceKind.Touch);
+        Assert.Throws<AssertionError>(() => ios.GetVelocity());
+        ios.AddPosition(start.AddMilliseconds(10), new Offset(0, 0));
+        Assert.Throws<FlutterError>(() => ios.AddPosition(start, new Offset(0, 0)));
     }
 
     [Fact]

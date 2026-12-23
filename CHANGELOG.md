@@ -76,6 +76,16 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Added: Ticker.DescribeForError and ToString with the creation stack (ticker.dart)
 - Fixed: IconThemeData checks its values with debug asserts, as in Dart (icon_theme_data.dart)
 - Fixed: The magnifier has a dry layout (magnifier.dart)
+- Fixed: An exception in an animation listener is reported and the other listeners still run (listener_helpers.dart)
+- Fixed: An animation listener added twice is called once per change (listener_helpers.dart)
+- Added: AnimationController.NotifyListeners and NotifyStatusListeners for subclasses (listener_helpers.dart)
+- Fixed: The last member of a gesture arena wins in a microtask, also outside pointer events (arena.dart)
+- Fixed: Awaiting a TickerFuture resumes in a microtask, not inside the tick that ended it (ticker.dart)
+- Fixed: A scroll view velocity tracker without samples does not throw in release (velocity_tracker.dart)
+- Fixed: Velocity, VelocityEstimate and tap recognizer strings match Flutter (velocity_tracker.dart, tap.dart)
+- Fixed: Members of Drag have empty default bodies instead of being abstract (drag.dart)
+- Fixed: Pointer resampling restarts its timer in phase with each frame (gestures/binding.dart)
+- Fixed: Strings of simulations and Tolerance match Flutter in every culture (friction_simulation.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

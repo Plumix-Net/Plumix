@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/scroll_simulation.dart
 
 using Plumix.Physics;
@@ -99,7 +101,8 @@ public class BouncingScrollSimulation : Simulation
 
     public override string ToString()
     {
-        return $"BouncingScrollSimulation(leadingExtent: {LeadingExtent}, trailingExtent: {TrailingExtent})";
+        return $"BouncingScrollSimulation(leadingExtent: {Diagnostics.DescribeValue(LeadingExtent)}, "
+            + $"trailingExtent: {Diagnostics.DescribeValue(TrailingExtent)})";
     }
 
     private Simulation UnderscrollSimulation(double x, double dx)

@@ -354,7 +354,8 @@ internal sealed class WidgetTicker(TickerCallback onTick, Action<Ticker> onDispo
 /// </remarks>
 public class TickerFuture
 {
-    private readonly TaskCompletionSource _primaryCompleter = new();
+    private readonly TaskCompletionSource _primaryCompleter =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource? _secondaryCompleter;
     private List<Action>? _completionCallbacks;
     private List<Action>? _completeOnlyCallbacks;
@@ -394,7 +395,8 @@ public class TickerFuture
         {
             if (_secondaryCompleter is null)
             {
-                _secondaryCompleter = new TaskCompletionSource();
+                _secondaryCompleter =
+                    new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (_completed == true)
                 {
                     _secondaryCompleter.TrySetResult();

@@ -1,3 +1,4 @@
+using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -130,6 +131,13 @@ internal sealed class TestFlutterView
     {
         get => _view.SystemGestureInsets;
         set => Update(() => _view.UpdateMetrics(systemGestureInsets: value));
+    }
+
+    /// <summary>Dart's <c>gestureSettings</c>, in logical pixels as the framework's view reports them.</summary>
+    public DeviceGestureSettings? GestureSettings
+    {
+        get => _view.GestureSettings;
+        set => Update(() => _view.UpdateMetrics(gestureSettings: value));
     }
 
     /// <summary>Forwards <see cref="FlutterView.RenderRequested"/>.</summary>

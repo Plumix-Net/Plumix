@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+
 // Dart parity source: flutter/packages/flutter/lib/src/gestures/arena.dart
 
 namespace Plumix.Gestures;
@@ -38,12 +40,6 @@ public class GestureArenaManager
 {
     private readonly Dictionary<int, GestureArena> _arenas = [];
 
-    // Dart's `_tryToResolveArena` hands the last-member-standing case to `scheduleMicrotask`, so it
-    // runs after the pointer event that emptied the arena has been fully dispatched. C# has no
-    // microtask queue, so the deferred resolutions are queued here and drained by
-    // `GestureBinding.HandlePointerEvent` once routing and sweeping are done.
-    private readonly List<PendingDefaultResolution> _pendingDefaultResolutions = [];
-
     public GestureArenaEntry Add(int pointer, IGestureArenaMember member)
     {
         if (!_arenas.TryGetValue(pointer, out GestureArena? arena))
@@ -82,6 +78,7 @@ public class GestureArenaManager
             return;
         }
 
+        DebugAssertions.Assert(!arena.IsOpen, "!state.isOpen");
         if (arena.IsHeld)
         {
             // A long-lived member (double tap) is holding the arena open past the up event.
@@ -140,11 +137,7 @@ public class GestureArenaManager
             return;
         }
 
-        if (!arena.Members.Contains(member))
-        {
-            return;
-        }
-
+        DebugAssertions.Assert(arena.Members.Contains(member), "state.members.contains(member)");
         if (disposition == GestureDisposition.Accepted)
         {
             DebugLogDiagnostic(pointer, $"Accepting: {member}");
@@ -176,7 +169,7 @@ public class GestureArenaManager
     {
         if (arena.Members.Count == 1)
         {
-            _pendingDefaultResolutions.Add(new PendingDefaultResolution(pointer, arena));
+            EventLoop.ScheduleMicrotask(() => ResolveByDefault(pointer, arena));
             return;
         }
 
@@ -212,20 +205,6 @@ public class GestureArenaManager
         winner.AcceptGesture(pointer);
     }
 
-    /// <summary>
-    /// Runs the deferred single-member resolutions Dart schedules as microtasks. Called by
-    /// <see cref="GestureBinding.HandlePointerEvent"/> once the event has been fully dispatched.
-    /// </summary>
-    internal void FlushDefaultResolutions()
-    {
-        while (_pendingDefaultResolutions.Count > 0)
-        {
-            PendingDefaultResolution pending = _pendingDefaultResolutions[0];
-            _pendingDefaultResolutions.RemoveAt(0);
-            ResolveByDefault(pending.Pointer, pending.Arena);
-        }
-    }
-
     private void ResolveByDefault(int pointer, GestureArena arena)
     {
         if (!_arenas.TryGetValue(pointer, out GestureArena? current) || !ReferenceEquals(current, arena))
@@ -246,11 +225,8 @@ public class GestureArenaManager
 
     internal void Reset()
     {
-        _pendingDefaultResolutions.Clear();
         _arenas.Clear();
     }
-
-    private readonly record struct PendingDefaultResolution(int Pointer, GestureArena Arena);
 
     private static void DebugLogDiagnostic(int pointer, string message, GestureArena? arena = null)
     {
@@ -275,11 +251,7 @@ public class GestureArenaManager
 
         public void Add(IGestureArenaMember member)
         {
-            if (!IsOpen)
-            {
-                throw new InvalidOperationException("Cannot add a member to a closed gesture arena.");
-            }
-
+            DebugAssertions.Assert(IsOpen, "isOpen");
             Members.Add(member);
         }
 

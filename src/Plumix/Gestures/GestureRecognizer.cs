@@ -719,6 +719,10 @@ public readonly record struct Velocity(Offset PixelsPerSecond)
 
         return this;
     }
+
+    public override string ToString() =>
+        $"Velocity({Diagnostics.ToStringAsFixed(PixelsPerSecond.Dx, 1)}, "
+        + $"{Diagnostics.ToStringAsFixed(PixelsPerSecond.Dy, 1)})";
 }
 
 public readonly record struct DragEndDetails : IPositionedGestureDetails, IDiagnosticable
