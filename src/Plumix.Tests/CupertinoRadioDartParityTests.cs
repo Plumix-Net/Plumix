@@ -326,7 +326,7 @@ public sealed class CupertinoRadioDartParityTests : IDisposable
 
     // 'Radio default mouse cursor', 'Radio configures mouse cursor' and 'Mouse cursor resolves in
     // disabled/hovered/focused states'.
-    [Fact]
+    [DebugOnlyFact]
     public void MouseCursor_ResolvesUnderARealMouse()
     {
         FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTraditional;

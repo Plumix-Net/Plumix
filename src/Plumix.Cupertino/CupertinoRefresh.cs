@@ -33,7 +33,9 @@ internal sealed class CupertinoSliverRefresh : SingleChildRenderObjectWidget
         Widget? child = null,
         Key? key = null) : base(child, key)
     {
-        DebugAssertions.Assert(refreshIndicatorLayoutExtent >= 0.0, "'refreshIndicatorLayoutExtent >= 0.0': is not true.");
+        DebugAssertions.Assert(
+            refreshIndicatorLayoutExtent >= 0.0,
+            "'refreshIndicatorLayoutExtent >= 0.0': is not true.");
 
         RefreshIndicatorLayoutExtent = refreshIndicatorLayoutExtent;
         HasLayoutExtent = hasLayoutExtent;

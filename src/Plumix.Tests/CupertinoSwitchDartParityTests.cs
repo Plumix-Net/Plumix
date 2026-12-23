@@ -302,7 +302,8 @@ public sealed class CupertinoSwitchDartParityTests : CupertinoDartTestBase
         ExpectLabels(onAlpha: 255, offAlpha: 0);
     }
 
-    [Fact(DisplayName = "Hovering over switch updates cursor to clickable on Web / Switch configures mouse cursor")]
+    [DebugOnlyFact(DisplayName = "Hovering over switch updates cursor to clickable on Web / "
+        + "Switch configures mouse cursor")]
     public void HoverCursor()
     {
         Tester.PumpWidget(Wrap(new CupertinoSwitch(value: false, onChanged: null)));

@@ -83,7 +83,7 @@ public sealed class CupertinoButtonDartParityTests : CupertinoDartTestBase
         Assert.False(value);
     }
 
-    [Fact(DisplayName = "Hovering over Cupertino button updates cursor to clickable on Web")]
+    [DebugOnlyFact(DisplayName = "Hovering over Cupertino button updates cursor to clickable on Web")]
     public void HoverCursor()
     {
         Tester.PumpWidget(new CupertinoApp(
@@ -202,7 +202,7 @@ public sealed class CupertinoButtonDartParityTests : CupertinoDartTestBase
         Assert.True(value);
     }
 
-    [Fact(DisplayName = "Mouse cursor resolves in enabled/disabled/pressed/focused states")]
+    [DebugOnlyFact(DisplayName = "Mouse cursor resolves in enabled/disabled/pressed/focused states")]
     public void MouseCursorStates()
     {
         FocusNode focusNode = NewFocusNode();

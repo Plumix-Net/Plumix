@@ -176,7 +176,7 @@ public sealed class CupertinoSliderDartParityTests : IDisposable
     }
 
     // 'Hovering over Cupertino slider thumb updates cursor to clickable on Web'.
-    [Fact]
+    [DebugOnlyFact]
     public void HoveringTheThumb_KeepsTheBasicCursor()
     {
         _tester.PumpWidget(new CupertinoApp(home: new Center(child: new CupertinoSlider(

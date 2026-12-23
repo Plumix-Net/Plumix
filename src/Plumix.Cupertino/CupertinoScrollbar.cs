@@ -43,8 +43,8 @@ public sealed class CupertinoScrollbar : RawScrollbar
         bool? thumbVisibility = null,
         double thickness = DefaultThickness,
         double thicknessWhileDragging = DefaultThicknessWhileDragging,
-        double radius = DefaultRadius,
-        double radiusWhileDragging = DefaultRadiusWhileDragging,
+        Radius? radius = null,
+        Radius? radiusWhileDragging = null,
         ScrollNotificationPredicate? notificationPredicate = null,
         ScrollbarOrientation? scrollbarOrientation = null,
         double mainAxisMargin = KScrollbarMainAxisMargin,
@@ -52,7 +52,7 @@ public sealed class CupertinoScrollbar : RawScrollbar
         child: child,
         controller: controller,
         thumbVisibility: thumbVisibility ?? false,
-        radius: radius,
+        radius: radius ?? DefaultRadius,
         thickness: thickness,
         fadeDuration: KScrollbarFadeDuration,
         timeToFade: KScrollbarTimeToFade,
@@ -68,7 +68,7 @@ public sealed class CupertinoScrollbar : RawScrollbar
             "'thicknessWhileDragging < double.infinity': is not true.");
 
         ThicknessWhileDragging = thicknessWhileDragging;
-        RadiusWhileDragging = radiusWhileDragging;
+        RadiusWhileDragging = radiusWhileDragging ?? DefaultRadiusWhileDragging;
     }
 
     /// <summary>Default value for <see cref="RawScrollbar.Thickness"/>.</summary>
@@ -78,16 +78,16 @@ public sealed class CupertinoScrollbar : RawScrollbar
     public const double DefaultThicknessWhileDragging = 8.0;
 
     /// <summary>Default value for <see cref="RawScrollbar.Radius"/>.</summary>
-    public const double DefaultRadius = 1.5;
+    public static readonly Radius DefaultRadius = Plumix.Rendering.Radius.Circular(1.5);
 
     /// <summary>Default value for <see cref="RadiusWhileDragging"/>.</summary>
-    public const double DefaultRadiusWhileDragging = 4.0;
+    public static readonly Radius DefaultRadiusWhileDragging = Plumix.Rendering.Radius.Circular(4.0);
 
     /// <summary>The thickness of the scrollbar while it is being dragged by the user.</summary>
     public double ThicknessWhileDragging { get; }
 
     /// <summary>The radius of the scrollbar edges while it is being dragged by the user.</summary>
-    public double RadiusWhileDragging { get; }
+    public Radius RadiusWhileDragging { get; }
 
     public override State CreateState() => new CupertinoScrollbarState();
 
@@ -101,10 +101,10 @@ public sealed class CupertinoScrollbar : RawScrollbar
             (_thicknessAnimationController.Value *
              (CurrentWidget.ThicknessWhileDragging - CurrentWidget.Thickness!.Value));
 
-        private double Radius =>
-            CurrentWidget.Radius!.Value.X +
-            (_thicknessAnimationController.Value *
-             (CurrentWidget.RadiusWhileDragging - CurrentWidget.Radius!.Value.X));
+        private Radius Radius => Plumix.Rendering.Radius.Lerp(
+            CurrentWidget.Radius!.Value,
+            CurrentWidget.RadiusWhileDragging,
+            _thicknessAnimationController.Value);
 
         public override void InitState()
         {
@@ -123,7 +123,7 @@ public sealed class CupertinoScrollbar : RawScrollbar
             ScrollbarPainter.MainAxisMargin = CurrentWidget.MainAxisMargin;
             ScrollbarPainter.CrossAxisMargin = KScrollbarCrossAxisMargin;
             ScrollbarPainter.Radius = Radius;
-            ScrollbarPainter.Padding = MediaQuery.MaybePaddingOf(Context) ?? default;
+            ScrollbarPainter.Padding = MediaQuery.PaddingOf(Context);
             ScrollbarPainter.MinLength = KScrollbarMinLength;
             ScrollbarPainter.MinOverscrollLength = KScrollbarMinOverscrollLength;
             ScrollbarPainter.ScrollbarOrientation = CurrentWidget.ScrollbarOrientation;

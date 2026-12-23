@@ -568,7 +568,8 @@ public sealed class CupertinoRouteDartParityTests : CupertinoDartTestBase
         Navigator.Push(new CupertinoPageRoute<object?>(builder: _ => new SizedBox()));
         Tester.Pump();
         Tester.Pump(Ms(1));
-        RenderObject box = Tester.ElementList(Find.ByType<CustomPaint>())[0].FindRenderObject()!;
+        // Upstream records from the first CustomPaint, the debug banner's: absent in release.
+        RenderObject box = Tester.Element(Find.ByType<CupertinoApp>()).FindRenderObject()!;
         void ExpectShadow(double dx, params int[] alphas)
         {
             IReadOnlyList<CanvasCall> calls = PaintRecording.Record(box);
@@ -612,7 +613,8 @@ public sealed class CupertinoRouteDartParityTests : CupertinoDartTestBase
         Tester.PumpWidget(new CupertinoApp(home: SizedBox.Expand()));
         Navigator.Push(new CupertinoPageRoute<object?>(fullscreenDialog: true, builder: _ => new SizedBox()));
         Tester.Pump();
-        RenderObject box = Tester.ElementList(Find.ByType<CustomPaint>())[0].FindRenderObject()!;
+        // Upstream records from the first CustomPaint, the debug banner's: absent in release.
+        RenderObject box = Tester.Element(Find.ByType<CupertinoApp>()).FindRenderObject()!;
         void ExpectNoShadows() => Assert.DoesNotContain(
             PaintRecording.Record(box),
             call => call.Method == "drawRect" && call.Rect is { Width: 1.0, Left: >= 0, Right: <= 600.0 });

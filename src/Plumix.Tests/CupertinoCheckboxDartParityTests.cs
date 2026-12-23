@@ -152,7 +152,7 @@ public sealed class CupertinoCheckboxDartParityTests : CupertinoDartTestBase
             RRect.FromLTRBR(3, 3, 17, 17, Radius.Circular(4))));
     }
 
-    [Fact(DisplayName = "Checkbox configures mouse cursor")]
+    [DebugOnlyFact(DisplayName = "Checkbox configures mouse cursor")]
     public void ConfiguresMouseCursor()
     {
         static Widget Build(MouseCursor? mouseCursor = null, bool enabled = true, bool value = true) =>
@@ -175,7 +175,7 @@ public sealed class CupertinoCheckboxDartParityTests : CupertinoDartTestBase
         Assert.Equal(SystemMouseCursors.Grab, ActiveCursor(gesture));
     }
 
-    [Fact(DisplayName = "Mouse cursor resolves in selected/focused/disabled states")]
+    [DebugOnlyFact(DisplayName = "Mouse cursor resolves in selected/focused/disabled states")]
     public void MouseCursorStates()
     {
         AlwaysShowFocusHighlights();

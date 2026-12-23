@@ -45,6 +45,45 @@ internal sealed class TestRecordingPaintingContext() : PaintingContext(new Offse
         ClipRectAndPaint(shifted, clipBehavior, shifted, () => painter(this, offset));
         return null;
     }
+
+    public override ClipRRectLayer? PushClipRRect(
+        bool needsCompositing,
+        Offset offset,
+        Rect bounds,
+        RRect clipRRect,
+        PaintingContextCallback painter,
+        Clip clipBehavior = Clip.AntiAlias,
+        ClipRRectLayer? oldLayer = null)
+    {
+        ClipRRectAndPaint(clipRRect.Shift(offset), clipBehavior, bounds.Shift(offset), () => painter(this, offset));
+        return null;
+    }
+
+    public override ClipRSuperellipseLayer? PushClipRSuperellipse(
+        bool needsCompositing,
+        Offset offset,
+        Rect bounds,
+        RSuperellipse clipRSuperellipse,
+        PaintingContextCallback painter,
+        Clip clipBehavior = Clip.AntiAlias,
+        ClipRSuperellipseLayer? oldLayer = null)
+    {
+        ClipRSuperellipseAndPaint(clipRSuperellipse.Shift(offset), clipBehavior, bounds.Shift(offset), () => painter(this, offset));
+        return null;
+    }
+
+    public override ClipPathLayer? PushClipPath(
+        bool needsCompositing,
+        Offset offset,
+        Rect bounds,
+        Plumix.UI.Path clipPath,
+        PaintingContextCallback painter,
+        Clip clipBehavior = Clip.AntiAlias,
+        ClipPathLayer? oldLayer = null)
+    {
+        ClipPathAndPaint(clipPath.Shift(offset), clipBehavior, bounds.Shift(offset), () => painter(this, offset));
+        return null;
+    }
 }
 
 /// <summary>Records what a render object paints, the way flutter_test's <c>paints</c> matcher does.</summary>

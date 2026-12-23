@@ -502,7 +502,7 @@ public sealed class CupertinoScaffoldDartParityTests : CupertinoDartTestBase
             textDirection: TextDirection.Ltr));
     }
 
-    [Fact(DisplayName = "Hovering over tab bar item updates cursor to clickable on Web")]
+    [DebugOnlyFact(DisplayName = "Hovering over tab bar item updates cursor to clickable on Web")]
     public void HoveringOverTabBarItemKeepsTheBasicCursor()
     {
         PumpWithBoilerplate(new Center(child: new CupertinoTabBar(items: TwoItems)));

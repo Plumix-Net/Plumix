@@ -98,6 +98,19 @@ public abstract class CupertinoDartTestBase : IDisposable
     internal TestGesture StartGesture(Offset downLocation, PointerDeviceKind kind = PointerDeviceKind.Touch) =>
         Tester.StartGesture(downLocation, kind);
 
+    /// <summary>editable_text_utils.dart's <c>findRenderEditable</c>, of the first field.</summary>
+    internal RenderEditable FindRenderEditable() =>
+        Tester.FirstState<EditableText.EditableTextState>(Find.ByType<EditableText>()).RenderEditableObject;
+
+    /// <summary>editable_text_utils.dart's <c>textOffsetToPosition</c>.</summary>
+    internal Offset TextOffsetToPosition(int offset)
+    {
+        RenderEditable editable = FindRenderEditable();
+        TextSelectionPoint endpoint = Assert.Single(
+            editable.GetEndpointsForSelection(TextSelection.Collapsed(offset)));
+        return editable.LocalToGlobal(endpoint.Point) + new Offset(0.0, -2.0);
+    }
+
     /// <summary>A mouse that entered the view at (10, 10).</summary>
     internal TestGesture AddMouse()
     {

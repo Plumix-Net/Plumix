@@ -512,7 +512,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         Assert.Equal(barrierColor, Tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
 
         TapTextAndSettle("No");
-        Finds.Nothing(Find.ByWidgetPredicate(widget => widget is ModalBarrier barrier && barrier.Color == barrierColor));
+        Finds.Nothing(Find.ByWidgetPredicate(
+            widget => widget is ModalBarrier barrier && barrier.Color == barrierColor));
     }
 
     // DIALOG STYLES
@@ -548,8 +549,10 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         ColorMatchers.AssertSameColorAs(CupertinoColors.SystemRed.Color, both.Color!.WithAlpha(255));
         Assert.Equal(FontWeight.W600, both.FontWeight);
 
-        Assert.InRange(PumpActionStyle(new CupertinoDialogAction(new Text("Ok"))).Color!.Opacity, 127 / 255.0, 128 / 255.0);
-        Assert.Equal(1.0, PumpActionStyle(new CupertinoDialogAction(new Text("Ok"), onPressed: () => { })).Color!.Opacity);
+        TextStyle disabled = PumpActionStyle(new CupertinoDialogAction(new Text("Ok")));
+        Assert.InRange(disabled.Color!.Opacity, 127 / 255.0, 128 / 255.0);
+        TextStyle enabled = PumpActionStyle(new CupertinoDialogAction(new Text("Ok"), onPressed: () => { }));
+        Assert.Equal(1.0, enabled.Color!.Opacity);
     }
 
     // Flutter: 'Dialog dark theme'
@@ -770,8 +773,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         Close(ActionRect("OK").Height + divider + longButton.Height, ActionsSection.Height);
     }
 
-    // Flutter: 'Actions section height for 2 stacked buttons without enough room and regular font is 1.5 buttons tall.',
-    // '… large accessibility font is 50% of dialog height.', '… for 3 buttons without enough room is 1.5 buttons tall.'
+    // Flutter: 'Actions section height for 2 stacked buttons without enough room and regular font is 1.5 buttons
+    // tall.', '… large accessibility font is 50% of dialog height.', '… for 3 buttons without enough room is 1.5 buttons tall.'
     [Fact]
     public void ActionsSectionHeightWithoutEnoughRoom()
     {
@@ -1048,7 +1051,7 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
 
     // Flutter: 'Hovering over Cupertino alert dialog action updates cursor to clickable on Web',
     // 'CupertinoDialogAction.mouseCursor can customize the mouse cursor', the two action sheet twins
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -1072,7 +1075,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
 
     // ZERO AREA
 
-    // Flutter: 'CupertinoDialogAction does not crash at zero area', '… CupertinoPopupSurface …', '… CupertinoAlertDialog …'
+    // Flutter: 'CupertinoDialogAction does not crash at zero area', '… CupertinoPopupSurface …',
+    // '… CupertinoAlertDialog …'
     [Fact]
     public void DoesNotCrashAtZeroArea()
     {
@@ -1116,7 +1120,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
             return Tester.Widget<DefaultTextStyle>(Find.WidgetWithText<DefaultTextStyle>("Ok")).Style;
         }
 
-        TextStyle destructive = Pump(new CupertinoActionSheetAction(new Text("Ok"), () => { }, isDestructiveAction: true));
+        TextStyle destructive = Pump(
+            new CupertinoActionSheetAction(new Text("Ok"), () => { }, isDestructiveAction: true));
         ColorMatchers.AssertSameColorAs(Color.FromARGB(255, 255, 59, 48), destructive.Color);
         TextStyle isDefault = Pump(new CupertinoActionSheetAction(new Text("Ok"), () => { }, isDefaultAction: true));
         Assert.Equal(FontWeight.W600, isDefault.FontWeight);
@@ -1245,7 +1250,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         Assert.Equal(600.0, SheetRect.Height);
     }
 
-    // Flutter: 'Action sheet width is correct when given infinite horizontal space', '… height … infinite vertical space'
+    // Flutter: 'Action sheet width is correct when given infinite horizontal space',
+    // '… height … infinite vertical space'
     [Fact]
     public void ActionSheetSizeWithInfiniteSpace()
     {
