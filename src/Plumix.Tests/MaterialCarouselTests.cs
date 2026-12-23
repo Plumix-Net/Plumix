@@ -329,6 +329,9 @@ public sealed class MaterialCarouselTests
         position.JumpTo(100);
         Simulation? fling = position.Physics.CreateBallisticSimulation(position, 800);
         Assert.Equal(300.0, fling!.X(10), precision: 0);
+
+        // JumpTo went ballistic to snap the item: without this the activity's ticker outlives the test.
+        position.Dispose();
     }
 
     [Fact]

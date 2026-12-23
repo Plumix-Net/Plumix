@@ -595,6 +595,7 @@ public class AnimationController : Animation<double>, IDisposable
     {
         _lastElapsedDuration = elapsed;
         double elapsedInSeconds = elapsed.TotalMicroseconds / 1000000.0;
+        DebugAssertions.Assert(elapsedInSeconds >= 0.0);
         _value = Math.Clamp(_simulation!.X(elapsedInSeconds), LowerBound, UpperBound);
         bool done = _simulation.IsDone(elapsedInSeconds);
         if (done)

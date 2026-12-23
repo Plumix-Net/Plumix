@@ -403,8 +403,8 @@ internal sealed partial class FrameworkDartTester : IDisposable
 
     /// <summary>
     /// Ends the test the way <c>TestWidgetsFlutterBinding</c> does: the tree is replaced and unmounted,
-    /// then an exception that was reported and never taken fails the test, and so does a timer still
-    /// pending on the fake clock (<c>AutomatedTestWidgetsFlutterBinding._verifyInvariants</c>).
+    /// then an exception that was reported and never taken fails the test, and so does an animation that
+    /// still runs or a timer still pending on the fake clock (<c>_verifyInvariants</c>).
     /// </summary>
     public void Dispose()
     {
@@ -419,6 +419,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
         _semanticsHandle?.Dispose();
         _semanticsHandle = null;
         IReadOnlyList<Timer> pendingTimers = [];
+        FlutterErrorDetails? runningAnimation = null;
         try
         {
             try
@@ -452,6 +453,9 @@ internal sealed partial class FrameworkDartTester : IDisposable
             }
 
             pendingTimers = hasTearDowns ? pendingTimers : _timers?.PendingTimers ?? [];
+            FlutterError.OnError = details => runningAnimation = details;
+            SchedulerBinding.Instance.DebugAssertNoTransientCallbacks(
+                "An animation is still running even after the widget tree was disposed.");
         }
         finally
         {
@@ -487,6 +491,11 @@ internal sealed partial class FrameworkDartTester : IDisposable
             throw new XunitException(
                 "A test reported exceptions that were never taken with TakeException():\n"
                 + string.Join("\n---\n", messages));
+        }
+
+        if (runningAnimation is not null)
+        {
+            throw new XunitException(runningAnimation.ToString());
         }
 
         if (pendingTimers.Count > 0)

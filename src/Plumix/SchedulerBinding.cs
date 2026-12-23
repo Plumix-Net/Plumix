@@ -865,6 +865,9 @@ public sealed class SchedulerBinding
     {
         using EventLoop.FrameworkThreadScope scope = EventLoop.EnterFrameworkThread();
         _frameTimelineTask?.Start("Frame");
+        // A Dart Duration holds whole microseconds. A finer stamp here and a rounded one in the next frame
+        // would let time run backwards by one, and `now + 0.2` in seconds would fall one tick short.
+        rawTimeStamp = rawTimeStamp is { } raw ? TimeSpan.FromMicroseconds(Math.Round(raw.TotalMicroseconds)) : null;
         _firstRawTimeStampInEpoch ??= rawTimeStamp;
         _currentFrameTimeStamp = AdjustForEpoch(rawTimeStamp ?? _lastRawTimeStamp);
         if (rawTimeStamp is not null)
@@ -1373,6 +1376,9 @@ public sealed class SchedulerBinding
         Instance.ResetStateForTests();
     }
 
+    /// <summary>Drops the transient callbacks a finished test left, so its tickers never tick in another one.</summary>
+    internal void CancelTransientCallbacksForTests() => _transientCallbacks.Clear();
+
     /// <summary>Runs a frame now if one was scheduled or callbacks are waiting for one.</summary>
     internal static void PumpFrameForTests(TimeSpan? timestamp = null)
     {
@@ -1385,9 +1391,7 @@ public sealed class SchedulerBinding
         }
 
         binding._hasScheduledFrame = true;
-        // Whole microseconds, a Dart Duration's resolution: `now + 0.2` in seconds must not fall one tick short.
-        TimeSpan time = timestamp ?? TimeSpan.FromSeconds(FrameClock.CurrentSeconds);
-        binding.HandleFrame(TimeSpan.FromMicroseconds(Math.Round(time.TotalMicroseconds)));
+        binding.HandleFrame(timestamp ?? TimeSpan.FromSeconds(FrameClock.CurrentSeconds));
     }
 
     /// <summary>Whether <paramref name="callback"/> is registered as a persistent frame callback.</summary>
