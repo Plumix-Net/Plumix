@@ -139,11 +139,12 @@ public sealed class MaterialSnackBarTests : IDisposable
         Assert.True(Bar(action: Action()).Persist);
         Assert.False(Bar(action: Action(), persist: false).Persist);
 
-        using var controller = SnackBar.CreateAnimationController();
+        using var controller = SnackBar.CreateAnimationController(new TestVSync());
         Assert.Equal(TimeSpan.FromMilliseconds(250), controller.Duration);
         Assert.Null(controller.ReverseDuration);
 
         using var styled = SnackBar.CreateAnimationController(
+            new TestVSync(),
             duration: TimeSpan.FromMilliseconds(400),
             reverseDuration: TimeSpan.FromMilliseconds(90));
         Assert.Equal(TimeSpan.FromMilliseconds(400), styled.Duration);

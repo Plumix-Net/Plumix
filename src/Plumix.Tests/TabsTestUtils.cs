@@ -255,6 +255,7 @@ internal static class TabsTestUtils
 
         public override Widget Build(BuildContext context)
         {
+            base.Build(context); // See AutomaticKeepAliveClientMixin.
             return new Ink(child: new Text(Widget.Title));
         }
     }
@@ -278,6 +279,7 @@ internal static class TabsTestUtils
 
         public override Widget Build(BuildContext context)
         {
+            base.Build(context); // See AutomaticKeepAliveClientMixin.
             return new Text(TabAlwaysKeepAliveWidget.Text);
         }
     }

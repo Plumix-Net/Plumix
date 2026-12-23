@@ -550,6 +550,7 @@ internal sealed class SelectionKeepAlive : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            base.Build(context);
             return _registrar is null
                 ? CurrentWidget.Child
                 : new SelectionRegistrarScope(this, CurrentWidget.Child);

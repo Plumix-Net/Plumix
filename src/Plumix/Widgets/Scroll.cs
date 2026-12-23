@@ -446,6 +446,22 @@ public abstract class AutomaticKeepAliveClientMixin : State
         base.Deactivate();
     }
 
+    /// <summary>
+    /// Re-establishes the keep-alive handle after a move in the tree or a change of
+    /// <see cref="WantKeepAlive"/>. An override must call it; the returned widget is only a placeholder.
+    /// </summary>
+    public override Widget Build(BuildContext context)
+    {
+        if (WantKeepAlive)
+        {
+            // Whenever WantKeepAlive's value changes (or might change), the subclass should call
+            // UpdateKeepAlive, which enables or disables the keep-alive without requiring a rebuild.
+            EnsureKeepAlive();
+        }
+
+        return new NullWidget();
+    }
+
     public override void Dispose()
     {
         ReleaseKeepAlive();

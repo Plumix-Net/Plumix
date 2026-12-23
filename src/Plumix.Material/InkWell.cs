@@ -1250,11 +1250,7 @@ internal sealed class InkResponseState
     public override Widget Build(BuildContext context)
     {
         DebugAssertions.Assert(Widget.DebugCheckContext(context));
-        // Dart's `super.build(context)` from AutomaticKeepAliveClientMixin.
-        if (WantKeepAlive)
-        {
-            EnsureKeepAlive();
-        }
+        base.Build(context); // See AutomaticKeepAliveClientMixin.
 
         IReadOnlySet<WidgetState> nonHighlightable = StatesController.Value
             .Except([WidgetState.Focused, WidgetState.Hovered, WidgetState.Pressed])

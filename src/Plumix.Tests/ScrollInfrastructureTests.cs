@@ -298,6 +298,36 @@ public sealed class ScrollInfrastructureTests
     }
 
     [Fact]
+    public void AutomaticKeepAliveClientMixin_DispatchesAgainAfterAMoveInTheTree()
+    {
+        var owner = TestBuildOwner.Create();
+        int notifications = 0;
+        var key = new GlobalObjectKey<State>("probe");
+        Widget BuildTree(bool wrap)
+        {
+            Widget probe = new KeyedSubtree(key: key, child: new KeepAliveClientProbeWidget(keepAlive: true));
+            return new NotificationListener<KeepAliveNotification>(
+                onNotification: _ =>
+                {
+                    notifications += 1;
+                    return true;
+                },
+                child: wrap ? new SizedBox(width: 1, child: probe) : probe);
+        }
+
+        var root = new TestRootElement(BuildTree(wrap: false));
+        root.Attach(owner);
+        owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
+        owner.PumpFrame();
+        Assert.Equal(1, notifications);
+
+        // Deactivation releases the handle; the build after the reactivation makes a new one.
+        root.Update(BuildTree(wrap: true));
+        owner.PumpFrame();
+        Assert.Equal(2, notifications);
+    }
+
+    [Fact]
     public void AutomaticKeepAliveClientMixin_DispatchesWhenEnabled()
     {
         var owner = TestBuildOwner.Create();
@@ -820,6 +850,7 @@ public sealed class ScrollInfrastructureTests
 
         public override Widget Build(BuildContext context)
         {
+            base.Build(context);
             return new SizedBox(width: 1, height: 1);
         }
     }

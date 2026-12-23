@@ -945,6 +945,7 @@ internal sealed class KeepAliveProbeState : AutomaticKeepAliveClientMixin
 
     public override Widget Build(BuildContext context)
     {
+        base.Build(context); // See AutomaticKeepAliveClientMixin.
         return ((KeepAliveProbe)StateWidget).Child;
     }
 }

@@ -170,6 +170,7 @@ internal sealed class KeepAliveListItemState : AutomaticKeepAliveClientMixin
 
     public override Widget Build(BuildContext context)
     {
+        base.Build(context); // See AutomaticKeepAliveClientMixin.
         bool keepAlive = _keepAlive;
         return new CounterTapButton(
             label: $"row #{_index} keepAlive={(keepAlive ? "on" : "off")} token={_token} local taps={_localTaps}",

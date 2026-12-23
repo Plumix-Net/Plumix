@@ -169,6 +169,7 @@ public sealed class ScaffoldMessengerState : State<ScaffoldMessenger>
         if (_snackBarController is null)
         {
             _snackBarController = SnackBar.CreateAnimationController(
+                vsync: this,
                 duration: snackBarAnimationStyle?.Duration,
                 reverseDuration: snackBarAnimationStyle?.ReverseDuration);
             _snackBarController.AddStatusListener(HandleSnackBarStatusChanged);

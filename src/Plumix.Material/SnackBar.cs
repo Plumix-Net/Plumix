@@ -232,7 +232,7 @@ public sealed class SnackBar : StatefulWidget
     }
 
     /// The transition duration a `ScaffoldMessenger` drives a snack bar with.
-    public static TimeSpan TransitionDuration => SnackBarConstants.TransitionDuration;
+    internal static TimeSpan TransitionDuration => SnackBarConstants.TransitionDuration;
 
     /// <summary>Creates an animation controller useful for driving a snack bar's entrance and exit.</summary>
     public static AnimationController CreateAnimationController(
@@ -248,7 +248,7 @@ public sealed class SnackBar : StatefulWidget
     }
 
     /// The default `duration` — how long the bar stays up once it is fully shown.
-    public static TimeSpan DefaultDuration => SnackBarConstants.DisplayDuration;
+    internal static TimeSpan DefaultDuration => SnackBarConstants.DisplayDuration;
 
     public Widget Content { get; }
 
@@ -288,16 +288,6 @@ public sealed class SnackBar : StatefulWidget
     public DismissDirection? DismissDirection { get; }
 
     public Clip ClipBehavior { get; }
-
-    /// Creates the controller a `ScaffoldMessenger` drives its snack bars with.
-    public static AnimationController CreateAnimationController(
-        TimeSpan? duration = null,
-        TimeSpan? reverseDuration = null)
-    {
-        return new AnimationController(
-            duration: duration ?? SnackBarConstants.TransitionDuration,
-            reverseDuration: reverseDuration);
-    }
 
     /// Copies this snack bar with the animation the messenger drives it with.
     public SnackBar WithAnimation(Animation<double> newAnimation, Key? fallbackKey = null)
@@ -423,6 +413,7 @@ public sealed class SnackBar : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
             SnackBar widget = CurrentWidget;
             bool accessibleNavigation = MediaQuery.AccessibleNavigationOf(context);
             ThemeData theme = Theme.Of(context);
