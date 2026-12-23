@@ -26,7 +26,7 @@ public class InputDecorationThemeData : IDiagnosticable
         TextStyle? errorStyle = null,
         int? errorMaxLines = null,
         FloatingLabelBehavior floatingLabelBehavior = FloatingLabelBehavior.Auto,
-        FloatingLabelAlignment floatingLabelAlignment = FloatingLabelAlignment.Start,
+        FloatingLabelAlignment? floatingLabelAlignment = null,
         bool isDense = false,
         EdgeInsetsGeometry? contentPadding = null,
         bool isCollapsed = false,
@@ -65,7 +65,7 @@ public class InputDecorationThemeData : IDiagnosticable
         ErrorStyle = errorStyle;
         ErrorMaxLines = errorMaxLines;
         FloatingLabelBehavior = floatingLabelBehavior;
-        FloatingLabelAlignment = floatingLabelAlignment;
+        FloatingLabelAlignment = floatingLabelAlignment ?? FloatingLabelAlignment.Start;
         IsDense = isDense;
         ContentPadding = contentPadding;
         IsCollapsed = isCollapsed;
@@ -576,13 +576,7 @@ public class InputDecorationTheme : InheritedTheme
             || errorBorder is not null || focusedBorder is not null || focusedErrorBorder is not null
             || disabledBorder is not null || enabledBorder is not null || border is not null
             || alignLabelWithHint is not null || constraints is not null || visualDensity is not null;
-        if (data is not null && hasFieldArgument)
-        {
-            throw new ArgumentException(
-                "InputDecorationTheme accepts either a data argument or the obsolete per-field "
-                + "arguments, never both.",
-                nameof(data));
-        }
+        DebugAssertions.Assert(data is null || !hasFieldArgument);
 
         _data = data;
         _labelStyle = labelStyle;

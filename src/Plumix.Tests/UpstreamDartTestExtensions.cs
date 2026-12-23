@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Material;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -40,6 +41,10 @@ internal static class UpstreamDartTestExtensions
     /// <summary><c>offsetMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
     public static void Near(Offset expected, Offset actual, double epsilon = PrecisionErrorTolerance) =>
         Assert.True((actual - expected).Distance <= epsilon, $"Expected {expected} (±{epsilon}), got {actual}");
+
+    /// <summary>input_decorator_test.dart's <c>getBorder</c>: the border the painter paints right now.</summary>
+    public static InputBorder BorderValue(this InputBorderPainter painter) =>
+        painter.Border.Evaluate(painter.BorderAnimation);
 
     /// <summary><c>rectMoreOrLessEquals(expected, epsilon: epsilon)</c>.</summary>
     public static void Near(Rect expected, Rect actual, double epsilon = PrecisionErrorTolerance)

@@ -1318,8 +1318,7 @@ public sealed class DateRangePickerDartParityTests : IDisposable
         void TestInputDecorator(CustomPaint decoratorPaint, InputBorder expectedBorder, Color expectedContainerColor)
         {
             var inputBorderPainter = (InputBorderPainter)decoratorPaint.ForegroundPainter!;
-            // Plumix's painter receives the border the `_InputBorderTween` evaluated to.
-            InputBorder actualBorder = inputBorderPainter.Border;
+            InputBorder actualBorder = inputBorderPainter.BorderValue();
             Color containerColor = inputBorderPainter.BlendedColor;
 
             Assert.Equal(expectedBorder, actualBorder);

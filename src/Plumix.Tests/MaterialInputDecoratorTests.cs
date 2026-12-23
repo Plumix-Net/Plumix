@@ -48,12 +48,12 @@ public sealed class MaterialInputDecoratorTests
                 .ToList());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void InputDecoration_ValidatesExclusiveSlotsAndCollapsedDefaults()
     {
-        Assert.Throws<ArgumentException>(() => new InputDecoration(label: new Text("A"), labelText: "B"));
-        Assert.Throws<ArgumentException>(() => new InputDecoration(prefix: new Text("A"), prefixText: "B"));
-        Assert.Throws<ArgumentException>(() => new InputDecoration(error: new Text("A"), errorText: "B"));
+        Assert.Throws<AssertionError>(() => new InputDecoration(label: new Text("A"), labelText: "B"));
+        Assert.Throws<AssertionError>(() => new InputDecoration(prefix: new Text("A"), prefixText: "B"));
+        Assert.Throws<AssertionError>(() => new InputDecoration(error: new Text("A"), errorText: "B"));
         // Dart validates line counts when Text is built, not when decoration metadata is constructed.
         Assert.Equal(0, new InputDecoration(errorMaxLines: 0).ErrorMaxLines);
 
@@ -172,7 +172,7 @@ public sealed class MaterialInputDecoratorTests
             Math.Max(24.0, decorator.HintBox!.Size.Height),
             decorator.ContainerBox!.Size.Height,
             precision: 6);
-        Assert.Same(InputBorder.None, Painter(harness).Border);
+        Assert.Same(InputBorder.None, Painter(harness).BorderValue());
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public sealed class MaterialInputDecoratorTests
         Assert.Equal(FinalLabelScale, transform[5], precision: 6);
 
         double labelHeight = decorator.LabelBox!.Size.Height;
-        BorderSide side = Painter(floating).Border.BorderSide;
+        BorderSide side = Painter(floating).BorderValue().BorderSide;
         double expectedFloatingY = (-labelHeight * FinalLabelScale / 2.0) - (side.StrokeOffset / 2.0);
         Assert.Equal(expectedFloatingY, transform[13], precision: 6);
         Assert.True(expectedFloatingY < inlineLabelTop);
@@ -314,13 +314,13 @@ public sealed class MaterialInputDecoratorTests
         InputBorderPainter startPainter = Painter(start);
         double labelWidth = startDecorator.LabelBox!.Size.Width;
 
-        Assert.Equal(labelWidth * FinalLabelScale, startPainter.GapExtent, precision: 6);
-        Assert.NotNull(startPainter.GapStart);
+        Assert.Equal(labelWidth * FinalLabelScale, startPainter.Gap.Extent, precision: 6);
+        Assert.NotNull(startPainter.Gap.Start);
         Assert.Equal(
             DecoratorHarness.OffsetOf(startDecorator.LabelBox).Dx,
-            startPainter.GapStart!.Value,
+            startPainter.Gap.Start!.Value,
             precision: 6);
-        Assert.Equal(1.0, startPainter.GapPercentage, precision: 6);
+        Assert.Equal(1.0, startPainter.GapAnimation.Value, precision: 6);
 
         using var center = new DecoratorHarness(Decorator(new InputDecoration(
             labelText: "Label",
@@ -332,10 +332,10 @@ public sealed class MaterialInputDecoratorTests
         InputBorderPainter centerPainter = Painter(center);
         double containerWidth = centerDecorator.ContainerBox!.Size.Width;
         double floatWidth = centerDecorator.LabelBox!.Size.Width * FinalLabelScale;
-        Assert.NotNull(centerPainter.GapStart);
+        Assert.NotNull(centerPainter.Gap.Start);
         Assert.Equal(
             (containerWidth / 2.0) - (floatWidth / 2.0),
-            centerPainter.GapStart!.Value,
+            centerPainter.Gap.Start!.Value,
             precision: 6);
     }
 
@@ -346,8 +346,8 @@ public sealed class MaterialInputDecoratorTests
             new InputDecoration(border: new OutlineInputBorder())));
         harness.Pump();
         InputBorderPainter painter = Painter(harness);
-        Assert.Null(painter.GapStart);
-        Assert.Equal(0.0, painter.GapExtent, precision: 6);
+        Assert.Null(painter.Gap.Start);
+        Assert.Equal(0.0, painter.Gap.Extent, precision: 6);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class MaterialInputDecoratorTests
         List<RenderParagraph> paragraphs = DecoratorHarness.FindAll<RenderParagraph>(harness.RenderView);
         Assert.Contains(paragraphs, value => value.PlainText == "Invalid");
         Assert.DoesNotContain(paragraphs, value => value.PlainText == "Helper");
-        Assert.Equal(theme.ColorScheme.Error, Painter(harness).Border.BorderSide.Color);
+        Assert.Equal(theme.ColorScheme.Error, Painter(harness).BorderValue().BorderSide.Color);
     }
 
     [Fact]
@@ -448,27 +448,27 @@ public sealed class MaterialInputDecoratorTests
         }
 
         InputBorderPainter enabledPainter = Resolve();
-        Assert.IsType<UnderlineInputBorder>(enabledPainter.Border);
-        Assert.Equal(theme.ColorScheme.OnSurfaceVariant, enabledPainter.Border.BorderSide.Color);
-        Assert.Equal(1.0, enabledPainter.Border.BorderSide.Width, precision: 6);
+        Assert.IsType<UnderlineInputBorder>(enabledPainter.BorderValue());
+        Assert.Equal(theme.ColorScheme.OnSurfaceVariant, enabledPainter.BorderValue().BorderSide.Color);
+        Assert.Equal(1.0, enabledPainter.BorderValue().BorderSide.Width, precision: 6);
         Assert.Equal(theme.ColorScheme.SurfaceContainerHighest, enabledPainter.FillColor);
 
         InputBorderPainter focusedPainter = Resolve(focused: true);
-        Assert.Equal(theme.PrimaryColor, focusedPainter.Border.BorderSide.Color);
-        Assert.Equal(2.0, focusedPainter.Border.BorderSide.Width, precision: 6);
+        Assert.Equal(theme.PrimaryColor, focusedPainter.BorderValue().BorderSide.Color);
+        Assert.Equal(2.0, focusedPainter.BorderValue().BorderSide.Width, precision: 6);
 
         InputBorderPainter hoveredPainter = Resolve(hovering: true);
-        Assert.Equal(theme.ColorScheme.OnSurface, hoveredPainter.Border.BorderSide.Color);
+        Assert.Equal(theme.ColorScheme.OnSurface, hoveredPainter.BorderValue().BorderSide.Color);
         Assert.Equal(
-            InputDecoratorDefaults.AlphaBlend(theme.HoverColor, theme.ColorScheme.SurfaceContainerHighest),
+            Color.AlphaBlend(theme.HoverColor, theme.ColorScheme.SurfaceContainerHighest),
             hoveredPainter.BlendedColor);
 
         InputBorderPainter disabledPainter = Resolve(enabled: false, hovering: true);
         Assert.Equal(
-            InputDecoratorDefaults.WithOpacity(theme.ColorScheme.OnSurface, 0.38),
-            disabledPainter.Border.BorderSide.Color);
+            theme.ColorScheme.OnSurface.WithOpacity(0.38),
+            disabledPainter.BorderValue().BorderSide.Color);
         Assert.Equal(
-            InputDecoratorDefaults.WithOpacity(theme.ColorScheme.OnSurface, 0.04),
+            theme.ColorScheme.OnSurface.WithOpacity(0.04),
             disabledPainter.FillColor);
     }
 
@@ -480,9 +480,9 @@ public sealed class MaterialInputDecoratorTests
             new InputDecoration(labelText: "Label", border: new OutlineInputBorder())));
         harness.Pump();
         InputBorderPainter painter = Painter(harness);
-        Assert.IsType<OutlineInputBorder>(painter.Border);
-        Assert.Equal(theme.ColorScheme.Outline, painter.Border.BorderSide.Color);
-        Assert.Equal(1.0, painter.Border.BorderSide.Width, precision: 6);
+        Assert.IsType<OutlineInputBorder>(painter.BorderValue());
+        Assert.Equal(theme.ColorScheme.Outline, painter.BorderValue().BorderSide.Color);
+        Assert.Equal(1.0, painter.BorderValue().BorderSide.Width, precision: 6);
         Assert.Equal(MaterialColors.Transparent, painter.FillColor);
     }
 
@@ -501,7 +501,7 @@ public sealed class MaterialInputDecoratorTests
                 disabledBorder: disabledBorder),
             child: new Text("value")));
         errored.Pump();
-        Assert.Same(errorBorder, Painter(errored).Border);
+        Assert.Same(errorBorder, Painter(errored).BorderValue());
 
         using var focusedError = new DecoratorHarness(new InputDecorator(
             decoration: new InputDecoration(
@@ -511,13 +511,13 @@ public sealed class MaterialInputDecoratorTests
             isFocused: true,
             child: new Text("value")));
         focusedError.Pump();
-        Assert.Same(focusedErrorBorder, Painter(focusedError).Border);
+        Assert.Same(focusedErrorBorder, Painter(focusedError).BorderValue());
 
         using var disabled = new DecoratorHarness(new InputDecorator(
             decoration: new InputDecoration(disabledBorder: disabledBorder, enabled: false),
             child: new Text("value")));
         disabled.Pump();
-        Assert.Same(disabledBorder, Painter(disabled).Border);
+        Assert.Same(disabledBorder, Painter(disabled).BorderValue());
     }
 
     [Fact]
@@ -541,9 +541,9 @@ public sealed class MaterialInputDecoratorTests
             new HashSet<WidgetState> { WidgetState.Focused, WidgetState.Hovered, WidgetState.Error },
             receivedStates);
         InputBorderPainter painter = Painter(harness);
-        Assert.Equal(Colors.OrangeRed, painter.Border.BorderSide.Color);
+        Assert.Equal(Colors.OrangeRed, painter.BorderValue().BorderSide.Color);
         // A resolved state border is used verbatim: no default indicator side is applied on top.
-        Assert.Equal(3.0, painter.Border.BorderSide.Width, precision: 6);
+        Assert.Equal(3.0, painter.BorderValue().BorderSide.Width, precision: 6);
     }
 
     [Fact]
@@ -564,7 +564,7 @@ public sealed class MaterialInputDecoratorTests
         harness.Pump();
 
         Assert.Equal(new HashSet<WidgetState> { WidgetState.Disabled }, receivedStates);
-        Assert.Equal(Colors.SlateGray, Painter(harness).Border.BorderSide.Color);
+        Assert.Equal(Colors.SlateGray, Painter(harness).BorderValue().BorderSide.Color);
     }
 
     [Fact]
@@ -733,14 +733,14 @@ public sealed class MaterialInputDecoratorTests
             decoration: decoration,
             child: new Text("value")));
         harness.Pump();
-        Assert.Equal(1.0, Painter(harness).Border.BorderSide.Width, precision: 6);
+        Assert.Equal(1.0, Painter(harness).BorderValue().BorderSide.Width, precision: 6);
 
         harness.Update(new InputDecorator(
             decoration: decoration,
             isFocused: true,
             child: new Text("value")));
         // The border tween starts at the previous border, so the first focused frame is still 1dp wide.
-        Assert.Equal(1.0, Painter(harness).Border.BorderSide.Width, precision: 6);
+        Assert.Equal(1.0, Painter(harness).BorderValue().BorderSide.Width, precision: 6);
     }
 
     [Fact]
@@ -766,7 +766,7 @@ public sealed class MaterialInputDecoratorTests
         // the label keeps its left edge, is lifted above the outline and painted at 0.75 scale.
         Offset floatingTopLeft = label.LocalToGlobal(default);
         Offset floatingBottomRight = label.LocalToGlobal(new Offset(label.Size.Width, label.Size.Height));
-        BorderSide side = Painter(floating).Border.BorderSide;
+        BorderSide side = Painter(floating).BorderValue().BorderSide;
         double expectedTop = (-label.Size.Height * FinalLabelScale / 2.0) - (side.StrokeOffset / 2.0);
 
         Assert.Equal(inlineTopLeft.Dx, floatingTopLeft.Dx, precision: 6);
@@ -1002,10 +1002,10 @@ public sealed class MaterialInputDecoratorTests
         Assert.False(merged.IsDense);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void InputDecorationTheme_RejectsDataAndFieldArgumentsTogether()
     {
-        Assert.Throws<ArgumentException>(() => new InputDecorationTheme(
+        Assert.Throws<AssertionError>(() => new InputDecorationTheme(
             data: new InputDecorationThemeData(),
             child: new SizedBox(),
             isDense: true));
@@ -1053,7 +1053,7 @@ public sealed class MaterialInputDecoratorTests
         Assert.Equal(colors.Primary, LabelColor(focused: true));
         // focused wins over hovered for InputDecorator, the inverse of most M3 components.
         Assert.Equal(colors.Primary, LabelColor(focused: true, hovering: true));
-        Assert.Equal(InputDecoratorDefaults.WithOpacity(colors.OnSurface, 0.38), LabelColor(enabled: false));
+        Assert.Equal(colors.OnSurface.WithOpacity(0.38), LabelColor(enabled: false));
         Assert.Equal(colors.Error, LabelColor(error: true));
         Assert.Equal(colors.Error, LabelColor(error: true, focused: true));
         Assert.Equal(colors.OnErrorContainer, LabelColor(error: true, hovering: true));
@@ -1064,7 +1064,7 @@ public sealed class MaterialInputDecoratorTests
     public void InputDecorator_Material3SubtextAndHintStylesResolvePerState()
     {
         ColorScheme colors = ThemeData.Light.ColorScheme;
-        Color disabled = InputDecoratorDefaults.WithOpacity(colors.OnSurface, 0.38);
+        Color disabled = colors.OnSurface.WithOpacity(0.38);
 
         using var enabled = new DecoratorHarness(Decorator(
             new InputDecoration(hintText: "Hint", helperText: "Helper", counterText: "0/10", filled: true),
@@ -1134,7 +1134,7 @@ public sealed class MaterialInputDecoratorTests
         Assert.Equal(colors.OnSurfaceVariant, prefix);
         Assert.Equal(colors.OnErrorContainer, suffix);
 
-        Color disabled = InputDecoratorDefaults.WithOpacity(colors.OnSurface, 0.38);
+        Color disabled = colors.OnSurface.WithOpacity(0.38);
         (prefix, suffix, _) = Resolve(enabled: false);
         Assert.Equal(disabled, prefix);
         Assert.Equal(disabled, suffix);
@@ -1280,7 +1280,7 @@ public sealed class MaterialInputDecoratorTests
                 isHovering: hovering,
                 child: new Text("value")));
             harness.Pump();
-            return Painter(harness).Border.BorderSide;
+            return Painter(harness).BorderValue().BorderSide;
         }
 
         Assert.Equal(colors.Primary, Side(filled: true, focused: true, hovering: true).Color);
@@ -1320,7 +1320,7 @@ public sealed class MaterialInputDecoratorTests
         resting.Pump();
         Assert.Equal(Colors.Gainsboro, Painter(resting).FillColor);
         Assert.Equal(Colors.DarkSlateGray, StyleOf(resting, "Label").Color);
-        Assert.Equal(Colors.SeaGreen, Painter(resting).Border.BorderSide.Color);
+        Assert.Equal(Colors.SeaGreen, Painter(resting).BorderValue().BorderSide.Color);
 
         using var focused = new DecoratorHarness(
             new InputDecorator(
@@ -1331,7 +1331,7 @@ public sealed class MaterialInputDecoratorTests
         focused.Pump();
         Assert.Equal(Colors.Goldenrod, Painter(focused).FillColor);
         Assert.Equal(Colors.Crimson, StyleOf(focused, "Label").Color);
-        Assert.Equal(Colors.Magenta, Painter(focused).Border.BorderSide.Color);
+        Assert.Equal(Colors.Magenta, Painter(focused).BorderValue().BorderSide.Color);
     }
 
     [Fact]

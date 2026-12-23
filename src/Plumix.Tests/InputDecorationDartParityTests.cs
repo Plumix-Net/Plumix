@@ -94,7 +94,7 @@ public sealed class InputDecorationDartParityTests
         Assert.False(original.Enabled);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CopyWith_CopiesTextSlotsAndDoesNotClearThemWithNull()
     {
         var original = new InputDecoration(
@@ -110,7 +110,7 @@ public sealed class InputDecorationDartParityTests
             original.CopyWith(
                 labelText: "L", helperText: "H", hintText: "I", errorText: "E",
                 prefixText: "P", suffixText: "S", counterText: "C"));
-        Assert.Throws<ArgumentException>(() => original.CopyWith(label: new Text("conflict")));
+        Assert.Throws<AssertionError>(() => original.CopyWith(label: new Text("conflict")));
     }
 
     [Fact]
@@ -140,15 +140,15 @@ public sealed class InputDecorationDartParityTests
         Assert.Null(InputDecoration.Collapsed("hint", border: null).Border);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Collapsed_DefersSlotConflictsUntilCopyOrDefaultApplication()
     {
         var hint = new Text("custom");
         InputDecoration collapsed = InputDecoration.Collapsed("text", hint: hint);
         Assert.Same(hint, collapsed.Hint);
         Assert.Equal("text", collapsed.HintText);
-        Assert.Throws<ArgumentException>(() => collapsed.CopyWith());
-        Assert.Throws<ArgumentException>(() => collapsed.ApplyDefaults(new InputDecorationThemeData()));
+        Assert.Throws<AssertionError>(() => collapsed.CopyWith());
+        Assert.Throws<AssertionError>(() => collapsed.ApplyDefaults(new InputDecorationThemeData()));
     }
 
     [Fact]
@@ -231,9 +231,9 @@ public sealed class InputDecorationDartParityTests
         harness.Pump();
         RenderCustomPaint paint = DecoratorHarness.Find<RenderCustomPaint>(harness.Decorator)!;
         var painter = Assert.IsType<InputBorderPainter>(paint.ForegroundPainter);
-        Assert.Equal(theme.ColorScheme.Primary, painter.Border.BorderSide.Color);
-        Assert.Equal(2.0, painter.Border.BorderSide.Width);
-        Assert.NotEqual(theme.PrimaryColor, painter.Border.BorderSide.Color);
+        Assert.Equal(theme.ColorScheme.Primary, painter.BorderValue().BorderSide.Color);
+        Assert.Equal(2.0, painter.BorderValue().BorderSide.Width);
+        Assert.NotEqual(theme.PrimaryColor, painter.BorderValue().BorderSide.Color);
     }
 
     [Theory]

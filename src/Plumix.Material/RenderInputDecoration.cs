@@ -188,6 +188,7 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
     private bool _isFocused;
     private bool _expands;
     private readonly bool _material3;
+    // Records where the label was painted.
     private Matrix4? _labelTransform;
 
     public RenderDecoration(
@@ -412,7 +413,6 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
 
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
-        base.DescribeSemanticsConfiguration(configuration);
         configuration.ChildConfigurationsDelegate = ChildSemanticsConfigurationDelegate;
     }
 
@@ -670,10 +670,15 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         Func<RenderBox, BoxConstraints, Size> layoutChild,
         Func<RenderBox, BoxConstraints, double> getBaseline)
     {
-        if (double.IsInfinity(constraints.MaxWidth))
-        {
-            throw new InvalidOperationException("An InputDecorator cannot have an unbounded width.");
-        }
+        DebugAssertions.Assert(
+            constraints.MaxWidth < double.PositiveInfinity,
+            "An InputDecorator, which is typically created by a TextField, cannot "
+            + "have an unbounded width.\n"
+            + "This happens when the parent widget does not provide a finite width "
+            + "constraint. For example, if the InputDecorator is contained by a Row, "
+            + "then its width must be constrained. An Expanded widget or a SizedBox "
+            + "can be used to constrain the width of the InputDecorator or the "
+            + "TextField that contains it.");
 
         BoxConstraints boxConstraints = constraints.Loosen();
 
@@ -1041,7 +1046,8 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         if (_label is not null)
         {
             double labelX = ParentDataOf(_label).offset.Dx;
-            double floatAlign = _decoration.FloatingLabelAlignment == FloatingLabelAlignment.Center ? 1.0 : 0.0;
+            // +1 shifts the range of x from (-1.0, 1.0) to (0.0, 2.0).
+            double floatAlign = _decoration.FloatingLabelAlignment.X + 1.0;
             double floatWidth = BoxSize(_label).Width * FinalLabelScale;
             double offsetToPrefixIcon = 0.0;
             if (IsRtl)
@@ -1089,7 +1095,8 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             Offset labelOffset = ParentDataOf(_label).offset;
             double labelHeight = BoxSize(_label).Height;
             double labelWidth = BoxSize(_label).Width;
-            double floatAlign = _decoration.FloatingLabelAlignment == FloatingLabelAlignment.Center ? 1.0 : 0.0;
+            // +1 shifts the range of x from (-1.0, 1.0) to (0.0, 2.0).
+            double floatAlign = _decoration.FloatingLabelAlignment.X + 1.0;
             double floatWidth = labelWidth * FinalLabelScale;
             BorderSide borderSide = _decoration.Border.BorderSide;
             double t = _decoration.FloatingLabelProgress;
@@ -1128,20 +1135,19 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
             double dx = Lerp(startX, floatEndX, t);
             double dy = Lerp(0.0, floatingY - labelOffset.Dy, t);
 
-            // Records where the label was painted, in this render object's own coordinate space so
-            // that ApplyPaintTransform can hand the same matrix to the geometry protocol.
             Matrix4 labelPaintTransform = Matrix4.TranslationValues(dx, labelOffset.Dy + dy, 0.0);
-            labelPaintTransform.ScaleByDouble(scale, scale, 1.0, 1);
+            labelPaintTransform.ScaleByDouble(scale, scale, scale, 1);
             _labelTransform = labelPaintTransform;
-            context.PushTransform(
+            Layer = context.PushTransform(
                 NeedsCompositing,
                 offset,
                 labelPaintTransform,
-                (childContext, childOffset) => childContext.PaintChild(_label, childOffset));
+                (childContext, childOffset) => childContext.PaintChild(_label, childOffset),
+                oldLayer: (TransformLayer?)Layer);
         }
         else
         {
-            _labelTransform = null;
+            Layer = null;
         }
 
         PaintSlot(context, _icon, offset);
@@ -1169,16 +1175,14 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
 
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        base.ApplyPaintTransform(child, transform);
-
         if (ReferenceEquals(child, _label) && _labelTransform is { } labelTransform)
         {
-            // The label is painted through _labelTransform, which already carries its absolute
-            // position, so the offset the base implementation appended is cancelled out first.
             Offset labelOffset = ParentDataOf(_label!).offset;
-            transform.TranslateByDouble(-labelOffset.Dx, -labelOffset.Dy, 0, 1);
             transform.Multiply(labelTransform);
+            transform.TranslateByDouble(-labelOffset.Dx, -labelOffset.Dy, 0, 1);
         }
+
+        base.ApplyPaintTransform(child, transform);
     }
 
     protected override bool HitTestSelf(Offset position) => true;
@@ -1215,6 +1219,32 @@ internal sealed class RenderDecoration : RenderBox, ISlottedRenderObjectContaine
         }
 
         return false;
+    }
+
+    /// <summary>Dart's <c>SlottedContainerRenderObjectMixin.debugDescribeChildren</c>.</summary>
+    public override List<DiagnosticsNode> DebugDescribeChildren()
+    {
+        var value = new List<DiagnosticsNode>();
+        void Add(RenderBox? child, string name)
+        {
+            if (child is not null)
+            {
+                value.Add(child.ToDiagnosticsNode(name: name));
+            }
+        }
+
+        Add(_icon, "icon");
+        Add(_input, "input");
+        Add(_prefixIcon, "prefixIcon");
+        Add(_suffixIcon, "suffixIcon");
+        Add(_prefix, "prefix");
+        Add(_suffix, "suffix");
+        Add(_label, "label");
+        Add(_hint, "hint");
+        Add(_helperError, "helperError");
+        Add(_counter, "counter");
+        Add(_container, "container");
+        return value;
     }
 
     private void SetSlotChild(ref RenderBox? field, RenderBox? value)
