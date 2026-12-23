@@ -3229,4 +3229,21 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
             matching: Find.ByType<RichText>()));
         return iconRichText.Text.Style;
     }
+
+    [DebugOnlyFact(DisplayName = "debugFillProperties includes size variant, width, and shape variant")]
+    public void DebugFillPropertiesIncludesSizeVariantWidthAndShapeVariant()
+    {
+        var data = new IconButtonThemeData(style: new ButtonStyle(
+            SizeVariant: ButtonSizeVariant.Medium,
+            IconButtonWidth: IconButtonWidthVariant.Wide,
+            ShapeVariant: ButtonShapeVariant.Square));
+        var builder = new DiagnosticPropertiesBuilder();
+        data.DebugFillProperties(builder);
+
+        List<string> descriptions = DescriptionOf(builder);
+
+        Assert.Contains(descriptions, line => line.Contains("sizeVariant: medium"));
+        Assert.Contains(descriptions, line => line.Contains("iconButtonWidth: wide"));
+        Assert.Contains(descriptions, line => line.Contains("shapeVariant: square"));
+    }
 }

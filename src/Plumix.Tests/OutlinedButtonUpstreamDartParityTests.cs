@@ -6,6 +6,7 @@ using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
+using static Plumix.Tests.UpstreamDartMatchers;
 using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
@@ -1365,5 +1366,950 @@ public sealed class OutlinedButtonUpstreamDartParityTests : UpstreamDartTestBase
                 child: new Icon(Icons.LightbulbRounded))))))));
 
         // golden: matchesGoldenFile('outlined_button.badge.outline.png')
+    }
+
+    [Fact(DisplayName = "OutlinedButton.defaultStyle produces a ButtonStyle with appropriate non-null values")]
+    public void OutlinedButtonDefaultStyleProducesAButtonStyleWithAppropriateNonNullValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var theme = ThemeData.From(colorScheme: colorScheme);
+
+        var button = new OutlinedButton(onPressed: () => { }, child: new Text("button"));
+        BuildContext? capturedContext = null;
+        // Enabled OutlinedButton
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: new Builder(builder: context =>
+            {
+                capturedContext = context;
+                return button;
+            }))));
+        ButtonStyle style = button.DefaultStyleOf(capturedContext!);
+
+        // Properties that must be non-null.
+        Assert.NotNull(style.TextStyle);
+        Assert.NotNull(style.BackgroundColor);
+        Assert.NotNull(style.ForegroundColor);
+        Assert.NotNull(style.OverlayColor);
+        Assert.NotNull(style.ShadowColor);
+        Assert.NotNull(style.SurfaceTintColor);
+        Assert.NotNull(style.Elevation);
+        Assert.NotNull(style.Padding);
+        Assert.NotNull(style.MinimumSize);
+        Assert.NotNull(style.MaximumSize);
+        Assert.NotNull(style.IconColor);
+        Assert.NotNull(style.IconSize);
+        Assert.NotNull(style.Shape);
+        Assert.NotNull(style.MouseCursor);
+        Assert.NotNull(style.VisualDensity);
+        Assert.NotNull(style.TapTargetSize);
+        Assert.NotNull(style.AnimationDuration);
+        Assert.NotNull(style.EnableFeedback);
+        Assert.NotNull(style.Alignment);
+        Assert.NotNull(style.SplashFactory);
+        Assert.NotNull(style.Side);
+
+        // Properties that are expected to be null.
+        Assert.Null(style.FixedSize);
+        Assert.Null(style.BackgroundBuilder);
+        Assert.Null(style.ForegroundBuilder);
+    }
+
+    [Fact(DisplayName =
+        "OutlinedButton.defaultStyle with an icon produces a ButtonStyle with appropriate non-null values")]
+    public void OutlinedButtonDefaultStyleWithAnIconProducesAButtonStyleWithAppropriateNonNullValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var theme = ThemeData.From(colorScheme: colorScheme);
+
+        var button = OutlinedButton.Icon(onPressed: () => { }, icon: new SizedBox(), label: new Text("button"));
+        BuildContext? capturedContext = null;
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: new Builder(builder: context =>
+            {
+                capturedContext = context;
+                return button;
+            }))));
+        ButtonStyle style = button.DefaultStyleOf(capturedContext!);
+
+        // Properties that must be non-null.
+        Assert.NotNull(style.TextStyle);
+        Assert.NotNull(style.BackgroundColor);
+        Assert.NotNull(style.ForegroundColor);
+        Assert.NotNull(style.OverlayColor);
+        Assert.NotNull(style.ShadowColor);
+        Assert.NotNull(style.SurfaceTintColor);
+        Assert.NotNull(style.Elevation);
+        Assert.NotNull(style.Padding);
+        Assert.NotNull(style.MinimumSize);
+        Assert.NotNull(style.MaximumSize);
+        Assert.NotNull(style.IconColor);
+        Assert.NotNull(style.IconSize);
+        Assert.NotNull(style.Shape);
+        Assert.NotNull(style.MouseCursor);
+        Assert.NotNull(style.VisualDensity);
+        Assert.NotNull(style.TapTargetSize);
+        Assert.NotNull(style.AnimationDuration);
+        Assert.NotNull(style.EnableFeedback);
+        Assert.NotNull(style.Alignment);
+        Assert.NotNull(style.SplashFactory);
+        Assert.NotNull(style.Side);
+
+        // Properties that are expected to be null.
+        Assert.Null(style.FixedSize);
+        Assert.Null(style.BackgroundBuilder);
+        Assert.Null(style.ForegroundBuilder);
+    }
+
+    [Fact(DisplayName = "OutlinedButton.icon produces the correct widgets if icon is null")]
+    public void OutlinedButtonIconProducesTheCorrectWidgetsIfIconIsNull()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var theme = ThemeData.From(colorScheme: colorScheme);
+        Key iconButtonKey = new UniqueKey();
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: OutlinedButton.Icon(
+                key: iconButtonKey,
+                onPressed: () => { },
+                icon: new Icon(Icons.Add),
+                label: new Text("label")))));
+
+        Finds.OneWidget(Find.ByIcon(Icons.Add));
+        Finds.OneWidget(Find.Text("label"));
+
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: OutlinedButton.Icon(
+                key: iconButtonKey,
+                onPressed: () => { },
+                label: new Text("label")))));
+
+        Finds.Nothing(Find.ByIcon(Icons.Add));
+        Finds.OneWidget(Find.Text("label"));
+    }
+
+    [Fact(DisplayName = "OutlinedButton onPressed and onLongPress callbacks are correctly called when non-null")]
+    public void OutlinedButtonOnPressedAndOnLongPressCallbacksAreCorrectlyCalledWhenNonNull()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool wasPressed = default;
+        Finder outlinedButton = null!;
+
+        Widget BuildFrame(Action? onPressed = null, Action? onLongPress = null)
+        {
+            return new Directionality(
+                textDirection: TextDirection.Ltr,
+                child: new OutlinedButton(onPressed: onPressed, onLongPress: onLongPress, child: new Text("button")));
+        }
+
+        // onPressed not null, onLongPress null.
+        wasPressed = false;
+        tester.PumpWidget(BuildFrame(onPressed: () =>
+        {
+            wasPressed = true;
+        }));
+        outlinedButton = Find.ByType<OutlinedButton>();
+        Assert.True(tester.Widget<OutlinedButton>(outlinedButton).Enabled);
+        tester.Tap(outlinedButton);
+        Assert.True(wasPressed);
+
+        // onPressed null, onLongPress not null.
+        wasPressed = false;
+        tester.PumpWidget(BuildFrame(onLongPress: () =>
+        {
+            wasPressed = true;
+        }));
+        outlinedButton = Find.ByType<OutlinedButton>();
+        Assert.True(tester.Widget<OutlinedButton>(outlinedButton).Enabled);
+        tester.LongPress(outlinedButton);
+        Assert.True(wasPressed);
+
+        // onPressed null, onLongPress null.
+        tester.PumpWidget(BuildFrame());
+        outlinedButton = Find.ByType<OutlinedButton>();
+        Assert.False(tester.Widget<OutlinedButton>(outlinedButton).Enabled);
+    }
+
+    [Fact(DisplayName = "OutlinedButton contributes semantics")]
+    public void OutlinedButtonContributesSemantics()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var semantics = new SemanticsTester(tester);
+        tester.PumpWidget(new Theme(
+            data: new ThemeData(useMaterial3: false),
+            child: new Directionality(
+                textDirection: TextDirection.Ltr,
+                child: new Center(child: new OutlinedButton(
+                    style: new ButtonStyle(MinimumSize: new WidgetStatePropertyAll<Size?>(new Size(88, 36))),
+                    onPressed: () => { },
+                    child: new Text("ABC"))))));
+
+        semantics.ExpectHasSemantics(
+            TestSemantics.Root(children: [
+                TestSemantics.RootChild(
+                    actions: SemanticsActions.Tap | SemanticsActions.Focus,
+                    label: "ABC",
+                    rect: Rect.FromLTRB(0.0, 0.0, 88.0, 48.0),
+                    transform: Matrix4.TranslationValues(356.0, 276.0, 0.0),
+                    flags: SemanticsFlags.HasEnabledState
+                    | SemanticsFlags.IsButton
+                    | SemanticsFlags.IsEnabled
+                    | SemanticsFlags.IsFocusable)
+            ]),
+            ignoreId: true);
+
+        semantics.Dispose();
+    }
+
+    [Fact(DisplayName = "When an OutlinedButton gains an icon, preserves the same SemanticsNode id")]
+    public void WhenAnOutlinedButtonGainsAnIconPreservesTheSameSemanticsNodeId()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool toggled = false;
+
+        var key = new ValueKey<string>("button");
+
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new StatefulBuilder(builder: (_, setState) =>
+        {
+            return new Row(children: [
+                OutlinedButton.Icon(
+                    key: key,
+                    onPressed: () =>
+                    {
+                        setState(() =>
+                        {
+                            toggled = true;
+                        });
+                    },
+                    icon: toggled ? new Icon(Icons.Favorite) : null,
+                    label: new Text("Button"))
+            ]);
+        }))));
+
+        // Initially, no icons are present.
+        Finds.Nothing(Find.ByIcon(Icons.Favorite));
+
+        // Find the original OutlinedButton with no icon and get its SemanticsNode.
+        Finder outlinedButton = Find.BySemanticsLabel("Button");
+        Finds.OneWidget(outlinedButton);
+
+        SemanticsNode origSemanticsNode = tester.GetSemantics(outlinedButton);
+
+        // Tap the button. It should receive an icon now.
+        tester.Tap(outlinedButton);
+        tester.Pump();
+
+        // Now one icon should be present.
+        Finds.OneWidget(Find.ByIcon(Icons.Favorite));
+
+        // Check if the semantics has change.
+        SemanticsNode semanticsNodeWithIcon = tester.GetSemantics(outlinedButton);
+
+        Assert.Equal(origSemanticsNode, semanticsNodeWithIcon);
+    }
+
+    [Fact(DisplayName = "OutlinedButton onPressed and onLongPress callbacks are distinctly recognized")]
+    public void OutlinedButtonOnPressedAndOnLongPressCallbacksAreDistinctlyRecognized()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool didPressButton = false;
+        bool didLongPressButton = false;
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new OutlinedButton(
+                onPressed: () =>
+                {
+                    didPressButton = true;
+                },
+                onLongPress: () =>
+                {
+                    didLongPressButton = true;
+                },
+                child: new Text("button"))));
+
+        Finder outlinedButton = Find.ByType<OutlinedButton>();
+        Assert.True(tester.Widget<OutlinedButton>(outlinedButton).Enabled);
+
+        Assert.False(didPressButton);
+        tester.Tap(outlinedButton);
+        Assert.True(didPressButton);
+
+        Assert.False(didLongPressButton);
+        tester.LongPress(outlinedButton);
+        Assert.True(didLongPressButton);
+    }
+
+    [Fact(DisplayName = "OutlinedButton responds to density changes.")]
+    public void OutlinedButtonRespondsToDensityChanges()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var key = new ValueKey<string>("test");
+        var childKey = new ValueKey<string>("test child");
+
+        void BuildTest(VisualDensity visualDensity, bool useText = false)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(useMaterial3: false),
+                home: new Directionality(
+                    textDirection: TextDirection.Rtl,
+                    child: new Center(child: new OutlinedButton(
+                        style: new ButtonStyle(
+                            VisualDensity: visualDensity,
+                            MinimumSize: ButtonStyleButton.AllOrNullValue<Size>(new Size(64, 36))),
+                        key: key,
+                        onPressed: () => { },
+                        child: useText
+                            ? new Text("Text", key: childKey)
+                            : new Container(
+                                key: childKey,
+                                width: 100,
+                                height: 100,
+                                color: new Color(0xffff0000)))))));
+        }
+
+        BuildTest(VisualDensity.Standard);
+        RenderBox box = tester.RenderObject<RenderBox>(Find.ByKey(key));
+        Rect childRect = tester.GetRect(Find.ByKey(childKey));
+        tester.PumpAndSettle();
+        Assert.Equal(new Size(132, 100), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(new VisualDensity(horizontal: 3.0, vertical: 3.0));
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(156, 124), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(new VisualDensity(horizontal: -3.0, vertical: -3.0));
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(132, 100), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(VisualDensity.Standard, useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(88, 48), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+
+        BuildTest(new VisualDensity(horizontal: 3.0, vertical: 3.0), useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(112, 60), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+
+        BuildTest(new VisualDensity(horizontal: -3.0, vertical: -3.0), useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(88, 36), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+    }
+
+    [Fact(DisplayName = "testName")]
+    public void TestName()
+    {
+        foreach (double textScaleFactor in TextScaleFactorOptions)
+        {
+            foreach (var textDirection in TextDirectionOptions)
+            {
+                foreach (var icon in IconOptions)
+                {
+                    string testName = string.Join(", ", ((string[])[
+                        $"OutlinedButton, text scale {textScaleFactor}",
+                        ..(icon is not null ? (IEnumerable<string>)["with icon"] : []),
+                        ..(textDirection == TextDirection.Rtl ? (IEnumerable<string>)["RTL"] : [])
+                    ]));
+                    using FrameworkDartTester tester = CreateTester();
+                    tester.PumpWidget(new MaterialApp(
+                        theme: new ThemeData(
+                            useMaterial3: false,
+                            outlinedButtonTheme: new OutlinedButtonThemeData(style: OutlinedButton.StyleFrom(
+                                minimumSize: new Size(
+                                64,
+                                36)))),
+                        home: new Builder(builder: _ =>
+                        {
+                            return MediaQuery.WithClampedTextScaling(
+                                minScaleFactor: textScaleFactor,
+                                maxScaleFactor: textScaleFactor,
+                                child: new Directionality(
+                                    textDirection: textDirection,
+                                    child: new Scaffold(body: new Center(child: icon is null
+                                        ? new OutlinedButton(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            child: new Text("button", key: LabelKey))
+                                        : OutlinedButton.Icon(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            icon: icon,
+                                            label: new Text("button", key: LabelKey))))));
+                        })));
+
+                    Element paddingElement = tester.Element(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByType<Padding>()));
+                    Assert.Equal(textDirection, Directionality.Of(paddingElement));
+                    var paddingWidget = ((Padding)paddingElement.Widget);
+
+                    // Compute expected padding, and check.
+                    double expectedPaddingTop = PaddingVertical[textScaleFactor];
+                    double expectedPaddingBottom = PaddingVertical[textScaleFactor];
+                    double expectedPaddingStart = PaddingHorizontal[textScaleFactor];
+                    double expectedPaddingEnd = expectedPaddingStart;
+
+                    EdgeInsets expectedPadding = EdgeInsetsDirectional.FromSTEB(
+                        expectedPaddingStart,
+                        expectedPaddingTop,
+                        expectedPaddingEnd,
+                        expectedPaddingBottom).Resolve(textDirection);
+
+                    Assert.Equal(expectedPadding, paddingWidget.Insets.Resolve(textDirection));
+
+                    // Measure padding in terms of the difference between the button and its label child
+                    // and check that.
+                    RenderBox labelRenderBox = tester.RenderObject<RenderBox>(Find.ByKey(LabelKey));
+                    Rect labelBounds = GlobalBounds(labelRenderBox);
+                    RenderBox? iconRenderBox = icon is null
+                        ? null
+                        : tester.RenderObject<RenderBox>(Find.ByKey(IconKey));
+                    Rect? iconBounds = icon is null ? null : GlobalBounds(iconRenderBox!);
+                    Rect childBounds = icon is null ? labelBounds : labelBounds.ExpandToInclude(iconBounds!.Value);
+
+                    // We measure the `InkResponse` descendant of the button
+                    // element, because the button has a larger `RenderBox`
+                    // which accommodates the minimum tap target with a height
+                    // of 48.
+                    RenderBox buttonRenderBox = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByWidgetPredicate(widget => widget is InkResponse)));
+                    Rect buttonBounds = GlobalBounds(buttonRenderBox);
+                    EdgeInsets visuallyMeasuredPadding = PaddingBetween(parent: buttonBounds, child: childBounds);
+
+                    // Since there is a requirement of a minimum width of 64
+                    // and a minimum height of 36 on material buttons, the visual
+                    // padding of smaller buttons may not match their settings.
+                    // Therefore, we only test buttons that are large enough.
+                    if (buttonBounds.Width > 64)
+                    {
+                        Assert.Equal(expectedPadding.Left, visuallyMeasuredPadding.Left);
+                        Assert.Equal(expectedPadding.Right, visuallyMeasuredPadding.Right);
+                    }
+
+                    if (buttonBounds.Height > 36)
+                    {
+                        Assert.Equal(expectedPadding.Top, visuallyMeasuredPadding.Top);
+                        Assert.Equal(expectedPadding.Bottom, visuallyMeasuredPadding.Bottom);
+                    }
+
+                    // Check the gap between the icon and the label
+                    if (icon is not null)
+                    {
+                        double gapWidth = textDirection == TextDirection.Ltr
+                            ? labelBounds.Left - iconBounds!.Value.Right
+                            : iconBounds!.Value.Left - labelBounds.Right;
+                        Assert.Equal(PaddingWithIconGap[textScaleFactor], gapWidth);
+                    }
+
+                    // Check the text's height - should be consistent with the textScaleFactor.
+                    RenderBox textRenderObject = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(LabelKey),
+                        matching: Find.ByElementPredicate(element => element.Widget is RichText)));
+                    double textHeight = textRenderObject.PaintBounds.Size.Height;
+                    double expectedTextHeight = 14 * textScaleFactor;
+                    Near(expectedTextHeight, textHeight, 0.5);
+                }
+            }
+        }
+    }
+
+    [Fact(DisplayName = "Override theme fontSize changes padding")]
+    public void OverrideThemeFontSizeChangesPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(
+                colorScheme: ColorScheme.Light(),
+                textTheme: new TextTheme(labelLarge: new TextStyle(FontSize: 28.0))),
+            home: new Builder(builder: _ =>
+            {
+                return new Scaffold(body: new Center(child: new OutlinedButton(
+                    onPressed: () => { },
+                    child: new Text("text"))));
+            })));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByType<OutlinedButton>(),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsets.Symmetric(horizontal: 12), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "M3 OutlinedButton has correct padding")]
+    public void M3OutlinedButtonHasCorrectPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key key = new UniqueKey();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(colorScheme: ColorScheme.Light()),
+            home: new Scaffold(body: new Center(child: new OutlinedButton(
+                key: key,
+                onPressed: () => { },
+                child: new Text("OutlinedButton"))))));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByKey(key),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsets.Symmetric(horizontal: 24), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "M3 OutlinedButton.icon has correct padding")]
+    public void M3OutlinedButtonIconHasCorrectPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key key = new UniqueKey();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(colorScheme: ColorScheme.Light()),
+            home: new Scaffold(body: new Center(child: OutlinedButton.Icon(
+                key: key,
+                icon: new Icon(Icons.Favorite),
+                onPressed: () => { },
+                label: new Text("OutlinedButton"))))));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByKey(key),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsetsDirectional.FromSTEB(16.0, 0.0, 24.0, 0.0), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "OutlinedButton with NoSplash splashFactory paints nothing")]
+    public void OutlinedButtonWithNoSplashSplashFactoryPaintsNothing()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Widget BuildFrame(InteractiveInkFeatureFactory? splashFactory = null)
+        {
+            return new MaterialApp(home: new Scaffold(body: new Center(child: new OutlinedButton(
+                style: OutlinedButton.StyleFrom(splashFactory: splashFactory),
+                onPressed: () => { },
+                child: new Text("test")))));
+        }
+
+        // NoSplash.splashFactory, no splash circles drawn
+        tester.PumpWidget(BuildFrame(splashFactory: NoSplash.SplashFactory));
+        {
+            TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.Text("test")), PointerDeviceKind.Touch);
+            MaterialInkController material = Material.Material.Of(tester.Element(Find.Text("test")));
+            tester.Pump(Ms(200));
+            Assert.Equal(0, PaintRecording.Record((RenderObject)material).CountCalls("drawCircle"));
+            gesture.Up();
+            tester.PumpAndSettle();
+        }
+
+        // InkRipple.splashFactory, one splash circle drawn.
+        tester.PumpWidget(BuildFrame(splashFactory: InkRipple.SplashFactory));
+        {
+            TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.Text("test")), PointerDeviceKind.Touch);
+            MaterialInkController material = Material.Material.Of(tester.Element(Find.Text("test")));
+            tester.Pump(Ms(200));
+            Assert.Equal(1, PaintRecording.Record((RenderObject)material).CountCalls("drawCircle"));
+            gesture.Up();
+            tester.PumpAndSettle();
+        }
+    }
+
+    [DebugOnlyFact(DisplayName = "OutlinedButton changes mouse cursor when hovered")]
+    public void OutlinedButtonChangesMouseCursorWhenHovered()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new OutlinedButton(
+                    style: OutlinedButton.StyleFrom(
+                        enabledMouseCursor: SystemMouseCursors.Text,
+                        disabledMouseCursor: SystemMouseCursors.Grab),
+                    onPressed: () => { },
+                    child: new Text("button")))));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: Offset.Zero);
+
+        tester.Pump();
+
+        Assert.Equal(SystemMouseCursors.Text, ActiveCursor(gesture));
+
+        // Test cursor when disabled
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new OutlinedButton(
+                    style: OutlinedButton.StyleFrom(
+                        enabledMouseCursor: SystemMouseCursors.Text,
+                        disabledMouseCursor: SystemMouseCursors.Grab),
+                    onPressed: null,
+                    child: new Text("button")))));
+
+        Assert.Equal(SystemMouseCursors.Grab, ActiveCursor(gesture));
+
+        // Test default cursor
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new OutlinedButton(onPressed: () => { }, child: new Text("button")))));
+
+        Assert.Equal(
+            false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
+            ActiveCursor(gesture));
+
+        // Test default cursor when disabled
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new OutlinedButton(onPressed: null, child: new Text("button")))));
+
+        Assert.Equal(SystemMouseCursors.Basic, ActiveCursor(gesture));
+    }
+
+    [DebugOnlyFact(DisplayName = "OutlinedButton in SelectionArea changes mouse cursor when hovered")]
+    public void OutlinedButtonInSelectionAreaChangesMouseCursorWhenHovered()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        // Regression test for https://github.com/flutter/flutter/issues/104595.
+        tester.PumpWidget(new MaterialApp(home: new SelectionArea(child: new OutlinedButton(
+            style: OutlinedButton.StyleFrom(
+                enabledMouseCursor: SystemMouseCursors.Click,
+                disabledMouseCursor: SystemMouseCursors.Grab),
+            onPressed: () => { },
+            child: new Text("button")))));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: tester.GetCenter(Find.ByType<Text>()));
+
+        tester.Pump();
+
+        Assert.Equal(SystemMouseCursors.Click, ActiveCursor(gesture));
+    }
+
+    [Fact(DisplayName = "OutlinedButton backgroundBuilder and foregroundBuilder")]
+    public void OutlinedButtonBackgroundBuilderAndForegroundBuilder()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var backgroundColor = new Color(0xFF000011);
+        var foregroundColor = new Color(0xFF000022);
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new OutlinedButton(
+                style: OutlinedButton.StyleFrom(
+                    backgroundBuilder: (_, _, child) =>
+                    {
+                        return new DecoratedBox(decoration: new BoxDecoration(Color: backgroundColor), child: child);
+                    },
+                    foregroundBuilder: (_, _, child) =>
+                    {
+                        return new DecoratedBox(decoration: new BoxDecoration(Color: foregroundColor), child: child);
+                    }),
+                onPressed: () => { },
+                child: new Text("button"))));
+
+        BoxDecoration BoxDecorationOf(Finder finder)
+        {
+            return ((BoxDecoration)tester.Widget<DecoratedBox>(finder).Decoration);
+        }
+
+        Finder decorations = Find.Descendant(
+            of: Find.ByType<OutlinedButton>(),
+            matching: Find.ByType<DecoratedBox>());
+
+        Assert.Equal(backgroundColor, BoxDecorationOf(decorations.At(0)).Color);
+        Assert.Equal(foregroundColor, BoxDecorationOf(decorations.At(1)).Color);
+
+        Text TextChildOf(Finder finder)
+        {
+            return tester.Widget<Text>(Find.Descendant(of: finder, matching: Find.ByType<Text>()));
+        }
+
+        Assert.Equal("button", TextChildOf(decorations.At(0)).Data);
+        Assert.Equal("button", TextChildOf(decorations.At(1)).Data);
+    }
+
+    [Fact(DisplayName = "OutlinedButton backgroundBuilder drops button child and foregroundBuilder return value")]
+    public void OutlinedButtonBackgroundBuilderDropsButtonChildAndForegroundBuilderReturnValue()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var backgroundColor = new Color(0xFF000011);
+        var foregroundColor = new Color(0xFF000022);
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new OutlinedButton(
+                style: OutlinedButton.StyleFrom(
+                    backgroundBuilder: (_, _, _) =>
+                    {
+                        return new DecoratedBox(decoration: new BoxDecoration(Color: backgroundColor));
+                    },
+                    foregroundBuilder: (_, _, _) =>
+                    {
+                        return new DecoratedBox(decoration: new BoxDecoration(Color: foregroundColor));
+                    }),
+                onPressed: () => { },
+                child: new Text("button"))));
+
+        Finder background = Find.Descendant(of: Find.ByType<OutlinedButton>(), matching: Find.ByType<DecoratedBox>());
+
+        Finds.OneWidget(background);
+        Finds.Nothing(Find.Text("button"));
+    }
+
+    [Fact(DisplayName = "OutlinedButton foregroundBuilder drops button child")]
+    public void OutlinedButtonForegroundBuilderDropsButtonChild()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var foregroundColor = new Color(0xFF000022);
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new OutlinedButton(
+                style: OutlinedButton.StyleFrom(foregroundBuilder: (_, _, _) =>
+                {
+                    return new DecoratedBox(decoration: new BoxDecoration(Color: foregroundColor));
+                }),
+                onPressed: () => { },
+                child: new Text("button"))));
+
+        Finder foreground = Find.Descendant(of: Find.ByType<OutlinedButton>(), matching: Find.ByType<DecoratedBox>());
+
+        Finds.OneWidget(foreground);
+        Finds.Nothing(Find.Text("button"));
+    }
+
+    [Fact(DisplayName = "OutlinedButton foreground and background builders are applied to the correct states")]
+    public void OutlinedButtonForegroundAndBackgroundBuildersAreAppliedToTheCorrectStates()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        IReadOnlySet<WidgetState> foregroundStates = new HashSet<WidgetState>();
+        IReadOnlySet<WidgetState> backgroundStates = new HashSet<WidgetState>();
+        var focusNode = new FocusNode();
+
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Center(child: new OutlinedButton(
+            style: new ButtonStyle(
+                BackgroundBuilder: (_, states, child) =>
+                {
+                    backgroundStates = states;
+                    return child!;
+                },
+                ForegroundBuilder: (_, states, child) =>
+                {
+                    foregroundStates = states;
+                    return child!;
+                }),
+            onPressed: () => { },
+            focusNode: focusNode,
+            child: new Text("button"))))));
+
+        // Default.
+        Assert.True(backgroundStates.Count == 0);
+        Assert.True(foregroundStates.Count == 0);
+
+        var focusedStates = new HashSet<WidgetState> { WidgetState.Focused };
+        var focusedHoveredStates = new HashSet<WidgetState> { WidgetState.Focused, WidgetState.Hovered };
+        var focusedHoveredPressedStates = new HashSet<WidgetState>
+        {
+            WidgetState.Focused,
+            WidgetState.Hovered,
+            WidgetState.Pressed
+        };
+
+        bool SameStates(IReadOnlySet<WidgetState> expectedValue, IReadOnlySet<WidgetState> actualValue)
+        {
+            return expectedValue.Except(actualValue).Any() == false
+                && actualValue.Except(expectedValue).Any() == false;
+        }
+
+        // Focused.
+        focusNode.RequestFocus();
+        tester.PumpAndSettle();
+        Assert.True(SameStates(focusedStates, backgroundStates));
+        Assert.True(SameStates(focusedStates, foregroundStates));
+
+        // Hovered.
+        Offset center = tester.GetCenter(Find.ByType<OutlinedButton>());
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(center);
+        tester.PumpAndSettle();
+        Assert.True(SameStates(focusedHoveredStates, backgroundStates));
+        Assert.True(SameStates(focusedHoveredStates, foregroundStates));
+
+        // Highlighted (pressed).
+        gesture.Down(center);
+        tester.Pump(); // Start the splash and highlight animations.
+        tester.Pump(Ms(800)); // Wait for splash and highlight to be well under way.
+        Assert.True(SameStates(focusedHoveredPressedStates, backgroundStates));
+        Assert.True(SameStates(focusedHoveredPressedStates, foregroundStates));
+
+        focusNode.Dispose();
+    }
+
+    [Fact(DisplayName = "OutlinedButton icon alignment respects ButtonStyle.iconAlignment")]
+    public void OutlinedButtonIconAlignmentRespectsButtonStyleIconAlignment()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Widget BuildButton(IconAlignment? iconAlignment = null)
+        {
+            return new MaterialApp(home: new Center(child: OutlinedButton.Icon(
+                style: new ButtonStyle(IconAlignment: iconAlignment),
+                onPressed: () => { },
+                icon: new Icon(Icons.Add),
+                label: new Text("button"))));
+        }
+
+        tester.PumpWidget(BuildButton());
+
+        Offset buttonTopLeft = tester.GetTopLeft(Find.ByType<Material.Material>().Last);
+        Offset iconTopLeft = tester.GetTopLeft(Find.ByIcon(Icons.Add));
+
+        Assert.Equal(iconTopLeft.Dx - 16.0, buttonTopLeft.Dx);
+
+        tester.PumpWidget(BuildButton(iconAlignment: IconAlignment.End));
+
+        Offset buttonTopRight = tester.GetTopRight(Find.ByType<Material.Material>().Last);
+        Offset iconTopRight = tester.GetTopRight(Find.ByIcon(Icons.Add));
+
+        Assert.Equal(iconTopRight.Dx + 24.0, buttonTopRight.Dx);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/162839.
+    [Fact(DisplayName = "OutlinedButton icon uses provided foregroundColor over default icon color")]
+    public void OutlinedButtonIconUsesProvidedForegroundColorOverDefaultIconColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var foregroundColor = new Color(0xFFFF1234);
+
+        tester.PumpWidget(new MaterialApp(home: new Material.Material(child: new Center(child: OutlinedButton.Icon(
+            style: OutlinedButton.StyleFrom(foregroundColor: foregroundColor),
+            onPressed: () => { },
+            icon: new Icon(Icons.Add),
+            label: new Text("Button"))))));
+        Assert.Equal(foregroundColor, IconStyle(tester, Icons.Add).Color);
+    }
+
+    [Fact(DisplayName = "OutlinedButton text and icon respect animation duration")]
+    public void OutlinedButtonTextAndIconRespectAnimationDuration()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        string buttonText = "Button";
+        IconData buttonIcon = Icons.Add;
+        var hoveredColor = new Color(0xFFFF0000);
+        var idleColor = new Color(0xFF000000);
+
+        Widget BuildButton(TimeSpan? animationDuration = null)
+        {
+            return new MaterialApp(home: new Material.Material(child: new Center(child: OutlinedButton.Icon(
+                style: new ButtonStyle(
+                    AnimationDuration: animationDuration,
+                    IconColor: WidgetStateProperty<Color?>.FromMap(
+                    [
+                        new(WidgetState.Hovered, hoveredColor),
+                        new(WidgetStatesConstraint.Any, idleColor),
+                    ]),
+                    ForegroundColor: WidgetStateProperty<Color?>.FromMap(
+                    [
+                        new(WidgetState.Hovered, hoveredColor),
+                        new(WidgetStatesConstraint.Any, idleColor),
+                    ])),
+                onPressed: () => { },
+                icon: new Icon(buttonIcon),
+                label: new Text(buttonText)))));
+        }
+
+        // Test default animation duration.
+        tester.PumpWidget(BuildButton());
+
+        Assert.Equal(idleColor, TextColor(tester, buttonText));
+        Assert.Equal(idleColor, IconStyle(tester, buttonIcon).Color);
+
+        Offset buttonCenter = tester.GetCenter(Find.Text(buttonText));
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(buttonCenter);
+
+        tester.Pump();
+        tester.Pump(Ms(100));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), IconStyle(tester, buttonIcon).Color);
+
+        tester.Pump();
+        tester.Pump(Ms(200));
+        Assert.Equal(hoveredColor, TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor, IconStyle(tester, buttonIcon).Color);
+
+        gesture.RemovePointer();
+
+        // Test custom animation duration.
+        tester.PumpWidget(BuildButton(animationDuration: TimeSpan.FromSeconds(2)));
+        tester.PumpAndSettle();
+
+        gesture.MoveTo(buttonCenter);
+
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), IconStyle(tester, buttonIcon).Color);
+
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        Assert.Equal(hoveredColor, TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor, IconStyle(tester, buttonIcon).Color);
+    }
+
+    [Fact(DisplayName = "OutlinedButton.icon does not lose focus when icon is nullified")]
+    public void OutlinedButtonIconDoesNotLoseFocusWhenIconIsNullified()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Widget BuildButton(Widget? icon)
+        {
+            return new MaterialApp(home: new Center(child: OutlinedButton.Icon(
+                onPressed: () => { },
+                icon: icon,
+                label: new Text("button"))));
+        }
+
+        // Build once with an icon.
+        tester.PumpWidget(BuildButton(icon: new Icon(Icons.Abc)));
+
+        FocusNode GetButtonFocusNode()
+        {
+            return Focus.Of(tester.Element(Find.Text("button")));
+        }
+
+        GetButtonFocusNode().RequestFocus();
+        tester.PumpAndSettle();
+        Assert.True(GetButtonFocusNode().HasFocus);
+
+        // Rebuild without icon.
+        tester.PumpWidget(BuildButton(icon: null));
+
+        // The button should still be focused.
+        Assert.True(GetButtonFocusNode().HasFocus);
+    }
+
+    [Fact(DisplayName = "OutlinedButton does not crash at zero area")]
+    public void OutlinedButtonDoesNotCrashAtZeroArea()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Center(child: SizedBox.Shrink(child: new OutlinedButton(
+            onPressed: () => { },
+            child: new Text("X"))))));
+        Assert.Equal(Size.Zero, tester.GetSize(Find.ByType<OutlinedButton>()));
     }
 }

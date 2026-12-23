@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-using Plumix.Cupertino;
 using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Material;
@@ -3228,5 +3226,84 @@ public sealed class ScaffoldUpstreamDartParityTests : UpstreamDartTestBase
                         primary: true,
                         child: new SizedBox(height: 2000)))));
         }
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/117004
+    [Fact(DisplayName = "can rebuild and remove bottomSheet at the same time")]
+    public void CanRebuildAndRemoveBottomSheetAtTheSameTime()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool themeIsLight = true;
+        bool? defaultBottomSheet = true;
+        var bottomSheetKey1 = new LabeledGlobalKey<State<StatefulWidget>>(null);
+        var bottomSheetKey2 = new LabeledGlobalKey<State<StatefulWidget>>(null);
+        StateSetter setState = null!;
+
+        tester.PumpWidget(new StatefulBuilder(builder: (_, stateSetter) =>
+        {
+            setState = stateSetter;
+            return new MaterialApp(
+                theme: themeIsLight ? new ThemeData() : ThemeData.Dark,
+                home: new Scaffold(
+                    bottomSheet: defaultBottomSheet is null
+                        ? null
+                        : defaultBottomSheet!.Value
+                            ? new Container(
+                                key: bottomSheetKey1,
+                                width: double.PositiveInfinity,
+                                height: 100,
+                                color: MaterialColors.Blue,
+                                child: new Text("BottomSheet"))
+                            : new Container(
+                                key: bottomSheetKey2,
+                                width: double.PositiveInfinity,
+                                height: 100,
+                                color: MaterialColors.Red,
+                                child: new Text("BottomSheet")),
+                    body: new Placeholder()));
+        }));
+
+        Finds.OneWidget(Find.ByKey(bottomSheetKey1));
+        Finds.Nothing(Find.ByKey(bottomSheetKey2));
+
+        // Change to the other bottomSheet.
+        setState(() =>
+        {
+            defaultBottomSheet = false;
+        });
+        Finds.OneWidget(Find.ByKey(bottomSheetKey1));
+        Finds.Nothing(Find.ByKey(bottomSheetKey2));
+        tester.PumpAndSettle();
+        Finds.Nothing(Find.ByKey(bottomSheetKey1));
+        Finds.OneWidget(Find.ByKey(bottomSheetKey2));
+
+        // Set bottomSheet to null, which starts its exit animation.
+        setState(() =>
+        {
+            defaultBottomSheet = null;
+        });
+        Finds.Nothing(Find.ByKey(bottomSheetKey1));
+        Finds.OneWidget(Find.ByKey(bottomSheetKey2));
+
+        // While the bottomSheet is on the way out, change the theme to cause it to
+        // rebuild.
+        setState(() =>
+        {
+            themeIsLight = false;
+        });
+        Finds.Nothing(Find.ByKey(bottomSheetKey1));
+        Finds.OneWidget(Find.ByKey(bottomSheetKey2));
+
+        // The most recent bottomSheet remains on screen during the exit animation.
+        tester.Pump(BottomSheetExitDuration);
+        Finds.Nothing(Find.ByKey(bottomSheetKey1));
+        Finds.OneWidget(Find.ByKey(bottomSheetKey2));
+
+        // After animating out, the bottomSheet is gone.
+        tester.PumpAndSettle();
+        Finds.Nothing(Find.ByKey(bottomSheetKey1));
+        Finds.Nothing(Find.ByKey(bottomSheetKey2));
+
+        Assert.Null(tester.TakeException());
     }
 }

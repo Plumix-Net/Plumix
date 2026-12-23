@@ -266,4 +266,63 @@ public sealed class IconButtonThemeUpstreamDartParityTests : UpstreamDartTestBas
         tester.PumpAndSettle();
         PaintAssert.Paints(GetOverlayColor(tester), PaintPattern.Paints.Rect(color: overlayColor.WithOpacity(0.1)));
     }
+
+    [Fact(DisplayName = "Theme shadowColor")]
+    public void ThemeShadowColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var shadowColor = new Color(0xff000001);
+        var overriddenColor = new Color(0xff000002);
+
+        Widget BuildFrame(Color? overallShadowColor = null, Color? themeShadowColor = null, Color? shadowColor = null)
+        {
+            return new MaterialApp(
+                theme: (
+                    ThemeData.From(
+                        colorScheme: colorScheme) with { ShadowColor = overallShadowColor ?? MaterialColors.Black }),
+                home: new Scaffold(body: new Center(child: new IconButtonTheme(
+                    data: new IconButtonThemeData(style: IconButton.StyleFrom(shadowColor: themeShadowColor)),
+                    child: new Builder(builder: _ =>
+                    {
+                        return new IconButton(
+                            style: IconButton.StyleFrom(shadowColor: shadowColor),
+                            onPressed: () => { },
+                            icon: new Icon(Icons.Add));
+                    })))));
+        }
+
+        Finder buttonMaterialFinder = Find.Descendant(
+            of: Find.ByType<IconButton>(),
+            matching: Find.ByType<Material.Material>());
+
+        tester.PumpWidget(BuildFrame());
+        Material.Material material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(MaterialColors.Transparent, material.ShadowColor); //default
+
+        tester.PumpWidget(BuildFrame(overallShadowColor: shadowColor));
+        tester.PumpAndSettle(); // theme animation
+        material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(MaterialColors.Transparent, material.ShadowColor);
+
+        tester.PumpWidget(BuildFrame(themeShadowColor: shadowColor));
+        tester.PumpAndSettle(); // theme animation
+        material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(shadowColor, material.ShadowColor);
+
+        tester.PumpWidget(BuildFrame(shadowColor: shadowColor));
+        tester.PumpAndSettle(); // theme animation
+        material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(shadowColor, material.ShadowColor);
+
+        tester.PumpWidget(BuildFrame(overallShadowColor: overriddenColor, themeShadowColor: shadowColor));
+        tester.PumpAndSettle(); // theme animation
+        material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(shadowColor, material.ShadowColor);
+
+        tester.PumpWidget(BuildFrame(themeShadowColor: overriddenColor, shadowColor: shadowColor));
+        tester.PumpAndSettle(); // theme animation
+        material = tester.Widget<Material.Material>(buttonMaterialFinder);
+        Assert.Equal(shadowColor, material.ShadowColor);
+    }
 }

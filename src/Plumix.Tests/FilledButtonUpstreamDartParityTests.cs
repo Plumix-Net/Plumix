@@ -6,6 +6,7 @@ using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
+using static Plumix.Tests.UpstreamDartMatchers;
 using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
@@ -1031,5 +1032,1002 @@ public sealed class FilledButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         // The button should still be focused.
         Assert.True(GetButtonFocusNode().HasFocus);
+    }
+
+    private static Color TextColor(FrameworkDartTester tester, string text)
+    {
+        return tester.RenderObject<RenderParagraph>(Find.Text(text)).Text.Style!.Color!;
+    }
+
+    [Fact(DisplayName = "FilledButton.defaultStyle produces a ButtonStyle with appropriate non-null values")]
+    public void FilledButtonDefaultStyleProducesAButtonStyleWithAppropriateNonNullValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var theme = ThemeData.From(colorScheme: colorScheme);
+
+        var button = new FilledButton(onPressed: () => { }, child: new Text("button"));
+        BuildContext? capturedContext = null;
+        // Enabled FilledButton
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: new Builder(builder: context =>
+            {
+                capturedContext = context;
+                return button;
+            }))));
+        ButtonStyle style = button.DefaultStyleOf(capturedContext!);
+
+        // Properties that must be non-null.
+        Assert.NotNull(style.TextStyle);
+        Assert.NotNull(style.BackgroundColor);
+        Assert.NotNull(style.ForegroundColor);
+        Assert.NotNull(style.OverlayColor);
+        Assert.NotNull(style.ShadowColor);
+        Assert.NotNull(style.SurfaceTintColor);
+        Assert.NotNull(style.Elevation);
+        Assert.NotNull(style.Padding);
+        Assert.NotNull(style.MinimumSize);
+        Assert.NotNull(style.MaximumSize);
+        Assert.NotNull(style.IconColor);
+        Assert.NotNull(style.IconSize);
+        Assert.NotNull(style.Shape);
+        Assert.NotNull(style.MouseCursor);
+        Assert.NotNull(style.VisualDensity);
+        Assert.NotNull(style.TapTargetSize);
+        Assert.NotNull(style.AnimationDuration);
+        Assert.NotNull(style.EnableFeedback);
+        Assert.NotNull(style.Alignment);
+        Assert.NotNull(style.SplashFactory);
+
+        // Properties that are expected to be null.
+        Assert.Null(style.FixedSize);
+        Assert.Null(style.Side);
+        Assert.Null(style.BackgroundBuilder);
+        Assert.Null(style.ForegroundBuilder);
+    }
+
+    [Fact(DisplayName =
+        "FilledButton.defaultStyle with an icon produces a ButtonStyle with appropriate non-null values")]
+    public void FilledButtonDefaultStyleWithAnIconProducesAButtonStyleWithAppropriateNonNullValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var colorScheme = ColorScheme.Light();
+        var theme = ThemeData.From(colorScheme: colorScheme);
+
+        var button = FilledButton.Icon(onPressed: () => { }, icon: new SizedBox(), label: new Text("button"));
+        BuildContext? capturedContext = null;
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Center(child: new Builder(builder: context =>
+            {
+                capturedContext = context;
+                return button;
+            }))));
+        ButtonStyle style = button.DefaultStyleOf(capturedContext!);
+
+        // Properties that must be non-null.
+        Assert.NotNull(style.TextStyle);
+        Assert.NotNull(style.BackgroundColor);
+        Assert.NotNull(style.ForegroundColor);
+        Assert.NotNull(style.OverlayColor);
+        Assert.NotNull(style.ShadowColor);
+        Assert.NotNull(style.SurfaceTintColor);
+        Assert.NotNull(style.Elevation);
+        Assert.NotNull(style.Padding);
+        Assert.NotNull(style.MinimumSize);
+        Assert.NotNull(style.MaximumSize);
+        Assert.NotNull(style.IconColor);
+        Assert.NotNull(style.IconSize);
+        Assert.NotNull(style.Shape);
+        Assert.NotNull(style.MouseCursor);
+        Assert.NotNull(style.VisualDensity);
+        Assert.NotNull(style.TapTargetSize);
+        Assert.NotNull(style.AnimationDuration);
+        Assert.NotNull(style.EnableFeedback);
+        Assert.NotNull(style.Alignment);
+        Assert.NotNull(style.SplashFactory);
+
+        // Properties that are expected to be null.
+        Assert.Null(style.FixedSize);
+        Assert.Null(style.Side);
+        Assert.Null(style.BackgroundBuilder);
+        Assert.Null(style.ForegroundBuilder);
+    }
+
+    [Fact(DisplayName = "FilledButton uses stateful color for text color in different states")]
+    public void FilledButtonUsesStatefulColorForTextColorInDifferentStates()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        string buttonText = "FilledButton";
+        var focusNode = new FocusNode();
+        var pressedColor = new Color(0x00000001);
+        var hoverColor = new Color(0x00000002);
+        var focusedColor = new Color(0x00000003);
+        var defaultColor = new Color(0x00000004);
+
+        Color GetTextColor(IReadOnlySet<WidgetState> states)
+        {
+            if (states.Contains(WidgetState.Pressed))
+            {
+                return pressedColor;
+            }
+            if (states.Contains(WidgetState.Hovered))
+            {
+                return hoverColor;
+            }
+            if (states.Contains(WidgetState.Focused))
+            {
+                return focusedColor;
+            }
+            return defaultColor;
+        }
+
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Center(child: new FilledButtonTheme(
+            data: new FilledButtonThemeData(
+                style: new ButtonStyle(ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(GetTextColor))),
+            child: new Builder(builder: _ =>
+            {
+                return new FilledButton(onPressed: () => { }, focusNode: focusNode, child: new Text(buttonText));
+            }))))));
+
+        // Default, not disabled.
+        Assert.Equal(defaultColor, TextColor(tester, buttonText));
+
+        // Focused.
+        focusNode.RequestFocus();
+        tester.PumpAndSettle();
+        Assert.Equal(focusedColor, TextColor(tester, buttonText));
+
+        // Hovered.
+        Offset center = tester.GetCenter(Find.ByType<FilledButton>());
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(center);
+        tester.PumpAndSettle();
+        Assert.Equal(hoverColor, TextColor(tester, buttonText));
+
+        // Highlighted (pressed).
+        gesture.Down(center);
+        tester.Pump(); // Start the splash and highlight animations.
+        tester.Pump(Ms(800)); // Wait for splash and highlight to be well under way.
+        Assert.Equal(pressedColor, TextColor(tester, buttonText));
+        focusNode.Dispose();
+    }
+
+    [Fact(DisplayName = "FilledButton uses stateful color for icon color in different states")]
+    public void FilledButtonUsesStatefulColorForIconColorInDifferentStates()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var focusNode = new FocusNode();
+        Key buttonKey = new UniqueKey();
+
+        var pressedColor = new Color(0x00000001);
+        var hoverColor = new Color(0x00000002);
+        var focusedColor = new Color(0x00000003);
+        var defaultColor = new Color(0x00000004);
+
+        Color GetTextColor(IReadOnlySet<WidgetState> states)
+        {
+            if (states.Contains(WidgetState.Pressed))
+            {
+                return pressedColor;
+            }
+            if (states.Contains(WidgetState.Hovered))
+            {
+                return hoverColor;
+            }
+            if (states.Contains(WidgetState.Focused))
+            {
+                return focusedColor;
+            }
+            return defaultColor;
+        }
+
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Center(child: new FilledButtonTheme(
+            data: new FilledButtonThemeData(style: new ButtonStyle(
+                ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(GetTextColor),
+                IconColor: WidgetStateProperty<Color?>.ResolveWith(GetTextColor))),
+            child: new Builder(builder: _ =>
+            {
+                return FilledButton.Icon(
+                    key: buttonKey,
+                    icon: new Icon(Icons.Add),
+                    label: new Text("FilledButton"),
+                    onPressed: () => { },
+                    focusNode: focusNode);
+            }))))));
+
+        // Default, not disabled.
+        Assert.Equal(defaultColor, IconStyle(tester, Icons.Add).Color);
+
+        // Focused.
+        focusNode.RequestFocus();
+        tester.PumpAndSettle();
+        Assert.Equal(focusedColor, IconStyle(tester, Icons.Add).Color);
+
+        // Hovered.
+        Offset center = tester.GetCenter(Find.ByKey(buttonKey));
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(center);
+        tester.PumpAndSettle();
+        Assert.Equal(hoverColor, IconStyle(tester, Icons.Add).Color);
+
+        // Highlighted (pressed).
+        gesture.Down(center);
+        tester.Pump(); // Start the splash and highlight animations.
+        tester.Pump(Ms(800)); // Wait for splash and highlight to be well under way.
+        Assert.Equal(pressedColor, IconStyle(tester, Icons.Add).Color);
+        focusNode.Dispose();
+    }
+
+    [Fact(DisplayName = "FilledButton onPressed and onLongPress callbacks are correctly called when non-null")]
+    public void FilledButtonOnPressedAndOnLongPressCallbacksAreCorrectlyCalledWhenNonNull()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool wasPressed = default;
+        Finder filledButton = null!;
+
+        Widget BuildFrame(Action? onPressed = null, Action? onLongPress = null)
+        {
+            return new Directionality(
+                textDirection: TextDirection.Ltr,
+                child: new FilledButton(onPressed: onPressed, onLongPress: onLongPress, child: new Text("button")));
+        }
+
+        // onPressed not null, onLongPress null.
+        wasPressed = false;
+        tester.PumpWidget(BuildFrame(onPressed: () =>
+        {
+            wasPressed = true;
+        }));
+        filledButton = Find.ByType<FilledButton>();
+        Assert.True(tester.Widget<FilledButton>(filledButton).Enabled);
+        tester.Tap(filledButton);
+        Assert.True(wasPressed);
+
+        // onPressed null, onLongPress not null.
+        wasPressed = false;
+        tester.PumpWidget(BuildFrame(onLongPress: () =>
+        {
+            wasPressed = true;
+        }));
+        filledButton = Find.ByType<FilledButton>();
+        Assert.True(tester.Widget<FilledButton>(filledButton).Enabled);
+        tester.LongPress(filledButton);
+        Assert.True(wasPressed);
+
+        // onPressed null, onLongPress null.
+        tester.PumpWidget(BuildFrame());
+        filledButton = Find.ByType<FilledButton>();
+        Assert.False(tester.Widget<FilledButton>(filledButton).Enabled);
+    }
+
+    [Fact(DisplayName = "FilledButton onPressed and onLongPress callbacks are distinctly recognized")]
+    public void FilledButtonOnPressedAndOnLongPressCallbacksAreDistinctlyRecognized()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        bool didPressButton = false;
+        bool didLongPressButton = false;
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new FilledButton(
+                onPressed: () =>
+                {
+                    didPressButton = true;
+                },
+                onLongPress: () =>
+                {
+                    didLongPressButton = true;
+                },
+                child: new Text("button"))));
+
+        Finder filledButton = Find.ByType<FilledButton>();
+        Assert.True(tester.Widget<FilledButton>(filledButton).Enabled);
+
+        Assert.False(didPressButton);
+        tester.Tap(filledButton);
+        Assert.True(didPressButton);
+
+        Assert.False(didLongPressButton);
+        tester.LongPress(filledButton);
+        Assert.True(didLongPressButton);
+    }
+
+    [Fact(DisplayName = "FilledButton response doesn't hover when disabled")]
+    public void FilledButtonResponseDoesnTHoverWhenDisabled()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTouch;
+        var focusNode = new FocusNode(debugLabel: "FilledButton Focus");
+        var childKey = new LabeledGlobalKey<State<StatefulWidget>>(null);
+        bool hovering = false;
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: SizedBox.Square(
+                dimension: 100,
+                child: new FilledButton(
+                    autofocus: true,
+                    onPressed: () => { },
+                    onLongPress: () => { },
+                    onHover: value =>
+                    {
+                        hovering = value;
+                    },
+                    focusNode: focusNode,
+                    child: new SizedBox(key: childKey)))));
+        tester.PumpAndSettle();
+        Assert.True(focusNode.HasPrimaryFocus);
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(tester.GetCenter(Find.ByKey(childKey)));
+        tester.PumpAndSettle();
+        Assert.True(hovering);
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: SizedBox.Square(
+                dimension: 100,
+                child: new FilledButton(
+                    focusNode: focusNode,
+                    onHover: value =>
+                    {
+                        hovering = value;
+                    },
+                    onPressed: null,
+                    child: new SizedBox(key: childKey)))));
+
+        tester.PumpAndSettle();
+        Assert.False(focusNode.HasPrimaryFocus);
+        focusNode.Dispose();
+    }
+
+    [Fact(DisplayName = "disabled and hovered FilledButton responds to mouse-exit")]
+    public void DisabledAndHoveredFilledButtonRespondsToMouseExit()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        int onHoverCount = 0;
+        bool hover = default;
+
+        Widget BuildFrame(bool enabled)
+        {
+            return new Directionality(
+                textDirection: TextDirection.Ltr,
+                child: new Center(child: SizedBox.Square(
+                    dimension: 100,
+                    child: new FilledButton(
+                        onPressed: enabled ? () => { } : null,
+                        onHover: value =>
+                        {
+                            onHoverCount += 1;
+                            hover = value;
+                        },
+                        child: new Text("FilledButton")))));
+        }
+
+        tester.PumpWidget(BuildFrame(enabled: true));
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<FilledButton>()));
+        tester.PumpAndSettle();
+        Assert.Equal(1, onHoverCount);
+        Assert.True(hover);
+
+        tester.PumpWidget(BuildFrame(enabled: false));
+        tester.PumpAndSettle();
+        gesture.MoveTo(Offset.Zero);
+        // Even though the FilledButton has been disabled, the mouse-exit still
+        // causes onHover(false) to be called.
+        Assert.Equal(2, onHoverCount);
+        Assert.False(hover);
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<FilledButton>()));
+        tester.PumpAndSettle();
+        // We no longer see hover events because the FilledButton is disabled
+        // and it's no longer in the "hovering" state.
+        Assert.Equal(2, onHoverCount);
+        Assert.False(hover);
+
+        tester.PumpWidget(BuildFrame(enabled: true));
+        tester.PumpAndSettle();
+        // The FilledButton was enabled while it contained the mouse, however
+        // we do not call onHover() because it may call setState().
+        Assert.Equal(2, onHoverCount);
+        Assert.False(hover);
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<FilledButton>()) - new Offset(1, 1));
+        tester.PumpAndSettle();
+        // Moving the mouse a little within the FilledButton doesn't change anything.
+        Assert.Equal(2, onHoverCount);
+        Assert.False(hover);
+    }
+
+    [Fact(DisplayName = "Can set FilledButton focus and Can set unFocus.")]
+    public void CanSetFilledButtonFocusAndCanSetUnFocus()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var node = new FocusNode(debugLabel: "FilledButton Focus");
+        bool gotFocus = false;
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new FilledButton(
+                focusNode: node,
+                onFocusChange: focused => gotFocus = focused,
+                onPressed: () => { },
+                child: new SizedBox())));
+
+        node.RequestFocus();
+
+        tester.Pump();
+
+        Assert.True(gotFocus);
+        Assert.True(node.HasFocus);
+
+        node.Unfocus();
+        tester.Pump();
+
+        Assert.False(gotFocus);
+        Assert.False(node.HasFocus);
+        node.Dispose();
+    }
+
+    [Fact(DisplayName = "When FilledButton disable, Can not set FilledButton focus.")]
+    public void WhenFilledButtonDisableCanNotSetFilledButtonFocus()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var node = new FocusNode(debugLabel: "FilledButton Focus");
+        bool gotFocus = false;
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new FilledButton(
+                focusNode: node,
+                onFocusChange: focused => gotFocus = focused,
+                onPressed: null,
+                child: new SizedBox())));
+
+        node.RequestFocus();
+
+        tester.Pump();
+
+        Assert.False(gotFocus);
+        Assert.False(node.HasFocus);
+        node.Dispose();
+    }
+
+    [Fact(DisplayName = "Does FilledButton work with hover")]
+    public void DoesFilledButtonWorkWithHover()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var hoverColor = new Color(0xff001122);
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new FilledButton(
+                style: new ButtonStyle(OverlayColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+                {
+                    return states.Contains(WidgetState.Hovered) ? hoverColor : null;
+                })),
+                onPressed: () => { },
+                child: new Text("button"))));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(tester.GetCenter(Find.ByType<FilledButton>()));
+        tester.PumpAndSettle();
+
+        RenderObject inkFeatures = tester.AllRenderObjects.First(@object => @object is RenderInkFeatures);
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(color: hoverColor));
+    }
+
+    [Fact(DisplayName = "Does FilledButton work with autofocus")]
+    public void DoesFilledButtonWorkWithAutofocus()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var focusColor = new Color(0xff001122);
+
+        Color? GetOverlayColor(IReadOnlySet<WidgetState> states)
+        {
+            return states.Contains(WidgetState.Focused) ? focusColor : null;
+        }
+
+        var focusNode = new FocusNode(debugLabel: "FilledButton Node");
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new FilledButton(
+                autofocus: true,
+                style: new ButtonStyle(OverlayColor: WidgetStateProperty<Color?>.ResolveWith(GetOverlayColor)),
+                focusNode: focusNode,
+                onPressed: () => { },
+                child: new Text("button"))));
+
+        FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTraditional;
+        tester.PumpAndSettle();
+
+        RenderObject inkFeatures = tester.AllRenderObjects.First(@object => @object is RenderInkFeatures);
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(color: focusColor));
+        focusNode.Dispose();
+    }
+
+    [Fact(DisplayName = "FilledButton size is configurable by ThemeData.materialTapTargetSize")]
+    public void FilledButtonSizeIsConfigurableByThemeDataMaterialTapTargetSize()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var style = new ButtonStyle(MinimumSize: new WidgetStatePropertyAll<Size?>(new Size(88, 36)));
+
+        Widget BuildFrame(MaterialTapTargetSize tapTargetSize, Key key)
+        {
+            return new Theme(
+                data: new ThemeData(useMaterial3: false, materialTapTargetSize: tapTargetSize),
+                child: new Directionality(
+                    textDirection: TextDirection.Ltr,
+                    child: new Center(child: new FilledButton(
+                        key: key,
+                        style: style,
+                        child: new SizedBox(width: 50.0, height: 8.0),
+                        onPressed: () => { }))));
+        }
+
+        Key key1 = new UniqueKey();
+        tester.PumpWidget(BuildFrame(MaterialTapTargetSize.Padded, key1));
+        Assert.Equal(new Size(88.0, 48.0), tester.GetSize(Find.ByKey(key1)));
+
+        Key key2 = new UniqueKey();
+        tester.PumpWidget(BuildFrame(MaterialTapTargetSize.ShrinkWrap, key2));
+        Assert.Equal(new Size(88.0, 36.0), tester.GetSize(Find.ByKey(key2)));
+    }
+
+    [Fact(DisplayName = "FilledButton responds to density changes.")]
+    public void FilledButtonRespondsToDensityChanges()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var key = new ValueKey<string>("test");
+        var childKey = new ValueKey<string>("test child");
+
+        void BuildTest(VisualDensity visualDensity, bool useText = false)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(useMaterial3: false),
+                home: new Directionality(
+                    textDirection: TextDirection.Rtl,
+                    child: new Center(child: new FilledButton(
+                        style: new ButtonStyle(
+                            VisualDensity: visualDensity,
+                            MinimumSize: new WidgetStatePropertyAll<Size?>(new Size(88, 36))),
+                        key: key,
+                        onPressed: () => { },
+                        child: useText
+                            ? new Text("Text", key: childKey)
+                            : new Container(
+                                key: childKey,
+                                width: 100,
+                                height: 100,
+                                color: new Color(0xffff0000)))))));
+        }
+
+        BuildTest(VisualDensity.Standard);
+        RenderBox box = tester.RenderObject<RenderBox>(Find.ByKey(key));
+        Rect childRect = tester.GetRect(Find.ByKey(childKey));
+        tester.PumpAndSettle();
+        Assert.Equal(new Size(132, 100), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(new VisualDensity(horizontal: 3.0, vertical: 3.0));
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(156, 124), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(new VisualDensity(horizontal: -3.0, vertical: -3.0));
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(132, 100), box.Size);
+        Assert.Equal(Rect.FromLTRB(350, 250, 450, 350), childRect);
+
+        BuildTest(VisualDensity.Standard, useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(88, 48), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+
+        BuildTest(new VisualDensity(horizontal: 3.0, vertical: 3.0), useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(112, 60), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+
+        BuildTest(new VisualDensity(horizontal: -3.0, vertical: -3.0), useText: true);
+        tester.PumpAndSettle();
+        childRect = tester.GetRect(Find.ByKey(childKey));
+        Assert.Equal(new Size(88, 36), box.Size);
+        Assert.Equal(Rect.FromLTRB(372.0, 293.0, 428.0, 307.0), childRect);
+    }
+
+    [Fact(DisplayName = "testName")]
+    public void TestName()
+    {
+        foreach (double textScaleFactor in TextScaleFactorOptions)
+        {
+            foreach (var textDirection in TextDirectionOptions)
+            {
+                foreach (var icon in IconOptions)
+                {
+                    string testName = string.Join(", ", ((string[])[
+                        $"FilledButton, text scale {textScaleFactor}",
+                        ..(icon is not null ? (IEnumerable<string>)["with icon"] : []),
+                        ..(textDirection == TextDirection.Rtl ? (IEnumerable<string>)["RTL"] : [])
+                    ]));
+                    using FrameworkDartTester tester = CreateTester();
+                    tester.PumpWidget(new MaterialApp(
+                        theme: new ThemeData(
+                            useMaterial3: false,
+                            filledButtonTheme: new FilledButtonThemeData(style: FilledButton.StyleFrom(
+                                minimumSize: new Size(
+                                64,
+                                36)))),
+                        home: new Builder(builder: _ =>
+                        {
+                            return MediaQuery.WithClampedTextScaling(
+                                minScaleFactor: textScaleFactor,
+                                maxScaleFactor: textScaleFactor,
+                                child: new Directionality(
+                                    textDirection: textDirection,
+                                    child: new Scaffold(body: new Center(child: icon is null
+                                        ? new FilledButton(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            child: new Text("button", key: LabelKey))
+                                        : FilledButton.Icon(
+                                            key: ButtonKey,
+                                            onPressed: () => { },
+                                            icon: icon,
+                                            label: new Text("button", key: LabelKey))))));
+                        })));
+
+                    Element paddingElement = tester.Element(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByType<Padding>()));
+                    Assert.Equal(textDirection, Directionality.Of(paddingElement));
+                    var paddingWidget = ((Padding)paddingElement.Widget);
+
+                    // Compute expected padding, and check.
+                    double expectedStart = icon is not null
+                        ? PaddingWithIconStart[textScaleFactor]
+                        : PaddingWithoutIconStart[textScaleFactor];
+                    double expectedEnd = icon is not null
+                        ? PaddingWithIconEnd[textScaleFactor]
+                        : PaddingWithoutIconEnd[textScaleFactor];
+                    EdgeInsets expectedPadding = EdgeInsetsDirectional.FromSTEB(
+                        expectedStart,
+                        0,
+                        expectedEnd,
+                        0).Resolve(textDirection);
+
+                    Assert.Equal(expectedPadding, paddingWidget.Insets.Resolve(textDirection));
+
+                    // Measure padding in terms of the difference between the button and its label child
+                    // and check that.
+                    RenderBox labelRenderBox = tester.RenderObject<RenderBox>(Find.ByKey(LabelKey));
+                    Rect labelBounds = GlobalBounds(labelRenderBox);
+                    RenderBox? iconRenderBox = icon is null
+                        ? null
+                        : tester.RenderObject<RenderBox>(Find.ByKey(IconKey));
+                    Rect? iconBounds = icon is null ? null : GlobalBounds(iconRenderBox!);
+                    Rect childBounds = icon is null ? labelBounds : labelBounds.ExpandToInclude(iconBounds!.Value);
+
+                    // We measure the `InkResponse` descendant of the button
+                    // element, because the button has a larger `RenderBox`
+                    // which accommodates the minimum tap target with a height
+                    // of 48.
+                    RenderBox buttonRenderBox = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(ButtonKey),
+                        matching: Find.ByWidgetPredicate(widget => widget is InkResponse)));
+                    Rect buttonBounds = GlobalBounds(buttonRenderBox);
+                    EdgeInsets visuallyMeasuredPadding = PaddingBetween(parent: buttonBounds, child: childBounds);
+
+                    // Since there is a requirement of a minimum width of 64
+                    // and a minimum height of 36 on material buttons, the visual
+                    // padding of smaller buttons may not match their settings.
+                    // Therefore, we only test buttons that are large enough.
+                    if (buttonBounds.Width > 64)
+                    {
+                        Assert.Equal(expectedPadding.Left, visuallyMeasuredPadding.Left);
+                        Assert.Equal(expectedPadding.Right, visuallyMeasuredPadding.Right);
+                    }
+
+                    if (buttonBounds.Height > 36)
+                    {
+                        Assert.Equal(expectedPadding.Top, visuallyMeasuredPadding.Top);
+                        Assert.Equal(expectedPadding.Bottom, visuallyMeasuredPadding.Bottom);
+                    }
+
+                    // Check the gap between the icon and the label
+                    if (icon is not null)
+                    {
+                        double gapWidth = textDirection == TextDirection.Ltr
+                            ? labelBounds.Left - iconBounds!.Value.Right
+                            : iconBounds!.Value.Left - labelBounds.Right;
+                        Assert.Equal(PaddingWithIconGap[textScaleFactor], gapWidth);
+                    }
+
+                    // Check the text's height - should be consistent with the textScaleFactor.
+                    RenderBox textRenderObject = tester.RenderObject<RenderBox>(Find.Descendant(
+                        of: Find.ByKey(LabelKey),
+                        matching: Find.ByElementPredicate(element => element.Widget is RichText)));
+                    double textHeight = textRenderObject.PaintBounds.Size.Height;
+                    double expectedTextHeight = 14 * textScaleFactor;
+                    Near(expectedTextHeight, textHeight, 0.5);
+                }
+            }
+        }
+    }
+
+    [Fact(DisplayName = "Override theme fontSize changes padding")]
+    public void OverrideThemeFontSizeChangesPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(
+                colorScheme: ColorScheme.Light(),
+                textTheme: new TextTheme(labelLarge: new TextStyle(FontSize: 28.0))),
+            home: new Builder(builder: _ =>
+            {
+                return new Scaffold(body: new Center(child: new FilledButton(
+                    onPressed: () => { },
+                    child: new Text("text"))));
+            })));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByType<FilledButton>(),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsets.Symmetric(horizontal: 12), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "M3 FilledButton has correct padding")]
+    public void M3FilledButtonHasCorrectPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key key = new UniqueKey();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(colorScheme: ColorScheme.Light()),
+            home: new Scaffold(body: new Center(child: new FilledButton(
+                key: key,
+                onPressed: () => { },
+                child: new Text("FilledButton"))))));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByKey(key),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsets.Symmetric(horizontal: 24), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "M3 FilledButton.icon has correct padding")]
+    public void M3FilledButtonIconHasCorrectPadding()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key key = new UniqueKey();
+        tester.PumpWidget(new MaterialApp(
+            theme: ThemeData.From(colorScheme: ColorScheme.Light()),
+            home: new Scaffold(body: new Center(child: FilledButton.Icon(
+                key: key,
+                icon: new Icon(Icons.Favorite),
+                onPressed: () => { },
+                label: new Text("FilledButton"))))));
+
+        Padding paddingWidget = tester.Widget<Padding>(Find.Descendant(
+            of: Find.ByKey(key),
+            matching: Find.ByType<Padding>()));
+        Assert.Equal(EdgeInsetsDirectional.FromSTEB(16.0, 0.0, 24.0, 0.0), paddingWidget.Insets);
+    }
+
+    [Fact(DisplayName = "FilledButton with NoSplash splashFactory paints nothing")]
+    public void FilledButtonWithNoSplashSplashFactoryPaintsNothing()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Widget BuildFrame(InteractiveInkFeatureFactory? splashFactory = null)
+        {
+            return new MaterialApp(home: new Scaffold(body: new Center(child: new FilledButton(
+                style: FilledButton.StyleFrom(splashFactory: splashFactory),
+                onPressed: () => { },
+                child: new Text("test")))));
+        }
+
+        // NoSplash.splashFactory, no splash circles drawn
+        tester.PumpWidget(BuildFrame(splashFactory: NoSplash.SplashFactory));
+        {
+            TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.Text("test")), PointerDeviceKind.Touch);
+            MaterialInkController material = Material.Material.Of(tester.Element(Find.Text("test")));
+            tester.Pump(Ms(200));
+            Assert.Equal(0, PaintRecording.Record((RenderObject)material).CountCalls("drawCircle"));
+            gesture.Up();
+            tester.PumpAndSettle();
+        }
+
+        // InkRipple.splashFactory, one splash circle drawn.
+        tester.PumpWidget(BuildFrame(splashFactory: InkRipple.SplashFactory));
+        {
+            TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.Text("test")), PointerDeviceKind.Touch);
+            MaterialInkController material = Material.Material.Of(tester.Element(Find.Text("test")));
+            tester.Pump(Ms(200));
+            Assert.Equal(1, PaintRecording.Record((RenderObject)material).CountCalls("drawCircle"));
+            gesture.Up();
+            tester.PumpAndSettle();
+        }
+    }
+
+    [DebugOnlyFact(DisplayName = "FilledButton changes mouse cursor when hovered")]
+    public void FilledButtonChangesMouseCursorWhenHovered()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new FilledButton(
+                    style: FilledButton.StyleFrom(
+                        enabledMouseCursor: SystemMouseCursors.Text,
+                        disabledMouseCursor: SystemMouseCursors.Grab),
+                    onPressed: () => { },
+                    child: new Text("button")))));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: Offset.Zero);
+
+        tester.Pump();
+
+        Assert.Equal(SystemMouseCursors.Text, ActiveCursor(gesture));
+
+        // Test cursor when disabled
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new FilledButton(
+                    style: FilledButton.StyleFrom(
+                        enabledMouseCursor: SystemMouseCursors.Text,
+                        disabledMouseCursor: SystemMouseCursors.Grab),
+                    onPressed: null,
+                    child: new Text("button")))));
+
+        Assert.Equal(SystemMouseCursors.Grab, ActiveCursor(gesture));
+
+        // Test default cursor
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new FilledButton(onPressed: () => { }, child: new Text("button")))));
+
+        Assert.Equal(
+            false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
+            ActiveCursor(gesture));
+
+        // Test default cursor when disabled
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MouseRegion(
+                cursor: SystemMouseCursors.Forbidden,
+                child: new FilledButton(onPressed: null, child: new Text("button")))));
+
+        Assert.Equal(SystemMouseCursors.Basic, ActiveCursor(gesture));
+    }
+
+    [DebugOnlyFact(DisplayName = "FilledButton in SelectionArea changes mouse cursor when hovered")]
+    public void FilledButtonInSelectionAreaChangesMouseCursorWhenHovered()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        // Regression test for https://github.com/flutter/flutter/issues/104595.
+        tester.PumpWidget(new MaterialApp(home: new SelectionArea(child: new FilledButton(
+            style: FilledButton.StyleFrom(
+                enabledMouseCursor: SystemMouseCursors.Click,
+                disabledMouseCursor: SystemMouseCursors.Grab),
+            onPressed: () => { },
+            child: new Text("button")))));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: tester.GetCenter(Find.ByType<Text>()));
+
+        tester.Pump();
+
+        Assert.Equal(SystemMouseCursors.Click, ActiveCursor(gesture));
+    }
+
+    [Fact(DisplayName = "FilledButton.styleFrom can be used to set foreground and background colors")]
+    public void FilledButtonStyleFromCanBeUsedToSetForegroundAndBackgroundColors()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new FilledButton(
+            style: FilledButton.StyleFrom(
+                foregroundColor: MaterialColors.White,
+                backgroundColor: MaterialColors.Purple),
+            onPressed: () => { },
+            child: new Text("button")))));
+
+        Material.Material material = tester.Widget<Material.Material>(Find.Descendant(
+            of: Find.ByType<FilledButton>(),
+            matching: Find.ByType<Material.Material>()));
+        Assert.Equal(MaterialColors.Purple, material.Color);
+        Assert.Equal(MaterialColors.White, material.TextStyle!.Color);
+    }
+
+    [Fact(DisplayName = "FilledButton text and icon respect animation duration")]
+    public void FilledButtonTextAndIconRespectAnimationDuration()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        string buttonText = "Button";
+        IconData buttonIcon = Icons.Add;
+        var hoveredColor = new Color(0xFFFF0000);
+        var idleColor = new Color(0xFF000000);
+
+        Widget BuildButton(TimeSpan? animationDuration = null)
+        {
+            return new MaterialApp(home: new Material.Material(child: new Center(child: FilledButton.Icon(
+                style: new ButtonStyle(
+                    AnimationDuration: animationDuration,
+                    IconColor: WidgetStateProperty<Color?>.FromMap(
+                    [
+                        new(WidgetState.Hovered, hoveredColor),
+                        new(WidgetStatesConstraint.Any, idleColor),
+                    ]),
+                    ForegroundColor: WidgetStateProperty<Color?>.FromMap(
+                    [
+                        new(WidgetState.Hovered, hoveredColor),
+                        new(WidgetStatesConstraint.Any, idleColor),
+                    ])),
+                onPressed: () => { },
+                icon: new Icon(buttonIcon),
+                label: new Text(buttonText)))));
+        }
+
+        // Test default animation duration.
+        tester.PumpWidget(BuildButton());
+
+        Assert.Equal(idleColor, TextColor(tester, buttonText));
+        Assert.Equal(idleColor, IconStyle(tester, buttonIcon).Color);
+
+        Offset buttonCenter = tester.GetCenter(Find.Text(buttonText));
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(buttonCenter);
+
+        tester.Pump();
+        tester.Pump(Ms(100));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), IconStyle(tester, buttonIcon).Color);
+
+        tester.Pump();
+        tester.Pump(Ms(200));
+        Assert.Equal(hoveredColor, TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor, IconStyle(tester, buttonIcon).Color);
+
+        gesture.RemovePointer();
+
+        // Test custom animation duration.
+        tester.PumpWidget(BuildButton(animationDuration: TimeSpan.FromSeconds(2)));
+        tester.PumpAndSettle();
+
+        gesture.MoveTo(buttonCenter);
+
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor.WithValues(red: 0.5), IconStyle(tester, buttonIcon).Color);
+
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        Assert.Equal(hoveredColor, TextColor(tester, buttonText));
+        Assert.Equal(hoveredColor, IconStyle(tester, buttonIcon).Color);
+    }
+
+    [Fact(DisplayName = "FilledButton does not crash at zero area")]
+    public void FilledButtonDoesNotCrashAtZeroArea()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Center(child: SizedBox.Shrink(child: new FilledButton(
+            onPressed: () => { },
+            child: new Text("X"))))));
+        Assert.Equal(Size.Zero, tester.GetSize(Find.ByType<FilledButton>()));
     }
 }

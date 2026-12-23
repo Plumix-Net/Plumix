@@ -1651,4 +1651,37 @@ public sealed class AboutUpstreamDartParityTests : UpstreamDartTestBase
             base.DidPop(route, previousRoute);
         }
     }
+
+    [Fact(DisplayName = "AboutListTile dense property is applied")]
+    public void AboutListTileDensePropertyIsApplied()
+    {
+        AddTearDown(TearDown1);
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Material.Material(child: new Center(child: new AboutListTile()))));
+        Rect tileRect = tester.GetRect(Find.ByType<AboutListTile>());
+        Assert.Equal(56.0, tileRect.Height);
+
+        tester.PumpWidget(
+            new MaterialApp(home: new Material.Material(child: new Center(child: new AboutListTile(dense: false)))));
+        tileRect = tester.GetRect(Find.ByType<AboutListTile>());
+        Assert.Equal(56.0, tileRect.Height);
+
+        tester.PumpWidget(
+            new MaterialApp(home: new Material.Material(child: new Center(child: new AboutListTile(dense: true)))));
+        tileRect = tester.GetRect(Find.ByType<AboutListTile>());
+        Assert.Equal(48.0, tileRect.Height);
+    }
+
+    [Fact(DisplayName = "LicensePage renders at zero area")]
+    public void LicensePageRendersAtZeroArea()
+    {
+        AddTearDown(TearDown1);
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(
+            new MaterialApp(
+                home: new Center(
+                    child: SizedBox.Shrink(child: new Scaffold(body: new LicensePage(applicationName: "X"))))));
+        Finder xText = Find.Text("X");
+        Assert.True(tester.GetSize(xText).IsEmpty);
+    }
 }

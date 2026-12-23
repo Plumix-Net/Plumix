@@ -133,26 +133,21 @@ internal sealed class AnimatedIconPainter : CustomPainter
 
     public override void Paint(Canvas canvas, Size size)
     {
-        Matrix4 transform = ShouldMirror
-            ? new Matrix4(
-                -Scale, 0.0, 0.0, 0.0,
-                0.0, -Scale, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                size.Width, size.Height, 0.0, 1.0)
-            : Matrix4.Diagonal3Values(Scale, Scale, 1.0);
-        double clampedProgress = Math.Clamp(Progress.Value, 0.0, 1.0);
-
-        canvas.Save();
-        canvas.Transform(transform);
-        foreach (PathFrames path in Paths)
+        // The RenderCustomPaint render object performs canvas.save before invoking
+        // this and canvas.restore after, so we don't need to do it here.
+        if (ShouldMirror)
         {
-            double opacity = AnimatedIconInterpolation.Interpolate(path.Opacities, clampedProgress);
-            byte alpha = (byte)Math.Clamp((int)Math.Round(Color.Alpha * opacity), 0, 255);
-            var paint = new Paint { Color = Color.FromARGB(alpha, Color.Red, Color.Green, Color.Blue) };
-            canvas.DrawPath(path.BuildPath(clampedProgress), paint);
+            canvas.Rotate(Math.PI);
+            canvas.Translate(-size.Width, -size.Height);
         }
 
-        canvas.Restore();
+        canvas.Scale(Scale, Scale);
+
+        double clampedProgress = Math.Clamp(Progress.Value, 0.0, 1.0);
+        foreach (PathFrames path in Paths)
+        {
+            path.Paint(canvas, Color, clampedProgress);
+        }
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)
@@ -181,9 +176,14 @@ internal sealed class PathFrames
 
     internal IReadOnlyList<double> Opacities { get; }
 
-    // Dart's `_PathFrames.paint`: the commands of one frame applied to a fresh `Path`.
-    internal Plumix.UI.Path BuildPath(double progress)
+    internal void Paint(Canvas canvas, Color color, double progress)
     {
+        double opacity = AnimatedIconInterpolation.Interpolate(Opacities, progress);
+        var paint = new Paint
+        {
+            Style = PaintingStyle.Fill,
+            Color = color.WithOpacity(color.Opacity * opacity),
+        };
         var path = new Plumix.UI.Path();
         foreach (PathCommand command in Commands)
         {
@@ -208,7 +208,7 @@ internal sealed class PathFrames
             }
         }
 
-        return path;
+        canvas.DrawPath(path, paint);
     }
 }
 

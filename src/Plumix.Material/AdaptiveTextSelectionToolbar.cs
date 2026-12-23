@@ -13,11 +13,10 @@ namespace Plumix.Material;
 public class AdaptiveTextSelectionToolbar : StatelessWidget
 {
     public AdaptiveTextSelectionToolbar(
-        IReadOnlyList<Widget> children,
+        IReadOnlyList<Widget>? children,
         TextSelectionToolbarAnchors anchors,
         Key? key = null) : this(children, null, anchors, key)
     {
-        ArgumentNullException.ThrowIfNull(children);
     }
 
     private AdaptiveTextSelectionToolbar(
@@ -38,11 +37,10 @@ public class AdaptiveTextSelectionToolbar : StatelessWidget
     public TextSelectionToolbarAnchors Anchors { get; }
 
     public static AdaptiveTextSelectionToolbar FromButtonItems(
-        IReadOnlyList<ContextMenuButtonItem> buttonItems,
+        IReadOnlyList<ContextMenuButtonItem>? buttonItems,
         TextSelectionToolbarAnchors anchors,
         Key? key = null)
     {
-        ArgumentNullException.ThrowIfNull(buttonItems);
         return new AdaptiveTextSelectionToolbar(null, buttonItems, anchors, key);
     }
 
