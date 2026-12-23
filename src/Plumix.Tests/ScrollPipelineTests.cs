@@ -110,8 +110,8 @@ public sealed class ScrollPipelineTests
     public void ScrollController_JumpTo_UpdatesAttachedPositions()
     {
         var controller = new ScrollController();
-        var first = controller.CreateScrollPosition(controller.Physics, new TestScrollContext(), null);
-        var second = controller.CreateScrollPosition(controller.Physics, new TestScrollContext(), null);
+        var first = controller.CreateScrollPosition(new ClampingScrollPhysics(), new TestScrollContext(), null);
+        var second = controller.CreateScrollPosition(new ClampingScrollPhysics(), new TestScrollContext(), null);
 
         first.ApplyViewportDimension(100);
         first.ApplyContentDimensions(0, 200);

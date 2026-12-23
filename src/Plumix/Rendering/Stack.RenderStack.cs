@@ -466,6 +466,9 @@ public class RenderStack : RenderBox,
     public void Move(RenderBox child, RenderBox? after = null) => _container.Move(child, after);
     public void Remove(RenderBox child) => _container.Remove(child);
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);
 

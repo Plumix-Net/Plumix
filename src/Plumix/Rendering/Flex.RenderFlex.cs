@@ -1304,6 +1304,9 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
 
     public void Remove(RenderBox child) => _mixin1.Remove(child);
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
         Insert((RenderBox)child, (RenderBox?)after);

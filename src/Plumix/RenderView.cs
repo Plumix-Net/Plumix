@@ -250,6 +250,9 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -598,6 +601,15 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// <inheritdoc />
     public override List<DiagnosticsNode> DebugDescribeChildren() => DebugDescribeSingleChild(Child);
 
+    /// <summary>Dart's <c>Platform.operatingSystem</c>.</summary>
+    private static string OperatingSystemName =>
+        OperatingSystem.IsAndroid() ? "android"
+        : OperatingSystem.IsIOS() ? "ios"
+        : OperatingSystem.IsMacOS() ? "macos"
+        : OperatingSystem.IsWindows() ? "windows"
+        : OperatingSystem.IsBrowser() ? "Web"
+        : "linux";
+
     /// <inheritdoc />
     /// <remarks>
     /// Flutter's <c>RenderView.debugFillProperties</c>. The call to the base implementation is
@@ -608,7 +620,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
         if (Constants.KDebugMode)
         {
             properties.Add(DiagnosticsNode.Message(
-                $"debug mode enabled - {System.Runtime.InteropServices.RuntimeInformation.OSDescription}"));
+                $"debug mode enabled - {OperatingSystemName}"));
         }
 
         properties.Add(new DiagnosticsProperty<Size?>(
@@ -623,7 +635,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
             "configuration",
             _configuration,
             tooltip: "in logical pixels"));
-        if (Owner?.SemanticsOwner is not null)
+        if (UI.PlatformDispatcher.Instance.SemanticsEnabled)
         {
             properties.Add(DiagnosticsNode.Message("semantics enabled"));
         }

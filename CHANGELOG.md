@@ -16,6 +16,14 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: a missing asset throws `FlutterError` naming the key, not `FileNotFoundException` (`asset_bundle.dart`).
 - Added: `RasterImage.DebugGetOpenHandleStackTraces` (`painting.dart`).
 - Fixed: `ToString` of images, simulations and dates does not follow the current culture.
+- Breaking: `ScrollController` has no `physics`; its methods assert it is attached (`scroll_controller.dart`).
+- Breaking: `ScrollController.AnimateTo` requires a curve (`scroll_controller.dart`).
+- Added: `SliverSemantics` takes the individual annotations, as `Semantics` does (`basic.dart`).
+- Fixed: a child of the wrong kind (a sliver in a box) reports Flutter's error in debug mode (`framework.dart`).
+- Fixed: the glow overscroll indicator is rotated and mirrored on the canvas as in Dart (`overscroll_indicator.dart`).
+- Fixed: `ScrollBehavior.BuildScrollbar` asserts that the details have a controller (`scroll_configuration.dart`).
+- Fixed: `SemanticsProperties` and custom action misuse asserts in debug mode (`semantics.dart`).
+- Fixed: `RenderView` describes the platform and semantics state as in Dart (`view.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

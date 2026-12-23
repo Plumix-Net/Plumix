@@ -20,6 +20,12 @@ internal interface IRenderObjectHost
 public interface IRenderObjectSingleChildContainer
 {
     RenderObject? Child { get; set; }
+
+    /// <summary>
+    /// Checks whether the given render object has the correct type to be a child of this render object.
+    /// Dart's <c>RenderObjectWithChildMixin.debugValidateChild</c>.
+    /// </summary>
+    bool DebugValidateChild(RenderObject child) => true;
 }
 
 public interface ISlottedRenderObjectContainer
@@ -576,6 +582,7 @@ public class SingleChildRenderObjectElement : RenderObjectElement
     {
         var renderObject = (IRenderObjectSingleChildContainer)RenderObject;
         DebugAssertions.Assert(slot == null);
+        DebugAssertions.Assert(renderObject.DebugValidateChild(child));
         renderObject.Child = child;
         DebugAssertions.Assert(ReferenceEquals(renderObject, RenderObject));
     }
@@ -619,6 +626,7 @@ public class MultiChildRenderObjectElement : RenderObjectElement
     public override void InsertRenderObjectChild(RenderObject child, object? slot)
     {
         IRenderObjectContainer renderObject = Container;
+        DebugAssertions.Assert(renderObject.DebugValidateChild(child));
         renderObject.Insert(child, after: ((IndexedSlot<Element?>)slot!).Value?.RenderObject);
         DebugAssertions.Assert(ReferenceEquals(renderObject, RenderObject));
     }

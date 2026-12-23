@@ -276,6 +276,9 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
         _container.Remove(child);
     }
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
         Insert((RenderSliver)child, (RenderSliver?)after);

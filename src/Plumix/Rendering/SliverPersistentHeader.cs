@@ -149,6 +149,9 @@ public abstract class RenderSliverPersistentHeader : RenderSliver, IRenderObject
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;

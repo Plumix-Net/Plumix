@@ -1533,6 +1533,9 @@ internal sealed class RenderSlidingSegmentedControl<T> : RenderBox,
 
     public void Remove(RenderBox child) => _children.Remove(child);
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);
 

@@ -48,6 +48,9 @@ public class RenderProxyBox : RenderBox, IRenderObjectSingleChildContainer
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;

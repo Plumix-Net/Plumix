@@ -259,7 +259,9 @@ internal sealed class SemanticsTester : IDisposable
         string? minValue = null,
         string? maxValue = null,
         SemanticsInputType? inputType = null,
-        AttributedString? attributedValue = null)
+        AttributedString? attributedValue = null,
+        AttributedString? attributedLabel = null,
+        AttributedString? attributedHint = null)
     {
         var result = new List<SemanticsNode>();
         void Visit(SemanticsNode node)
@@ -282,7 +284,9 @@ internal sealed class SemanticsTester : IDisposable
                 && (minValue is null || data.MinValue == minValue)
                 && (maxValue is null || data.MaxValue == maxValue)
                 && (inputType is null || data.InputType == inputType)
-                && (attributedValue is null || Equals(data.AttributedValue, attributedValue)))
+                && (attributedValue is null || Equals(data.AttributedValue, attributedValue))
+                && (attributedLabel is null || Equals(data.AttributedLabel, attributedLabel))
+                && (attributedHint is null || Equals(data.AttributedHint, attributedHint)))
             {
                 result.Add(node);
             }
@@ -304,8 +308,13 @@ internal sealed class SemanticsTester : IDisposable
     /// <summary><c>includesNodeWith(...)</c>: whether <see cref="NodesWith"/> finds any node.</summary>
     public bool IncludesNodeWith(
         string? label = null,
+        AttributedString? attributedLabel = null,
         string? value = null,
+        AttributedString? attributedValue = null,
         string? hint = null,
+        AttributedString? attributedHint = null,
+        string? increasedValue = null,
+        string? decreasedValue = null,
         TextDirection? textDirection = null,
         SemanticsActions? actions = null,
         SemanticsFlags? flags = null,
@@ -313,25 +322,49 @@ internal sealed class SemanticsTester : IDisposable
         double? scrollPosition = null,
         double? scrollExtentMax = null,
         double? scrollExtentMin = null,
-        int? currentValueLength = null,
         int? maxValueLength = null,
+        int? currentValueLength = null,
         SemanticsInputType? inputType = null,
-        AttributedString? attributedValue = null) =>
-        NodesWith(label, value, hint, textDirection, actions, flags, tags,
-            scrollPosition, scrollExtentMax, scrollExtentMin, currentValueLength, maxValueLength,
-            inputType: inputType, attributedValue: attributedValue).Count > 0;
+        string? minValue = null,
+        string? maxValue = null) =>
+        NodesWith(
+            label: label, attributedLabel: attributedLabel, value: value, attributedValue: attributedValue,
+            hint: hint, attributedHint: attributedHint, increasedValue: increasedValue,
+            decreasedValue: decreasedValue, textDirection: textDirection, actions: actions, flags: flags, tags: tags,
+            scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax, scrollExtentMin: scrollExtentMin,
+            maxValueLength: maxValueLength, currentValueLength: currentValueLength, inputType: inputType,
+            minValue: minValue, maxValue: maxValue).Count > 0;
 
+    /// <summary><c>expect(semantics, includesNodeWith(...))</c>.</summary>
     public void ExpectIncludesNodeWith(
         string? label = null,
+        AttributedString? attributedLabel = null,
+        string? value = null,
+        AttributedString? attributedValue = null,
+        string? hint = null,
+        AttributedString? attributedHint = null,
+        string? increasedValue = null,
+        string? decreasedValue = null,
+        TextDirection? textDirection = null,
         SemanticsActions? actions = null,
         SemanticsFlags? flags = null,
+        IReadOnlySet<SemanticsTag>? tags = null,
         double? scrollPosition = null,
         double? scrollExtentMax = null,
         double? scrollExtentMin = null,
-        string? value = null)
+        int? maxValueLength = null,
+        int? currentValueLength = null,
+        SemanticsInputType? inputType = null,
+        string? minValue = null,
+        string? maxValue = null)
     {
-        if (!IncludesNodeWith(label: label, value: value, actions: actions, flags: flags,
-                scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax, scrollExtentMin: scrollExtentMin))
+        if (!IncludesNodeWith(
+                label: label, attributedLabel: attributedLabel, value: value, attributedValue: attributedValue,
+                hint: hint, attributedHint: attributedHint, increasedValue: increasedValue,
+                decreasedValue: decreasedValue, textDirection: textDirection, actions: actions, flags: flags,
+                tags: tags, scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax,
+                scrollExtentMin: scrollExtentMin, maxValueLength: maxValueLength,
+                currentValueLength: currentValueLength, inputType: inputType, minValue: minValue, maxValue: maxValue))
         {
             throw new XunitException($"No matching semantics node.\n{Dump}");
         }
@@ -389,6 +422,13 @@ internal sealed class SemanticsMatcher
     public string? MaxValue { get; init; }
 
     public SemanticsRole? Role { get; init; }
+
+    /// <summary>The custom actions, in any order; null (with no hints either) skips the check.</summary>
+    public IReadOnlyList<CustomSemanticsAction>? CustomActions { get; init; }
+
+    public string? OnTapHint { get; init; }
+
+    public string? OnLongPressHint { get; init; }
 
     /// <summary>The flags to check: true must be set, false must be clear.</summary>
     public IReadOnlyDictionary<SemanticsFlags, bool> Flags { get; init; } = new Dictionary<SemanticsFlags, bool>();
@@ -498,6 +538,27 @@ internal sealed class SemanticsMatcher
         if (Role is not null && Role != data.Role)
         {
             return $"role was: {data.Role}";
+        }
+
+        if (CustomActions is not null || OnTapHint is not null || OnLongPressHint is not null)
+        {
+            IEnumerable<CustomSemanticsAction> expected = CustomActions ?? [];
+            if (OnTapHint is not null)
+            {
+                expected = expected.Append(CustomSemanticsAction.OverridingAction(OnTapHint, SemanticsActions.Tap));
+            }
+
+            if (OnLongPressHint is not null)
+            {
+                expected = expected.Append(
+                    CustomSemanticsAction.OverridingAction(OnLongPressHint, SemanticsActions.LongPress));
+            }
+
+            IEnumerable<int> expectedIds = expected.Select(CustomSemanticsAction.GetIdentifier).Order();
+            if (!expectedIds.SequenceEqual((data.CustomSemanticsActionIds ?? []).Order()))
+            {
+                return $"custom actions were: [{string.Join(", ", data.CustomSemanticsActionIds ?? [])}]";
+            }
         }
 
         List<string> missingActions = Actions.Where(entry => entry.Value && !data.HasAction(entry.Key))
@@ -639,6 +700,9 @@ internal static class SemanticsMatchers
         bool hasDidGainAccessibilityFocusAction = false,
         bool hasDidLoseAccessibilityFocusAction = false,
         bool hasDismissAction = false,
+        string? onTapHint = null,
+        string? onLongPressHint = null,
+        IReadOnlyList<CustomSemanticsAction>? customActions = null,
         IReadOnlyList<SemanticsMatcher>? children = null)
     {
         return ContainsSemantics(
@@ -654,7 +718,8 @@ internal static class SemanticsMatchers
             hasMoveCursorForwardByCharacterAction, hasMoveCursorBackwardByCharacterAction,
             hasMoveCursorForwardByWordAction, hasMoveCursorBackwardByWordAction, hasSetTextAction,
             hasSetSelectionAction, hasCopyAction, hasCutAction, hasPasteAction, hasDidGainAccessibilityFocusAction,
-            hasDidLoseAccessibilityFocusAction, hasDismissAction, children);
+            hasDidLoseAccessibilityFocusAction, hasDismissAction,
+            onTapHint, onLongPressHint, customActions, children);
     }
 
     /// <summary>
@@ -735,6 +800,9 @@ internal static class SemanticsMatchers
         bool? hasDidGainAccessibilityFocusAction = null,
         bool? hasDidLoseAccessibilityFocusAction = null,
         bool? hasDismissAction = null,
+        string? onTapHint = null,
+        string? onLongPressHint = null,
+        IReadOnlyList<CustomSemanticsAction>? customActions = null,
         IReadOnlyList<SemanticsMatcher>? children = null)
     {
         var flags = new Dictionary<SemanticsFlags, bool>();
@@ -832,6 +900,9 @@ internal static class SemanticsMatchers
             Role = role,
             Flags = flags,
             Actions = actions,
+            OnTapHint = onTapHint,
+            OnLongPressHint = onLongPressHint,
+            CustomActions = customActions,
             Children = children,
         };
     }

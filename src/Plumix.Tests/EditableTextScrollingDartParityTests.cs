@@ -993,7 +993,7 @@ public sealed class EditableTextScrollingDartParityTests : IDisposable
             tester.Pump();
             Assert.True(state.ContextMenuIsVisible);
 
-            outer.AnimateTo(10.0, TimeSpan.FromMilliseconds(100));
+            outer.AnimateTo(10.0, TimeSpan.FromMilliseconds(100), Curves.Linear);
             tester.Pump();
             tester.Pump(TimeSpan.FromMilliseconds(50));
             Assert.False(state.ContextMenuIsVisible);
@@ -1015,7 +1015,7 @@ public sealed class EditableTextScrollingDartParityTests : IDisposable
             Assert.True(state.ShowToolbar());
             tester.Pump();
 
-            outer.AnimateTo(10.0, TimeSpan.FromMilliseconds(100));
+            outer.AnimateTo(10.0, TimeSpan.FromMilliseconds(100), Curves.Linear);
             tester.Pump();
             tester.Pump(TimeSpan.FromMilliseconds(50));
             Assert.False(state.ContextMenuIsVisible);
@@ -1038,7 +1038,7 @@ public sealed class EditableTextScrollingDartParityTests : IDisposable
             Assert.True(state.ShowToolbar());
             tester.Pump();
 
-            inner.AnimateTo(5.0, TimeSpan.FromMilliseconds(100));
+            inner.AnimateTo(5.0, TimeSpan.FromMilliseconds(100), Curves.Linear);
             tester.Pump();
             tester.Pump(TimeSpan.FromMilliseconds(50));
             Assert.False(state.ContextMenuIsVisible);

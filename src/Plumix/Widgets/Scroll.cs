@@ -588,7 +588,6 @@ public class ScrollController : ChangeNotifier
 
     public ScrollController(
         double initialScrollOffset = 0.0,
-        ScrollPhysics? physics = null,
         bool keepScrollOffset = true,
         string? debugLabel = null,
         Action<ScrollPosition>? onAttach = null,
@@ -604,7 +603,6 @@ public class ScrollController : ChangeNotifier
         DebugLabel = debugLabel;
         OnAttach = onAttach;
         OnDetach = onDetach;
-        Physics = physics ?? new ClampingScrollPhysics();
     }
 
     /// <summary>The initial value to use for <see cref="Offset"/>.</summary>
@@ -622,13 +620,15 @@ public class ScrollController : ChangeNotifier
     /// <summary>Called when a <see cref="ScrollPosition"/> is detached from the scroll controller.</summary>
     public Action<ScrollPosition>? OnDetach { get; }
 
-    public ScrollPhysics Physics { get; }
-
     public bool HasClients => _positions.Count > 0;
 
     public IReadOnlyList<ScrollPosition> Positions => _positions;
 
-    public double Offset => _positions.Count == 0 ? InitialScrollOffset : _positions[0].Pixels;
+    /// <summary>
+    /// The current scroll offset of the scrollable widget. Requires the controller to be controlling exactly
+    /// one scrollable widget.
+    /// </summary>
+    public double Offset => Position.Pixels;
 
     internal ScrollPosition? PrimaryPosition => _positions.Count == 0 ? null : _positions[0];
 
@@ -673,11 +673,7 @@ public class ScrollController : ChangeNotifier
     /// <summary>Register the given position with this controller.</summary>
     public virtual void Attach(ScrollPosition position)
     {
-        if (_positions.Contains(position))
-        {
-            return;
-        }
-
+        DebugAssertions.Assert(!_positions.Contains(position));
         _positions.Add(position);
         position.AddListener(NotifyListeners);
         OnAttach?.Invoke(position);
@@ -686,11 +682,7 @@ public class ScrollController : ChangeNotifier
     /// <summary>Unregister the given position with this controller.</summary>
     public virtual void Detach(ScrollPosition position)
     {
-        if (!_positions.Contains(position))
-        {
-            return;
-        }
-
+        DebugAssertions.Assert(_positions.Contains(position));
         OnDetach?.Invoke(position);
         position.RemoveListener(NotifyListeners);
         _positions.Remove(position);
@@ -698,7 +690,8 @@ public class ScrollController : ChangeNotifier
 
     public void JumpTo(double value)
     {
-        foreach (var position in _positions.ToArray())
+        DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
+        foreach (ScrollPosition position in _positions.ToArray())
         {
             position.JumpTo(value);
         }
@@ -708,8 +701,9 @@ public class ScrollController : ChangeNotifier
     /// Animates the position from its current value to the given value. The returned task completes when the
     /// animation ends, whether it completed successfully or whether it was interrupted prematurely.
     /// </summary>
-    public Task AnimateTo(double offset, TimeSpan duration, Curve? curve = null)
+    public Task AnimateTo(double offset, TimeSpan duration, Curve curve)
     {
+        DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
         ScrollPosition[] positions = _positions.ToArray();
         return Task.WhenAll(positions.Select(position => position.AnimateTo(offset, duration, curve)));
     }
@@ -721,7 +715,6 @@ public class ScrollController : ChangeNotifier
             position.RemoveListener(NotifyListeners);
         }
 
-        _positions.Clear();
         base.Dispose();
     }
 

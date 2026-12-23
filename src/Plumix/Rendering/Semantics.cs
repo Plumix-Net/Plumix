@@ -366,10 +366,7 @@ public class CustomSemanticsAction
     /// <summary>Creates an action the platform announces with <paramref name="label"/>.</summary>
     public CustomSemanticsAction(string label)
     {
-        if (string.IsNullOrWhiteSpace(label))
-        {
-            throw new ArgumentException("A custom semantics action label cannot be empty.", nameof(label));
-        }
+        DebugAssertions.Assert(label.Length != 0, "A custom semantics action label cannot be empty.");
 
         Label = label;
         Hint = null;
@@ -378,10 +375,7 @@ public class CustomSemanticsAction
 
     private CustomSemanticsAction(string hint, SemanticsActions action)
     {
-        if (string.IsNullOrWhiteSpace(hint))
-        {
-            throw new ArgumentException("A custom semantics action hint cannot be empty.", nameof(hint));
-        }
+        DebugAssertions.Assert(hint.Length != 0, "A custom semantics action hint cannot be empty.");
 
         Label = null;
         Hint = hint;
@@ -740,10 +734,7 @@ public class SemanticsConfiguration
         get => _headingLevel;
         set
         {
-            if (value < 0 || value > 6)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value), "Heading level must be between 0 and 6");
-            }
+            DebugAssertions.Assert(value >= 0 && value <= 6, "Heading level must be between 0 and 6");
 
             if (_headingLevel == value)
             {
@@ -1429,10 +1420,9 @@ public class SemanticsConfiguration
     /// <remarks>Flutter's <c>SemanticsConfiguration._addAction</c>.</remarks>
     internal void AddActionHandler(SemanticsActions action, SemanticsActionHandler handler)
     {
-        if (action == SemanticsActions.None)
-        {
-            throw new ArgumentException("Action handler cannot be registered for SemanticsActions.None.");
-        }
+        DebugAssertions.Assert(
+            action != SemanticsActions.None,
+            "Action handler cannot be registered for SemanticsActions.None.");
 
         ArgumentNullException.ThrowIfNull(handler);
         _actionHandlers ??= [];

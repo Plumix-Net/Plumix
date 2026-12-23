@@ -287,7 +287,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
         description.Add(Context.GetType().Name);
         description.Add(Physics.ToString() ?? string.Empty);
         description.Add(CurrentActivity?.ToString() ?? "null");
-        description.Add(UserScrollDirection.ToString());
+        description.Add($"ScrollDirection.{Diagnostics.EnumName(UserScrollDirection)}");
     }
 
     /// <remarks>Flutter's <c>nearEqual</c>.</remarks>

@@ -904,10 +904,10 @@ public class RenderCustomPaint : RenderProxyBox
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new MessageProperty("painter", $"{Painter}"));
+        properties.Add(new MessageProperty("painter", Painter?.ToString() ?? "null"));
         properties.Add(new MessageProperty(
             "foregroundPainter",
-            $"{ForegroundPainter}",
+            ForegroundPainter?.ToString() ?? "null",
             level: ForegroundPainter is not null ? DiagnosticLevel.Info : DiagnosticLevel.Fine));
         properties.Add(new DiagnosticsProperty<Size>("preferredSize", PreferredSize, defaultValue: default(Size)));
         properties.Add(new DiagnosticsProperty<bool>("isComplex", IsComplex, defaultValue: false));

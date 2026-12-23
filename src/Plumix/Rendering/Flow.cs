@@ -377,6 +377,9 @@ public class RenderFlow : RenderBox,
         return _container.DefaultHitTestChildren(result, position);
     }
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
         Insert((RenderBox)child, after as RenderBox);

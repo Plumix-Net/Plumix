@@ -1455,6 +1455,9 @@ public abstract class RenderProxySliver : RenderSliver, IRenderObjectSingleChild
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -2104,6 +2107,9 @@ public abstract class RenderSliverSingleBoxAdapter : RenderSliver, IRenderObject
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -2268,6 +2274,9 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
             MarkNeedsLayout();
         }
     }
+
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
 
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
@@ -2790,6 +2799,9 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
         _keepAliveBucket.Remove(childParentData.Index!.Value);
         DropChild(child);
     }
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {

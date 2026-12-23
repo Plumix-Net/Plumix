@@ -1159,6 +1159,9 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
     public void Insert(RenderBox child, RenderBox? after = null) => _children.Insert(child, after);
     public void Move(RenderBox child, RenderBox? after = null) => _children.Move(child, after);
     public void Remove(RenderBox child) => _children.Remove(child);
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);
 

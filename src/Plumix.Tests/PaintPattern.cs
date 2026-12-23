@@ -351,6 +351,38 @@ internal sealed class PaintPattern
     }
 
     /// <summary>
+    /// mock_canvas.dart's <c>..saveRestore()</c>: skips calls to the next save, then to its matching restore.
+    /// </summary>
+    public PaintPattern SaveRestore()
+    {
+        _steps.Add(new Step("saveRestore", null, (calls, index) =>
+        {
+            while (index < calls.Count && calls[index].Method != "save")
+            {
+                index++;
+            }
+
+            int depth = 0;
+            while (index < calls.Count)
+            {
+                string method = calls[index].Method;
+                index++;
+                if (method == "save")
+                {
+                    depth++;
+                }
+                else if (method == "restore" && --depth == 0)
+                {
+                    return (index, null);
+                }
+            }
+
+            return (index, "the next save had no matching restore");
+        }));
+        return this;
+    }
+
+    /// <summary>
     /// mock_canvas.dart's <c>..everything(predicate)</c>: every remaining call must satisfy
     /// <paramref name="predicate"/>.
     /// </summary>

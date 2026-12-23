@@ -43,6 +43,9 @@ public abstract class RenderShiftedBox : RenderBox, IRenderObjectSingleChildCont
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;

@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Xunit;
@@ -55,12 +56,12 @@ public sealed class SemanticsCustomActionTests
         Assert.Null(CustomSemanticsAction.GetAction(int.MaxValue));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CustomSemanticsAction_EmptyLabelIsRejected()
     {
-        Assert.Throws<ArgumentException>(static () => new CustomSemanticsAction("  "));
-        Assert.Throws<ArgumentException>(
-            static () => CustomSemanticsAction.OverridingAction(" ", SemanticsActions.Tap));
+        Assert.ThrowsAny<AssertionError>(static () => new CustomSemanticsAction(string.Empty));
+        Assert.ThrowsAny<AssertionError>(
+            static () => CustomSemanticsAction.OverridingAction(string.Empty, SemanticsActions.Tap));
     }
 
     [Fact]

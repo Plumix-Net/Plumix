@@ -95,6 +95,23 @@ public abstract class UpstreamDartTestBase : IDisposable
         Assert.Equal(expected.G, actual.G, threshold);
         Assert.Equal(expected.B, actual.B, threshold);
     }
+
+    /// <summary>
+    /// Dart's <c>SemanticsFlag.values</c>, which has no <c>isAccessibilityFocusBlocked</c> (that one is a
+    /// field of <c>SemanticsFlags</c> only).
+    /// </summary>
+    protected static List<SemanticsFlags> SemanticsFlagValues =>
+        Enum.GetValues<SemanticsFlags>()
+            .Where(flag => flag is not (SemanticsFlags.None or SemanticsFlags.IsAccessibilityFocusBlocked))
+            .ToList();
+
+    /// <summary>Dart's <c>SemanticsAction.values</c>.</summary>
+    protected static List<SemanticsActions> SemanticsActionValues =>
+        Enum.GetValues<SemanticsActions>().Where(action => action != SemanticsActions.None).ToList();
+
+    /// <summary>Dart's <c>Platform.operatingSystem</c>.</summary>
+    protected static string PlatformOperatingSystem =>
+        OperatingSystem.IsMacOS() ? "macos" : OperatingSystem.IsWindows() ? "windows" : "linux";
 }
 
 internal static class DartMessengerExtensions
@@ -122,6 +139,14 @@ internal static class DartMessengerExtensions
 /// <summary>dart:async's callback registration, which the ported tests use where C# code would await.</summary>
 internal static class DartFutureExtensions
 {
+    /// <summary>Dart's <c>future.whenComplete(callback)</c>: the callback runs in a microtask.</summary>
+    public static void WhenComplete(this Task future, Action callback) =>
+        EventLoop.RunAsync(async () =>
+        {
+            await future;
+            callback();
+        });
+
     /// <summary>Dart's <c>future.then(callback)</c>: the callback runs in a microtask.</summary>
     public static void Then<T>(this Task<T> future, Action<T> callback) =>
         EventLoop.RunAsync(async () => callback(await future));

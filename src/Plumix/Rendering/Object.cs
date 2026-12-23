@@ -170,6 +170,12 @@ public interface IRenderObjectContainer
     void Insert(RenderObject child, RenderObject? after = null);
     void Move(RenderObject child, RenderObject? after = null);
     void Remove(RenderObject child);
+
+    /// <summary>
+    /// Checks whether the given render object has the correct type to be a child of this render object.
+    /// Dart's <c>ContainerRenderObjectMixin.debugValidateChild</c>.
+    /// </summary>
+    bool DebugValidateChild(RenderObject child) => true;
 }
 
 /// <summary>
