@@ -19,10 +19,6 @@ public sealed partial record MaterialBannerThemeData : IDiagnosticable
         EdgeInsetsGeometry? Padding = null,
         EdgeInsetsGeometry? LeadingPadding = null)
     {
-        if (Elevation.HasValue && (!double.IsFinite(Elevation.Value) || Elevation.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(Elevation), "Elevation must be non-negative and finite.");
-        }
         this.BackgroundColor = BackgroundColor;
         this.SurfaceTintColor = SurfaceTintColor;
         this.ShadowColor = ShadowColor;

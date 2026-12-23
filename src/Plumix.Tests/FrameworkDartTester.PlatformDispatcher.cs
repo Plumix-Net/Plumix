@@ -27,6 +27,11 @@ internal sealed partial class FrameworkDartTester
             TestPlatformDispatcher.Instance.ClearTextScaleFactorTestValue();
         }
 
+        if (UI.PlatformDispatcher.Instance.HasPlatformBrightnessTestValue)
+        {
+            TestPlatformDispatcher.Instance.ClearPlatformBrightnessTestValue();
+        }
+
         UI.PlatformDispatcher.Instance.EngineDevicePixelRatioOverride = null;
         TestPlatformDispatcher.Instance.ResetSupportsShowingSystemContextMenu();
         TestPlatformDispatcher.Instance.ClearNativeSpellCheckServiceDefined();
@@ -106,6 +111,18 @@ internal sealed class TestPlatformDispatcher
     /// <c>onTextScaleFactorChanged</c> is invoked.
     /// </summary>
     public void ClearTextScaleFactorTestValue() => Dispatcher.SetTextScaleFactorTestValue(null);
+
+    /// <summary>
+    /// Dart's <c>platformBrightnessTestValue</c> setter: hides the real <c>platformBrightness</c> and invokes
+    /// <c>onPlatformBrightnessChanged</c>.
+    /// </summary>
+    public Brightness PlatformBrightnessTestValue
+    {
+        set => Dispatcher.SetPlatformBrightnessTestValue(value);
+    }
+
+    /// <summary>Dart's <c>clearPlatformBrightnessTestValue</c>.</summary>
+    public void ClearPlatformBrightnessTestValue() => Dispatcher.SetPlatformBrightnessTestValue(null);
 
     /// <summary>
     /// Dart's <c>supportsShowingSystemContextMenu</c>: the test value if one is set, otherwise the real

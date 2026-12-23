@@ -200,13 +200,6 @@ public class MaterialApp : StatefulWidget
         AnimationStyle? themeAnimationStyle = null,
         Key? key = null)
     {
-        if (routerDelegate is null && routerConfig is null)
-        {
-            throw new ArgumentException(
-                "Either one of routerDelegate or routerConfig must be provided.",
-                nameof(routerDelegate));
-        }
-
         RouterHost host = WidgetsApp.CreateRouterHost(
             routerDelegate,
             routeInformationParser,
@@ -484,7 +477,7 @@ public class MaterialApp : StatefulWidget
                     actions: CurrentWidget.Actions,
                     restorationScopeId: CurrentWidget.RestorationScopeId,
                     useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
-                    key: null)
+                    key: new GlobalObjectKey<State>(this))
                 : new WidgetsApp(
                     navigatorKey: CurrentWidget.NavigatorKey,
                     navigatorObservers: CurrentWidget.NavigatorObservers,
@@ -517,7 +510,8 @@ public class MaterialApp : StatefulWidget
                     shortcuts: CurrentWidget.Shortcuts,
                     actions: CurrentWidget.Actions,
                     restorationScopeId: CurrentWidget.RestorationScopeId,
-                    useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery);
+                    useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
+                    key: new GlobalObjectKey<State>(this));
 
             if (CurrentWidget.DebugShowMaterialGrid)
             {
@@ -588,7 +582,7 @@ public class MaterialApp : StatefulWidget
             ThemeData theme = ResolveTheme(context);
             TextSelectionThemeData selectionTheme = theme.TextSelectionTheme;
             Color effectiveSelectionColor = selectionTheme.SelectionColor
-                                            ?? WithOpacity(theme.ColorScheme.Primary, 0.40);
+                                            ?? theme.ColorScheme.Primary.WithOpacity(0.40);
             Color effectiveCursorColor = selectionTheme.CursorColor ?? theme.ColorScheme.Primary;
 
             Widget childWidget = child ?? new SizedBox();
@@ -625,22 +619,19 @@ public class MaterialApp : StatefulWidget
 
         private ThemeData ResolveTheme(BuildContext context)
         {
-            MediaQueryData? mediaQuery = MediaQuery.MaybeOf(context);
-            bool useDarkTheme = CurrentWidget.ThemeMode == ThemeMode.Dark
-                                || (CurrentWidget.ThemeMode == ThemeMode.System
-                                    && mediaQuery?.PlatformBrightness == Brightness.Dark);
-            bool highContrast = mediaQuery?.HighContrast ?? false;
+            // Resolve which theme to use based on brightness and high contrast.
+            bool useDarkTheme = IsDarkTheme(context);
+            bool highContrast = MediaQuery.HighContrastOf(context);
             ThemeData? theme = null;
-            if (useDarkTheme && highContrast)
+            if (useDarkTheme && highContrast && CurrentWidget.HighContrastDarkTheme is not null)
             {
                 theme = CurrentWidget.HighContrastDarkTheme;
             }
-
-            if (useDarkTheme)
+            else if (useDarkTheme && CurrentWidget.DarkTheme is not null)
             {
-                theme ??= CurrentWidget.DarkTheme;
+                theme = CurrentWidget.DarkTheme;
             }
-            else if (highContrast)
+            else if (highContrast && CurrentWidget.HighContrastTheme is not null)
             {
                 theme = CurrentWidget.HighContrastTheme;
             }
@@ -650,8 +641,6 @@ public class MaterialApp : StatefulWidget
                 theme.Brightness == Brightness.Dark ? SystemUiOverlayStyle.Light : SystemUiOverlayStyle.Dark);
             return theme;
         }
-
-private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
     }
 }
 

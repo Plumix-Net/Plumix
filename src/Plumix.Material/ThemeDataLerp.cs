@@ -448,7 +448,7 @@ public sealed partial record ScrollbarThemeData
                 t,
                 LerpBool),
             interactive: LerpBool(a?.Interactive, b?.Interactive, t),
-            radius: MaterialThemeLerp.Double(a?.Radius, b?.Radius, t),
+            radius: Plumix.Rendering.Radius.Lerp(a?.Radius, b?.Radius, t),
             thumbColor: WidgetStateProperty<Color?>.Lerp(
                 a?.ThumbColor,
                 b?.ThumbColor,

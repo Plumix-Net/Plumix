@@ -1,3 +1,5 @@
+using Plumix;
+using Plumix.Gestures;
 using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -72,15 +74,15 @@ public sealed class ModalBarrierTests
 
             var block = FindWidget<BlockSemantics>(root);
             var exclude = FindWidget<ExcludeSemantics>(root);
-            var gesture = FindWidget<GestureDetector>(root);
+            var gesture = FindWidget<RawGestureDetector>(root);
+            var barrierGesture = FindWidget<ModalBarrierGestureDetector>(root);
             var semantics = FindWidget<Semantics>(root);
             var constraints = FindWidget<ConstrainedBox>(root);
             var coloredBox = FindWidget<ColoredBox>(root);
 
             Assert.True(block.Blocking);
             Assert.Equal(HitTestBehavior.Opaque, gesture.Behavior);
-            Assert.NotNull(gesture.OnTap);
-            Assert.NotNull(gesture.OnSecondaryTap);
+            Assert.Equal([typeof(AnyTapGestureRecognizer)], gesture.Gestures.Keys);
             Assert.Equal(BoxConstraints.Expand(), constraints.Constraints);
             Assert.Equal(Colors.SlateBlue, coloredBox.Color);
             Assert.Equal("Close the overlay", semantics.Properties.HintOverrides?.OnTapHint);
@@ -91,15 +93,35 @@ public sealed class ModalBarrierTests
             // Dart's `textDirection: semanticsDismissible && semanticsLabel != null ? ... : null`.
             Assert.Equal(semanticsSupported ? TextDirection.Rtl : null, semantics.Properties.TextDirection);
 
-            gesture.OnTap!();
-            gesture.OnSecondaryTap!();
-            Assert.Equal(2, dismissCount);
+            barrierGesture.OnDismiss();
+            Assert.Equal(1, dismissCount);
             root.UnmountRoot();
         }
         finally
         {
             PlatformDefaults.DebugTargetPlatformOverride = previous;
         }
+    }
+
+    // Dart: modal_barrier_test.dart 'pops the Navigator when dismissed by (non-)primary tap'.
+    [Theory]
+    [InlineData(PointerButtons.Primary)]
+    [InlineData(PointerButtons.Secondary)]
+    [InlineData(PointerButtons.Tertiary)]
+    public void ModalBarrier_TapWithAnyButtonDismissesOnRelease(PointerButtons button)
+    {
+        using var tester = new FrameworkDartTester();
+        int dismissCount = 0;
+        tester.PumpWidget(new Directionality(
+            TextDirection.Ltr,
+            new ModalBarrier(onDismiss: () => dismissCount++)));
+
+        TestGesture gesture = tester.StartGesture(new Offset(100, 100), PointerDeviceKind.Mouse, button);
+        tester.Pump(TimeSpan.FromSeconds(1));
+        Assert.Equal(0, dismissCount);
+
+        gesture.Up();
+        Assert.Equal(1, dismissCount);
     }
 
     [Fact]
@@ -111,7 +133,7 @@ public sealed class ModalBarrierTests
         var root = new TestRootElement(new ModalBarrier(dismissible: false));
         Mount(root, owner);
 
-        FindWidget<GestureDetector>(root).OnTap!();
+        FindWidget<ModalBarrierGestureDetector>(root).OnDismiss();
 
         MethodCall call = Assert.Single(platform.Log);
         Assert.Equal("SystemSound.play", call.Method);

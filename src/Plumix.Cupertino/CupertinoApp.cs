@@ -418,7 +418,7 @@ public class CupertinoApp : StatefulWidget
                     actions: CurrentWidget.Actions,
                     restorationScopeId: CurrentWidget.RestorationScopeId,
                     useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
-                    key: null);
+                    key: new GlobalObjectKey<State>(this));
             }
 
             return new WidgetsApp(
@@ -453,7 +453,8 @@ public class CupertinoApp : StatefulWidget
                 shortcuts: CurrentWidget.Shortcuts,
                 actions: CurrentWidget.Actions,
                 restorationScopeId: CurrentWidget.RestorationScopeId,
-                useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery);
+                useInheritedMediaQuery: CurrentWidget.UseInheritedMediaQuery,
+                key: new GlobalObjectKey<State>(this));
         }
 
         private static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
@@ -473,18 +474,16 @@ public class CupertinoScrollBehavior : ScrollBehavior
 
     public override Widget BuildScrollbar(BuildContext context, Widget child, ScrollableDetails details)
     {
-        return GetPlatform(context) switch
+        switch (GetPlatform(context))
         {
-            TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows =>
-                BuildDesktopScrollbar(child, details),
-            _ => child,
-        };
-    }
-
-    private static CupertinoScrollbar BuildDesktopScrollbar(Widget child, ScrollableDetails details)
-    {
-        DebugAssertions.Assert(details.Controller is not null, "'details.controller != null': is not true.");
-        return new CupertinoScrollbar(controller: details.Controller, child: child);
+            case TargetPlatform.Linux:
+            case TargetPlatform.MacOS:
+            case TargetPlatform.Windows:
+                DebugAssertions.Assert(details.Controller is not null, "details.controller != null");
+                return new CupertinoScrollbar(controller: details.Controller, child: child);
+            default:
+                return child;
+        }
     }
 
     public override Widget BuildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details)

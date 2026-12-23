@@ -248,16 +248,8 @@ public abstract class RestorableProperty : ChangeNotifier
         _propertyDisposed = true;
     }
 
-    /// <summary>Throws unless this property is registered; used by the typed value accessors.</summary>
-    private protected void AssertRegistered()
-    {
-        if (!IsRegistered)
-        {
-            throw new InvalidOperationException(
-                $"A {GetType().Name} must be registered with RegisterForRestoration before its value "
-                + "can be accessed.");
-        }
-    }
+    /// <summary>Asserts that this property is registered; used by the typed value accessors.</summary>
+    private protected void AssertRegistered() => DebugAssertions.Assert(IsRegistered);
 
     internal abstract object? CreateDefaultValueObject();
 

@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Material;
 using Plumix.Painting;
 using Plumix.UI;
@@ -373,10 +374,10 @@ public sealed class MaterialColorsTests
         Assert.Equal(MaterialColors.Black, light.ShadowColor);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ThemeData_ColorSchemeSeedRejectsPrimarySwatch()
     {
-        Assert.Throws<ArgumentException>(() => new ThemeData(
+        Assert.Throws<AssertionError>(() => new ThemeData(
             colorSchemeSeed: MaterialColors.Blue,
             primarySwatch: MaterialColors.Green));
     }

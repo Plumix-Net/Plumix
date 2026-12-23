@@ -54,10 +54,10 @@ public class MaterialPageRoute<T> : MaterialRouteTransitionMixin<T>
     public override string DebugLabel => $"{base.DebugLabel}({Settings.Name ?? "null"})";
 
     /// <summary>Completes after the reverse transition and overlay disposal.</summary>
-    public new Task<T?> Completed => _typedCompleted ??= ResultAs<T>(base.Completed);
+    public new Task<T?> Completed => _typedCompleted ??= CompletedAs<T>();
 
     /// <summary>Completes with the result as soon as the route is popped.</summary>
-    public new Task<T?> Popped => _typedPopped ??= ResultAs<T>(base.Popped);
+    public new Task<T?> Popped => _typedPopped ??= PoppedAs<T>();
 
     protected override Widget BuildContent(BuildContext context) => Builder(context);
 }

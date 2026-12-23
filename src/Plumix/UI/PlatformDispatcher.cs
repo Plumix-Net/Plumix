@@ -279,7 +279,7 @@ public class PlatformDispatcher
     /// dart:ui's <c>PlatformDispatcher.platformBrightness</c>: the implicit view's platform data, or
     /// <see cref="Brightness.Light"/> before a host reported any.
     /// </remarks>
-    public Brightness PlatformBrightness =>
+    public Brightness PlatformBrightness => _platformBrightnessTestValue ??
         ImplicitViewPlatformData?.PlatformBrightness ?? Brightness.Light;
 
     /// <summary>
@@ -305,6 +305,7 @@ public class PlatformDispatcher
     public Action? OnPlatformConfigurationChanged { get; set; }
 
     private double _textScaleFactor = 1.0;
+    private Brightness? _platformBrightnessTestValue;
     private double? _textScaleFactorTestValue;
 
     /// <summary>The system-reported text scale: the user's font size preference, 1.0 by default.</summary>
@@ -467,6 +468,20 @@ public class PlatformDispatcher
 
     /// <summary>Whether <see cref="TextScaleFactor"/> currently carries a test value.</summary>
     internal bool HasTextScaleFactorTestValue => _textScaleFactorTestValue is not null;
+
+    /// <summary>
+    /// flutter_test's <c>TestPlatformDispatcher.platformBrightnessTestValue</c> setter (a value) and
+    /// <c>clearPlatformBrightnessTestValue</c> (<see langword="null"/>): both invoke
+    /// <see cref="OnPlatformBrightnessChanged"/>.
+    /// </summary>
+    internal void SetPlatformBrightnessTestValue(Brightness? value)
+    {
+        _platformBrightnessTestValue = value;
+        OnPlatformBrightnessChanged?.Invoke();
+    }
+
+    /// <summary>Whether <see cref="PlatformBrightness"/> currently carries a test value.</summary>
+    internal bool HasPlatformBrightnessTestValue => _platformBrightnessTestValue is not null;
 
     /// <summary>A callback invoked whenever <see cref="Brightness"/> changes.</summary>
     /// <remarks>

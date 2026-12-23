@@ -95,7 +95,15 @@ internal sealed partial class FrameworkDartTester
         PointerButtons buttons = PointerButtons.Primary)
     {
         TestGesture gesture = CreateGesture(kind, buttons);
-        gesture.Down(downLocation);
+        if (kind == PointerDeviceKind.Trackpad)
+        {
+            gesture.PanZoomStart(downLocation);
+        }
+        else
+        {
+            gesture.Down(downLocation);
+        }
+
         return gesture;
     }
 
@@ -603,6 +611,11 @@ internal sealed class TestGesture
     /// <summary>Dart's <c>TestGesture.down</c>.</summary>
     public void Down(Offset location, TimeSpan timeStamp = default)
     {
+        if (_kind == PointerDeviceKind.Trackpad)
+        {
+            throw new InvalidOperationException("Trackpads send panZoomStart events, not down events.");
+        }
+
         Location = location;
         _isDown = true;
         _isAdded = true;
@@ -635,7 +648,16 @@ internal sealed class TestGesture
     }
 
     /// <summary>Dart's <c>TestGesture.moveBy</c>.</summary>
-    public void MoveBy(Offset offset, TimeSpan timeStamp = default) => MoveTo(Location + offset, timeStamp);
+    public void MoveBy(Offset offset, TimeSpan timeStamp = default)
+    {
+        if (_pan is { } pan)
+        {
+            PanZoomUpdate(Location, pan: pan + offset, timeStamp: timeStamp);
+            return;
+        }
+
+        MoveTo(Location + offset, timeStamp);
+    }
 
     /// <summary>Dart's <c>TestGesture.moveTo</c>: a move while down, a hover otherwise.</summary>
     public void MoveTo(Offset location, TimeSpan timeStamp = default)
@@ -669,9 +691,15 @@ internal sealed class TestGesture
         }
     }
 
-    /// <summary>Dart's <c>TestGesture.up</c>.</summary>
+    /// <summary>Dart's <c>TestGesture.up</c>; a trackpad ends its pan/zoom instead.</summary>
     public void Up(TimeSpan timeStamp = default)
     {
+        if (_kind == PointerDeviceKind.Trackpad)
+        {
+            PanZoomEnd(timeStamp);
+            return;
+        }
+
         _isDown = false;
         Send(new PointerUpEvent(
             pointer: Pointer,

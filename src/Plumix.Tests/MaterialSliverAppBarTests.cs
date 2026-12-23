@@ -14,17 +14,21 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MaterialSliverAppBarTests
 {
-    [Fact]
-    public void FlexibleSpaceBar_ValidatesSettingsAndBuildsParallaxBackgroundAndScaledTitle()
+    [DebugOnlyFact]
+    public void FlexibleSpaceBar_AssertsItsSettings()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new FlexibleSpaceBar(expandedTitleScale: 0.9));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => new FlexibleSpaceBarSettings(2, 56, 200, 200, false, true, new SizedBox()));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(() => new FlexibleSpaceBar(expandedTitleScale: 0.9));
+        Assert.Throws<AssertionError>(
+            () => new FlexibleSpaceBarSettings(-1, 56, 200, 200, false, true, new SizedBox()));
+        Assert.Throws<AssertionError>(
             () => new FlexibleSpaceBarSettings(1, 56, 200, 55, false, true, new SizedBox()));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => new FlexibleSpaceBarSettings(1, 56, 200, 201, false, true, new SizedBox()));
+    }
 
+    [Fact]
+    public void FlexibleSpaceBar_BuildsParallaxBackgroundAndScaledTitle()
+    {
         var api = new FlexibleSpaceBar(
             titlePadding: EdgeInsetsGeometry.Directional(start: 12, bottom: 8),
             stretchModes: [StretchMode.BlurBackground, StretchMode.FadeTitle]);

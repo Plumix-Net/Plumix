@@ -770,22 +770,10 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
         base.ShowOnScreen(rect: newRect, duration: duration, curve: curve);
     }
 
-    /// <summary>
-    /// Tags every semantics node below a viewport, so the enclosing scroll semantics boundary can tell
-    /// that it is looking at viewport children and split them into a scrolling and a non-scrolling pane.
-    /// </summary>
-    internal static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
-
-    /// <summary>
-    /// Tags the semantics nodes of viewport children that must not scroll with the viewport's content,
-    /// such as a pinned header. They become siblings of the scrolling node instead of its children.
-    /// </summary>
-    internal static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
-
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
         base.DescribeSemanticsConfiguration(configuration);
-        configuration.AddTagForChildren(UseTwoPaneSemantics);
+        configuration.AddTagForChildren(RenderViewport.UseTwoPaneSemantics);
     }
 
     /// <summary>
@@ -943,6 +931,18 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
 /// </summary>
 public class RenderViewport : RenderViewportBase<SliverPhysicalContainerParentData>
 {
+    /// <summary>
+    /// Tags every semantics node below a viewport, so the enclosing scroll semantics boundary can tell
+    /// that it is looking at viewport children and split them into a scrolling and a non-scrolling pane.
+    /// </summary>
+    internal static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
+
+    /// <summary>
+    /// Tags the semantics nodes of viewport children that must not scroll with the viewport's content,
+    /// such as a pinned header. They become siblings of the scrolling node instead of its children.
+    /// </summary>
+    internal static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
+
     /// <summary>The maximum number of layout passes each child may force through a correction.</summary>
     private const int MaxLayoutCyclesPerChild = 10;
 

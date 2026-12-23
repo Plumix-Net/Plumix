@@ -1007,7 +1007,7 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
                     : ""));
         }
 
-        if (!scrollController.HasClients)
+        if (!scrollController!.HasClients)
         {
             List<DiagnosticsNode> diagnostics =
             [

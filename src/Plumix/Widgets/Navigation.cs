@@ -244,8 +244,8 @@ public class LocalHistoryEntry
 
 public abstract class Route
 {
-    private readonly TaskCompletionSource<object?> _popCompleter = new();
-    private readonly TaskCompletionSource<object?> _disposeCompleter = new();
+    private readonly RouteCompleter _popCompleter = new();
+    private readonly RouteCompleter _disposeCompleter = new();
     private readonly ValueNotifier<string?> _restorationScopeId = new(null);
     private readonly bool? _requestFocus;
     private List<LocalHistoryEntry>? _localHistoryEntries;
@@ -269,7 +269,7 @@ public abstract class Route
     public IValueListenable<string?> RestorationScopeId => _restorationScopeId;
 
     /// <summary>Completes with the route's result once it was popped off its navigator.</summary>
-    public Task<object?> Popped => _popCompleter.Task;
+    public Task<object?> Popped => _popCompleter.Future;
 
     /// <summary>Whether this route describes a <see cref="Widgets.Page"/> supplied through the pages API.</summary>
     public bool IsPageBased => Settings is Page;
@@ -283,10 +283,13 @@ public abstract class Route
     /// </summary>
     public bool RequestFocus => _requestFocus ?? Navigator?.NavigatorWidget.RequestFocus ?? false;
 
-    internal bool PopCompleted => _popCompleter.Task.IsCompleted;
+    /// <summary>Preserves the typed Dart result of <see cref="Popped"/> on C# route subclasses.</summary>
+    private protected Task<T?> PoppedAs<T>() => _popCompleter.As<T>();
+
+    internal bool PopCompleted => _popCompleter.IsCompleted;
 
     /// <summary>Completes when <see cref="Dispose"/> runs: Flutter's private <c>_disposeCompleter</c>.</summary>
-    internal Task DisposeCompleted => _disposeCompleter.Task;
+    internal Task DisposeCompleted => _disposeCompleter.Future;
 
     internal bool Installed => Navigator is not null;
 
@@ -445,7 +448,7 @@ public abstract class Route
 
     public virtual void DidComplete(object? result)
     {
-        _popCompleter.TrySetResult(result ?? CurrentResult);
+        _popCompleter.Complete(result ?? CurrentResult);
     }
 
     public virtual void OnPopInvoked(bool didPop)
@@ -477,7 +480,7 @@ public abstract class Route
     public virtual void Dispose()
     {
         _restorationScopeId.Dispose();
-        _disposeCompleter.TrySetResult(null);
+        _disposeCompleter.Complete(null);
         if (Constants.KDebugMode)
         {
             FoundationDebug.DebugMaybeDispatchDisposed(this);
@@ -669,7 +672,7 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
 
     public virtual TimeSpan ReverseTransitionDuration => TransitionDuration;
 
-    public Task<object?> Completed => _transitionCompleter.Task;
+    public Task<object?> Completed => _transitionCompleter.Future;
 
     public virtual string DebugLabel => Diagnostics.ObjectRuntimeType(this, "TransitionRoute");
 
@@ -705,7 +708,7 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
     /// Whether the transition of this route is over because the route was disposed: always false in release builds.
     /// </summary>
     /// <remarks>Dart's <c>debugTransitionCompleted</c>, for assertions that guard against reusing a route.</remarks>
-    protected bool DebugTransitionCompleted() => Constants.KDebugMode && _transitionCompleter.Task.IsCompleted;
+    protected bool DebugTransitionCompleted() => Constants.KDebugMode && _transitionCompleter.IsCompleted;
 
     private void DebugAssertNotDisposed(string action)
     {
@@ -885,7 +888,7 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
         _secondaryAnimation.Parent = AnimationConstants.KAlwaysDismissedAnimation;
         _trainHoppingListenerRemover?.Invoke();
         _trainHoppingListenerRemover = null;
-        _transitionCompleter.TrySetResult(_result);
+        _transitionCompleter.Complete(_result);
         base.Dispose();
     }
 

@@ -114,12 +114,7 @@ public class DropdownButtonFormField<T> : FormField<T>
             autovalidateMode: autovalidateMode,
             key: key)
     {
-        if (itemHeight.HasValue && itemHeight.Value < DropdownConstants.MenuItemHeight)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(itemHeight),
-                $"itemHeight must be greater than or equal to {DropdownConstants.MenuItemHeight}.");
-        }
+        DebugAssertions.Assert(itemHeight is null || itemHeight >= DropdownConstants.MenuItemHeight);
 
         Items = items;
         OnChanged = onChanged;
@@ -207,15 +202,12 @@ public class DropdownButtonFormField<T> : FormField<T>
         InputDecoration? decoration,
         FormFieldErrorBuilder? errorBuilder)
     {
-        if (errorBuilder is not null && decoration?.ErrorText is not null)
-        {
-            throw new ArgumentException(
-                "Declaring both errorBuilder and decoration.errorText is not supported.",
-                nameof(errorBuilder));
-        }
+        DebugAssertions.Assert(
+            errorBuilder is null || decoration?.ErrorText is null,
+            "Declaring both errorBuilder and decoration.errorText is not supported.");
 
         T? result = initialValue is not null ? initialValue : value;
-        DropdownButton<T>.ValidateSelection(items, result, "DropdownButton");
+        DebugAssertions.Assert(DropdownButton<T>.DebugCheckSelection(items, result, "DropdownButton"));
         return result;
     }
 

@@ -15,7 +15,7 @@ public sealed class MaterialDataTableTests : IDisposable
     public MaterialDataTableTests() => SchedulerBinding.ResetForTests();
     public void Dispose() => SchedulerBinding.ResetForTests();
 
-    [Fact]
+    [DebugOnlyFact]
     public void DataTable_ModelsAndConstructorMatchFlutterContracts()
     {
         var column = new DataColumn(new Text("Name"));
@@ -34,22 +34,22 @@ public sealed class MaterialDataTableTests : IDisposable
         Assert.False(table.ShowBottomBorder);
         Assert.Equal(Clip.None, table.ClipBehavior);
 
-        Assert.Throws<ArgumentException>(() => new DataTable([], []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DataTable([column], [], sortColumnIndex: 1));
-        Assert.Throws<ArgumentException>(() => new DataTable(
+        Assert.Throws<AssertionError>(() => new DataTable([], []));
+        Assert.Throws<AssertionError>(() => new DataTable([column], [], sortColumnIndex: 1));
+        Assert.Throws<AssertionError>(() => new DataTable(
             [column],
             [new DataRow([cell, cell])]));
-        Assert.Throws<ArgumentException>(() => new DataTable(
+        Assert.Throws<AssertionError>(() => new DataTable(
             [column],
             [],
             dataRowHeight: 48,
             dataRowMinHeight: 40));
-        Assert.Throws<ArgumentException>(() => new DataTable(
+        Assert.Throws<AssertionError>(() => new DataTable(
             [column],
             [],
             dataRowMinHeight: 50,
             dataRowMaxHeight: 40));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DataTable([column], [], dividerThickness: -1));
+        Assert.Throws<AssertionError>(() => new DataTable([column], [], dividerThickness: -1));
 
         var unbounded = new DataTable(
             [column],
@@ -59,7 +59,7 @@ public sealed class MaterialDataTableTests : IDisposable
         Assert.Equal(double.PositiveInfinity, unbounded.DataRowMaxHeight);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DataTableThemeData_CopyWithAndLerpMatchFlutterContracts()
     {
         var decoration = new ShapeDecoration(
@@ -79,7 +79,7 @@ public sealed class MaterialDataTableTests : IDisposable
         Assert.Equal(44.0, copied.DataRowHeight);
         Assert.Equal(MainAxisAlignment.Center, copied.HeadingRowAlignment);
         Assert.Same(original, DataTableThemeData.Lerp(original, original, 0.5));
-        Assert.Throws<ArgumentException>(() => original.CopyWith(
+        Assert.Throws<AssertionError>(() => original.CopyWith(
             dataRowHeight: 44.0,
             dataRowMinHeight: 40.0));
     }
@@ -470,16 +470,16 @@ public sealed class MaterialDataTableTests : IDisposable
         Assert.Equal(0, sortedColumn);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PaginatedDataTable_ValidatesDefaultsAndPagesThroughLongLivedSource()
     {
         var source = new TestSource(12);
-        Assert.Throws<ArgumentException>(() => new PaginatedDataTable([], source));
-        Assert.Throws<ArgumentException>(() => new PaginatedDataTable(
+        Assert.Throws<AssertionError>(() => new PaginatedDataTable([], source));
+        Assert.Throws<AssertionError>(() => new PaginatedDataTable(
             [new DataColumn(new Text("Name"))], source, actions: [new SizedBox()]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PaginatedDataTable(
+        Assert.Throws<AssertionError>(() => new PaginatedDataTable(
             [new DataColumn(new Text("Name"))], source, rowsPerPage: 0));
-        Assert.Throws<ArgumentException>(() => new PaginatedDataTable(
+        Assert.Throws<AssertionError>(() => new PaginatedDataTable(
             [new DataColumn(new Text("Name"))],
             source,
             rowsPerPage: 5,

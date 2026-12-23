@@ -949,13 +949,8 @@ public class DropdownButton<T> : StatefulWidget
         string valueLabel,
         Key? key) : base(key)
     {
-        ValidateSelection(items, value, valueLabel);
-        if (itemHeight.HasValue && itemHeight.Value < DropdownConstants.MenuItemHeight)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(itemHeight),
-                $"itemHeight must be greater than or equal to {DropdownConstants.MenuItemHeight}.");
-        }
+        DebugAssertions.Assert(DebugCheckSelection(items, value, valueLabel));
+        DebugAssertions.Assert(itemHeight is null || itemHeight >= DropdownConstants.MenuItemHeight);
 
         Items = items;
         OnChanged = onChanged;
@@ -1046,24 +1041,20 @@ public class DropdownButton<T> : StatefulWidget
 
     public override State CreateState() => new DropdownButtonState<T>();
 
-    internal static void ValidateSelection(
+    /// <summary>Dart's constructor assert: exactly one item carries the selected value.</summary>
+    internal static bool DebugCheckSelection(
         IReadOnlyList<DropdownMenuItem<T>>? items,
         T? value,
         string valueLabel)
     {
-        if (items is null || items.Count == 0 || value is null)
-        {
-            return;
-        }
-
-        int matching = items.Count(item => EqualityComparer<T?>.Default.Equals(item.Value, value));
-        if (matching != 1)
-        {
-            throw new ArgumentException(
-                $"There should be exactly one item with [{valueLabel}]'s value: {value}. "
-                + "Either zero or 2 or more [DropdownMenuItem]s were detected with the same value",
-                nameof(value));
-        }
+        DebugAssertions.Assert(
+            items is null
+            || items.Count == 0
+            || value is null
+            || items.Count(item => EqualityComparer<T?>.Default.Equals(item.Value, value)) == 1,
+            $"There should be exactly one item with [{valueLabel}]'s value: {value}. \n"
+            + "Either zero or 2 or more [DropdownMenuItem]s were detected with the same value");
+        return true;
     }
 }
 
@@ -1166,14 +1157,11 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         else
         {
             IReadOnlyList<Widget> selectedItems = widget.SelectedItemBuilder(context);
-            if (widget.Items is not null && selectedItems.Count != widget.Items.Count)
-            {
-                throw new InvalidOperationException(
-                    "The selectedItemBuilder must return a list of widgets with the same length as the items list."
-                    + $"\nCurrently, selectedItemBuilder returns a list of length {selectedItems.Count}, "
-                    + $"but items has length {widget.Items.Count}.");
-            }
-
+            DebugAssertions.Assert(
+                widget.Items is null || selectedItems.Count == widget.Items.Count,
+                "The selectedItemBuilder must return a list of widgets with the same length as the items list.\n"
+                + $"Currently, selectedItemBuilder returns a list of length {selectedItems.Count}, "
+                + $"but items has length {widget.Items?.Count}.");
             items = [.. selectedItems];
         }
 
@@ -1415,7 +1403,7 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
             return;
         }
 
-        DropdownButton<T>.ValidateSelection(widget.Items, widget.Value, "DropdownButton");
+        DebugAssertions.Assert(DropdownButton<T>.DebugCheckSelection(widget.Items, widget.Value, "DropdownButton"));
         for (int itemIndex = 0; itemIndex < widget.Items.Count; itemIndex++)
         {
             if (EqualityComparer<T?>.Default.Equals(widget.Items[itemIndex].Value, widget.Value))

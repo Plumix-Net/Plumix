@@ -491,43 +491,90 @@ public sealed record Typography : IDiagnosticable
 
     public TextTheme Tall { get; init; }
 
-    public static TextTheme BlackMountainView { get; } = CreatePlatformTheme(PlatformTypeface.MountainView, true);
+    public static TextTheme BlackMountainView { get; } = Label(
+        "blackMountainView",
+        CreatePlatformTheme(PlatformTypeface.MountainView, true));
 
-    public static TextTheme WhiteMountainView { get; } = CreatePlatformTheme(PlatformTypeface.MountainView, false);
+    public static TextTheme WhiteMountainView { get; } = Label(
+        "whiteMountainView",
+        CreatePlatformTheme(PlatformTypeface.MountainView, false));
 
-    public static TextTheme BlackRedmond { get; } = CreatePlatformTheme(PlatformTypeface.Redmond, true);
+    public static TextTheme BlackRedmond { get; } = Label(
+        "blackRedmond",
+        CreatePlatformTheme(PlatformTypeface.Redmond, true));
 
-    public static TextTheme WhiteRedmond { get; } = CreatePlatformTheme(PlatformTypeface.Redmond, false);
+    public static TextTheme WhiteRedmond { get; } = Label(
+        "whiteRedmond",
+        CreatePlatformTheme(PlatformTypeface.Redmond, false));
 
-    public static TextTheme BlackHelsinki { get; } = CreatePlatformTheme(PlatformTypeface.Helsinki, true);
+    public static TextTheme BlackHelsinki { get; } = Label(
+        "blackHelsinki",
+        CreatePlatformTheme(PlatformTypeface.Helsinki, true));
 
-    public static TextTheme WhiteHelsinki { get; } = CreatePlatformTheme(PlatformTypeface.Helsinki, false);
+    public static TextTheme WhiteHelsinki { get; } = Label(
+        "whiteHelsinki",
+        CreatePlatformTheme(PlatformTypeface.Helsinki, false));
 
-    public static TextTheme BlackCupertino { get; } = CreatePlatformTheme(PlatformTypeface.Cupertino, true);
+    public static TextTheme BlackCupertino { get; } = Label(
+        "blackCupertino",
+        CreatePlatformTheme(PlatformTypeface.Cupertino, true));
 
-    public static TextTheme WhiteCupertino { get; } = CreatePlatformTheme(PlatformTypeface.Cupertino, false);
+    public static TextTheme WhiteCupertino { get; } = Label(
+        "whiteCupertino",
+        CreatePlatformTheme(PlatformTypeface.Cupertino, false));
 
-    public static TextTheme BlackRedwoodCity { get; } = CreatePlatformTheme(PlatformTypeface.RedwoodCity, true);
+    public static TextTheme BlackRedwoodCity { get; } = Label(
+        "blackRedwoodCity",
+        CreatePlatformTheme(PlatformTypeface.RedwoodCity, true));
 
-    public static TextTheme WhiteRedwoodCity { get; } = CreatePlatformTheme(PlatformTypeface.RedwoodCity, false);
+    public static TextTheme WhiteRedwoodCity { get; } = Label(
+        "whiteRedwoodCity",
+        CreatePlatformTheme(PlatformTypeface.RedwoodCity, false));
 
-    public static TextTheme EnglishLike2014 { get; } = CreateEnglishLike2014();
+    public static TextTheme EnglishLike2014 { get; } = Label(
+        "englishLike",
+        CreateEnglishLike2014(),
+        "2014");
 
-    public static TextTheme Dense2014 { get; } = CreateDense2014();
+    public static TextTheme Dense2014 { get; } = Label(
+        "dense",
+        CreateDense2014(),
+        "2014");
 
-    public static TextTheme Tall2014 { get; } = CreateTall2014();
+    public static TextTheme Tall2014 { get; } = Label(
+        "tall",
+        CreateTall2014(),
+        "2014");
 
-    public static TextTheme EnglishLike2018 { get; } = CreateEnglishLike2018();
+    public static TextTheme EnglishLike2018 { get; } = Label(
+        "englishLike",
+        CreateEnglishLike2018(),
+        "2018");
 
-    public static TextTheme Dense2018 { get; } = CreateDense2018();
+    public static TextTheme Dense2018 { get; } = Label(
+        "dense",
+        CreateDense2018(),
+        "2018");
 
-    public static TextTheme Tall2018 { get; } = CreateTall2018();
+    public static TextTheme Tall2018 { get; } = Label(
+        "tall",
+        CreateTall2018(),
+        "2018");
 
-    public static TextTheme EnglishLike2021 { get; } = Create2021Geometry(TextBaseline.Alphabetic);
+    public static TextTheme EnglishLike2021 { get; } = Label(
+        "englishLike",
+        Create2021Geometry(TextBaseline.Alphabetic),
+        "2021");
 
-    public static TextTheme Dense2021 { get; } = Create2021Geometry(TextBaseline.Ideographic);
+    public static TextTheme Dense2021 { get; } = Label(
+        "dense",
+        Create2021Geometry(TextBaseline.Ideographic),
+        "2021");
 
-    public static TextTheme Tall2021 { get; } = Create2021Geometry(TextBaseline.Alphabetic);
+    public static TextTheme Tall2021 { get; } = Label(
+        "tall",
+        Create2021Geometry(TextBaseline.Alphabetic),
+        "2021");
 
     public static Typography Material2014(
         TargetPlatform? platform = TargetPlatform.Android,
@@ -710,6 +757,31 @@ public sealed record Typography : IDiagnosticable
             TargetPlatform.Linux => (black ?? BlackHelsinki, white ?? WhiteHelsinki),
             _ => throw new ArgumentOutOfRangeException(nameof(platform)),
         };
+    }
+
+    // Dart spells the `debugLabel` of every style out: `blackMountainView displayLarge`,
+    // `englishLike displayLarge 2014`.
+    private static TextTheme Label(string name, TextTheme theme, string? year = null)
+    {
+        return new TextTheme(
+            displayLarge: Labeled(theme.DisplayLarge, "displayLarge"),
+            displayMedium: Labeled(theme.DisplayMedium, "displayMedium"),
+            displaySmall: Labeled(theme.DisplaySmall, "displaySmall"),
+            headlineLarge: Labeled(theme.HeadlineLarge, "headlineLarge"),
+            headlineMedium: Labeled(theme.HeadlineMedium, "headlineMedium"),
+            headlineSmall: Labeled(theme.HeadlineSmall, "headlineSmall"),
+            titleLarge: Labeled(theme.TitleLarge, "titleLarge"),
+            titleMedium: Labeled(theme.TitleMedium, "titleMedium"),
+            titleSmall: Labeled(theme.TitleSmall, "titleSmall"),
+            bodyLarge: Labeled(theme.BodyLarge, "bodyLarge"),
+            bodyMedium: Labeled(theme.BodyMedium, "bodyMedium"),
+            bodySmall: Labeled(theme.BodySmall, "bodySmall"),
+            labelLarge: Labeled(theme.LabelLarge, "labelLarge"),
+            labelMedium: Labeled(theme.LabelMedium, "labelMedium"),
+            labelSmall: Labeled(theme.LabelSmall, "labelSmall"));
+
+        TextStyle Labeled(TextStyle style, string role) =>
+            style.CopyWith(debugLabel: year is null ? $"{name} {role}" : $"{name} {role} {year}");
     }
 
     private static TextTheme CreatePlatformTheme(PlatformTypeface typeface, bool black)

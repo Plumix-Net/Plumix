@@ -32,11 +32,9 @@ public class AppBarTheme : InheritedTheme
         AppBarThemeData? data = null,
         Key? key = null) : base(child ?? new SizedBox(), key)
     {
-        if (color is not null && backgroundColor is not null)
-        {
-            throw new ArgumentException(
-                "color and backgroundColor mean the same thing. Only specify one.");
-        }
+        DebugAssertions.Assert(
+            color is null || backgroundColor is null,
+            "The color and backgroundColor parameters mean the same thing. Only specify one.");
 
         bool hasLegacyProperties = color is not null
                                    || backgroundColor is not null
@@ -56,12 +54,7 @@ public class AppBarTheme : InheritedTheme
                                    || titleTextStyle is not null
                                    || systemOverlayStyle is not null
                                    || actionsPadding.HasValue;
-        if (data is not null && hasLegacyProperties)
-        {
-            throw new ArgumentException(
-                "data cannot be combined with individual AppBarTheme properties.",
-                nameof(data));
-        }
+        DebugAssertions.Assert(data is null || !hasLegacyProperties);
 
         Data = data ?? new AppBarThemeData(
             BackgroundColor: (backgroundColor ?? color),
@@ -139,11 +132,9 @@ public class AppBarTheme : InheritedTheme
         SystemUiOverlayStyle? systemOverlayStyle = null,
         EdgeInsetsGeometry? actionsPadding = null)
     {
-        if (color is not null && backgroundColor is not null)
-        {
-            throw new ArgumentException(
-                "color and backgroundColor mean the same thing. Only specify one.");
-        }
+        DebugAssertions.Assert(
+            color is null || backgroundColor is null,
+            "The color and backgroundColor parameters mean the same thing. Only specify one.");
 
         return new AppBarTheme(
             backgroundColor: backgroundColor ?? color ?? BackgroundColor,

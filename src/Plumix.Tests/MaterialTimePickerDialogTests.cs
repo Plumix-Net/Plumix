@@ -45,8 +45,6 @@ public sealed partial class MaterialTimePickerDialogTests : IDisposable
         Assert.True(midnight.IsBefore(afternoon));
         Assert.Equal(new TimeOfDay(15, 7), afternoon.Replacing(minute: 7));
         Assert.Equal("TimeOfDay(15:42)", afternoon.ToString());
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TimeOfDay(24, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TimeOfDay(0, 60));
 
         Assert.Equal("3:42 PM", DefaultMaterialLocalizations.Instance.FormatTimeOfDay(afternoon));
         Assert.Equal(

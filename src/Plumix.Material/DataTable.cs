@@ -153,24 +153,22 @@ public class DataTable : StatelessWidget
         DataTableSortIconBuilder? sortIconBuilder = null,
         Key? key = null) : base(key)
     {
-        if (columns is null || columns.Count == 0) throw new ArgumentException("DataTable requires at least one column.", nameof(columns));
+        ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(rows);
-        if (sortColumnIndex.HasValue && (sortColumnIndex.Value < 0 || sortColumnIndex.Value >= columns.Count))
-            throw new ArgumentOutOfRangeException(nameof(sortColumnIndex));
-        if (rows.Any(row => row.Cells.Count != columns.Count))
-            throw new ArgumentException("All rows must have the same number of cells as columns.", nameof(rows));
-        if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
-            throw new ArgumentException("dataRowHeight cannot be combined with dataRowMinHeight/dataRowMaxHeight.");
-        dataRowMinHeight ??= dataRowHeight;
-        dataRowMaxHeight ??= dataRowHeight;
-        if (dataRowMinHeight > dataRowMaxHeight)
-        {
-            throw new ArgumentException("Maximum row height must be at least minimum row height.");
-        }
-        if (dividerThickness < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(dividerThickness));
-        }
+        DebugAssertions.Assert(columns.Count > 0);
+        DebugAssertions.Assert(sortColumnIndex is null || (sortColumnIndex >= 0 && sortColumnIndex < columns.Count));
+        DebugAssertions.Assert(
+            rows.All(row => row.Cells.Count == columns.Count),
+            $"All rows must have the same number of cells as there are header cells ({columns.Count})");
+        DebugAssertions.Assert(dividerThickness is null || dividerThickness >= 0);
+        DebugAssertions.Assert(
+            dataRowMinHeight is null || dataRowMaxHeight is null || dataRowMaxHeight >= dataRowMinHeight);
+        DebugAssertions.Assert(
+            dataRowHeight is null || (dataRowMinHeight is null && dataRowMaxHeight is null),
+            $"dataRowHeight ({dataRowHeight}) must not be set if dataRowMinHeight ({dataRowMinHeight}) "
+            + $"or dataRowMaxHeight ({dataRowMaxHeight}) are set.");
+        dataRowMinHeight = dataRowHeight ?? dataRowMinHeight;
+        dataRowMaxHeight = dataRowHeight ?? dataRowMaxHeight;
 
         Columns = columns;
         Rows = rows;

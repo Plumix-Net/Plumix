@@ -289,7 +289,7 @@ public class ScaffoldMessengerState : State<ScaffoldMessenger>
         MaterialBannerEntry? entry = null;
         if (_materialBannerAnimation is null)
         {
-            _materialBannerAnimation = MaterialBanner.CreateAnimationController();
+            _materialBannerAnimation = MaterialBanner.CreateAnimationController(vsync: this);
             _materialBannerAnimation.AddStatusListener(HandleMaterialBannerAnimationStatusChanged);
         }
         if (_materialBanners.Count == 0)

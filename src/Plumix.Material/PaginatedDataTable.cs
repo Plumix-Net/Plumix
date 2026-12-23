@@ -54,30 +54,27 @@ public class PaginatedDataTable : StatefulWidget
         DataTableSortIconBuilder? sortIconBuilder = null,
         Key? key = null) : base(key)
     {
-        if (actions is not null && header is null) throw new ArgumentException("actions require a header.", nameof(actions));
-        if (columns is null || columns.Count == 0) throw new ArgumentException("At least one column is required.", nameof(columns));
+        ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(source);
-        if (sortColumnIndex.HasValue && (sortColumnIndex.Value < 0 || sortColumnIndex.Value >= columns.Count))
-            throw new ArgumentOutOfRangeException(nameof(sortColumnIndex));
-        if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
-            throw new ArgumentException("dataRowHeight cannot be combined with min/max row heights.");
-        dataRowMinHeight ??= dataRowHeight;
-        dataRowMaxHeight ??= dataRowHeight;
-        ValidateNonNegative(dataRowMinHeight, nameof(dataRowMinHeight));
-        ValidateNonNegative(dataRowMaxHeight, nameof(dataRowMaxHeight));
-        if (dataRowMinHeight > dataRowMaxHeight) throw new ArgumentException("Maximum row height must be at least minimum row height.");
-        ValidateNonNegative(headingRowHeight, nameof(headingRowHeight));
-        ValidateNonNegative(horizontalMargin, nameof(horizontalMargin));
-        ValidateNonNegative(columnSpacing, nameof(columnSpacing));
-        ValidateNonNegative(dividerThickness, nameof(dividerThickness));
-        ValidateNonNegative(checkboxHorizontalMargin, nameof(checkboxHorizontalMargin));
-        if (rowsPerPage <= 0) throw new ArgumentOutOfRangeException(nameof(rowsPerPage));
-        var available = availableRowsPerPage ?? DefaultAvailableRowsPerPage;
-        if (available.Any(value => value <= 0)) throw new ArgumentOutOfRangeException(nameof(availableRowsPerPage));
-        if (onRowsPerPageChanged is not null && !available.Contains(rowsPerPage))
-            throw new ArgumentException("availableRowsPerPage must contain rowsPerPage when the selector is enabled.", nameof(availableRowsPerPage));
-        if (controller is not null && primary == true)
-            throw new ArgumentException("An explicit controller cannot be combined with primary=true.", nameof(primary));
+        DebugAssertions.Assert(actions is null || header is not null);
+        DebugAssertions.Assert(columns.Count > 0);
+        DebugAssertions.Assert(sortColumnIndex is null || (sortColumnIndex >= 0 && sortColumnIndex < columns.Count));
+        DebugAssertions.Assert(
+            dataRowMinHeight is null || dataRowMaxHeight is null || dataRowMaxHeight >= dataRowMinHeight);
+        DebugAssertions.Assert(
+            dataRowHeight is null || (dataRowMinHeight is null && dataRowMaxHeight is null),
+            $"dataRowHeight ({dataRowHeight}) must not be set if dataRowMinHeight ({dataRowMinHeight}) "
+            + $"or dataRowMaxHeight ({dataRowMaxHeight}) are set.");
+        dataRowMinHeight = dataRowHeight ?? dataRowMinHeight;
+        dataRowMaxHeight = dataRowHeight ?? dataRowMaxHeight;
+        DebugAssertions.Assert(rowsPerPage > 0);
+        DebugAssertions.Assert(dividerThickness is null || dividerThickness >= 0);
+        availableRowsPerPage ??= DefaultAvailableRowsPerPage;
+        DebugAssertions.Assert(onRowsPerPageChanged is null || availableRowsPerPage.Contains(rowsPerPage));
+        DebugAssertions.Assert(
+            controller is null || primary != true,
+            "Primary ScrollViews obtain their ScrollController via inheritance from a PrimaryScrollController widget. "
+            + "You cannot both set primary to true and pass an explicit controller.");
 
         Header = header;
         Actions = actions;
@@ -95,7 +92,7 @@ public class PaginatedDataTable : StatefulWidget
         InitialFirstRowIndex = initialFirstRowIndex;
         OnPageChanged = onPageChanged;
         RowsPerPage = rowsPerPage;
-        AvailableRowsPerPage = available;
+        AvailableRowsPerPage = availableRowsPerPage;
         OnRowsPerPageChanged = onRowsPerPageChanged;
         DragStartBehavior = dragStartBehavior;
         ArrowHeadColor = arrowHeadColor;
@@ -145,12 +142,6 @@ public class PaginatedDataTable : StatefulWidget
     public DataTableSortIconBuilder? SortIconBuilder { get; }
 
     public override State CreateState() => new PaginatedDataTableState();
-
-    private static void ValidateNonNegative(double? value, string name)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0))
-            throw new ArgumentOutOfRangeException(name);
-    }
 }
 
 public class PaginatedDataTableState : State<PaginatedDataTable>

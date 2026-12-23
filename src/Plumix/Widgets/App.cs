@@ -890,7 +890,7 @@ public class WidgetsApp : StatefulWidget
                     initialRouteName: InitialRouteName,
                     onGenerateRoute: GenerateRoute,
                     onGenerateInitialRoutes: initialRouteFactory,
-                    onUnknownRoute: CurrentWidget.OnUnknownRoute,
+                    onUnknownRoute: UnknownRoute,
                     observers: CurrentWidget.NavigatorObservers,
                     routeTraversalEdgeBehavior: Constants.KIsWeb
                         ? TraversalEdgeBehavior.LeaveFlutterView
@@ -926,6 +926,32 @@ public class WidgetsApp : StatefulWidget
             }
 
             return CurrentWidget.OnGenerateRoute?.Invoke(settings);
+        }
+
+        /// <summary>Dart's <c>_WidgetsAppState._onUnknownRoute</c>.</summary>
+        private Route UnknownRoute(RouteSettings settings)
+        {
+            if (CurrentWidget.OnUnknownRoute is null)
+            {
+                throw new FlutterError(
+                    $"Could not find a generator for route {settings} in the {GetType().Name}.\n"
+                    + "Make sure your root app widget has provided a way to generate \n"
+                    + "this route.\n"
+                    + "Generators for routes are searched for in the following order:\n"
+                    + " 1. For the \"/\" route, the \"home\" property, if non-null, is used.\n"
+                    + " 2. Otherwise, the \"routes\" table is used, if it has an entry for the route.\n"
+                    + " 3. Otherwise, onGenerateRoute is called. It should return a "
+                    + "non-null value for any valid route not handled by \"home\" and \"routes\".\n"
+                    + " 4. Finally if all else fails onUnknownRoute is called.\n"
+                    + "Unfortunately, onUnknownRoute was not set.");
+            }
+
+            return CurrentWidget.OnUnknownRoute(settings)
+                   ?? throw new FlutterError(
+                       "The onUnknownRoute callback returned null.\n"
+                       + $"When the {GetType().Name} requested the route {settings} from its "
+                       + "onUnknownRoute callback, the callback returned null. Such callbacks "
+                       + "must never return null.");
         }
 
         private static KeyEventResult HandleRootKeyEvent(FocusNode node, UI.KeyEvent @event)

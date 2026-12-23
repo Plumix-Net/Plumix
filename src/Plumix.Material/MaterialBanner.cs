@@ -42,12 +42,7 @@ public class MaterialBanner : StatefulWidget
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Actions = actions ?? throw new ArgumentNullException(nameof(actions));
-        if (Actions.Count == 0) throw new ArgumentException("MaterialBanner actions must not be empty.", nameof(actions));
-        ValidateNonNegativeFinite(elevation, nameof(elevation));
-        ValidateNonNegativeFinite(minActionBarHeight, nameof(minActionBarHeight));
-        ValidateInsets(padding, nameof(padding));
-        ValidateInsets(margin, nameof(margin));
-        ValidateInsets(leadingPadding, nameof(leadingPadding));
+        DebugAssertions.Assert(elevation is null or >= 0.0);
 
         ContentTextStyle = contentTextStyle;
         Elevation = elevation;
@@ -84,7 +79,14 @@ public class MaterialBanner : StatefulWidget
     public Animation<double>? Animation { get; }
     public Action? OnVisible { get; }
 
-    public static AnimationController CreateAnimationController() => new(duration: TransitionDuration);
+    /// <summary>Creates an animation controller useful for driving a banner's entrance and exit animation.</summary>
+    public static AnimationController CreateAnimationController(ITickerProvider vsync)
+    {
+        return new AnimationController(
+            duration: TransitionDuration,
+            debugLabel: "MaterialBanner",
+            vsync: vsync);
+    }
 
     public MaterialBanner WithAnimation(Animation<double> newAnimation, Key? fallbackKey = null)
     {
@@ -111,28 +113,6 @@ public class MaterialBanner : StatefulWidget
     }
 
     public override State CreateState() => new MaterialBannerState();
-
-    private static void ValidateNonNegativeFinite(double? value, string parameterName)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Value must be non-negative and finite.");
-        }
-    }
-
-    private static void ValidateInsets(EdgeInsetsGeometry? value, string parameterName)
-    {
-        if (!value.HasValue) return;
-        var insets = value.Value;
-        if (!double.IsFinite(insets.Left) || !double.IsFinite(insets.Top)
-            || !double.IsFinite(insets.Right) || !double.IsFinite(insets.Bottom)
-            || !double.IsFinite(insets.Start) || !double.IsFinite(insets.End)
-            || insets.Left < 0 || insets.Top < 0 || insets.Right < 0 || insets.Bottom < 0
-            || insets.Start < 0 || insets.End < 0)
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Insets must be non-negative and finite.");
-        }
-    }
 
     private sealed class MaterialBannerState : State<MaterialBanner>
     {
@@ -170,6 +150,7 @@ public class MaterialBanner : StatefulWidget
         public override Widget Build(BuildContext context)
         {
             var widget = CurrentWidget;
+            DebugAssertions.Assert(widget.Actions.Count > 0);
             var mediaQuery = MediaQuery.Of(context);
             var theme = Theme.Of(context);
             var bannerTheme = MaterialBannerTheme.Of(context);
@@ -191,8 +172,6 @@ public class MaterialBanner : StatefulWidget
             EdgeInsetsGeometry leadingPaddingGeometry = widget.LeadingPadding
                                                          ?? bannerTheme.LeadingPadding
                                                          ?? EdgeInsetsDirectional.Only(end: 16);
-            ValidateInsets(contentPaddingGeometry, nameof(MaterialBannerThemeData.Padding));
-            ValidateInsets(leadingPaddingGeometry, nameof(MaterialBannerThemeData.LeadingPadding));
             EdgeInsets contentPadding = contentPaddingGeometry.Resolve(direction);
             EdgeInsets leadingPadding = leadingPaddingGeometry.Resolve(direction);
 

@@ -327,9 +327,10 @@ internal sealed class SemanticsTester : IDisposable
         SemanticsFlags? flags = null,
         double? scrollPosition = null,
         double? scrollExtentMax = null,
-        double? scrollExtentMin = null)
+        double? scrollExtentMin = null,
+        string? value = null)
     {
-        if (!IncludesNodeWith(label: label, actions: actions, flags: flags,
+        if (!IncludesNodeWith(label: label, value: value, actions: actions, flags: flags,
                 scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax, scrollExtentMin: scrollExtentMin))
         {
             throw new XunitException($"No matching semantics node.\n{Dump}");

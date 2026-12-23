@@ -390,7 +390,7 @@ public class IconButton : StatelessWidget
         Size? maximumSize = null,
         double? iconSize = null,
         BorderSide? side = null,
-        BorderRadius? shape = null,
+        OutlinedBorder? shape = null,
         EdgeInsetsGeometry? padding = null,
         MouseCursor? enabledMouseCursor = null,
         MouseCursor? disabledMouseCursor = null,
@@ -412,8 +412,8 @@ public class IconButton : StatelessWidget
         }
 
         return new ButtonStyle(
-            ForegroundColor: CreateDefaultColorResolver(foregroundColor, disabledForegroundColor),
-            BackgroundColor: CreateDefaultColorResolver(backgroundColor, disabledBackgroundColor),
+            ForegroundColor: ButtonStyleButton.DefaultColor(foregroundColor, disabledForegroundColor),
+            BackgroundColor: ButtonStyleButton.DefaultColor(backgroundColor, disabledBackgroundColor),
             ShadowColor: shadowColor != null
                 ? WidgetStateProperty<Color?>.All(shadowColor!)
                 : null,
@@ -439,8 +439,8 @@ public class IconButton : StatelessWidget
             Padding: padding.HasValue
                 ? WidgetStateProperty<EdgeInsetsGeometry?>.All(padding.Value)
                 : null,
-            Shape: shape.HasValue
-                ? WidgetStateProperty<OutlinedBorder?>.All(new RoundedRectangleBorder(borderRadius: shape.Value))
+            Shape: shape is not null
+                ? WidgetStateProperty<OutlinedBorder?>.All(shape)
                 : null,
             MinimumSize: minimumSize.HasValue
                 ? WidgetStateProperty<Size?>.All(minimumSize.Value)
@@ -820,21 +820,6 @@ public class IconButton : StatelessWidget
         return Colors.Transparent;
     }
 
-    private static WidgetStateProperty<Color?>? CreateDefaultColorResolver(
-        Color? enabledColor,
-        Color? disabledColor)
-    {
-        if (enabledColor == null && disabledColor == null)
-        {
-            return null;
-        }
-
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-            states.Contains(WidgetState.Disabled)
-                ? disabledColor
-                : enabledColor);
-    }
-
     private static WidgetStateProperty<Color?>? CreateStyleFromOverlayResolver(
         Color? foregroundColor,
         Color? overlayColor,
@@ -842,80 +827,32 @@ public class IconButton : StatelessWidget
         Color? hoverColor,
         Color? highlightColor)
     {
-        var overlayFallback = overlayColor ?? foregroundColor;
-        if (overlayFallback == null
-            && focusColor == null
-            && hoverColor == null
-            && highlightColor == null)
+        Color? overlayFallback = overlayColor ?? foregroundColor;
+        if ((hoverColor ?? focusColor ?? highlightColor ?? overlayFallback) is null)
         {
             return null;
         }
 
-        if (overlayColor != null && overlayColor!.Alpha == 0)
+        if (overlayColor is { A: 0.0 })
         {
-            return WidgetStateProperty<Color?>.All(overlayColor!);
+            return WidgetStateProperty<Color?>.All(overlayColor);
         }
 
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-        {
-            if (states.Contains(WidgetState.Disabled))
-            {
-                return null;
-            }
-
-            if (states.Contains(WidgetState.Pressed))
-            {
-                if (highlightColor != null)
-                {
-                    return highlightColor!;
-                }
-
-                return overlayFallback != null
-                    ? overlayFallback!.WithOpacity(0.10)
-                    : null;
-            }
-
-            if (states.Contains(WidgetState.Hovered))
-            {
-                if (hoverColor != null)
-                {
-                    return hoverColor!;
-                }
-
-                return overlayFallback != null
-                    ? overlayFallback!.WithOpacity(0.08)
-                    : null;
-            }
-
-            if (states.Contains(WidgetState.Focused))
-            {
-                if (focusColor != null)
-                {
-                    return focusColor!;
-                }
-
-                return overlayFallback != null
-                    ? overlayFallback!.WithOpacity(0.10)
-                    : null;
-            }
-
-            return null;
-        });
+        return WidgetStateProperty<Color?>.FromMap(
+        [
+            new(WidgetState.Pressed, highlightColor ?? overlayFallback?.WithOpacity(0.1)),
+            new(WidgetState.Hovered, hoverColor ?? overlayFallback?.WithOpacity(0.08)),
+            new(WidgetState.Focused, focusColor ?? overlayFallback?.WithOpacity(0.1)),
+        ]);
     }
 
     private static WidgetStateProperty<MouseCursor?>? CreateMouseCursorResolver(
         MouseCursor? enabledMouseCursor,
         MouseCursor? disabledMouseCursor)
     {
-        if (enabledMouseCursor is null && disabledMouseCursor is null)
-        {
-            return null;
-        }
-
-        return WidgetStateProperty<MouseCursor?>.ResolveWith(
-            states => states.Contains(WidgetState.Disabled)
-                ? disabledMouseCursor
-                : enabledMouseCursor);
+        return enabledMouseCursor is null && disabledMouseCursor is null
+            ? null
+            : ButtonStyleButton.StyleFromMouseCursor(enabledMouseCursor, disabledMouseCursor);
     }
 
     private static MouseCursor ResolveAdaptiveCursor(bool enabled)

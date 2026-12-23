@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.Widgets;
 using Xunit;
@@ -554,7 +555,7 @@ public sealed class NavigationTests
         Assert.Equal("details", currentPageName);
         Assert.Equal(42, latestArguments);
 
-        Assert.Throws<InvalidOperationException>(() => { _ = navigatorState.PushNamed("/missing"); });
+        Assert.Throws<FlutterError>(() => { _ = navigatorState.PushNamed("/missing"); });
     }
 
     [Fact]

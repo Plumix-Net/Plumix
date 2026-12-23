@@ -102,6 +102,9 @@ internal readonly record struct CanvasCall(
     /// <summary>The paint colour captured when the call was recorded.</summary>
     public Color? RecordedColor { get; init; }
 
+    /// <summary>The inner rounded rectangle of a <c>drawDRRect</c>; <see cref="RRect"/> is the outer one.</summary>
+    public RRect? InnerRRect { get; init; }
+
     /// <summary>Dart's <c>Paint.style</c> of the call's paint; a call without a paint fills.</summary>
     public PaintingStyle Style => Paint?.Style ?? PaintingStyle.Fill;
 

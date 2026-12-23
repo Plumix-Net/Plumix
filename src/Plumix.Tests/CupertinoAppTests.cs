@@ -198,10 +198,13 @@ public sealed class CupertinoAppTests : IDisposable
         var scrollbar = Assert.IsType<CupertinoScrollbar>(behavior.BuildScrollbar(null!, child, details));
         Assert.Same(controller, scrollbar.Controller);
         Assert.Same(child, scrollbar.Child);
-        Assert.Throws<AssertionError>(() => behavior.BuildScrollbar(
-            null!,
-            child,
-            ScrollableDetails.Vertical()));
+        if (Constants.KDebugMode)
+        {
+            Assert.Throws<AssertionError>(() => behavior.BuildScrollbar(
+                null!,
+                child,
+                ScrollableDetails.Vertical()));
+        }
 
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.IOS;
         var iosPhysics = Assert.IsType<BouncingScrollPhysics>(behavior.GetScrollPhysics(null!));
