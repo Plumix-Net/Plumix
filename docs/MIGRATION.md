@@ -26,6 +26,10 @@ full list is in `CHANGELOG.md` under the `Breaking:` prefix.
 | `OverlayWidgetBuilder` | `WidgetBuilder` |
 | `IconButton.StyleFrom(shape: BorderRadius.Circular(r))` | `shape: new RoundedRectangleBorder(borderRadius: ...)` |
 | `SemanticsNode.GlobalRect` | apply `Transform` to `Rect` up the `Parent` chain with `MatrixUtils.TransformRect` |
+| `SearchDelegate.Close(result)`, `ShowResults()`; optional `BuildLeading`/`BuildActions` | pass `context`; both abstract |
+| `MaterialTextTheme`; non-null `TextTheme` styles | `TextTheme`; styles are nullable (`textTheme.BodyMedium!`) |
+| `FloatingLabelAlignment` enum | class with the static values `Start` and `Center` |
+| two equal `CharacterActivator`s as one key | they compare by identity: reuse the instance |
 
 Behavior to check:
 
