@@ -169,7 +169,7 @@ public sealed class UnconstrainedLimitedBoxTests
             ConstraintsTransformBox.MaxUnconstrained(constraints));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderConstraintsTransformBox_TransformsAlignsAndTracksOverflow()
     {
         var child = new FixedSizeRenderBox(new Size(120, 40));

@@ -39,7 +39,7 @@ public sealed class RecognizerUpstreamDartParityTests : UpstreamDartTestBase
         var recognizer = new TestGestureRecognizer() { DebugOwner = 0 };
     }
 
-    [Fact(DisplayName = "GestureRecognizer dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "GestureRecognizer dispatches memory events")]
     public void GestureRecognizerDispatchesMemoryEvents()
     {
         Assert.Equal(

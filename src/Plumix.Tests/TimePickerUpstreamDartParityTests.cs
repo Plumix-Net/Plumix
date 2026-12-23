@@ -2701,7 +2701,7 @@ public sealed class TimePickerUpstreamDartParityTests : UpstreamDartTestBase
         tester.PumpAndSettle(TimeSpan.FromSeconds(1));
     }
 
-    [Fact(DisplayName = "Material3 - Dial background uses correct default color")]
+    [DebugOnlyFact(DisplayName = "Material3 - Dial background uses correct default color")]
     public void Material3DialBackgroundUsesCorrectDefaultColor()
     {
         using FrameworkDartTester tester = CreateTester();

@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class GesturesDebugUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "debugPrintGestureArenaDiagnostics")]
+    [DebugOnlyFact(DisplayName = "debugPrintGestureArenaDiagnostics")]
     public void DebugPrintGestureArenaDiagnostics()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -73,7 +73,7 @@ public sealed class GesturesDebugUpstreamDartParityTests : UpstreamDartTestBase
         Print.DebugPrint = oldCallback;
     }
 
-    [Fact(DisplayName = "debugPrintRecognizerCallbacksTrace")]
+    [DebugOnlyFact(DisplayName = "debugPrintRecognizerCallbacksTrace")]
     public void DebugPrintRecognizerCallbacksTrace()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -127,7 +127,7 @@ public sealed class GesturesDebugUpstreamDartParityTests : UpstreamDartTestBase
         Print.DebugPrint = oldCallback;
     }
 
-    [Fact(DisplayName = "debugPrintGestureArenaDiagnostics and debugPrintRecognizerCallbacksTrace")]
+    [DebugOnlyFact(DisplayName = "debugPrintGestureArenaDiagnostics and debugPrintRecognizerCallbacksTrace")]
     public void DebugPrintGestureArenaDiagnosticsAndDebugPrintRecognizerCallbacksTrace()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -197,7 +197,7 @@ public sealed class GesturesDebugUpstreamDartParityTests : UpstreamDartTestBase
         Print.DebugPrint = oldCallback;
     }
 
-    [Fact(DisplayName = "TapGestureRecognizer _sentTapDown toString")]
+    [DebugOnlyFact(DisplayName = "TapGestureRecognizer _sentTapDown toString")]
     public void TapGestureRecognizerSentTapDownToString()
     {
         var tap = new TapGestureRecognizer();

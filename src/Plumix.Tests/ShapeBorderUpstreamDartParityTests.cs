@@ -94,7 +94,7 @@ public sealed class ShapeBorderUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "Compound borders")]
+    [DebugOnlyFact(DisplayName = "Compound borders")]
     public void CompoundBorders()
     {
         var b1 = Border.All(color: new Color(0xFF00FF00));
@@ -152,7 +152,7 @@ public sealed class ShapeBorderUpstreamDartParityTests : UpstreamDartTestBase
                 .Rect(rect: rect.Deflate(2.5), color: b1.Top.Color));
     }
 
-    [Fact(DisplayName = "Compound borders")]
+    [DebugOnlyFact(DisplayName = "Compound borders")]
     public void CompoundBorders2()
     {
         var side1 = new BorderSide(color: new Color(0xFF00FF00));

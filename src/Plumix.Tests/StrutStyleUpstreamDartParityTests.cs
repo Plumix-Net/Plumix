@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class StrutStyleUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "StrutStyle diagnostics test")]
+    [DebugOnlyFact(DisplayName = "StrutStyle diagnostics test")]
     public void StrutStyleDiagnosticsTest()
     {
         var s0 = new StrutStyle(FontFamily: "Serif", FontSize: 14.0);

@@ -68,7 +68,7 @@ public sealed class MutationsUpstreamDartParityTests : UpstreamDartTestBase
         return (FlutterError)error!;
     }
 
-    [Fact(DisplayName = "Throws when illegal mutations are attempted:  marking itself dirty in performLayout")]
+    [DebugOnlyFact(DisplayName = "Throws when illegal mutations are attempted:  marking itself dirty in performLayout")]
     public void MarkingItselfDirtyInPerformLayout()
     {
         RenderBox child1 = null!;
@@ -85,7 +85,8 @@ public sealed class MutationsUpstreamDartParityTests : UpstreamDartTestBase
             message);
     }
 
-    [Fact(DisplayName = "Throws when illegal mutations are attempted:  marking a sibling dirty in performLayout")]
+    [DebugOnlyFact(
+        DisplayName = "Throws when illegal mutations are attempted:  marking a sibling dirty in performLayout")]
     public void MarkingASiblingDirtyInPerformLayout()
     {
         RenderBox child1 = null!;
@@ -111,7 +112,8 @@ public sealed class MutationsUpstreamDartParityTests : UpstreamDartTestBase
             message);
     }
 
-    [Fact(DisplayName = "Throws when illegal mutations are attempted:  marking a descendant dirty in performLayout")]
+    [DebugOnlyFact(
+        DisplayName = "Throws when illegal mutations are attempted:  marking a descendant dirty in performLayout")]
     public void MarkingADescendantDirtyInPerformLayout()
     {
         RenderBox child1 = null!;

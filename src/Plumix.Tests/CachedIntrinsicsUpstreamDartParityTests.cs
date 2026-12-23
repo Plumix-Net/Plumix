@@ -65,7 +65,7 @@ public sealed class CachedIntrinsicsUpstreamDartParityTests : UpstreamDartTestBa
         Assert.Equal(1.0, test.GetMinIntrinsicWidth(0.0));
     }
 
-    [Fact(DisplayName = "Cached baselines should be cleared if its parent re-layout")]
+    [DebugOnlyFact(DisplayName = "Cached baselines should be cleared if its parent re-layout")]
     public void CachedBaselinesShouldBeClearedIfItsParentReLayout()
     {
         double viewHeight = 200.0;

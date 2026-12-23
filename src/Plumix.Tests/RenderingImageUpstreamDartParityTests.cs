@@ -96,7 +96,7 @@ public sealed class RenderingImageUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(30.0, image.Size.Height);
     }
 
-    [Fact(DisplayName = "RenderImage does not dispose its image if setting the same image twice")]
+    [DebugOnlyFact(DisplayName = "RenderImage does not dispose its image if setting the same image twice")]
     public void RenderImageDoesNotDisposeItsImageIfSettingTheSameImageTwice()
     {
         RasterImage image = CreateTestImage(width: 10, height: 10, cache: false);

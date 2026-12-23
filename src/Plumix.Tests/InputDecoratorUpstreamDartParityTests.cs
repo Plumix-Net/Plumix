@@ -6447,7 +6447,7 @@ public sealed class InputDecoratorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("FloatingLabelAlignment.center", FloatingLabelAlignment.Center.ToString());
     }
 
-    [Fact(DisplayName = "InputDecorator.toString()")]
+    [DebugOnlyFact(DisplayName = "InputDecorator.toString()")]
     public void InputDecoratorToString()
     {
         using FrameworkDartTester tester = CreateTester();

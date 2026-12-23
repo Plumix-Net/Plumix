@@ -178,7 +178,7 @@ public sealed class DebugUpstreamDartParityTests : UpstreamDartTestBase
 
     private Color _kNotFocusableColor = new Color(0xF0FF0000);
 
-    [Fact(DisplayName = "debugPaintFocusBoxes adds a border on each Focus widget if enabled")]
+    [DebugOnlyFact(DisplayName = "debugPaintFocusBoxes adds a border on each Focus widget if enabled")]
     public void AddsABorderOnEachFocusWidgetIfEnabled()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -237,7 +237,7 @@ public sealed class DebugUpstreamDartParityTests : UpstreamDartTestBase
         Finds.Nothing(Find.ByType<DecoratedBox>());
     }
 
-    [Fact(DisplayName = "debugPaintFocusBoxes border updates when focus changes")]
+    [DebugOnlyFact(DisplayName = "debugPaintFocusBoxes border updates when focus changes")]
     public void BorderUpdatesWhenFocusChanges()
     {
         using FrameworkDartTester tester = CreateTester();

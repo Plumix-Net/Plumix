@@ -2319,7 +2319,7 @@ public sealed class SliverSemanticsWidgetUpstreamDartParityTests : UpstreamDartT
         }
     }
 
-    [Fact(DisplayName = "SliverSemantics applies heading semantics to semantics tree")]
+    [DebugOnlyFact(DisplayName = "SliverSemantics applies heading semantics to semantics tree")]
     public void SliverSemanticsAppliesHeadingSemanticsToSemanticsTree()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2353,7 +2353,7 @@ public sealed class SliverSemanticsWidgetUpstreamDartParityTests : UpstreamDartT
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "SliverSemantics sliver with zero transform gets dropped")]
+    [DebugOnlyFact(DisplayName = "SliverSemantics sliver with zero transform gets dropped")]
     public void SliverSemanticsSliverWithZeroTransformGetsDropped()
     {
         using FrameworkDartTester tester = CreateTester();

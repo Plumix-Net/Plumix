@@ -28,7 +28,7 @@ public sealed class RenderingDebugUpstreamDartParityTests : UpstreamDartTestBase
             description);
     }
 
-    [Fact(DisplayName = "transform property test")]
+    [DebugOnlyFact(DisplayName = "transform property test")]
     public void TransformPropertyTest()
     {
         var transform = Matrix4.Diagonal3(Vector3.All(2.0));
@@ -56,7 +56,7 @@ public sealed class RenderingDebugUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("transform: null", hideNull.ToString());
     }
 
-    [Fact(DisplayName = "debugPaintPadding")]
+    [DebugOnlyFact(DisplayName = "debugPaintPadding")]
     public void DebugPaintPadding()
     {
         PaintAssert.Paints(
@@ -76,7 +76,7 @@ public sealed class RenderingDebugUpstreamDartParityTests : UpstreamDartTestBase
             PaintPattern.Paints.Rect(rect: Rect.FromLTRB(10.0, 10.0, 20.0, 20.0), color: new Color(0x90909090)));
     }
 
-    [Fact(DisplayName = "debugPaintPadding from render objects")]
+    [DebugOnlyFact(DisplayName = "debugPaintPadding from render objects")]
     public void DebugPaintPaddingFromRenderObjects()
     {
         RenderingDebug.PaintSizeEnabled = true;
@@ -111,7 +111,7 @@ public sealed class RenderingDebugUpstreamDartParityTests : UpstreamDartTestBase
         RenderingDebug.PaintSizeEnabled = false;
     }
 
-    [Fact(DisplayName = "debugPaintPadding from render objects")]
+    [DebugOnlyFact(DisplayName = "debugPaintPadding from render objects")]
     public void DebugPaintPaddingFromRenderObjects2()
     {
         RenderingDebug.PaintSizeEnabled = true;

@@ -52,7 +52,7 @@ public sealed class ProxySliverUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(renderSliverOpacity.NeedsCompositing);
     }
 
-    [Fact(DisplayName = "RenderSliverOpacity reuses its layer")]
+    [DebugOnlyFact(DisplayName = "RenderSliverOpacity reuses its layer")]
     public void RenderSliverOpacityReusesItsLayer()
     {
         var renderSliverOpacity = new RenderSliverOpacity(
@@ -138,7 +138,7 @@ public sealed class ProxySliverUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(renderSliverAnimatedOpacity.NeedsCompositing);
     }
 
-    [Fact(DisplayName = "RenderSliverAnimatedOpacity reuses its layer")]
+    [DebugOnlyFact(DisplayName = "RenderSliverAnimatedOpacity reuses its layer")]
     public void RenderSliverAnimatedOpacityReusesItsLayer()
     {
         AnimationController opacityAnimation = new AnimationController(vsync: new TestVSync());

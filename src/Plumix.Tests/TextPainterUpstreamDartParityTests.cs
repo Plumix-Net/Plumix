@@ -498,7 +498,7 @@ public sealed class TextPainterUpstreamDartParityTests : UpstreamDartTestBase
         painter.Dispose();
     }
 
-    [Fact(DisplayName = "TextPainter - debugDisposed")]
+    [DebugOnlyFact(DisplayName = "TextPainter - debugDisposed")]
     public void TextPainterDebugDisposed()
     {
         var painter = new TextPainter();

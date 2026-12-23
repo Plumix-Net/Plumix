@@ -189,7 +189,7 @@ public sealed class ProxyBoxUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(renderAnimatedOpacity.NeedsCompositing);
     }
 
-    [Fact(DisplayName = "RenderObject can become a repaint boundary")]
+    [DebugOnlyFact(DisplayName = "RenderObject can become a repaint boundary")]
     public void RenderObjectCanBecomeARepaintBoundary()
     {
         var childBox = new ConditionalRepaintBoundary();

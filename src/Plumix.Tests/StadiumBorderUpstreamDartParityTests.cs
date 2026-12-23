@@ -90,7 +90,7 @@ public sealed class StadiumBorderUpstreamDartParityTests : UpstreamDartTestBase
                     strokeWidth: 10.0));
     }
 
-    [Fact(DisplayName = "StadiumBorder and CircleBorder")]
+    [DebugOnlyFact(DisplayName = "StadiumBorder and CircleBorder")]
     public void StadiumBorderAndCircleBorder()
     {
         var stadium = new StadiumBorder();
@@ -194,7 +194,7 @@ public sealed class StadiumBorderUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(indirect50.ToString(), direct50.ToString());
     }
 
-    [Fact(DisplayName = "StadiumBorder and RoundedRectBorder with BorderRadius.zero")]
+    [DebugOnlyFact(DisplayName = "StadiumBorder and RoundedRectBorder with BorderRadius.zero")]
     public void StadiumBorderAndRoundedRectBorderWithBorderRadiusZero()
     {
         var stadium = new StadiumBorder();
@@ -398,7 +398,7 @@ public sealed class StadiumBorderUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(indirect50.ToString(), direct50.ToString());
     }
 
-    [Fact(DisplayName = "StadiumBorder and RoundedRectBorder with circular BorderRadius")]
+    [DebugOnlyFact(DisplayName = "StadiumBorder and RoundedRectBorder with circular BorderRadius")]
     public void StadiumBorderAndRoundedRectBorderWithCircularBorderRadius()
     {
         var stadium = new StadiumBorder();
@@ -602,7 +602,7 @@ public sealed class StadiumBorderUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(indirect50.ToString(), direct50.ToString());
     }
 
-    [Fact(DisplayName = "StadiumBorder and RoundedRectBorder with BorderRadiusDirectional")]
+    [DebugOnlyFact(DisplayName = "StadiumBorder and RoundedRectBorder with BorderRadiusDirectional")]
     public void StadiumBorderAndRoundedRectBorderWithBorderRadiusDirectional()
     {
         var stadium = new StadiumBorder();

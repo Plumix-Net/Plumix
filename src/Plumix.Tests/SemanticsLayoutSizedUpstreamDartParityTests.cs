@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SemanticsLayoutSizedUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "semantics size updates when layout size changes")]
+    [DebugOnlyFact(DisplayName = "semantics size updates when layout size changes")]
     public void SemanticsSizeUpdatesWhenLayoutSizeChanges()
     {
         // The parent won't use child's size, so child is a relayout boundary.
@@ -44,7 +44,7 @@ public sealed class SemanticsLayoutSizedUpstreamDartParityTests : UpstreamDartTe
         Assert.Equal(Rect.FromLTWH(0.0, 0.0, 200.0, 200.0), child.DebugSemantics!.Rect);
     }
 
-    [Fact(DisplayName = "semantics blocksemantics corner case")]
+    [DebugOnlyFact(DisplayName = "semantics blocksemantics corner case")]
     public void SemanticsBlocksemanticsCornerCase()
     {
         var child = new RenderTestLayoutSemanticsBoundary();
@@ -74,7 +74,7 @@ public sealed class SemanticsLayoutSizedUpstreamDartParityTests : UpstreamDartTe
         PumpFrame(phase: EnginePhase.FlushSemantics);
     }
 
-    [Fact(DisplayName = "semantics size updates to zero size")]
+    [DebugOnlyFact(DisplayName = "semantics size updates to zero size")]
     public void SemanticsSizeUpdatesToZeroSize()
     {
         var child = new RenderTestLayoutSemanticsBoundary();
@@ -96,7 +96,8 @@ public sealed class SemanticsLayoutSizedUpstreamDartParityTests : UpstreamDartTe
         PumpFrame(phase: EnginePhase.FlushSemantics);
     }
 
-    [Fact(DisplayName = "semantics updates when child changes in RenderTestLastChildSemanticsMultiChildParent")]
+    [DebugOnlyFact(
+        DisplayName = "semantics updates when child changes in RenderTestLastChildSemanticsMultiChildParent")]
     public void SemanticsUpdatesWhenChildChangesInRenderTestLastChildSemanticsMultiChildParent()
     {
         var childOfChild = new RenderTestLayoutSemanticsBoundary();
@@ -136,7 +137,7 @@ public sealed class SemanticsLayoutSizedUpstreamDartParityTests : UpstreamDartTe
         Assert.Equal(1, parentSemantics.Children.Count);
     }
 
-    [Fact(DisplayName = "Skip update for invisible child being dropped from tree")]
+    [DebugOnlyFact(DisplayName = "Skip update for invisible child being dropped from tree")]
     public void SkipUpdateForInvisibleChildBeingDroppedFromTree()
     {
         var child = new RenderTestLayoutSemanticsBoundary();

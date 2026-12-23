@@ -109,7 +109,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         EventFiring(tester);
     }
 
-    [Fact(DisplayName = "FutureBuilder gracefully handles transition from null future")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder gracefully handles transition from null future")]
     public void GracefullyHandlesTransitionFromNullFuture()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -121,7 +121,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.waiting, null, null, null)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder gracefully handles transition to null future")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder gracefully handles transition to null future")]
     public void GracefullyHandlesTransitionToNullFuture()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -136,7 +136,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.none, null, null, null)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder gracefully handles transition to other future")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder gracefully handles transition to other future")]
     public void GracefullyHandlesTransitionToOtherFuture()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -153,7 +153,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.done, B, null, null)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder tracks life-cycle of Future to success")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder tracks life-cycle of Future to success")]
     public void TracksLifeCycleOfFutureToSuccess()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -165,7 +165,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.done, hello, null, null)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder tracks life-cycle of Future to error")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder tracks life-cycle of Future to error")]
     public void TracksLifeCycleOfFutureToError()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -177,7 +177,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.done, null, bad, trace)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder runs the builder using given initial data")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder runs the builder using given initial data")]
     public void RunsTheBuilderUsingGivenInitialData()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -186,7 +186,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.none, I, null, null)"));
     }
 
-    [Fact(DisplayName = "FutureBuilder ignores initialData when reconfiguring")]
+    [DebugOnlyFact(DisplayName = "FutureBuilder ignores initialData when reconfiguring")]
     public void IgnoresInitialDataWhenReconfiguring()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -242,7 +242,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "StreamBuilder gracefully handles transition from null stream")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder gracefully handles transition from null stream")]
     public void GracefullyHandlesTransitionFromNullStream()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -254,7 +254,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.waiting, null, null, null)"));
     }
 
-    [Fact(DisplayName = "StreamBuilder gracefully handles transition to null stream")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder gracefully handles transition to null stream")]
     public void GracefullyHandlesTransitionToNullStream()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -266,7 +266,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.none, null, null, null)"));
     }
 
-    [Fact(DisplayName = "StreamBuilder gracefully handles transition to other stream")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder gracefully handles transition to other stream")]
     public void GracefullyHandlesTransitionToOtherStream()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -282,7 +282,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.active, B, null, null)"));
     }
 
-    [Fact(DisplayName = "StreamBuilder tracks events and errors of stream until completion")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder tracks events and errors of stream until completion")]
     public void TracksEventsAndErrorsOfStreamUntilCompletion()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -304,7 +304,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.done, 4, null, null)"));
     }
 
-    [Fact(DisplayName = "StreamBuilder runs the builder using given initial data")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder runs the builder using given initial data")]
     public void StreamBuilderRunsTheBuilderUsingGivenInitialData()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -316,7 +316,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.waiting, I, null, null)"));
     }
 
-    [Fact(DisplayName = "StreamBuilder ignores initialData when reconfiguring")]
+    [DebugOnlyFact(DisplayName = "StreamBuilder ignores initialData when reconfiguring")]
     public void StreamBuilderIgnoresInitialDataWhenReconfiguring()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -332,7 +332,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("AsyncSnapshot<String>(ConnectionState.waiting, I, null, null)"));
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "FutureBuilder and StreamBuilder behave identically on Stream from Future when completing with data")]
     public void WhenCompletingWithData()
     {
@@ -350,7 +350,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.NWidgets(Find.Text("AsyncSnapshot<String>(ConnectionState.done, hello, null, null)"), 2);
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "FutureBuilder and StreamBuilder behave identically on Stream from Future when completing with "
         + "error and with empty stack trace")]
     public void WhenCompletingWithErrorAndWithEmptyStackTrace()
@@ -369,7 +369,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.NWidgets(Find.Text("AsyncSnapshot<String>(ConnectionState.done, null, bad, )"), 2);
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "FutureBuilder and StreamBuilder behave identically on Stream from Future when completing with "
         + "error and with stack trace")]
     public void WhenCompletingWithErrorAndWithStackTrace()
@@ -388,7 +388,8 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.NWidgets(Find.Text("AsyncSnapshot<String>(ConnectionState.done, null, bad, trace)"), 2);
     }
 
-    [Fact(DisplayName = "FutureBuilder and StreamBuilder behave identically on Stream from Future when Future is null")]
+    [DebugOnlyFact(
+        DisplayName = "FutureBuilder and StreamBuilder behave identically on Stream from Future when Future is null")]
     public void WhenFutureIsNull()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -401,7 +402,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.NWidgets(Find.Text("AsyncSnapshot<String>(ConnectionState.none, null, null, null)"), 2);
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "FutureBuilder and StreamBuilder behave identically on Stream from Future when initialData is used "
         + "with null Future and Stream")]
     public void WhenInitialDataIsUsedWithNullFutureAndStream()
@@ -416,7 +417,7 @@ public sealed class AsyncUpstreamDartParityTests : UpstreamDartTestBase
         Finds.NWidgets(Find.Text("AsyncSnapshot<String>(ConnectionState.none, I, null, null)"), 2);
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "FutureBuilder and StreamBuilder behave identically on Stream from Future when using initialData "
         + "and completing with data")]
     public void WhenUsingInitialDataAndCompletingWithData()

@@ -16,7 +16,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TabControllerUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "$TabController dispatches creation in constructor.")]
+    [DebugOnlyFact(DisplayName = "$TabController dispatches creation in constructor.")]
     public void TabControllerDispatchesCreationInConstructor()
     {
         using FrameworkDartTester tester = CreateTester();

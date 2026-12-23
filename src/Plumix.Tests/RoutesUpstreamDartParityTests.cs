@@ -299,7 +299,7 @@ public sealed class RoutesUpstreamDartParityTests
         Assert.Equal(0, pageRouteAware.DidPopCount);
     }
 
-    [Fact(DisplayName = "PageRouteObserver releases reference to route when unsubscribed")]
+    [DebugOnlyFact(DisplayName = "PageRouteObserver releases reference to route when unsubscribed")]
     public void ReleasesReferenceToRouteWhenUnsubscribed()
     {
         var observer = new RouteObserver<PageRoute>();

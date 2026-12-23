@@ -14,7 +14,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DisplayFeatureSubScreenUpstreamDartParityTests
 {
-    [Fact(DisplayName = "DisplayFeatureSubScreen without Directionality or anchor")]
+    [DebugOnlyFact(DisplayName = "DisplayFeatureSubScreen without Directionality or anchor")]
     public void WithoutDirectionalityOrAnchor()
     {
         using var tester = new FrameworkDartTester();

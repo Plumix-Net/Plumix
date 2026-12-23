@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MouseTrackingUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "MouseTrackerAnnotation has correct toString")]
+    [DebugOnlyFact(DisplayName = "MouseTrackerAnnotation has correct toString")]
     public void MouseTrackerAnnotationHasCorrectToString()
     {
         var annotation1 = new MouseTrackerAnnotation(onEnter: _ => { }, onExit: _ => { });

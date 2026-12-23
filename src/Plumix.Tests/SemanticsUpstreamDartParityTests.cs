@@ -22,7 +22,7 @@ public sealed class SemanticsUpstreamDartParityTests : UpstreamDartTestBase
         SemanticsNode.DebugResetSemanticsIdCounter();
     }
 
-    [Fact(DisplayName = "Semantics shutdown and restart")]
+    [DebugOnlyFact(DisplayName = "Semantics shutdown and restart")]
     public void SemanticsShutdownAndRestart()
     {
         using FrameworkDartTester tester = CreateTester(semanticsEnabled: false);
@@ -1175,7 +1175,7 @@ public sealed class SemanticsUpstreamDartParityTests : UpstreamDartTestBase
             SemanticsMatchers.MatchesSemantics(label: "foo", textDirection: TextDirection.Ltr));
     }
 
-    [Fact(DisplayName = "Semantics with zero transform gets dropped")]
+    [DebugOnlyFact(DisplayName = "Semantics with zero transform gets dropped")]
     public void SemanticsWithZeroTransformGetsDropped()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -1301,7 +1301,7 @@ public sealed class SemanticsUpstreamDartParityTests : UpstreamDartTestBase
                 ]));
     }
 
-    [Fact(DisplayName = "applies heading semantics to semantics tree")]
+    [DebugOnlyFact(DisplayName = "applies heading semantics to semantics tree")]
     public void AppliesHeadingSemanticsToSemanticsTree()
     {
         using FrameworkDartTester tester = CreateTester();

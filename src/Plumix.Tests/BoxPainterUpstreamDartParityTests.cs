@@ -58,7 +58,7 @@ public sealed class BoxPainterUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "BorderSide toString test")]
+    [DebugOnlyFact(DisplayName = "BorderSide toString test")]
     public void BorderSideToStringTest()
     {
         try
@@ -99,7 +99,7 @@ public sealed class BoxPainterUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "Border toString test")]
+    [DebugOnlyFact(DisplayName = "Border toString test")]
     public void BorderToStringTest()
     {
         try

@@ -92,7 +92,7 @@ public sealed class SlottedRenderObjectWidgetUpstreamDartParityTests : UpstreamD
         Finds.Nothing(Find.ByType<Diagonal>());
     }
 
-    [Fact(DisplayName = "key reparenting")]
+    [DebugOnlyFact(DisplayName = "key reparenting")]
     public void KeyReparenting()
     {
         using FrameworkDartTester tester = CreateTester();

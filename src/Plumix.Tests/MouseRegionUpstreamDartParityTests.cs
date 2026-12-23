@@ -413,7 +413,7 @@ public sealed class MouseRegionUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Empty(exit2);
     }
 
-    [Fact(DisplayName = "applies mouse cursor")]
+    [DebugOnlyFact(DisplayName = "applies mouse cursor")]
     public void AppliesMouseCursor()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -936,7 +936,7 @@ public sealed class MouseRegionUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal((string[])["paint"], logs);
     }
 
-    [Fact(DisplayName = "Changing MouseRegion.cursor is effective and repaints")]
+    [DebugOnlyFact(DisplayName = "Changing MouseRegion.cursor is effective and repaints")]
     public void ChangingMouseRegionCursorIsEffectiveAndRepaints()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -979,7 +979,7 @@ public sealed class MouseRegionUpstreamDartParityTests : UpstreamDartTestBase
         logEnters.Clear();
     }
 
-    [Fact(DisplayName = "Changing whether MouseRegion.cursor is null is effective and repaints")]
+    [DebugOnlyFact(DisplayName = "Changing whether MouseRegion.cursor is null is effective and repaints")]
     public void ChangingWhetherMouseRegionCursorIsNullIsEffectiveAndRepaints()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -1039,7 +1039,7 @@ public sealed class MouseRegionUpstreamDartParityTests : UpstreamDartTestBase
         logEnters.Clear();
     }
 
-    [Fact(DisplayName = "Does not trigger side effects during a reparent")]
+    [DebugOnlyFact(DisplayName = "Does not trigger side effects during a reparent")]
     public void DoesNotTriggerSideEffectsDuringAReparent()
     {
         using FrameworkDartTester tester = CreateTester();

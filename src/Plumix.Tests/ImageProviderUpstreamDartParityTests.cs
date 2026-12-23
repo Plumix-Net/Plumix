@@ -193,7 +193,7 @@ public sealed class ImageProviderUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "Resize image sets tag")]
+    [DebugOnlyFact(DisplayName = "Resize image sets tag")]
     public void ResizeImageSetsTag()
     {
         SetUp();
@@ -247,7 +247,7 @@ public sealed class ImageProviderUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "ImageProvider toStrings")]
+    [DebugOnlyFact(DisplayName = "ImageProvider toStrings")]
     public void ImageProviderToStrings()
     {
         SetUp();

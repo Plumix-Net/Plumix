@@ -1475,7 +1475,7 @@ public sealed class RouterUpstreamDartParityTests
         Assert.Equal("http://mydomain.com/abc?def=ghi&def=jkl#mno", info2.Uri.OriginalString);
     }
 
-    [Fact(DisplayName = "X dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches object creation in constructor")]
     public void XDispatchesObjectCreationInConstructor()
     {
         void CreateAndDispose()

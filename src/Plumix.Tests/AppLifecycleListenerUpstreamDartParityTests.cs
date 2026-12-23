@@ -45,7 +45,7 @@ public sealed class AppLifecycleListenerUpstreamDartParityTests
         Assert.True(TestAppLifecycleListener.RegisterCount == 0);
     }
 
-    [Fact(DisplayName = "Default Diagnostics")]
+    [DebugOnlyFact(DisplayName = "Default Diagnostics")]
     public void DefaultDiagnostics()
     {
         using var tester = new FrameworkDartTester();
@@ -57,7 +57,7 @@ public sealed class AppLifecycleListenerUpstreamDartParityTests
             FrameworkDartTester.IgnoringHashCodes(_listener!.ToString()!));
     }
 
-    [Fact(DisplayName = "Diagnostics")]
+    [DebugOnlyFact(DisplayName = "Diagnostics")]
     public void Diagnostics()
     {
         using var tester = new FrameworkDartTester();

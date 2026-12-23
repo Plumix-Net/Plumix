@@ -19,7 +19,7 @@ public sealed class ErrorUpstreamDartParityTests : UpstreamDartTestBase
 {
     private const string ErrorMessage = "Some error message";
 
-    [Fact(DisplayName = "test draw error paragraph")]
+    [DebugOnlyFact(DisplayName = "test draw error paragraph")]
     public void TestDrawErrorParagraph()
     {
         double minimumWidth = RenderErrorBox.MinimumWidth;

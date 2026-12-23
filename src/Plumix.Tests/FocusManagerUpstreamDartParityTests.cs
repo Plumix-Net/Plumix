@@ -1689,7 +1689,7 @@ public sealed class FocusManagerUpstreamDartParityTests
         FocusManager.Instance.RemoveListener(HandleFocusChange);
     }
 
-    [Fact(DisplayName = "X dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches object creation in constructor")]
     public void XDispatchesObjectCreationInConstructor()
     {
         Assert.Equal(
@@ -1697,7 +1697,7 @@ public sealed class FocusManagerUpstreamDartParityTests
             DartTestUtils.MemoryEvents<FocusManager>(() => new FocusManager().Dispose()));
     }
 
-    [Fact(DisplayName = "X dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches object creation in constructor")]
     public void XDispatchesObjectCreationInConstructor2()
     {
         Assert.Equal(["Created", "Disposed"], DartTestUtils.MemoryEvents<FocusNode>(() => new FocusNode().Dispose()));

@@ -519,7 +519,7 @@ public sealed class ImageStreamUpstreamDartParityTests : UpstreamDartTestBase
         Assert.False(synchronouslyCalled);
     }
 
-    [Fact(DisplayName = "ImageStreamCompleterHandle dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "ImageStreamCompleterHandle dispatches memory events")]
     public void ImageStreamCompleterHandleDispatchesMemoryEvents()
     {
         SetUp();

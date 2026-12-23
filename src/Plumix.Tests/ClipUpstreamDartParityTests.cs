@@ -166,7 +166,7 @@ public sealed class ClipUpstreamDartParityTests : UpstreamDartTestBase
                                     width: 10.0)))))))))));
     }
 
-    [Fact(DisplayName = "CustomClipper reclips when notified")]
+    [DebugOnlyFact(DisplayName = "CustomClipper reclips when notified")]
     public void CustomClipperReclipsWhenNotified()
     {
         using FrameworkDartTester tester = CreateTester();

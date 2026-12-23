@@ -1144,7 +1144,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
             FrameworkDartTester.IgnoringHashCodes(string.Join("\n", description)));
     }
 
-    [Fact(DisplayName = "menus can be traversed multiple times")]
+    [DebugOnlyFact(DisplayName = "menus can be traversed multiple times")]
     public void MenusCanBeTraversedMultipleTimes()
     {
         SetUp1();
@@ -1185,7 +1185,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("SubmenuButton(Text(\"Sub Menu 11\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "keyboard tab traversal works")]
+    [DebugOnlyFact(DisplayName = "keyboard tab traversal works")]
     public void KeyboardTabTraversalWorks()
     {
         SetUp1();
@@ -1235,7 +1235,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(new List<TestMenu> { TestMenu.MainMenu0 }, Closed);
     }
 
-    [Fact(DisplayName = "keyboard directional traversal works")]
+    [DebugOnlyFact(DisplayName = "keyboard directional traversal works")]
     public void KeyboardDirectionalTraversalWorks()
     {
         SetUp1();
@@ -1341,7 +1341,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("SubmenuButton(Text(\"Menu 2\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "keyboard directional traversal works in RTL mode")]
+    [DebugOnlyFact(DisplayName = "keyboard directional traversal works in RTL mode")]
     public void KeyboardDirectionalTraversalWorksInRTLMode()
     {
         SetUp1();
@@ -1452,7 +1452,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("SubmenuButton(Text(\"Menu 2\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "MenuAnchor tab traversal works")]
+    [DebugOnlyFact(DisplayName = "MenuAnchor tab traversal works")]
     public void MenuAnchorTabTraversalWorks()
     {
         SetUp1();
@@ -1542,7 +1542,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(new List<TestMenu> { TestMenu.MainMenu0 }, Closed);
     }
 
-    [Fact(DisplayName = "MenuAnchor LTR directional traversal works")]
+    [DebugOnlyFact(DisplayName = "MenuAnchor LTR directional traversal works")]
     public void MenuAnchorLTRDirectionalTraversalWorks()
     {
         SetUp1();
@@ -1639,7 +1639,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Finds.Nothing(Find.ByType<MenuItemButton>());
     }
 
-    [Fact(DisplayName = "MenuAnchor RTL directional traversal works")]
+    [DebugOnlyFact(DisplayName = "MenuAnchor RTL directional traversal works")]
     public void MenuAnchorRTLDirectionalTraversalWorks()
     {
         SetUp1();
@@ -1739,7 +1739,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Finds.Nothing(Find.ByType<MenuItemButton>());
     }
 
-    [Fact(DisplayName = "hover traversal works")]
+    [DebugOnlyFact(DisplayName = "hover traversal works")]
     public void HoverTraversalWorks()
     {
         SetUp1();
@@ -1788,7 +1788,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("MenuItemButton(Text(\"Sub Sub Menu 110\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "hover traversal invalidates directional focus scope data")]
+    [DebugOnlyFact(DisplayName = "hover traversal invalidates directional focus scope data")]
     public void HoverTraversalInvalidatesDirectionalFocusScopeData()
     {
         SetUp1();
@@ -1925,7 +1925,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
             value1.Message);
     }
 
-    [Fact(DisplayName = "scrolling does not trigger hover traversal")]
+    [DebugOnlyFact(DisplayName = "scrolling does not trigger hover traversal")]
     public void ScrollingDoesNotTriggerHoverTraversal()
     {
         SetUp1();
@@ -2116,7 +2116,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
     // Regression test for
     // https://github.com/flutter/flutter/issues/119532#issuecomment-2274705565.
-    [Fact(DisplayName = "Shortcuts of MenuAnchor do not rely on WidgetsApp.shortcuts")]
+    [DebugOnlyFact(DisplayName = "Shortcuts of MenuAnchor do not rely on WidgetsApp.shortcuts")]
     public void ShortcutsOfMenuAnchorDoNotRelyOnWidgetsAppShortcuts()
     {
         SetUp1();
@@ -2650,7 +2650,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Finds.OneWidget(Find.Text("leadingIcon"));
     }
 
-    [Fact(DisplayName = "autofocus is used when set and widget is enabled")]
+    [DebugOnlyFact(DisplayName = "autofocus is used when set and widget is enabled")]
     public void AutofocusIsUsedWhenSetAndWidgetIsEnabled()
     {
         SetUp1();
@@ -5584,7 +5584,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(outsideFocusNode.HasPrimaryFocus);
     }
 
-    [Fact(DisplayName = "Submenu items can be traversed during opening animation")]
+    [DebugOnlyFact(DisplayName = "Submenu items can be traversed during opening animation")]
     public void SubmenuItemsCanBeTraversedDuringOpeningAnimation()
     {
         SetUp1();
@@ -5653,7 +5653,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("MenuItemButton(Text(\"Item 0\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "Hover traversal works during opening animation")]
+    [DebugOnlyFact(DisplayName = "Hover traversal works during opening animation")]
     public void HoverTraversalWorksDuringOpeningAnimation()
     {
         SetUp1();
@@ -5697,7 +5697,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("MenuItemButton(Text(\"Item 0\"))", _focusedMenu);
     }
 
-    [Fact(DisplayName = "MenuBar items can be traversed during submenu opening animation")]
+    [DebugOnlyFact(DisplayName = "MenuBar items can be traversed during submenu opening animation")]
     public void MenuBarItemsCanBeTraversedDuringSubmenuOpeningAnimation()
     {
         SetUp1();

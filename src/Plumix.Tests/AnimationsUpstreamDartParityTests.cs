@@ -89,7 +89,7 @@ public sealed class AnimationsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Contains("no next", animation.ToString());
     }
 
-    [Fact(DisplayName = "TrainHoppingAnimation dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "TrainHoppingAnimation dispatches memory events")]
     public void TrainHoppingAnimationDispatchesMemoryEvents()
     {
         SetUp();
@@ -122,7 +122,7 @@ public sealed class AnimationsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal((AnimationStatus[])[AnimationStatus.Dismissed], statusLog);
     }
 
-    [Fact(DisplayName = "X dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "X dispatches memory events")]
     public void XDispatchesMemoryEvents()
     {
         SetUp();

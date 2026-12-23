@@ -68,7 +68,7 @@ public sealed class RestorablePropertyUpstreamDartParityTests
         Assert.ThrowsAny<AssertionError>(() => objectValue.Value);
     }
 
-    [Fact(DisplayName = "X dispatches creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches creation in constructor")]
     public void XDispatchesCreationInConstructor()
     {
         using var widgetTester = new FrameworkDartTester();

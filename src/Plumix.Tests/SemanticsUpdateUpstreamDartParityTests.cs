@@ -69,7 +69,7 @@ public sealed class SemanticsUpdateUpstreamDartParityTests : UpstreamDartTestBas
         handle.Dispose();
     }
 
-    [Fact(DisplayName = "Semantics update receives attributed text")]
+    [DebugOnlyFact(DisplayName = "Semantics update receives attributed text")]
     public void SemanticsUpdateReceivesAttributedText()
     {
         using FrameworkDartTester tester = CreateTester();

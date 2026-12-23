@@ -79,7 +79,7 @@ public sealed class LayersUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(compositedB1);
     }
 
-    [Fact(DisplayName = "Observe layer tree composition - retained")]
+    [DebugOnlyFact(DisplayName = "Observe layer tree composition - retained")]
     public void ObserveLayerTreeCompositionRetained()
     {
         var root = new ContainerLayer();

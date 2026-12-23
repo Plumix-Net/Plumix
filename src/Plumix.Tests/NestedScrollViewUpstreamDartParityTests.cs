@@ -3199,7 +3199,7 @@ public sealed class NestedScrollViewUpstreamDartParityTests
         Assert.Equal(tab1Position, GetScrollPosition());
     }
 
-    [Fact(DisplayName = "X dispatches creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches creation in constructor")]
     public void XDispatchesCreationInConstructor()
     {
         using var widgetTester = new FrameworkDartTester();

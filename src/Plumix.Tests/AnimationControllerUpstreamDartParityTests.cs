@@ -23,7 +23,7 @@ public sealed class AnimationControllerUpstreamDartParityTests : UpstreamDartTes
         SchedulerBinding.Instance.ResetEpoch();
     }
 
-    [Fact(DisplayName = "AnimationController dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "AnimationController dispatches memory events")]
     public void AnimationControllerDispatchesMemoryEvents()
     {
         SetUp();
@@ -655,7 +655,7 @@ public sealed class AnimationControllerUpstreamDartParityTests : UpstreamDartTes
         controller.Dispose();
     }
 
-    [Fact(DisplayName = "AnimationBehavior AnimationBehavior.normal runs at 20x speed when animatingTo")]
+    [DebugOnlyFact(DisplayName = "AnimationBehavior AnimationBehavior.normal runs at 20x speed when animatingTo")]
     public void AnimationBehaviorNormalRunsAt20xSpeedWhenAnimatingTo()
     {
         SetUp();

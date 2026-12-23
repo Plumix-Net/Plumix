@@ -387,7 +387,7 @@ public sealed class ImageUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(5.0, imageProvider._lastResolvedConfiguration.DevicePixelRatio);
     }
 
-    [Fact(DisplayName = "Verify Image stops listening to ImageStream")]
+    [DebugOnlyFact(DisplayName = "Verify Image stops listening to ImageStream")]
     public void VerifyImageStopsListeningToImageStream()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -1613,7 +1613,7 @@ public sealed class ImageUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(7, buildCount);
     }
 
-    [Theory(DisplayName = "image source swapping and image disposal with X")]
+    [DebugOnlyTheory(DisplayName = "image source swapping and image disposal with X")]
     [InlineData(DisableMethod.TickerMode)]
     [InlineData(DisableMethod.MediaQuery)]
     public void ImageSourceSwappingAndImageDisposalWithX(DisableMethod disableMethod)
@@ -2398,7 +2398,7 @@ public sealed class ImageUpstreamDartParityTests : UpstreamDartTestBase
         _ = 0 /* golden 'transparent_image.png' */;
     }
 
-    [Fact(DisplayName = "Disposes image handle when disposed")]
+    [DebugOnlyFact(DisplayName = "Disposes image handle when disposed")]
     public void DisposesImageHandleWhenDisposed()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2529,7 +2529,7 @@ public sealed class ImageUpstreamDartParityTests : UpstreamDartTestBase
         Finds.Nothing(Find.ByKey(errorKey));
     }
 
-    [Fact(DisplayName = "Failed image loads in debug mode")]
+    [DebugOnlyFact(DisplayName = "Failed image loads in debug mode")]
     public void FailedImageLoadsInDebugMode()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2551,7 +2551,7 @@ public sealed class ImageUpstreamDartParityTests : UpstreamDartTestBase
         _ = 0 /* golden 'image_test.missing.2.png' */;
     }
 
-    [Fact(DisplayName = "Animated GIFs do not require layout for subsequent frames")]
+    [DebugOnlyFact(DisplayName = "Animated GIFs do not require layout for subsequent frames")]
     public void AnimatedGIFsDoNotRequireLayoutForSubsequentFrames()
     {
         using FrameworkDartTester tester = CreateTester();

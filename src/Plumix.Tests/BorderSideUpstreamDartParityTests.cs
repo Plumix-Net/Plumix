@@ -144,7 +144,7 @@ public sealed class BorderSideUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(side0, BorderSide.Lerp(side2, side1, 2.0));
     }
 
-    [Fact(DisplayName = "BorderSide - toString")]
+    [DebugOnlyFact(DisplayName = "BorderSide - toString")]
     public void BorderSideToString()
     {
         Assert.Equal(

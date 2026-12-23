@@ -382,7 +382,7 @@ public sealed class FloatingActionButtonUpstreamDartParityTests : UpstreamDartTe
         tester.Pump();
     }
 
-    [Fact(DisplayName = "Floating Action Button heroTag - with duplicate")]
+    [DebugOnlyFact(DisplayName = "Floating Action Button heroTag - with duplicate")]
     public void FloatingActionButtonHeroTagWithDuplicate()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -404,7 +404,7 @@ public sealed class FloatingActionButtonUpstreamDartParityTests : UpstreamDartTe
         Assert.Contains("FloatingActionButton", tester.TakeException()!.ToString());
     }
 
-    [Fact(DisplayName = "Floating Action Button heroTag - with duplicate")]
+    [DebugOnlyFact(DisplayName = "Floating Action Button heroTag - with duplicate")]
     public void FloatingActionButtonHeroTagWithDuplicate2()
     {
         using FrameworkDartTester tester = CreateTester();

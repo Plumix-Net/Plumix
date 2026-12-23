@@ -635,7 +635,7 @@ public sealed class BasicUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(aboveBaseline1 - aboveBaseline2, tester.GetTopLeft(Find.ByKey(key2)).Dy);
     }
 
-    [Fact(DisplayName = "UnconstrainedBox UnconstrainedBox toString")]
+    [DebugOnlyFact(DisplayName = "UnconstrainedBox UnconstrainedBox toString")]
     public void UnconstrainedBoxToString()
     {
         Assert.Equal(

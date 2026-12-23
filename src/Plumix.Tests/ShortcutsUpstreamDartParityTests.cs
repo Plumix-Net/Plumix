@@ -778,7 +778,7 @@ public sealed class ShortcutsUpstreamDartParityTests
         Assert.Empty(pressedKeys);
     }
 
-    [Fact(DisplayName = "Shortcuts X dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "Shortcuts X dispatches object creation in constructor")]
     public void XDispatchesObjectCreationInConstructor()
     {
         Assert.Equal(
@@ -1102,7 +1102,7 @@ public sealed class ShortcutsUpstreamDartParityTests
         Assert.Equal("Shortcuts: <My Shortcuts Debug Label>", focusNode.DebugLabel);
     }
 
-    [Fact(DisplayName = "Shortcuts Shortcuts support multiple intents")]
+    [DebugOnlyFact(DisplayName = "Shortcuts Shortcuts support multiple intents")]
     public void ShortcutsSupportMultipleIntents()
     {
         using var tester = new FrameworkDartTester();
@@ -1927,7 +1927,7 @@ public sealed class ShortcutsUpstreamDartParityTests
         token.Dispose();
     }
 
-    [Fact(DisplayName = "ShortcutRegistrar dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "ShortcutRegistrar dispatches object creation in constructor")]
     public void DispatchesObjectCreationInConstructor()
     {
         Assert.Equal(

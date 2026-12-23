@@ -93,7 +93,7 @@ public sealed class RoundedRectangleBorderUpstreamDartParityTests : UpstreamDart
         Assert.Equal(ShapeBorder.Lerp(c10, directional, 0.0), ShapeBorder.Lerp(directional, c10, 1.0));
     }
 
-    [Fact(DisplayName = "RoundedRectangleBorder and CircleBorder")]
+    [DebugOnlyFact(DisplayName = "RoundedRectangleBorder and CircleBorder")]
     public void RoundedRectangleBorderAndCircleBorder()
     {
         var r = new RoundedRectangleBorder(borderRadius: BorderRadius.All(Radius.Circular(10.0)));

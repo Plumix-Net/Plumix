@@ -1047,7 +1047,7 @@ public sealed class BottomSheetUpstreamDartParityTests : UpstreamDartTestBase
     }
 
     // Regression test for https://github.com/flutter/flutter/issues/193944
-    [Fact(DisplayName = "Modal bottom sheet disposes the CurvedAnimations it creates while dragging")]
+    [DebugOnlyFact(DisplayName = "Modal bottom sheet disposes the CurvedAnimations it creates while dragging")]
     public void ModalBottomSheetDisposesTheCurvedAnimationsItCreatesWhileDragging()
     {
         using FrameworkDartTester tester = CreateTester();

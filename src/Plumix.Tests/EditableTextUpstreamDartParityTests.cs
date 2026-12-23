@@ -616,7 +616,7 @@ public sealed class EditableTextUpstreamDartParityTests
             serializedActionName: "TextInputAction.emergencyCall");
     }
 
-    [Fact(DisplayName = "insertContent does not throw and parses data correctly")]
+    [DebugOnlyFact(DisplayName = "insertContent does not throw and parses data correctly")]
     public void InsertContentDoesNotThrowAndParsesDataCorrectly()
     {
         using var tester = new FrameworkDartTester();
@@ -7972,7 +7972,7 @@ public sealed class EditableTextUpstreamDartParityTests
         Assert.Equal("test", formatter.LastOldValue.Text);
     }
 
-    [Fact(DisplayName = "EditableText changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "EditableText changes mouse cursor when hovered")]
     public void EditableTextChangesMouseCursorWhenHovered()
     {
         using var tester = new FrameworkDartTester();
@@ -8142,7 +8142,7 @@ public sealed class EditableTextUpstreamDartParityTests
         Assert.Equal(customTextHeightBehavior, renderObject.TextHeightBehavior);
     }
 
-    [Fact(DisplayName = "Asserts if composing text is not valid")]
+    [DebugOnlyFact(DisplayName = "Asserts if composing text is not valid")]
     public void AssertsIfComposingTextIsNotValid()
     {
         SetUp();
@@ -9439,7 +9439,7 @@ public sealed class EditableTextUpstreamDartParityTests
         Assert.Equal(0, _controller.Selection.BaseOffset);
     }
 
-    [Fact(DisplayName = "the toolbar is disposed when selection changes and there is no selectionControls")]
+    [DebugOnlyFact(DisplayName = "the toolbar is disposed when selection changes and there is no selectionControls")]
     public void TheToolbarIsDisposedWhenSelectionChangesAndThereIsNoSelectionControls()
     {
         using var tester = new FrameworkDartTester();

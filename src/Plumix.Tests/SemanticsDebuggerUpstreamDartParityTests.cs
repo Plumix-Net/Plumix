@@ -207,7 +207,7 @@ public sealed class SemanticsDebuggerUpstreamDartParityTests : UpstreamDartTestB
         Assert.False(valueTop);
     }
 
-    [Fact(DisplayName = "SemanticsDebugger checkbox message")]
+    [DebugOnlyFact(DisplayName = "SemanticsDebugger checkbox message")]
     public void SemanticsDebuggerCheckboxMessage()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -259,7 +259,7 @@ public sealed class SemanticsDebuggerUpstreamDartParityTests : UpstreamDartTestB
                 tester: tester));
     }
 
-    [Fact(DisplayName = "SemanticsDebugger textfield")]
+    [DebugOnlyFact(DisplayName = "SemanticsDebugger textfield")]
     public void SemanticsDebuggerTextfield()
     {
         using FrameworkDartTester tester = CreateTester();

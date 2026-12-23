@@ -565,7 +565,7 @@ public sealed class ProxyBoxParityTests
         Assert.Equal(9.0, capped.GetMinIntrinsicHeight(40.0));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderConstraintsTransformBox_ReportsOverflowAndClipsWhenAsked()
     {
         var child = new HitTestBox(new Size(70, 30));

@@ -35,7 +35,7 @@ public sealed class FoundationDebugUpstreamDartParityTests : UpstreamDartTestBas
         Print.DebugPrint = _originalDebugPrintCallback;
     }
 
-    [Fact(DisplayName = "debugInstrumentAction works with non-failing actions")]
+    [DebugOnlyFact(DisplayName = "debugInstrumentAction works with non-failing actions")]
     public void WorksWithNonFailingActions()
     {
         DebugInstrumentActionSetUp();
@@ -61,7 +61,7 @@ public sealed class FoundationDebugUpstreamDartParityTests : UpstreamDartTestBas
         }
     }
 
-    [Fact(DisplayName = "debugInstrumentAction returns failing future if action throws")]
+    [DebugOnlyFact(DisplayName = "debugInstrumentAction returns failing future if action throws")]
     public void ReturnsFailingFutureIfActionThrows()
     {
         DebugInstrumentActionSetUp();

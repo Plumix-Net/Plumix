@@ -207,7 +207,7 @@ public sealed class TextUpstreamDartParityTests
         Assert.Equal(26.0, largeSize.Height);
     }
 
-    [Fact(DisplayName = "Text throws a nice error message if there's no Directionality")]
+    [DebugOnlyFact(DisplayName = "Text throws a nice error message if there's no Directionality")]
     public void TextThrowsANiceErrorMessageIfTheresNoDirectionality()
     {
         using var tester = new FrameworkDartTester();

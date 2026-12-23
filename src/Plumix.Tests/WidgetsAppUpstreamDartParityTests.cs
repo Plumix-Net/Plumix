@@ -452,7 +452,7 @@ public sealed class WidgetsAppUpstreamDartParityTests
                 [new Locale("tn")], [new Locale("zh"), new Locale("un"), new Locale("en")]));
     }
 
-    [Fact(DisplayName = "WidgetsApp reports an exception if the selected locale isn't supported")]
+    [DebugOnlyFact(DisplayName = "WidgetsApp reports an exception if the selected locale isn't supported")]
     public void WidgetsAppReportsAnExceptionIfTheSelectedLocaleIsntSupported()
     {
         using var tester = new FrameworkDartTester();

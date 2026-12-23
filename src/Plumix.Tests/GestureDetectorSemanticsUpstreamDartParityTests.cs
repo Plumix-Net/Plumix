@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "All registered handlers for the gesture kind are called")]
+    [DebugOnlyFact(DisplayName = "All registered handlers for the gesture kind are called")]
     public void AllRegisteredHandlersForTheGestureKindAreCalled()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -39,7 +39,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "Replacing recognizers should update semantic handlers")]
+    [DebugOnlyFact(DisplayName = "Replacing recognizers should update semantic handlers")]
     public void ReplacingRecognizersShouldUpdateSemanticHandlers()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -127,7 +127,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "RawGestureDetector's custom semantics delegate should correctly call callbacks")]
+    [DebugOnlyFact(DisplayName = "RawGestureDetector's custom semantics delegate should correctly call callbacks")]
     public void ShouldCorrectlyCallCallbacks()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -194,7 +194,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "RawGestureDetector's default semantics delegate should map onTap to a callback that correctly "
         + "calls callbacks")]
     public void ACallbackThatCorrectlyCallsCallbacks()
@@ -256,7 +256,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "RawGestureDetector's default semantics delegate should map onLongPress to a callback that "
         + "correctly calls callbacks")]
     public void RawGestureDetectorsDefaultSemanticsDelegateShouldMapOnLongPressToACallbackThatCo()
@@ -312,7 +312,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "RawGestureDetector's default semantics delegate should map onHorizontalDragUpdate to a callback "
         + "that correctly calls callbacks")]
     public void RawGestureDetectorsDefaultSemanticsDelegateShouldMapOnHorizontalDragUpdateToACal()
@@ -374,7 +374,7 @@ public sealed class GestureDetectorSemanticsUpstreamDartParityTests : UpstreamDa
         semantics.Dispose();
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "RawGestureDetector's default semantics delegate should map onVerticalDragUpdate to a callback that "
         + "correctly calls callbacks")]
     public void RawGestureDetectorsDefaultSemanticsDelegateShouldMapOnVerticalDragUpdateToACallb()

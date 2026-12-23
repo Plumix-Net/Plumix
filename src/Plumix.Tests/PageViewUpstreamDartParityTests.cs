@@ -617,7 +617,7 @@ public sealed class PageViewUpstreamDartParityTests : UpstreamDartTestBase
         TestPageViewWithController(controller, tester, true);
     }
 
-    [Fact(DisplayName = "X handles change of controller value to value")]
+    [DebugOnlyFact(DisplayName = "X handles change of controller value to value")]
     public void ValueToValue()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -630,7 +630,7 @@ public sealed class PageViewUpstreamDartParityTests : UpstreamDartTestBase
         TestPageViewWithController(controller2, tester, true);
     }
 
-    [Fact(DisplayName = "X handles change of controller value to null")]
+    [DebugOnlyFact(DisplayName = "X handles change of controller value to null")]
     public void ValueToNull()
     {
         using FrameworkDartTester tester = CreateTester();

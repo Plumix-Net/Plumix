@@ -555,7 +555,7 @@ public sealed class NavigatorUpstreamDartParityTests
         Assert.Equal("/A", observations[2].Previous);
     }
 
-    [Fact(DisplayName = "X  dispatches memory events")]
+    [DebugOnlyFact(DisplayName = "X  dispatches memory events")]
     public void XDispatchesMemoryEvents()
     {
         using var tester = new FrameworkDartTester();
@@ -1932,7 +1932,7 @@ public sealed class NavigatorUpstreamDartParityTests
         Finds.Nothing(Find.ByKey(keyABC, skipOffstage: false));
     }
 
-    [Fact(DisplayName = "The full initial route has to be matched")]
+    [DebugOnlyFact(DisplayName = "The full initial route has to be matched")]
     public void TheFullInitialRouteHasToBeMatched()
     {
         using var tester = new FrameworkDartTester();

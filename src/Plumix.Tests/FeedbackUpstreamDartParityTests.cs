@@ -51,7 +51,7 @@ public sealed class FeedbackUpstreamDartParityTests : UpstreamDartTestBase
             null);
     }
 
-    [Fact(DisplayName = "Feedback on Android forTap")]
+    [DebugOnlyFact(DisplayName = "Feedback on Android forTap")]
     public void ForTap()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -86,7 +86,7 @@ public sealed class FeedbackUpstreamDartParityTests : UpstreamDartTestBase
         semanticsTester.Dispose();
     }
 
-    [Fact(DisplayName = "Feedback on Android forTap Wrapper")]
+    [DebugOnlyFact(DisplayName = "Feedback on Android forTap Wrapper")]
     public void ForTapWrapper()
     {
         using FrameworkDartTester tester = CreateTester();

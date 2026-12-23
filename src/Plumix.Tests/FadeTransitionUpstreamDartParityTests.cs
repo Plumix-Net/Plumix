@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FadeTransitionUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "FadeTransition")]
+    [DebugOnlyFact(DisplayName = "FadeTransition")]
     public void FadeTransitionTest()
     {
         using FrameworkDartTester tester = CreateTester();

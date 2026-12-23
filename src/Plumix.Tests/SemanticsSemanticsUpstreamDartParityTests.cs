@@ -22,7 +22,7 @@ public sealed class SemanticsSemanticsUpstreamDartParityTests : UpstreamDartTest
         SemanticsNode.DebugResetSemanticsIdCounter();
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "SemanticsNode SemanticsConfiguration can set both string label/value/hint and attributed version")]
     public void SemanticsConfigurationCanSetBothStringLabelValueHintAndAttributedVersion()
     {
@@ -408,7 +408,7 @@ public sealed class SemanticsSemanticsUpstreamDartParityTests : UpstreamDartTest
         }
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "SemanticsNode after markNeedsSemanticsUpdate() all render objects between two semantic boundaries "
         + "are asked for annotations")]
     public void AfterMarkNeedsSemanticsUpdateAllRenderObjectsBetweenTwoSemanticBoundariesAreAske()
@@ -451,7 +451,7 @@ public sealed class SemanticsSemanticsUpstreamDartParityTests : UpstreamDartTest
         Assert.Equal(expectedActions, root.DebugSemantics!.GetSemanticsData().Actions);
     }
 
-    [Fact(DisplayName = "SemanticsNode updateWith marks node as dirty when role changes")]
+    [DebugOnlyFact(DisplayName = "SemanticsNode updateWith marks node as dirty when role changes")]
     public void UpdateWithMarksNodeAsDirtyWhenRoleChanges()
     {
         SetUp();
@@ -468,7 +468,7 @@ public sealed class SemanticsSemanticsUpstreamDartParityTests : UpstreamDartTest
         Assert.True(node.DebugIsDirty);
     }
 
-    [Fact(DisplayName = "SemanticsNode updateWith marks node as dirty when customSemanticsActions changes")]
+    [DebugOnlyFact(DisplayName = "SemanticsNode updateWith marks node as dirty when customSemanticsActions changes")]
     public void UpdateWithMarksNodeAsDirtyWhenCustomSemanticsActionsChanges()
     {
         SetUp();
@@ -744,7 +744,7 @@ public sealed class SemanticsSemanticsUpstreamDartParityTests : UpstreamDartTest
         Assert.Equal(SemanticsHitTestBehavior.Transparent, transparentConfig.Copy().HitTestBehavior);
     }
 
-    [Fact(DisplayName = "SemanticsNode.indexInParent appears in string output")]
+    [DebugOnlyFact(DisplayName = "SemanticsNode.indexInParent appears in string output")]
     public void SemanticsNodeIndexInParentAppearsInStringOutput()
     {
         SetUp();

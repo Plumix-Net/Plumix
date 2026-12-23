@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class NonNormalizedConstraintsUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "Stack parsing in non-normalized constraints error")]
+    [DebugOnlyFact(DisplayName = "Stack parsing in non-normalized constraints error")]
     public void StackParsingInNonNormalizedConstraintsError()
     {
         using FrameworkDartTester tester = CreateTester();

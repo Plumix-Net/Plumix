@@ -402,7 +402,7 @@ public sealed class StackUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(Rect.FromLTWH(0.0, 500.0, 100.0, 100.0), tester.GetRect(Find.ByType<SizedBox>().At(8)));
     }
 
-    [Fact(DisplayName = "Stack error messages")]
+    [DebugOnlyFact(DisplayName = "Stack error messages")]
     public void StackErrorMessages()
     {
         using FrameworkDartTester tester = CreateTester();

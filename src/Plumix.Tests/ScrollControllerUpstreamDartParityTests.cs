@@ -178,7 +178,7 @@ public sealed class ScrollControllerUpstreamDartParityTests : UpstreamDartTestBa
         Assert.True(isScrolling);
     }
 
-    [Fact(DisplayName = "X dispatches object creation in constructor")]
+    [DebugOnlyFact(DisplayName = "X dispatches object creation in constructor")]
     public void XDispatchesObjectCreationInConstructor()
     {
         Assert.Equal(

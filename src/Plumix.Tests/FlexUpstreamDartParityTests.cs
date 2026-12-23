@@ -98,7 +98,7 @@ public sealed class FlexUpstreamDartParityTests : UpstreamDartTestBase
                 ]))));
     }
 
-    [Fact(DisplayName = "Error information is printed correctly")]
+    [DebugOnlyFact(DisplayName = "Error information is printed correctly")]
     public void ErrorInformationIsPrintedCorrectly()
     {
         using FrameworkDartTester tester = CreateTester();

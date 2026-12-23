@@ -244,7 +244,7 @@ public class ViewportPortTests
         Assert.Null(viewport.InvokeDescribeApproximatePaintClip(sliver));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderViewport_Intrinsics_ThrowBecauseTheyWouldInstantiateEveryChild()
     {
         var viewport = new RenderViewport(offset: ViewportOffset.Zero());
@@ -388,7 +388,7 @@ public class ViewportPortTests
         Assert.Equal(700, offset.MaxScrollExtent);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderShrinkWrappingViewport_RejectsAnUnboundedCrossAxis()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();

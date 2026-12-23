@@ -89,7 +89,7 @@ public sealed class BoxUpstreamDartParityTests : UpstreamDartTestBase
         RenderObject.DebugCheckingIntrinsics = false;
     }
 
-    [Fact(DisplayName = "ConstraintsTransformBox throws if the resulting constraints are not normalized")]
+    [DebugOnlyFact(DisplayName = "ConstraintsTransformBox throws if the resulting constraints are not normalized")]
     public void ThrowsIfTheResultingConstraintsAreNotNormalized()
     {
         try
@@ -111,7 +111,7 @@ public sealed class BoxUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName =
+    [DebugOnlyFact(DisplayName =
         "ConstraintsTransformBox overflow is reported when insufficient size is given and clipBehavior is Clip.none")]
     public void OverflowIsReportedWhenInsufficientSizeIsGivenAndClipBehaviorIsClipNone()
     {

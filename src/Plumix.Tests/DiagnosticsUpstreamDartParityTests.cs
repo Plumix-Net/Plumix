@@ -652,7 +652,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
                 + "     TestTree#00000(foo: multi\\nline\\nvalue!)\n");
     }
 
-    [Fact(DisplayName = "bool property test")]
+    [DebugOnlyFact(DisplayName = "bool property test")]
     public void BoolPropertyTest()
     {
         var trueProperty = new DiagnosticsProperty<bool?>("name", true);
@@ -680,7 +680,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
         ValidatePropertyJsonSerialization(missingBool);
     }
 
-    [Fact(DisplayName = "property with tooltip test")]
+    [DebugOnlyFact(DisplayName = "property with tooltip test")]
     public void PropertyWithTooltipTest()
     {
         var withTooltip = new DiagnosticsProperty<string>("name", "value", tooltip: "tooltip");
@@ -690,7 +690,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
         ValidatePropertyJsonSerialization(withTooltip);
     }
 
-    [Fact(DisplayName = "double.infinity serialization test")]
+    [DebugOnlyFact(DisplayName = "double.infinity serialization test")]
     public void DoubleInfinitySerializationTest()
     {
         var infProperty1 = new DoubleProperty("double1", double.PositiveInfinity);
@@ -702,7 +702,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("double2: -Infinity", infProperty2.ToString());
     }
 
-    [Fact(DisplayName = "callback property test")]
+    [DebugOnlyFact(DisplayName = "callback property test")]
     public void CallbackPropertyTest()
     {
         void OnClick()
@@ -720,7 +720,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
         ValidateObjectFlagPropertyJsonSerialization(missing);
     }
 
-    [Fact(DisplayName = "missing callback property test")]
+    [DebugOnlyFact(DisplayName = "missing callback property test")]
     public void MissingCallbackPropertyTest()
     {
         void OnClick()
@@ -740,7 +740,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
         ValidateObjectFlagPropertyJsonSerialization(missing);
     }
 
-    [Fact(DisplayName = "describe bool property")]
+    [DebugOnlyFact(DisplayName = "describe bool property")]
     public void DescribeBoolProperty()
     {
         var yes = new FlagProperty("name", value: true, ifTrue: "YES", ifFalse: "NO", showName: true);
@@ -769,7 +769,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
                 showName: true).Level);
     }
 
-    [Fact(DisplayName = "color property test")]
+    [DebugOnlyFact(DisplayName = "color property test")]
     public void ColorPropertyTest()
     {
         // Add more tests if colorProperty becomes more than a wrapper around
@@ -1111,7 +1111,7 @@ public sealed class DiagnosticsUpstreamDartParityTests : UpstreamDartTestBase
                 propertyStyle: DiagnosticsTreeStyle.ErrorProperty))));
     }
 
-    [Fact(DisplayName = "DiagnosticsProperty for basic types has value in json")]
+    [DebugOnlyFact(DisplayName = "DiagnosticsProperty for basic types has value in json")]
     public void DiagnosticsPropertyForBasicTypesHasValueInJson()
     {
         var intProperty = new DiagnosticsProperty<int?>("int1", 10);

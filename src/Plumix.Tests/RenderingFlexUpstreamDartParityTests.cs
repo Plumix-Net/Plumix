@@ -287,7 +287,7 @@ public sealed class RenderingFlexUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(10.0, flex.GetDryBaseline(BoxConstraints.Loose(size), TextBaseline.Alphabetic));
     }
 
-    [Fact(DisplayName = "Can call methods that check overflow even if overflow value is not set")]
+    [DebugOnlyFact(DisplayName = "Can call methods that check overflow even if overflow value is not set")]
     public void CanCallMethodsThatCheckOverflowEvenIfOverflowValueIsNotSet()
     {
         List<object> exceptions = [];

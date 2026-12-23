@@ -17,7 +17,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MonodragUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "acceptGesture tolerates a null lastPendingEventTimestamp")]
+    [DebugOnlyFact(DisplayName = "acceptGesture tolerates a null lastPendingEventTimestamp")]
     public void AcceptGestureToleratesANullLastPendingEventTimestamp()
     {
         // Regression test for https://github.com/flutter/flutter/issues/112403

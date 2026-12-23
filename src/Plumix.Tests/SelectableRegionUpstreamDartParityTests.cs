@@ -5256,7 +5256,7 @@ public sealed class SelectableRegionUpstreamDartParityTests
         SystemChannels.ContextMenu.SetMockMethodCallHandler(null);
     }
 
-    [Fact(DisplayName = "SelectableRegion applies correct mouse cursors in its empty region")]
+    [DebugOnlyFact(DisplayName = "SelectableRegion applies correct mouse cursors in its empty region")]
     public void SelectableRegionAppliesCorrectMouseCursorsInItsEmptyRegion()
     {
         using var tester = new FrameworkDartTester();
