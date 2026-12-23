@@ -187,7 +187,6 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `Expansible` keeps its body between frames, honors the reverse curve and clips from the center.
 - Fixed: `ExpansionTile` icon color comes from the tile theme; Android accessibility focus block added.
 - Fixed: image provider errors are reported once, silently, after listeners attach.
-- Fixed: `AutomaticKeepAliveClientMixin.Build` re-creates the keep-alive after a move; overrides must call it.
 - Fixed: `Dismissible` and selectable list children stay alive after a move in the tree.
 - `ToString` of theme data, `AnimationStyle` and other diagnosticable records prints like Dart.
 - Breaking: `Scrollbar`, `CupertinoScrollbar` and `ScrollbarThemeData` take the radius as `Radius`.
@@ -197,7 +196,6 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `Form.onWillPop` that awaits a dialog can dismiss the page.
 - Fixed: `FlexibleSpaceBar` in a fixed `AppBar` no longer enlarges its title by 1.5.
 - Fixed: shrink-wrapped scroll views split their semantics into scrolling and pinned panes.
-- Fixed: the modal barrier dismisses on any mouse button and adds no duplicate semantics node.
 - Fixed: `LicensePage` reports license loading errors and shows them without a stack trace.
 - Fixed: `PaginatedDataTable` accepts an infinite `dataRowMaxHeight`.
 - Fixed: button `StyleFrom` results with equal arguments compare equal.
@@ -206,6 +204,43 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: the high contrast light theme falls back as in Flutter; `Typography` debug labels.
 - Fixed: unknown routes throw `FlutterError` with Flutter's text.
 - Breaking: state restoration misuse checks are debug-only `FlutterError`/`AssertionError`, as in Dart.
+- Breaking: `OverlayWidgetBuilder` is gone, `OverlayEntry` takes a `WidgetBuilder` and can be subclassed.
+- Breaking: `RenderStack.GetIntrinsicDimension` has a new signature and is public, as is `LayoutPositionedChild`.
+- Breaking: `RenderAnimatedSize` is public and owns its animation controller, as in Flutter.
+- Breaking: core contract checks that threw `ArgumentException`/`InvalidOperationException` are debug asserts.
+- Breaking: `RawTooltip` needs an `Overlay` ancestor, as in Flutter.
+- Fixed: `SliverMainAxisGroup` keeps `SliverEnsureSemantics` children in semantics, reports offstage children.
+- Fixed: `SliverCrossAxisGroup` throws Flutter's debug error when it runs out of cross-axis extent.
+- Fixed: `ModalBarrier` dismisses on a tap by any pointer button and adds no extra tap semantics.
+- Fixed: `StretchEffect` stretches from the correct edge in right-to-left horizontal scrollables.
+- Fixed: `Dismissible` honors `TickerMode` and reports a dismissed widget that stays in the tree.
+- Fixed: `AutomaticKeepAliveClientMixin` asks for keep-alive again on every build, as after a reparent.
+- Fixed: `Draggable` uses multi-drag recognizers: touch slop, long-press haptics, several pointers, velocity.
+- Fixed: `Overlay` lays out positioned entries without clamping them, has intrinsics and baselines.
+- Fixed: `Overlay.Of` stops at a `LookupBoundary`; inserting an entry twice throws Flutter's error.
+- Fixed: `Positioned` works in `OverlayPortal.WithLayoutBuilder`; hit tests and transforms include its offset.
+- Fixed: overlay entries keep their state when moved to another `Overlay`; routes are disposed after unmounting.
+- Fixed: semantics dumps list the overlay child under a childless `OverlayPortal`.
+- Fixed: `Actions.Invoke` without a mapping throws only in debug; `Actions` notifies only when its map changes.
+- Fixed: `FlutterAction` is diagnosticable, reports listener errors, asserts on mutually recursive overrides.
+- Fixed: `RawAutocomplete` follows Flutter's focus, shortcut and dismiss handling.
+- Fixed: `RawTooltip` follows Flutter's trigger, hover and dismiss rules, also for mouse taps and long presses.
+- Fixed: a text field that a lazy list keeps alive still loses focus on a tap outside of it.
+- Fixed: `AnimatedSize` has a dry layout and baseline and honors `TickerMode`.
+- Fixed: `Wrap` reports intrinsic sizes, dry layout and baselines and asserts on a missing text direction.
+- Fixed: `GlobalObjectKey` compares numbers, booleans and enums by value.
+- Fixed: `AnimatedList`/`AnimatedGrid` do not rebuild on every tick; a removed new item keeps its duration.
+- Fixed: `AnimatedSwitcher` does not duplicate a keyed child that comes back during its exit animation.
+- Fixed: equal `ImageFilter` matrices compare equal; `ImageFilter` has Flutter's `ToString`.
+- Fixed: text editing deltas keep the selection's affinity and direction.
+- Fixed: a predictive back event with an unknown swipe edge throws instead of counting as a left swipe.
+- Fixed: `LinearBorder` and `Placeholder` paint the same paths as Flutter.
+- Fixed: `Border`, `BorderDirectional` and `BoxBorder.Lerp` report Flutter's debug errors.
+- Fixed: `RoundedSuperellipseBorder`'s morph to a circle has Flutter's equality and `ToString`.
+- Fixed: fixed-extent sliver lists no longer mark their children's size as used by the parent.
+- `KeepAliveNotification` takes any `IListenable`; using a handle twice or after disposal is a debug error.
+- `RenderViewport.UseTwoPaneSemantics`/`ExcludeFromScrolling` and the sliver padding edges are public.
+- `StarBorder` and `MemoryImage` can be subclassed; `Tween` lerps the alignment classes.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks
