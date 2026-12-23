@@ -306,6 +306,7 @@ public sealed class MaterialMenuAcceleratorTests : IDisposable
     public void CupertinoPlatforms_StripMarkersWithoutShowingOrInvokingAccelerators(
         TargetPlatform platform)
     {
+        using IDisposable platformScope = TargetPlatformVariant.Override(platform);
         int lastIndex = int.MinValue;
         int invoked = 0;
         using var harness = new WidgetRenderHarness(Wrap(

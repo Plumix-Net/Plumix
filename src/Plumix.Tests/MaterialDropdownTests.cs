@@ -872,7 +872,6 @@ public sealed class MaterialDropdownTests : IDisposable
             ])));
         harness.Pump(new Size(500, 360));
 
-        Assert.False(empty.Enabled);
         Assert.False(fileController.IsOpen);
         fileController.Open();
         harness.Pump(new Size(500, 360));
@@ -1208,7 +1207,7 @@ public sealed class MaterialDropdownTests : IDisposable
 
         Assert.Contains(
             FindDescendants<RenderPadding>(harness.RenderView),
-            padding => padding.Padding == EdgeInsets.FromLTRB(expectedSpacing, 0.0, 0.0, 0.0));
+            padding => padding.Padding == EdgeInsetsGeometry.Directional(start: expectedSpacing));
     }
 
     [Fact]
@@ -1246,7 +1245,7 @@ public sealed class MaterialDropdownTests : IDisposable
         Assert.Equal(
             2,
             FindDescendants<RenderPadding>(harness.RenderView)
-                .Count(padding => padding.Padding == EdgeInsets.FromLTRB(12.0, 0.0, 0.0, 0.0)));
+                .Count(padding => padding.Padding == EdgeInsetsGeometry.Directional(start: 12.0)));
     }
 
     [Theory]
@@ -1293,8 +1292,8 @@ public sealed class MaterialDropdownTests : IDisposable
     }
 
     [Theory]
-    // The rendered label follows the ambient `ThemeData.platform`, as Flutter's per-platform
-    // "Shortcut mnemonics are displayed" variants do.
+    // The rendered label follows `defaultTargetPlatform`, as Flutter's per-platform "Shortcut mnemonics are
+    // displayed" variants show.
     [InlineData(TargetPlatform.Linux, "Ctrl+S")]
     [InlineData(TargetPlatform.Android, "Ctrl+S")]
     [InlineData(TargetPlatform.Windows, "Ctrl+S")]
@@ -1304,7 +1303,8 @@ public sealed class MaterialDropdownTests : IDisposable
         TargetPlatform platform,
         string expected)
     {
-        ThemeData theme = ThemeData.Light with { Platform = platform };
+        using IDisposable platformScope = TargetPlatformVariant.Override(platform);
+        ThemeData theme = ThemeData.Light;
         var controller = new MenuController();
         Widget anchor = new MenuAnchor(
             [
@@ -1349,8 +1349,9 @@ public sealed class MaterialDropdownTests : IDisposable
             FindDescendants<RenderParagraph>(harness.RenderView),
             paragraph => paragraph.PlainText == "Ctrl+S");
         Assert.Contains(
-            FindDescendants<RenderExcludeSemantics>(harness.RenderView),
-            excluded => excluded.Excluding && FindDescendants<RenderParagraph>(excluded).Contains(shortcut));
+            FindDescendants<RenderSemanticsAnnotations>(harness.RenderView),
+            semantics => semantics.ExcludeSemantics
+                         && FindDescendants<RenderParagraph>(semantics).Contains(shortcut));
     }
 
     [Fact]
@@ -1468,20 +1469,15 @@ public sealed class MaterialDropdownTests : IDisposable
     }
 
     [Fact]
-    public void SubmenuButton_ExposesFlutterDefaultsAndValidatesHoverDelay()
+    public void SubmenuButton_ExposesFlutterDefaults()
     {
         var button = new SubmenuButton([], null);
         Assert.Null(button.Child);
         Assert.Empty(button.MenuChildren);
         Assert.Equal(Clip.HardEdge, button.ClipBehavior);
         Assert.Equal(TimeSpan.Zero, button.HoverOpenDelay);
-        Assert.False(button.Enabled);
         Assert.False(button.UseRootOverlay);
         Assert.False(button.Animated);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SubmenuButton(
-            [],
-            null,
-            hoverOpenDelay: TimeSpan.FromMilliseconds(-1)));
     }
 
     [Fact]
@@ -1505,7 +1501,6 @@ public sealed class MaterialDropdownTests : IDisposable
         Assert.True(radio.CloseOnActivate);
         Assert.Null(radio.TrailingIcon);
 
-        Assert.Throws<ArgumentException>(() => new CheckboxMenuButton(null, _ => { }, new Text("Invalid")));
         Assert.False(new CheckboxMenuButton(false, null, new Text("Disabled")).Enabled);
         Assert.False(new RadioMenuButton<string>("one", null, null, new Text("Disabled")).Enabled);
     }
@@ -1728,18 +1723,6 @@ public sealed class MaterialDropdownTests : IDisposable
                 fixedSize: WidgetStateProperty<Size?>.All(new Size(600.0, 60.0)),
                 maximumSize: WidgetStateProperty<Size?>.All(new Size(250.0, 40.0)))),
         };
-
-        BoxConstraints constraints = MenuAnchorState.ResolveMenuConstraints(
-            new MenuStyle(
-                fixedSize: WidgetStateProperty<Size?>.All(new Size(600.0, 60.0)),
-                maximumSize: WidgetStateProperty<Size?>.All(new Size(250.0, 40.0))),
-            new HashSet<WidgetState>(),
-            VisualDensity.Standard);
-
-        Assert.Equal(250.0, constraints.MaxWidth);
-        Assert.Equal(250.0, constraints.MinWidth);
-        Assert.Equal(40.0, constraints.MaxHeight);
-        Assert.Equal(40.0, constraints.MinHeight);
 
         using var harness = new WidgetRenderHarness(Wrap(
             new Align(

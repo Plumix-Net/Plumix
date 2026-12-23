@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.Rendering;
@@ -136,7 +137,7 @@ public class MenuAnchor : StatefulWidget
         Controller = controller;
         ChildFocusNode = childFocusNode;
         Style = style;
-        AlignmentOffset = alignmentOffset ?? default;
+        AlignmentOffset = alignmentOffset ?? Offset.Zero;
         ReservedPadding = reservedPadding;
         LayerLink = layerLink;
         ClipBehavior = clipBehavior;
@@ -164,7 +165,11 @@ public class MenuAnchor : StatefulWidget
     public MenuController? Controller { get; }
     public FocusNode? ChildFocusNode { get; }
     public MenuStyle? Style { get; }
-    public Offset AlignmentOffset { get; }
+    /// <summary>
+    /// The offset of the menu relative to the alignment origin. Dart's parameter defaults to zero, and null means
+    /// zero too.
+    /// </summary>
+    public Offset? AlignmentOffset { get; }
     public EdgeInsetsGeometry? ReservedPadding { get; }
     public LayerLink? LayerLink { get; }
     public Clip ClipBehavior { get; }
@@ -177,6 +182,9 @@ public class MenuAnchor : StatefulWidget
     public Action<AnimationStatus>? OnAnimationStatusChanged { get; }
 
     public override State CreateState() => new MenuAnchorState();
+
+    public override List<DiagnosticsNode> DebugDescribeChildren() =>
+        [.. MenuChildren.Select(static child => child.ToDiagnosticsNode())];
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
@@ -191,97 +199,84 @@ public class MenuAnchor : StatefulWidget
 
 internal class MenuAnchorState : State<MenuAnchor>
 {
-    private readonly List<Widget> _menuChildren = [];
-    private readonly List<CurvedAnimation> _cachedAnimations = [];
-    private AnimationController _animationController = null!;
     private MenuController? _internalMenuController;
-    private MenuAnchorState? _anchorParent;
-
-    internal FocusScopeNode MenuScopeNode { get; } = new();
-
-    internal CurvedAnimation HeightAnimation { get; private set; } = null!;
-
-    internal CurvedAnimation OpacityAnimation { get; private set; } = null!;
-
-    internal MenuController MenuController => CurrentAnchor.Controller ?? _internalMenuController!;
-
-    internal MenuAnchorState? AnchorParent => _anchorParent;
-
-    internal IReadOnlyList<Widget> ResolvedMenuChildren => _menuChildren;
-
-    internal AnimationStatus AnimationStatus => _animationController.Status;
+    private AnimationController? _lazyAnimationController;
+    private CurvedAnimation? _heightAnimation;
+    private CurvedAnimation? _opacityAnimation;
+    private List<Widget> _menuChildren = [];
+    private List<CurvedAnimation> _cachedAnimations = [];
 
     /// <summary>The axis the panel of this anchor lays its children out along.</summary>
     internal virtual Axis Orientation => Axis.Vertical;
 
-    internal Axis AnchorParentOrientation => _anchorParent?.Orientation ?? Axis.Horizontal;
+    internal MenuController MenuController => Widget.Controller ?? _internalMenuController!;
+
+    internal FocusScopeNode MenuScopeNode { get; } = new();
+
+    protected AnimationController AnimationController => _lazyAnimationController ??= new AnimationController(vsync: this);
+
+    internal CurvedAnimation HeightAnimation => _heightAnimation ??= new CurvedAnimation(
+        AnimationController,
+        MenuConstants.PanelHeightForwardCurve,
+        MenuConstants.PanelHeightReverseCurve);
+
+    internal CurvedAnimation OpacityAnimation => _opacityAnimation ??= new CurvedAnimation(
+        AnimationController,
+        MenuConstants.PanelOpacityForwardCurve,
+        MenuConstants.PanelOpacityReverseCurve);
+
+    internal MenuAnchorState? AnchorParent => MaybeOf(Context);
 
     internal bool IsSubmenu => MenuController.MaybeOf(Context) is not null;
 
-    internal bool IsClosing => _animationController.Status == Plumix.AnimationStatus.Reverse;
-
     internal bool IsClosingOrClosed =>
-        _animationController.Status is Plumix.AnimationStatus.Reverse or Plumix.AnimationStatus.Dismissed;
+        AnimationController.Status is AnimationStatus.Dismissed or AnimationStatus.Reverse;
+
+    internal bool IsClosing => AnimationController.Status == AnimationStatus.Reverse;
 
     internal MenuAnchorState RootAnchor
     {
         get
         {
             MenuAnchorState anchor = this;
-            while (anchor._anchorParent is not null)
+            while (anchor.AnchorParent is { } parent)
             {
-                anchor = anchor._anchorParent;
+                anchor = parent;
             }
 
             return anchor;
         }
     }
 
-    internal MenuAnchor CurrentAnchor => (MenuAnchor)StateWidget;
-
     public override void InitState()
     {
-        if (CurrentAnchor.Controller is null)
+        base.InitState();
+        ResolveAnimationController();
+        ResolveMenuItems();
+        AnimationController.AddStatusListener(HandleAnimationStatusChanged);
+
+        if (Widget.Controller is null)
         {
             _internalMenuController = new MenuController();
         }
-
-        _animationController = new AnimationController(duration: TimeSpan.FromMilliseconds(1), vsync: this);
-        ResolveAnimationController();
-        _animationController.AddStatusListener(HandleAnimationStatusChanged);
-        HeightAnimation = new CurvedAnimation(
-            _animationController,
-            MenuConstants.PanelHeightForwardCurve,
-            MenuConstants.PanelHeightReverseCurve);
-        OpacityAnimation = new CurvedAnimation(
-            _animationController,
-            MenuConstants.PanelOpacityForwardCurve,
-            MenuConstants.PanelOpacityReverseCurve);
-        ResolveMenuItems();
-    }
-
-    public override void DidChangeDependencies()
-    {
-        _anchorParent = MenuAnchorScope.MaybeOf(Context)?.State;
     }
 
     public override void DidUpdateWidget(MenuAnchor oldWidget)
     {
-        var previous = (MenuAnchor)oldWidget;
-        if (!ReferenceEquals(previous.Controller, CurrentAnchor.Controller))
+        base.DidUpdateWidget(oldWidget);
+        if (!ReferenceEquals(oldWidget.Controller, Widget.Controller))
         {
-            _internalMenuController = CurrentAnchor.Controller is null ? new MenuController() : null;
+            _internalMenuController = Widget.Controller is null ? new MenuController() : null;
         }
 
-        if (previous.Animated != CurrentAnchor.Animated)
-        {
-            ResolveAnimationController();
-        }
-
-        if (previous.Animated != CurrentAnchor.Animated
-            || !ReferenceEquals(previous.MenuChildren, CurrentAnchor.MenuChildren))
+        if (oldWidget.Animated != Widget.Animated || !ReferenceEquals(Widget.MenuChildren, oldWidget.MenuChildren))
         {
             ResolveMenuItems();
+        }
+
+        if (oldWidget.Animated != Widget.Animated)
+        {
+            ResolveAnimationController();
         }
     }
 
@@ -293,159 +288,79 @@ internal class MenuAnchorState : State<MenuAnchor>
             animation.Dispose();
         }
 
-        _cachedAnimations.Clear();
         _internalMenuController = null;
         MenuScopeNode.Dispose();
         HeightAnimation.Dispose();
         OpacityAnimation.Dispose();
-        _animationController.RemoveStatusListener(HandleAnimationStatusChanged);
-        _animationController.Stop();
-        _animationController.Dispose();
-
+        AnimationController.Stop();
+        AnimationController.Dispose();
         base.Dispose();
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        Widget result = new MenuAnchorScope(
-            state: this,
-            animationStatus: _animationController.Status,
-            child: new RawMenuAnchor(
-                controller: MenuController,
-                overlayBuilder: BuildOverlay,
-                childFocusNode: CurrentAnchor.ChildFocusNode,
-                consumeOutsideTaps: CurrentAnchor.ConsumeOutsideTap,
-                onOpen: CurrentAnchor.OnOpen,
-                onClose: CurrentAnchor.OnClose,
-                onOpenRequested: HandleMenuOpenRequest,
-                onCloseRequested: HandleMenuCloseRequest,
-                useRootOverlay: CurrentAnchor.UseRootOverlay,
-                builder: CurrentAnchor.Builder is null
-                    ? null
-                    : (anchorContext, controller, child) =>
-                        CurrentAnchor.Builder(anchorContext, controller, child),
-                child: CurrentAnchor.Child));
-
-        if (CurrentAnchor.LayerLink is not null)
-        {
-            result = new CompositedTransformTarget(CurrentAnchor.LayerLink, result);
-        }
-
-        return result;
-    }
-
-    /// <summary>Focuses the widget the menu is anchored to, when one was supplied.</summary>
-    internal void FocusButton()
-    {
-        CurrentAnchor.ChildFocusNode?.RequestFocus();
-    }
-
-    internal void FocusFirstMenuItem()
-    {
-        FocusTraversalPolicy policy = ResolveTraversalPolicy();
-        policy.FindFirstFocus(MenuScopeNode, ignoreCurrentFocus: true)?.RequestFocus();
-    }
-
-    internal void FocusLastMenuItem()
-    {
-        FocusTraversalPolicy policy = ResolveTraversalPolicy();
-        policy.FindLastFocus(MenuScopeNode, ignoreCurrentFocus: true)?.RequestFocus();
-    }
-
-    internal static BoxConstraints ResolveMenuConstraints(
-        MenuStyle style,
-        IReadOnlySet<WidgetState> state,
-        VisualDensity density)
-    {
-        Size minimum = style.MinimumSize?.Resolve(state) ?? default;
-        Size maximum = style.MaximumSize?.Resolve(state)
-                       ?? new Size(double.PositiveInfinity, double.PositiveInfinity);
-        var constraints = new BoxConstraints(
-            MinWidth: minimum.Width,
-            MaxWidth: maximum.Width,
-            MinHeight: minimum.Height,
-            MaxHeight: maximum.Height);
-        constraints = density.EffectiveConstraints(constraints);
-        Size? fixedSize = style.FixedSize?.Resolve(state);
-        if (fixedSize.HasValue)
-        {
-            // Flutter constrains the fixed size first, so a fixed size outside the min/max window is
-            // clamped rather than winning outright.
-            Size size = constraints.Constrain(fixedSize.Value);
-            double? width = double.IsFinite(size.Width) ? size.Width : null;
-            double? height = double.IsFinite(size.Height) ? size.Height : null;
-            constraints = constraints.Tighten(width, height);
-        }
-
-        return constraints;
-    }
-
-    private FocusTraversalPolicy ResolveTraversalPolicy()
-    {
-        return Mounted
-            ? FocusTraversalGroup.MaybeOf(Context) ?? new ReadingOrderTraversalPolicy()
-            : new ReadingOrderTraversalPolicy();
     }
 
     private void ResolveAnimationController()
     {
-        _animationController.Duration = CurrentAnchor.Animated
-            ? MenuConstants.OpeningDuration
-            : TimeSpan.Zero;
-        _animationController.ReverseDuration = CurrentAnchor.Animated
-            ? MenuConstants.ClosingDuration
-            : TimeSpan.Zero;
+        AnimationController.Duration = Widget.Animated ? MenuConstants.OpeningDuration : TimeSpan.Zero;
+        AnimationController.ReverseDuration = Widget.Animated ? MenuConstants.ClosingDuration : TimeSpan.Zero;
     }
 
     private void ResolveMenuItems()
     {
-        _menuChildren.Clear();
+        _menuChildren = [];
         foreach (CurvedAnimation animation in _cachedAnimations)
         {
             animation.Dispose();
         }
 
-        _cachedAnimations.Clear();
-        int itemCount = CurrentAnchor.MenuChildren.Count;
+        _cachedAnimations = [];
+        int itemCount = Widget.MenuChildren.Count;
         if (itemCount == 0)
         {
             return;
         }
 
-        if (!CurrentAnchor.Animated)
+        if (!Widget.Animated)
         {
-            _menuChildren.AddRange(CurrentAnchor.MenuChildren);
+            _menuChildren.AddRange(Widget.MenuChildren);
             return;
         }
 
         for (int index = 0; index < itemCount; index++)
         {
             (Curve forwardCurve, Curve reverseCurve) = MenuConstants.ItemFadeCurves(index, itemCount);
-            var animation = new CurvedAnimation(_animationController, forwardCurve, reverseCurve);
+            var animation = new CurvedAnimation(AnimationController, forwardCurve, reverseCurve);
             _cachedAnimations.Add(animation);
             _menuChildren.Add(new FadeTransition(
                 opacity: animation,
                 alwaysIncludeSemantics: true,
-                child: CurrentAnchor.MenuChildren[index]));
+                child: Widget.MenuChildren[index]));
         }
+    }
+
+    private void HandleAnimationStatusChanged(AnimationStatus status)
+    {
+        // Rebuild to update IsClosingOrClosed and notify dependents of AnimationStatus changes.
+        SetState(static () => { });
+        Widget.OnAnimationStatusChanged?.Invoke(status);
     }
 
     private void HandleMenuOpenRequest(Offset? position, Action showOverlay)
     {
-        if (_anchorParent?.IsClosing ?? false)
+        // If this menu's parent is closing, submenus should not open. This prevents a submenu calling
+        // MenuController.Open() after a parent menu has started closing.
+        if (AnchorParent?.IsClosing ?? false)
         {
             return;
         }
 
         showOverlay();
-        if (_animationController.Status.IsForwardOrCompleted())
+        if (AnimationController.IsForwardOrCompleted)
         {
             return;
         }
 
-        RunOpenAnimation();
+        AnimationController.Forward();
 
-        if (IsSubmenu || CurrentAnchor.ChildFocusNode is not null)
+        if (IsSubmenu || Widget.ChildFocusNode is not null)
         {
             return;
         }
@@ -453,7 +368,7 @@ internal class MenuAnchorState : State<MenuAnchor>
         FocusScopeNode scope = FocusScope.Of(Context);
         BuildContext? focusedContext = scope.FocusedChild?.Context;
         bool isAnchorFocused = focusedContext is not null
-                               && ReferenceEquals(MenuAnchorScope.MaybeOf(focusedContext)?.State.RootAnchor, this);
+                               && ReferenceEquals(MaybeOf(focusedContext)?.RootAnchor, this);
         if (isAnchorFocused)
         {
             return;
@@ -473,93 +388,117 @@ internal class MenuAnchorState : State<MenuAnchor>
 
     private void HandleMenuCloseRequest(Action hideOverlay)
     {
-        if (!_animationController.Status.IsForwardOrCompleted())
+        if (!AnimationController.IsForwardOrCompleted)
         {
             return;
         }
 
-        _pendingHideOverlay = hideOverlay;
-        RunCloseAnimation();
+        AnimationController.Reverse().WhenComplete(hideOverlay);
     }
 
-    private Action? _pendingHideOverlay;
-
-    private void RunOpenAnimation()
+    public override Widget Build(BuildContext context)
     {
-        _pendingHideOverlay = null;
-        if (CurrentAnchor.Animated)
+        Widget child = new MenuAnchorScope(
+            state: this,
+            animationStatus: AnimationController.Status,
+            child: new RawMenuAnchor(
+                onOpenRequested: HandleMenuOpenRequest,
+                onCloseRequested: HandleMenuCloseRequest,
+                useRootOverlay: Widget.UseRootOverlay,
+                onOpen: Widget.OnOpen,
+                onClose: Widget.OnClose,
+                consumeOutsideTaps: Widget.ConsumeOutsideTap,
+                controller: MenuController,
+                childFocusNode: Widget.ChildFocusNode,
+                overlayBuilder: BuildOverlay,
+                builder: Widget.Builder is { } builder ? builder.Invoke : null,
+                child: Widget.Child));
+
+        if (Widget.LayerLink is null)
         {
-            _animationController.Forward();
-            return;
+            return child;
         }
 
-        _animationController.Stop();
-        _animationController.SetValue(1.0);
-        HandleAnimationStatusChanged(Plumix.AnimationStatus.Completed);
+        return new CompositedTransformTarget(Widget.LayerLink, child);
     }
 
-    private void RunCloseAnimation()
-    {
-        if (CurrentAnchor.Animated)
-        {
-            _animationController.Reverse();
-            return;
-        }
-
-        _animationController.Stop();
-        _animationController.SetValue(0.0);
-        HandleAnimationStatusChanged(Plumix.AnimationStatus.Dismissed);
-    }
-
-    private void HandleAnimationStatusChanged(AnimationStatus status)
-    {
-        if (Mounted)
-        {
-            SetState(static () => { });
-        }
-
-        if (status == Plumix.AnimationStatus.Dismissed && _pendingHideOverlay is { } hideOverlay)
-        {
-            _pendingHideOverlay = null;
-            hideOverlay();
-        }
-
-        CurrentAnchor.OnAnimationStatusChanged?.Invoke(status);
-    }
-
-    private Widget BuildOverlay(BuildContext context, RawMenuOverlayInfo info)
+    private Widget BuildOverlay(BuildContext context, RawMenuOverlayInfo position)
     {
         Widget submenu = new Submenu(
-            anchor: this,
             fadeAnimation: OpacityAnimation,
             heightAnimation: HeightAnimation,
-            layerLink: CurrentAnchor.LayerLink,
-            menuStyle: CurrentAnchor.Style,
-            clipBehavior: CurrentAnchor.ClipBehavior,
+            layerLink: Widget.LayerLink,
+            consumeOutsideTaps: Widget.ConsumeOutsideTap,
+            menuScopeNode: MenuScopeNode,
+            menuStyle: Widget.Style,
+            clipBehavior: Widget.ClipBehavior,
             menuChildren: _menuChildren,
-            crossAxisUnconstrained: CurrentAnchor.CrossAxisUnconstrained,
-            menuPosition: info,
-            alignmentOffset: CurrentAnchor.AlignmentOffset,
-            reservedPadding: CurrentAnchor.ReservedPadding
-                             ?? EdgeInsetsGeometry.All(MenuConstants.MenuViewPadding));
+            crossAxisUnconstrained: Widget.CrossAxisUnconstrained,
+            menuPosition: position,
+            anchor: this,
+            alignmentOffset: Widget.AlignmentOffset ?? Offset.Zero,
+            reservedPadding: Widget.ReservedPadding ?? EdgeInsets.All(MenuConstants.MenuViewPadding));
 
         // Only inject the semantics node if a label is provided.
-        if (CurrentAnchor.SemanticLabel is not null)
+        if (Widget.SemanticLabel is not null)
         {
             submenu = new Semantics(
                 container: true,
                 explicitChildNodes: true,
-                label: CurrentAnchor.SemanticLabel,
+                label: Widget.SemanticLabel,
                 child: submenu);
         }
 
-        bool closing = IsClosingOrClosed;
+        // ExcludeSemantics, ExcludeFocus, and IgnorePointer are used to effectively disable all interactions with
+        // the menu while it is closing. An animated menu should behave the same as a menu without animations.
+        // Focus should be able to move to a menu as soon as it starts to open, and a menu should not be
+        // interactive as soon as it starts to close.
         return new ExcludeSemantics(
-            excluding: closing,
+            excluding: IsClosingOrClosed,
             child: new IgnorePointer(
-                ignoring: closing,
-                child: new ExcludeFocus(excluding: closing, child: submenu)));
+                ignoring: IsClosingOrClosed,
+                child: new ExcludeFocus(excluding: IsClosingOrClosed, child: submenu)));
     }
+
+    /// <summary>Focuses the widget the menu is anchored to, when one was supplied.</summary>
+    internal void FocusButton()
+    {
+        Widget.ChildFocusNode?.RequestFocus();
+    }
+
+    internal void FocusFirstMenuItem()
+    {
+        if (MenuScopeNode.Context?.Mounted != true)
+        {
+            return;
+        }
+
+        FocusTraversalPolicy policy =
+            FocusTraversalGroup.MaybeOf(MenuScopeNode.Context) ?? new ReadingOrderTraversalPolicy();
+        policy.FindFirstFocus(MenuScopeNode, ignoreCurrentFocus: true)?.RequestFocus();
+    }
+
+    internal void FocusLastMenuItem()
+    {
+        if (MenuScopeNode.Context?.Mounted != true)
+        {
+            return;
+        }
+
+        FocusTraversalPolicy policy =
+            FocusTraversalGroup.MaybeOf(MenuScopeNode.Context) ?? new ReadingOrderTraversalPolicy();
+        policy.FindLastFocus(MenuScopeNode, ignoreCurrentFocus: true).RequestFocus();
+    }
+
+    /// <summary>Returns the nearest anchor state without creating a dependency.</summary>
+    internal static MenuAnchorState? MaybeOf(BuildContext context) =>
+        context.GetInheritedWidgetOfExactType<MenuAnchorScope>()?.State;
+
+    /// <summary>Returns the nearest anchor's animation status, creating a dependency on it.</summary>
+    internal static AnimationStatus? MaybeAnimationStatusOf(BuildContext context) =>
+        context.DependOnInheritedWidgetOfExactType<MenuAnchorScope>()?.AnimationStatus;
+
+    public override string ToString() => Diagnostics.DescribeIdentity(this);
 }
 
 /// <summary>Publishes the nearest Material menu anchor and its animation status to descendants.</summary>
@@ -575,16 +514,12 @@ internal sealed class MenuAnchorScope : InheritedWidget
 
     public AnimationStatus AnimationStatus { get; }
 
-    public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
-        ((MenuAnchorScope)oldWidget).AnimationStatus != AnimationStatus;
-
-    /// <summary>Returns the nearest anchor scope without creating a dependency.</summary>
-    public static MenuAnchorScope? MaybeOf(BuildContext context) =>
-        context.GetInheritedWidgetOfExactType<MenuAnchorScope>();
-
-    /// <summary>Returns the nearest anchor's animation status, creating a dependency on it.</summary>
-    public static AnimationStatus? MaybeAnimationStatusOf(BuildContext context) =>
-        context.DependOnInheritedWidgetOfExactType<MenuAnchorScope>()?.AnimationStatus;
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
+    {
+        var oldScope = (MenuAnchorScope)oldWidget;
+        Debug.Assert(ReferenceEquals(oldScope.State, State), "The state of a MenuAnchor should not change.");
+        return oldScope.AnimationStatus != AnimationStatus;
+    }
 }
 
 /// <summary>The overlay content of an open <see cref="MenuAnchor"/>.</summary>
@@ -592,82 +527,92 @@ internal sealed class Submenu : StatelessWidget
 {
     public Submenu(
         MenuAnchorState anchor,
-        Animation<double> fadeAnimation,
-        Animation<double> heightAnimation,
         LayerLink? layerLink,
         MenuStyle? menuStyle,
-        Clip clipBehavior,
-        IReadOnlyList<Widget> menuChildren,
-        bool crossAxisUnconstrained,
         RawMenuOverlayInfo menuPosition,
         Offset alignmentOffset,
+        bool consumeOutsideTaps,
+        Clip clipBehavior,
+        IReadOnlyList<Widget> menuChildren,
+        FocusScopeNode menuScopeNode,
+        Animation<double> fadeAnimation,
+        Animation<double> heightAnimation,
         EdgeInsetsGeometry reservedPadding,
-        Key? key = null) : base(key)
+        bool crossAxisUnconstrained = true)
     {
         Anchor = anchor;
-        FadeAnimation = fadeAnimation;
-        HeightAnimation = heightAnimation;
         LayerLink = layerLink;
         MenuStyle = menuStyle;
-        ClipBehavior = clipBehavior;
-        MenuChildren = menuChildren;
-        CrossAxisUnconstrained = crossAxisUnconstrained;
         MenuPosition = menuPosition;
         AlignmentOffset = alignmentOffset;
+        ConsumeOutsideTaps = consumeOutsideTaps;
+        ClipBehavior = clipBehavior;
+        CrossAxisUnconstrained = crossAxisUnconstrained;
+        MenuChildren = menuChildren;
+        MenuScopeNode = menuScopeNode;
+        FadeAnimation = fadeAnimation;
+        HeightAnimation = heightAnimation;
         ReservedPadding = reservedPadding;
     }
 
+    public FocusScopeNode MenuScopeNode { get; }
+    public RawMenuOverlayInfo MenuPosition { get; }
     public MenuAnchorState Anchor { get; }
-    public Animation<double> FadeAnimation { get; }
-    public Animation<double> HeightAnimation { get; }
     public LayerLink? LayerLink { get; }
     public MenuStyle? MenuStyle { get; }
-    public Clip ClipBehavior { get; }
-    public IReadOnlyList<Widget> MenuChildren { get; }
-    public bool CrossAxisUnconstrained { get; }
-    public RawMenuOverlayInfo MenuPosition { get; }
+    public bool ConsumeOutsideTaps { get; }
     public Offset AlignmentOffset { get; }
+    public Clip ClipBehavior { get; }
+    public bool CrossAxisUnconstrained { get; }
+    public IReadOnlyList<Widget> MenuChildren { get; }
+    public Animation<double> FadeAnimation { get; }
+    public Animation<double> HeightAnimation { get; }
     public EdgeInsetsGeometry ReservedPadding { get; }
 
     public override Widget Build(BuildContext context)
     {
-        ThemeData theme = Theme.Of(context);
+        // Use the text direction of the context where the button is.
         TextDirection textDirection = Directionality.Of(context);
-        MenuStyle defaults = Anchor.AnchorParentOrientation == Axis.Vertical
-            ? new MenuDefaultsM3(context)
-            : new MenuBarDefaultsM3(context);
-        MenuStyle? themeStyle = Anchor.AnchorParentOrientation == Axis.Vertical
-            ? MenuTheme.Of(context).Style
-            : MenuBarTheme.Of(context).Style;
-        MenuStyle resolved = (MenuStyle ?? new MenuStyle()).Merge(themeStyle).Merge(defaults);
-        VisualDensity visualDensity = resolved.VisualDensity ?? theme.VisualDensity;
-        AlignmentGeometry alignment = resolved.Alignment ?? AlignmentDirectional.BottomStart;
-        var cursor = new MenuMouseCursor(states => resolved.MouseCursor?.Resolve(states));
-        EdgeInsetsGeometry menuPadding = resolved.Padding?.Resolve(new HashSet<WidgetState>())
-                                         ?? EdgeInsetsGeometry.Zero;
-        double densityDx = Math.Max(0.0, visualDensity.BaseSizeAdjustment.Dx);
-        EdgeInsetsGeometry resolvedMenuPadding = menuPadding
-            .Add(EdgeInsetsGeometry.Symmetric(horizontal: densityDx))
+        (MenuStyle? themeStyle, MenuStyle defaultStyle) = Anchor.AnchorParent?.Orientation switch
+        {
+            Axis.Vertical => (MenuTheme.Of(context).Style, new MenuDefaultsM3(context)),
+            _ => (MenuBarTheme.Of(context).Style, (MenuStyle)new MenuBarDefaultsM3(context)),
+        };
+        var style = new MenuStyleResolver(MenuStyle, themeStyle, defaultStyle);
+
+        var mouseCursor = new MenuMouseCursor(
+            states => style.EffectiveValue(menuStyle => menuStyle?.MouseCursor?.Resolve(states)));
+
+        VisualDensity visualDensity =
+            style.EffectiveValue(menuStyle => menuStyle?.VisualDensity) ?? Theme.Of(context).VisualDensity;
+        AlignmentGeometry alignment = style.EffectiveValue(menuStyle => menuStyle?.Alignment)!.Value;
+        EdgeInsetsGeometry padding =
+            style.Resolve<EdgeInsetsGeometry?>(menuStyle => menuStyle?.Padding) ?? EdgeInsets.Zero;
+        Offset densityAdjustment = visualDensity.BaseSizeAdjustment;
+
+        // Per the Material Design team: don't allow the VisualDensity adjustment to reduce the width of the
+        // left/right padding. If we did, VisualDensity.Compact, the default for desktop/web, would reduce the
+        // horizontal padding to zero.
+        double dx = Math.Max(0, densityAdjustment.Dx);
+        EdgeInsetsGeometry resolvedPadding = padding
+            .Add(EdgeInsets.FromLTRB(dx, 0, dx, 0))
             .Clamp(EdgeInsetsGeometry.Zero, EdgeInsetsGeometry.Infinity);
-        Rect layoutAnchorRect = LayerLink is null
-            ? Rect.FromLTWH(
-                MenuPosition.AnchorRect.Left + densityDx,
+
+        Rect anchorRect = LayerLink is null
+            ? Rect.FromLTRB(
+                MenuPosition.AnchorRect.Left + dx,
                 MenuPosition.AnchorRect.Top,
-                Math.Max(0.0, MenuPosition.AnchorRect.Right - MenuPosition.AnchorRect.Left - densityDx),
-                MenuPosition.AnchorRect.Height)
-            : default;
+                MenuPosition.AnchorRect.Right,
+                MenuPosition.AnchorRect.Bottom)
+            : Rect.Zero;
 
-        Widget panel = new MenuPanel(
-            menuStyle: MenuStyle,
-            clipBehavior: ClipBehavior,
-            orientation: Anchor.Orientation,
-            crossAxisUnconstrained: CrossAxisUnconstrained,
-            heightAnimation: HeightAnimation,
-            children: MenuChildren);
-
-        Widget content = new TapRegion(
+        Widget menuPanel = new TapRegion(
+            groupId: MenuPosition.TapRegionGroupId,
+            consumeOutsideTaps: Anchor.RootAnchor.MenuController.IsOpen && Anchor.Widget.ConsumeOutsideTap,
+            onTapOutside: _ => Anchor.MenuController.Close(),
             child: new MouseRegion(
-                cursor: cursor,
+                cursor: mouseCursor,
+                hitTestBehavior: HitTestBehavior.DeferToChild,
                 child: new Actions(
                     actions: new Dictionary<Type, FlutterAction>
                     {
@@ -681,51 +626,74 @@ internal sealed class Submenu : StatelessWidget
                             child: new FadeTransition(
                                 opacity: FadeAnimation,
                                 alwaysIncludeSemantics: true,
-                                child: panel))))),
-            groupId: MenuPosition.TapRegionGroupId,
-            consumeOutsideTaps: Anchor.RootAnchor.MenuController.IsOpen
-                                && Anchor.CurrentAnchor.ConsumeOutsideTap,
-            onTapOutside: _ => Anchor.MenuController.Close(),
-            debugLabel: "MenuAnchor panel");
+                                child: new MenuPanel(
+                                    menuStyle: MenuStyle,
+                                    clipBehavior: ClipBehavior,
+                                    orientation: Anchor.Orientation,
+                                    crossAxisUnconstrained: CrossAxisUnconstrained,
+                                    heightAnimation: HeightAnimation,
+                                    children: MenuChildren)))))));
 
-        MediaQueryData? mediaQuery = MediaQuery.MaybeOf(context);
-        List<Rect> avoidBounds = mediaQuery is null
-            ? []
-            : DisplayFeatureSubScreen.AvoidBounds(mediaQuery);
-        Widget layout = new AnimatedBuilder(
-            animation: HeightAnimation,
-            builder: (_, child) => new CustomSingleChildLayout(
-                @delegate: new MenuLayout(
-                    anchorRect: layoutAnchorRect,
-                    textDirection: textDirection,
-                    alignment: alignment,
-                    alignmentOffset: AlignmentOffset,
-                    menuPosition: MenuPosition.Position,
-                    menuPadding: resolvedMenuPadding,
-                    orientation: Anchor.Orientation,
-                    parentOrientation: Anchor.AnchorParentOrientation,
-                    reservedPadding: ReservedPadding,
-                    avoidBounds: avoidBounds,
-                    heightFactor: HeightAnimation.Value,
-                    viewPadding: mediaQuery?.Padding ?? default,
-                    viewInsets: mediaQuery?.ViewInsets ?? default),
-                child: child!),
-            child: content);
+        Widget layout = new Theme(
+            data: Theme.Of(context) with { VisualDensity = visualDensity },
+            child: new ConstrainedBox(
+                BoxConstraints.Loose(MenuPosition.OverlaySize),
+                new AnimatedBuilder(
+                    animation: HeightAnimation,
+                    builder: (builderContext, _) =>
+                    {
+                        MediaQueryData mediaQuery = MediaQuery.Of(builderContext);
+                        return new CustomSingleChildLayout(
+                            @delegate: new MenuLayout(
+                                anchorRect: anchorRect,
+                                textDirection: textDirection,
+                                avoidBounds: DisplayFeatureSubScreen.AvoidBounds(mediaQuery).ToHashSet(),
+                                menuPadding: resolvedPadding,
+                                alignment: alignment,
+                                alignmentOffset: AlignmentOffset,
+                                menuPosition: MenuPosition.Position,
+                                orientation: Anchor.Orientation,
+                                parentOrientation: Anchor.AnchorParent?.Orientation ?? Axis.Horizontal,
+                                reservedPadding: ReservedPadding,
+                                heightFactor: HeightAnimation.Value,
+                                mediaQueryData: mediaQuery),
+                            child: menuPanel);
+                    })));
 
-        Widget result = new ConstrainedBox(
-            BoxConstraints.Loose(MenuPosition.OverlaySize),
-            new Theme(theme with { VisualDensity = visualDensity }, layout));
-
-        if (LayerLink is not null)
+        if (LayerLink is null)
         {
-            result = new CompositedTransformFollower(
-                link: LayerLink,
-                targetAnchor: Alignment.BottomLeft,
-                child: result);
+            return layout;
         }
 
-        return result;
+        return new CompositedTransformFollower(
+            link: LayerLink,
+            targetAnchor: Alignment.BottomLeft,
+            child: layout);
     }
+}
+
+/// <summary>
+/// Dart's local `effectiveValue` and `resolve` functions, which `_MenuPanelState.build` and `_Submenu.build`
+/// repeat: the first non-null answer of the widget's, the theme's and the default style wins.
+/// </summary>
+internal readonly struct MenuStyleResolver(MenuStyle? widgetStyle, MenuStyle? themeStyle, MenuStyle defaultStyle)
+{
+    private static readonly IReadOnlySet<WidgetState> NoStates = new HashSet<WidgetState>();
+
+    /// <summary><typeparamref name="T"/> is always a nullable type.</summary>
+    public T EffectiveValue<T>(Func<MenuStyle?, T> getProperty)
+    {
+        T value = getProperty(widgetStyle);
+        if (value is null)
+        {
+            value = getProperty(themeStyle);
+        }
+
+        return value is null ? getProperty(defaultStyle) : value;
+    }
+
+    public T Resolve<T>(Func<MenuStyle?, IWidgetStateProperty<T>?> getProperty) =>
+        EffectiveValue(style => getProperty(style) is { } property ? property.Resolve(NoStates) : default!);
 }
 
 /// <summary>
@@ -733,7 +701,7 @@ internal sealed class Submenu : StatelessWidget
 /// <see cref="MouseCursor.Uncontrolled"/> when no style in the chain supplies one.
 /// </summary>
 internal sealed class MenuMouseCursor(Func<IReadOnlySet<WidgetState>, MouseCursor?> resolveCallback)
-    : WidgetStateMouseCursor("WidgetStateMouseCursor(Menu)")
+    : WidgetStateMouseCursor("Menu_MouseCursor")
 {
     public override MouseCursor Resolve(IReadOnlySet<WidgetState> states) =>
         resolveCallback(states) ?? MouseCursor.Uncontrolled;
@@ -773,47 +741,35 @@ internal sealed class MenuPanelState : State<MenuPanel>
 {
     private readonly ScrollController _scrollController = new();
 
-    private MenuPanel Current => (MenuPanel)StateWidget;
-
     public override void Dispose()
     {
         _scrollController.Dispose();
-
         base.Dispose();
     }
 
     public override Widget Build(BuildContext context)
     {
-        MenuStyle defaults = Current.Orientation == Axis.Horizontal
-            ? new MenuBarDefaultsM3(context)
-            : new MenuDefaultsM3(context);
-        MenuStyle? themeStyle = Current.Orientation == Axis.Horizontal
-            ? MenuBarTheme.Of(context).Style
-            : MenuTheme.Of(context).Style;
-        MenuStyle style = (Current.MenuStyle ?? new MenuStyle()).Merge(themeStyle).Merge(defaults);
-        IReadOnlySet<WidgetState> states = new HashSet<WidgetState>();
+        (MenuStyle? themeStyle, MenuStyle defaultStyle) = Widget.Orientation switch
+        {
+            Axis.Horizontal => (MenuBarTheme.Of(context).Style, (MenuStyle)new MenuBarDefaultsM3(context)),
+            _ => (MenuTheme.Of(context).Style, new MenuDefaultsM3(context)),
+        };
+        var style = new MenuStyleResolver(Widget.MenuStyle, themeStyle, defaultStyle);
 
-        Color? backgroundColor = style.BackgroundColor?.Resolve(states);
-        Color? shadowColor = style.ShadowColor?.Resolve(states);
-        Color? surfaceTint = style.SurfaceTintColor?.Resolve(states);
-        double elevation = style.Elevation?.Resolve(states) ?? 0.0;
-        BorderSide? side = style.Side?.Resolve(states);
-
-        // Flutter force-unwraps the resolved shape and always folds `side` into it, so a theme that
-        // sets only `side` still decorates the default border.
-        OutlinedBorder shape = (style.Shape?.Resolve(states) ?? MenuBarDefaultsM3.DefaultMenuBorder)
-            .CopyWith(side);
-
-        VisualDensity density = style.VisualDensity ?? VisualDensity.Standard;
-        EdgeInsetsGeometry padding = style.Padding?.Resolve(states) ?? EdgeInsetsGeometry.Zero;
-        double horizontalDensityPadding = Math.Max(0.0, density.BaseSizeAdjustment.Dx);
-        EdgeInsetsGeometry resolvedPadding = padding
-            .Add(EdgeInsetsGeometry.Symmetric(horizontal: horizontalDensityPadding))
-            .Clamp(EdgeInsetsGeometry.Zero, EdgeInsetsGeometry.Infinity);
-
-        IReadOnlyList<Widget> children = Current.Orientation == Axis.Horizontal
-            ? Current.Children.Select(child => (Widget)new IntrinsicWidth(child: child)).ToList()
-            : Current.Children;
+        Color? backgroundColor = style.Resolve<Color?>(menuStyle => menuStyle?.BackgroundColor);
+        Color? shadowColor = style.Resolve<Color?>(menuStyle => menuStyle?.ShadowColor);
+        Color? surfaceTintColor = style.Resolve<Color?>(menuStyle => menuStyle?.SurfaceTintColor);
+        double elevation = style.Resolve<double?>(menuStyle => menuStyle?.Elevation) ?? 0;
+        Size? minimumSize = style.Resolve<Size?>(menuStyle => menuStyle?.MinimumSize);
+        Size? fixedSize = style.Resolve<Size?>(menuStyle => menuStyle?.FixedSize);
+        Size? maximumSize = style.Resolve<Size?>(menuStyle => menuStyle?.MaximumSize);
+        BorderSide? side = style.Resolve<BorderSide?>(menuStyle => menuStyle?.Side);
+        OutlinedBorder shape = style.Resolve<OutlinedBorder?>(menuStyle => menuStyle?.Shape)!.CopyWith(side: side);
+        VisualDensity visualDensity =
+            style.EffectiveValue(menuStyle => menuStyle?.VisualDensity) ?? VisualDensity.Standard;
+        EdgeInsetsGeometry padding =
+            style.Resolve<EdgeInsetsGeometry?>(menuStyle => menuStyle?.Padding) ?? EdgeInsets.Zero;
+        Offset densityAdjustment = visualDensity.BaseSizeAdjustment;
 
         // Scrollbar uses the `MediaQuery.Padding` as its painter padding by default. Menu overlays are already
         // positioned within the safe area, so applying that padding again shortens the scrollbar track and
@@ -826,71 +782,112 @@ internal sealed class MenuPanelState : State<MenuPanel>
             removeRight: true,
             removeBottom: true);
 
-        bool displayScrollbar = MenuAnchorScope.MaybeAnimationStatusOf(context)
-                                == Plumix.AnimationStatus.Completed;
+        // Per the Material Design team: don't allow the VisualDensity adjustment to reduce the width of the
+        // left/right padding. If we did, VisualDensity.Compact, the default for desktop/web, would reduce the
+        // horizontal padding to zero. Vertical padding is not affected at all.
+        double dx = Math.Max(0, densityAdjustment.Dx);
+        EdgeInsetsGeometry resolvedPadding = padding
+            .Add(EdgeInsets.Symmetric(horizontal: dx))
+            .Clamp(EdgeInsetsGeometry.Zero, EdgeInsetsGeometry.Infinity);
 
-        Widget content = new ScrollConfiguration(
-            behavior: ScrollConfiguration.Of(context).CopyWith(
-                scrollbars: false,
-                overscroll: false,
-                physics: new ClampingScrollPhysics()),
-            child: new PrimaryScrollController(
-                controller: _scrollController,
-                child: new MediaQuery(
-                    data: scrollbarMediaQuery,
-                    child: new Scrollbar(
-                        thumbVisibility: displayScrollbar,
-                        child: new MediaQuery(
-                            data: ambientMediaQuery,
-                            child: new SingleChildScrollView(
-                                controller: _scrollController,
-                                scrollDirection: Current.Orientation,
-                                child: new Flex(
-                                    direction: Current.Orientation,
-                                    mainAxisSize: MainAxisSize.Min,
-                                    crossAxisAlignment: CrossAxisAlignment.Start,
-                                    textDirection: Directionality.Of(context),
-                                    children: children)))))));
-
-        Widget padded = new Padding(resolvedPadding.Resolve(Directionality.Of(context)), content);
-        Widget surfaceChild = Current.HeightAnimation is null
-            ? padded
-            : new AnimatedBuilder(
-                animation: Current.HeightAnimation,
-                builder: (_, child) => new Align(
-                    alignment: AlignmentDirectional.TopStart,
-                    heightFactor: Current.HeightAnimation.Value,
-                    widthFactor: 1.0,
-                    child: child),
-                child: padded);
-
-        Widget surface = new Material(
-            type: backgroundColor is null ? MaterialType.Transparency : MaterialType.Canvas,
-            color: backgroundColor,
-            shadowColor: shadowColor,
-            surfaceTintColor: surfaceTint,
-            elevation: elevation,
-            shape: shape,
-            clipBehavior: Current.ClipBehavior,
-            child: surfaceChild);
-
-        Widget intrinsic = Current.Orientation == Axis.Horizontal
-            ? new IntrinsicHeight(child: surface)
-            : new IntrinsicWidth(child: surface);
-
-        if (Current.CrossAxisUnconstrained)
+        BoxConstraints effectiveConstraints = visualDensity.EffectiveConstraints(
+            new BoxConstraints(
+                MinWidth: minimumSize?.Width ?? 0,
+                MinHeight: minimumSize?.Height ?? 0,
+                MaxWidth: maximumSize?.Width ?? double.PositiveInfinity,
+                MaxHeight: maximumSize?.Height ?? double.PositiveInfinity));
+        if (fixedSize is not null)
         {
-            intrinsic = new UnconstrainedBox(
-                child: intrinsic,
-                constrainedAxis: Current.Orientation,
-                clipBehavior: Clip.HardEdge,
-                alignment: AlignmentDirectional.CenterStart);
+            Size size = effectiveConstraints.Constrain(fixedSize.Value);
+            if (double.IsFinite(size.Width))
+            {
+                effectiveConstraints = effectiveConstraints with { MinWidth = size.Width, MaxWidth = size.Width };
+            }
+
+            if (double.IsFinite(size.Height))
+            {
+                effectiveConstraints = effectiveConstraints with { MinHeight = size.Height, MaxHeight = size.Height };
+            }
         }
 
-        return new ConstrainedBox(
-            MenuAnchorState.ResolveMenuConstraints(style, states, density),
-            intrinsic);
+        // If the menu panel is horizontal, then the children should be wrapped in an IntrinsicWidth widget to
+        // ensure that the children are as wide as the widest child.
+        IReadOnlyList<Widget> children = Widget.Children;
+        if (Widget.Orientation == Axis.Horizontal)
+        {
+            children = [.. children.Select(static child => new IntrinsicWidth(child: child))];
+        }
+
+        bool displayScrollbar = MenuAnchorState.MaybeAnimationStatusOf(context) == AnimationStatus.Completed;
+
+        Widget menuPanel = new Padding(
+            resolvedPadding,
+            new ScrollConfiguration(
+                behavior: ScrollConfiguration.Of(context).CopyWith(
+                    scrollbars: false,
+                    overscroll: false,
+                    physics: new ClampingScrollPhysics()),
+                child: new PrimaryScrollController(
+                    controller: _scrollController,
+                    child: new MediaQuery(
+                        data: scrollbarMediaQuery,
+                        child: new Scrollbar(
+                            thumbVisibility: displayScrollbar,
+                            child: new MediaQuery(
+                                data: ambientMediaQuery,
+                                child: new SingleChildScrollView(
+                                    controller: _scrollController,
+                                    scrollDirection: Widget.Orientation,
+                                    child: new Flex(
+                                        crossAxisAlignment: CrossAxisAlignment.Start,
+                                        textDirection: Directionality.Of(context),
+                                        direction: Widget.Orientation,
+                                        mainAxisSize: MainAxisSize.Min,
+                                        children: children))))))));
+
+        if (Widget.HeightAnimation is not null)
+        {
+            // An AnimatedBuilder is used instead of SizeTransition because Material already introduces its own
+            // ClipRRect for the shape.
+            menuPanel = new AnimatedBuilder(
+                animation: Widget.HeightAnimation,
+                builder: BuildAnimatedHeight,
+                child: menuPanel);
+        }
+
+        menuPanel = IntrinsicCrossSize(new Material(
+            elevation: elevation,
+            shape: shape,
+            color: backgroundColor,
+            shadowColor: shadowColor,
+            surfaceTintColor: surfaceTintColor,
+            type: backgroundColor is null ? MaterialType.Transparency : MaterialType.Canvas,
+            clipBehavior: Widget.ClipBehavior,
+            child: menuPanel));
+
+        if (Widget.CrossAxisUnconstrained)
+        {
+            menuPanel = new UnconstrainedBox(
+                constrainedAxis: Widget.Orientation,
+                clipBehavior: Clip.HardEdge,
+                alignment: AlignmentDirectional.CenterStart,
+                child: menuPanel);
+        }
+
+        return new ConstrainedBox(effectiveConstraints, menuPanel);
     }
+
+    private Widget IntrinsicCrossSize(Widget child) => Widget.Orientation switch
+    {
+        Axis.Horizontal => new IntrinsicHeight(child: child),
+        _ => new IntrinsicWidth(child: child),
+    };
+
+    private Widget BuildAnimatedHeight(BuildContext context, Widget? child) => new Align(
+        alignment: AlignmentDirectional.TopStart,
+        heightFactor: Widget.HeightAnimation!.Value,
+        widthFactor: 1,
+        child: child);
 }
 
 /// <summary>Flutter's `_MenuBarDefaultsM3`: the Material 3 defaults for a <see cref="MenuBar"/> strip.</summary>
@@ -993,10 +990,9 @@ internal sealed class LocalizedShortcutLabeler
 
     public string GetShortcutLabel(
         IMenuSerializableShortcut shortcut,
-        MaterialLocalizations localizations,
-        TargetPlatform platform)
+        MaterialLocalizations localizations)
     {
-        ArgumentNullException.ThrowIfNull(shortcut);
+        TargetPlatform platform = PlatformDefaults.TargetPlatform;
         ShortcutSerialization serialized = shortcut.SerializeForMenu();
         bool symbolic = UsesSymbolicModifiers(platform);
         string keySeparator = symbolic ? " " : "+";
@@ -1193,76 +1189,72 @@ internal sealed class MenuItemLabel : StatelessWidget
     public override Widget Build(BuildContext context)
     {
         VisualDensity density = Theme.Of(context).VisualDensity;
-        TextDirection textDirection = Directionality.Of(context);
         double horizontalPadding = Math.Max(
             MenuConstants.LabelItemMinSpacing,
             MenuConstants.LabelItemDefaultSpacing + (density.Horizontal * 2));
-        EdgeInsets leadingPadding = EdgeInsetsGeometry
-            .Directional(start: horizontalPadding)
-            .Resolve(textDirection);
+        EdgeInsetsGeometry startPadding = EdgeInsetsGeometry.Directional(start: horizontalPadding);
 
-        Widget leadings = BuildLeadings(leadingPadding);
+        var leadingChildren = new List<Widget>();
+        if (LeadingIcon is not null)
+        {
+            leadingChildren.Add(LeadingIcon);
+        }
+
+        if (Child is not null)
+        {
+            Widget label = new Padding(LeadingIcon is not null ? startPadding : EdgeInsets.Zero, Child);
+            leadingChildren.Add(OverflowAxis == Axis.Vertical
+                ? new Expanded(child: new ClipRect(child: label))
+                : label);
+        }
+
+        Widget leadings = new Row(mainAxisSize: MainAxisSize.Min, children: leadingChildren);
+        if (OverflowAxis == Axis.Vertical)
+        {
+            leadings = new Expanded(child: leadings);
+        }
+
         var children = new List<Widget> { leadings };
         if (TrailingIcon is not null)
         {
-            children.Add(new Padding(leadingPadding, TrailingIcon));
+            children.Add(new Padding(startPadding, TrailingIcon));
         }
 
         if (ShowDecoration && Shortcut is not null)
         {
             children.Add(new Padding(
-                leadingPadding,
+                startPadding,
                 new Text(LocalizedShortcutLabeler.Instance.GetShortcutLabel(
                     Shortcut,
-                    MaterialLocalizations.Of(context),
-                    Theme.Of(context).Platform))));
+                    MaterialLocalizations.Of(context)))));
         }
 
-        if (ShowDecoration && HasSubmenu && SubmenuIcon is not null)
+        if (ShowDecoration && HasSubmenu)
         {
-            children.Add(new Padding(leadingPadding, SubmenuIcon));
+            children.Add(new Padding(startPadding, SubmenuIcon));
         }
 
-        Widget result = new Row(
+        Widget menuItemLabel = new Row(
             mainAxisAlignment: MainAxisAlignment.SpaceBetween,
-            textDirection: textDirection,
             children: children);
-
         if (SemanticsLabel is not null)
         {
-            result = new Semantics(
+            menuItemLabel = new Semantics(
                 label: SemanticsLabel,
-                child: new ExcludeSemantics(result));
+                excludeSemantics: true,
+                child: menuItemLabel);
         }
 
-        return result;
+        return menuItemLabel;
     }
 
-    private Widget BuildLeadings(EdgeInsets leadingPadding)
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
-        var inner = new List<Widget>();
-        if (LeadingIcon is not null)
-        {
-            inner.Add(LeadingIcon);
-        }
-
-        if (OverflowAxis == Axis.Vertical)
-        {
-            if (Child is not null)
-            {
-                inner.Add(new Expanded(child: new ClipRect(
-                    child: new Padding(LeadingIcon is not null ? leadingPadding : default, Child))));
-            }
-
-            return new Expanded(child: new Row(mainAxisSize: MainAxisSize.Min, children: inner));
-        }
-
-        if (Child is not null)
-        {
-            inner.Add(new Padding(LeadingIcon is not null ? leadingPadding : default, Child));
-        }
-
-        return new Row(mainAxisSize: MainAxisSize.Min, children: inner);
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<IMenuSerializableShortcut?>(
+            "shortcut", Shortcut, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool>("hasSubmenu", HasSubmenu));
+        properties.Add(new DiagnosticsProperty<bool>("showDecoration", ShowDecoration));
     }
 }
 
@@ -1533,146 +1525,153 @@ public class MenuItemButton : StatefulWidget
 
 internal sealed class MenuItemButtonState : State<MenuItemButton>
 {
-    private readonly FocusNode _internalFocusNode = new();
-    private MenuAnchorState? _anchor;
+    // If a focus node isn't given to the widget, then we have to manage our own.
+    private FocusNode? _internalFocusNode;
     private bool _isHovered;
 
-    private MenuItemButton Current => (MenuItemButton)StateWidget;
+    private FocusNode FocusNode => Widget.FocusNode ?? _internalFocusNode!;
 
-    internal FocusNode ButtonFocusNode => Current.FocusNode ?? _internalFocusNode;
+    private MenuAnchorState? Anchor => MenuAnchorState.MaybeOf(Context);
 
     public override void InitState()
     {
-        ButtonFocusNode.AddListener(HandleFocusChanged);
-    }
-
-    public override void DidChangeDependencies()
-    {
-        _anchor = MenuAnchorScope.MaybeOf(Context)?.State;
-    }
-
-    public override void DidUpdateWidget(MenuItemButton oldWidget)
-    {
-        var previous = (MenuItemButton)oldWidget;
-        if (!ReferenceEquals(previous.FocusNode, Current.FocusNode))
-        {
-            (previous.FocusNode ?? _internalFocusNode).RemoveListener(HandleFocusChanged);
-            ButtonFocusNode.AddListener(HandleFocusChanged);
-        }
+        base.InitState();
+        CreateInternalFocusNodeIfNeeded();
+        FocusNode.AddListener(HandleFocusChange);
     }
 
     public override void Dispose()
     {
-        ButtonFocusNode.RemoveListener(HandleFocusChanged);
-        _internalFocusNode.Dispose();
-
+        FocusNode.RemoveListener(HandleFocusChange);
+        _internalFocusNode?.Dispose();
+        _internalFocusNode = null;
         base.Dispose();
+    }
+
+    public override void DidUpdateWidget(MenuItemButton oldWidget)
+    {
+        if (!ReferenceEquals(Widget.FocusNode, oldWidget.FocusNode))
+        {
+            (oldWidget.FocusNode ?? _internalFocusNode)?.RemoveListener(HandleFocusChange);
+            if (Widget.FocusNode is not null)
+            {
+                _internalFocusNode?.Dispose();
+                _internalFocusNode = null;
+            }
+
+            CreateInternalFocusNodeIfNeeded();
+            FocusNode.AddListener(HandleFocusChange);
+        }
+
+        base.DidUpdateWidget(oldWidget);
     }
 
     public override Widget Build(BuildContext context)
     {
-        ButtonStyle mergedStyle = MenuButtonStyleComposer.ComposeStyles(
-            defaults: Current.DefaultStyleOf(context),
-            themeStyle: Current.ThemeStyleOf(context),
-            widgetStyle: Current.Style,
-            legacyOverrides: null);
+        // Since we don't want to use the theme style or default style from the TextButton, we merge the styles,
+        // merging them in the right order when each type of style exists. Each "*StyleOf" function is only
+        // called once.
+        ButtonStyle mergedStyle = Widget.ThemeStyleOf(context)?.Merge(Widget.DefaultStyleOf(context))
+                                  ?? Widget.DefaultStyleOf(context);
+        if (Widget.Style is not null)
+        {
+            mergedStyle = Widget.Style.Merge(mergedStyle);
+        }
 
-        Widget result = new TextButton(
-            child: new MenuItemLabel(
-                hasSubmenu: false,
-                leadingIcon: Current.LeadingIcon,
-                trailingIcon: Current.TrailingIcon,
-                shortcut: Current.Shortcut,
-                semanticsLabel: Current.SemanticsLabel,
-                overflowAxis: _anchor?.Orientation ?? Current.OverflowAxis,
-                child: Current.Child),
-            onPressed: Current.Enabled ? HandleSelect : null,
-            onFocusChange: Current.Enabled ? Current.OnFocusChange : null,
-            focusNode: ButtonFocusNode,
+        Widget child = new TextButton(
+            onPressed: Widget.Enabled ? HandleSelect : null,
+            onFocusChange: Widget.Enabled ? Widget.OnFocusChange : null,
+            focusNode: FocusNode,
             style: mergedStyle,
-            autofocus: Current.Enabled && Current.Autofocus,
-            statesController: Current.StatesController,
-            clipBehavior: Current.ClipBehavior,
-            isSemanticButton: OperatingSystem.IsBrowser() ? true : null);
+            autofocus: Widget.Enabled && Widget.Autofocus,
+            statesController: Widget.StatesController,
+            clipBehavior: Widget.ClipBehavior,
+            isSemanticButton: PlatformDefaults.IsWeb ? true : null,
+            child: new MenuItemLabel(
+                leadingIcon: Widget.LeadingIcon,
+                shortcut: Widget.Shortcut,
+                semanticsLabel: Widget.SemanticsLabel,
+                trailingIcon: Widget.TrailingIcon,
+                hasSubmenu: false,
+                overflowAxis: Anchor?.Orientation ?? Widget.OverflowAxis,
+                child: Widget.Child));
 
-        if (Current.OnHover is not null || Current.RequestFocusOnHover)
+        if (MenuAcceleratorLabel.PlatformSupportsAccelerators && Widget.Enabled)
         {
-            // Flutter deliberately uses onHover rather than onEnter here: onEnter also fires when a
-            // button scrolls under a stationary pointer, which would steal focus during scrolling.
-            result = new MouseRegion(
-                onHover: _ => HandlePointerHover(),
-                onExit: _ => HandlePointerExit(),
-                child: result);
+            child = new MenuAcceleratorCallbackBinding(onInvoke: HandleSelect, child: child);
         }
 
-        if (Current.Enabled && MenuAcceleratorLabel.PlatformSupportsAccelerators(context))
+        if (Widget.OnHover is not null || Widget.RequestFocusOnHover)
         {
-            result = new MenuAcceleratorCallbackBinding(
-                child: result,
-                onInvoke: HandleSelect);
+            child = new MouseRegion(onHover: HandlePointerHover, onExit: HandlePointerExit, child: child);
         }
 
-        return new MergeSemantics(result);
+        return new MergeSemantics(child: child);
+    }
+
+    private void HandleFocusChange()
+    {
+        if (!FocusNode.HasPrimaryFocus)
+        {
+            // Close any child menus of this button's menu.
+            MenuController.MaybeOf(Context)?.CloseChildren();
+        }
+    }
+
+    private void HandlePointerExit(PointerExitEvent @event)
+    {
+        if (_isHovered)
+        {
+            Widget.OnHover?.Invoke(false);
+            _isHovered = false;
+        }
+    }
+
+    // TextButton.onHover and MouseRegion.onHover can't be used without triggering focus on scroll.
+    private void HandlePointerHover(PointerHoverEvent @event)
+    {
+        if (!_isHovered)
+        {
+            _isHovered = true;
+            Widget.OnHover?.Invoke(true);
+            if (Widget.RequestFocusOnHover)
+            {
+                FocusNode.RequestFocus();
+
+                // Without invalidating the focus policy, switching to directional focus may not originate at
+                // this node.
+                FocusTraversalGroup.Of(Context).InvalidateScopeData(FocusScope.Of(Context));
+            }
+        }
     }
 
     private void HandleSelect()
     {
-        if (Current.CloseOnActivate)
+        if (Widget.CloseOnActivate)
         {
-            _anchor?.RootAnchor.MenuController.Close();
+            Anchor?.RootAnchor.MenuController.Close();
         }
 
-        // Delay the callback until the menu has finished closing, as Flutter does. The state can be
-        // unmounted by the close above, and an unmounted State has no widget to read the callback
-        // from, so the callback is captured before the frame boundary.
-        Action? onPressed = Current.OnPressed;
-        SchedulerBinding.Instance.AddPostFrameCallback(_ => onPressed?.Invoke());
+        // Delay the call to onPressed until post-frame so that the focus is restored to what it was before the
+        // menu was opened before the action is executed.
+        SchedulerBinding.Instance.AddPostFrameCallback(
+            _ =>
+            {
+                FocusManager.Instance.ApplyFocusChangesIfNeeded();
+                Widget.OnPressed?.Invoke();
+            },
+            debugLabel: "MenuAnchor.onPressed");
     }
 
-    private void HandlePointerHover()
+    private void CreateInternalFocusNodeIfNeeded()
     {
-        if (_isHovered)
+        if (Widget.FocusNode is null)
         {
-            return;
-        }
-
-        _isHovered = true;
-        Current.OnHover?.Invoke(true);
-
-        // Flutter requests focus without testing `enabled`, because a disabled button builds no
-        // `Focus` and its unregistered node cannot take primary focus. Plumix's `FocusNode` can
-        // focus while unattached, so the disabled case is excluded explicitly to keep the same
-        // observable behavior.
-        if (!Current.RequestFocusOnHover || !Current.Enabled)
-        {
-            return;
-        }
-
-        ButtonFocusNode.RequestFocus();
-
-        // Without invalidating the focus policy, switching to directional focus may not originate
-        // at this node.
-        FocusTraversalGroup.MaybeOf(Context)?.InvalidateScopeData(
-            FocusScope.MaybeOf(Context) ?? FocusManager.Instance.RootScope);
-    }
-
-    private void HandlePointerExit()
-    {
-        if (!_isHovered)
-        {
-            return;
-        }
-
-        _isHovered = false;
-        Current.OnHover?.Invoke(false);
-    }
-
-    private void HandleFocusChanged()
-    {
-        if (!ButtonFocusNode.HasPrimaryFocus && Mounted)
-        {
-            // Close any child menus of this button's menu.
-            MenuController.MaybeOf(Context)?.CloseChildren();
+            _internalFocusNode = new FocusNode();
+            if (Constants.KDebugMode)
+            {
+                _internalFocusNode.DebugLabel = $"{nameof(MenuItemButton)}({Widget.Child})";
+            }
         }
     }
 }
@@ -1698,13 +1697,6 @@ public class CheckboxMenuButton : StatelessWidget
         bool closeOnActivate = true,
         Key? key = null) : base(key)
     {
-        if (!tristate && value is null)
-        {
-            throw new ArgumentException(
-                "CheckboxMenuButton value cannot be null when tristate is false.",
-                nameof(value));
-        }
-
         Value = value;
         OnChanged = onChanged;
         Child = child;
@@ -1883,11 +1875,18 @@ public class MenuBar : StatelessWidget
     public Clip ClipBehavior { get; }
     public MenuController? Controller { get; }
 
-    public override Widget Build(BuildContext context) => new MenuBarAnchor(
-        menuChildren: Children,
-        controller: Controller,
-        clipBehavior: ClipBehavior,
-        style: Style);
+    public override Widget Build(BuildContext context)
+    {
+        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        return new MenuBarAnchor(
+            controller: Controller,
+            clipBehavior: ClipBehavior,
+            style: Style,
+            menuChildren: Children);
+    }
+
+    public override List<DiagnosticsNode> DebugDescribeChildren() =>
+        [.. Children.Select(static child => child.ToDiagnosticsNode())];
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
@@ -1921,36 +1920,40 @@ internal sealed class MenuBarAnchor : MenuAnchor
 
 internal sealed class MenuBarAnchorState : MenuAnchorState
 {
+    private Dictionary<Type, FlutterAction>? _actions;
+
+    private Dictionary<Type, FlutterAction> MenuActions => _actions ??= new Dictionary<Type, FlutterAction>
+    {
+        [typeof(DismissIntent)] = new DismissMenuAction(MenuController),
+    };
+
     internal override Axis Orientation => Axis.Horizontal;
 
     public override Widget Build(BuildContext context)
     {
+        Widget child = new Actions(
+            actions: MenuActions,
+            child: new Shortcuts(
+                shortcuts: MenuConstants.TraversalShortcuts,
+                child: new MenuPanel(
+                    menuStyle: Widget.Style,
+                    clipBehavior: Widget.ClipBehavior,
+                    orientation: Orientation,
+                    children: Widget.MenuChildren)));
         return new MenuAnchorScope(
             state: this,
-            animationStatus: AnimationStatus,
+            animationStatus: AnimationController.Status,
             child: new RawMenuAnchorGroup(
                 controller: MenuController,
-                child: new Builder(groupContext =>
+                child: new Builder(builder: groupContext =>
                 {
                     bool isOpen = MenuController.MaybeIsOpenOf(groupContext) ?? false;
                     return new FocusScope(
                         focusScopeNode: MenuScopeNode,
                         skipTraversal: !isOpen,
                         canRequestFocus: isOpen,
-                        child: new ExcludeFocus(
-                            excluding: !isOpen,
-                            child: new Actions(
-                                actions: new Dictionary<Type, FlutterAction>
-                                {
-                                    [typeof(DismissIntent)] = new DismissMenuAction(MenuController),
-                                },
-                                child: new Shortcuts(
-                                    shortcuts: MenuConstants.TraversalShortcuts,
-                                    child: new MenuPanel(
-                                        menuStyle: CurrentAnchor.Style,
-                                        clipBehavior: CurrentAnchor.ClipBehavior,
-                                        orientation: Axis.Horizontal,
-                                        children: CurrentAnchor.MenuChildren)))));
+                        descendantsAreFocusable: true,
+                        child: new ExcludeFocus(excluding: !isOpen, child: child));
                 })));
     }
 }
@@ -2000,11 +2003,6 @@ public class SubmenuButton : StatefulWidget
         SubmenuIcon = submenuIcon;
         UseRootOverlay = useRootOverlay;
         HoverOpenDelay = hoverOpenDelay ?? TimeSpan.Zero;
-        if (HoverOpenDelay < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(hoverOpenDelay));
-        }
-
         Animated = animated;
         OnAnimationStatusChanged = onAnimationStatusChanged;
     }
@@ -2029,7 +2027,6 @@ public class SubmenuButton : StatefulWidget
     public TimeSpan HoverOpenDelay { get; }
     public bool Animated { get; }
     public Action<AnimationStatus>? OnAnimationStatusChanged { get; }
-    internal bool Enabled => MenuChildren.Count > 0;
 
     /// <summary>
     /// A static convenience method that constructs a submenu button <see cref="ButtonStyle"/> given simple values, as
@@ -2100,6 +2097,9 @@ public class SubmenuButton : StatefulWidget
 
     public override State CreateState() => new SubmenuButtonState();
 
+    public override List<DiagnosticsNode> DebugDescribeChildren() =>
+        [.. MenuChildren.Select(static child => child.ToDiagnosticsNode())];
+
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
@@ -2113,64 +2113,118 @@ public class SubmenuButton : StatefulWidget
 
 internal sealed class SubmenuButtonState : State<SubmenuButton>
 {
-    private readonly FocusNode _internalFocusNode = new();
-    private MenuController? _internalController;
-    private MenuAnchorState? _parentAnchor;
-    private Timer? _hoverOpenTimer;
-    private AnimationStatus _animationStatus = AnimationStatus.Dismissed;
-    private bool _isHovered;
-    private bool _isOpenOnFocusEnabled = true;
+    private readonly LabeledGlobalKey<MenuAnchorState> _anchorKey = new(null);
+    private Dictionary<Type, FlutterAction>? _actions;
     private bool _waitingToFocusMenu;
+    private bool _isOpenOnFocusEnabled = true;
+    private MenuController? _internalMenuController;
+    private FocusNode? _internalFocusNode;
+    private bool _isHovered;
+    private AnimationStatus _animationStatus = AnimationStatus.Dismissed;
+    private Timer? _hoverOpenTimer;
 
-    private SubmenuButton Current => (SubmenuButton)StateWidget;
+    private Dictionary<Type, FlutterAction> MenuActions => _actions ??= new Dictionary<Type, FlutterAction>
+    {
+        [typeof(DirectionalFocusIntent)] = new SubmenuDirectionalFocusAction(submenu: this),
+    };
 
-    internal MenuController Controller => Current.Controller ?? _internalController!;
+    internal MenuController MenuController => Widget.Controller ?? _internalMenuController!;
 
-    internal FocusNode ButtonFocusNode => Current.FocusNode ?? _internalFocusNode;
+    internal MenuAnchorState? Parent => MenuAnchorState.MaybeOf(Context);
 
-    internal MenuAnchorState? ParentAnchor => _parentAnchor;
+    internal MenuAnchorState? AnchorState => _anchorKey.CurrentState;
 
-    internal MenuAnchorState? AnchorState { get; private set; }
+    internal FocusNode ButtonFocusNode => Widget.FocusNode ?? _internalFocusNode!;
+
+    private bool Enabled => Widget.MenuChildren.Count > 0;
 
     public override void InitState()
     {
-        if (Current.Controller is null)
+        base.InitState();
+        if (Widget.FocusNode is null)
         {
-            _internalController = new MenuController();
+            CreateInternalFocusNode();
         }
+
+        if (Widget.Controller is null)
+        {
+            _internalMenuController = new MenuController();
+        }
+
+        ButtonFocusNode.AddListener(HandleFocusChange);
     }
 
     public override void DidChangeDependencies()
     {
-        _parentAnchor = MenuAnchorScope.MaybeOf(Context)?.State;
-        ValidateHoverOpenDelay();
-    }
-
-    public override void DidUpdateWidget(SubmenuButton oldWidget)
-    {
-        var previous = (SubmenuButton)oldWidget;
-        if (!ReferenceEquals(previous.Controller, Current.Controller))
-        {
-            _internalController = Current.Controller is null ? new MenuController() : null;
-        }
-
-        ValidateHoverOpenDelay();
+        base.DidChangeDependencies();
+        Debug.Assert(DebugValidateHoverOpenDelay());
     }
 
     public override void Dispose()
     {
-        CancelDelayedOpen();
-        _internalFocusNode.Dispose();
-
+        ClearHoverOpenTimer();
+        ButtonFocusNode.RemoveListener(HandleFocusChange);
+        _internalFocusNode?.Dispose();
+        _internalFocusNode = null;
         base.Dispose();
+    }
+
+    public override void DidUpdateWidget(SubmenuButton oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        Debug.Assert(DebugValidateHoverOpenDelay());
+        if (!ReferenceEquals(Widget.FocusNode, oldWidget.FocusNode))
+        {
+            if (oldWidget.FocusNode is null)
+            {
+                _internalFocusNode?.RemoveListener(HandleFocusChange);
+                _internalFocusNode?.Dispose();
+                _internalFocusNode = null;
+            }
+            else
+            {
+                oldWidget.FocusNode.RemoveListener(HandleFocusChange);
+            }
+
+            if (Widget.FocusNode is null)
+            {
+                CreateInternalFocusNode();
+            }
+
+            ButtonFocusNode.AddListener(HandleFocusChange);
+        }
+
+        if (!ReferenceEquals(Widget.Controller, oldWidget.Controller))
+        {
+            _internalMenuController = oldWidget.Controller is null ? null : new MenuController();
+        }
+    }
+
+    private void CreateInternalFocusNode()
+    {
+        _internalFocusNode ??= new FocusNode();
+        if (Constants.KDebugMode)
+        {
+            _internalFocusNode.DebugLabel = $"{nameof(SubmenuButton)}({Widget.Child})";
+        }
     }
 
     public override Widget Build(BuildContext context)
     {
-        Axis parentOrientation = _parentAnchor?.Orientation ?? Axis.Horizontal;
-        var states = new HashSet<WidgetState>(
-            Current.StatesController?.Value ?? new HashSet<WidgetState>());
-        if (!Current.Enabled)
+        Offset menuPaddingOffset = Widget.AlignmentOffset ?? Offset.Zero;
+        EdgeInsets menuPadding = ComputeMenuPadding(context);
+        Axis orientation = Parent?.Orientation ?? Axis.Vertical;
+
+        // Move the submenu over by the size of the menu padding, so that the first menu item aligns with the
+        // submenu button that opens it.
+        menuPaddingOffset += (orientation, Directionality.Of(context)) switch
+        {
+            (Axis.Horizontal, TextDirection.Rtl) => new Offset(menuPadding.Right, 0),
+            (Axis.Horizontal, TextDirection.Ltr) => new Offset(-menuPadding.Left, 0),
+            _ => new Offset(0, -menuPadding.Top),
+        };
+        var states = new HashSet<WidgetState>();
+        if (!Enabled)
         {
             states.Add(WidgetState.Disabled);
         }
@@ -2185,217 +2239,198 @@ internal sealed class SubmenuButtonState : State<SubmenuButton>
             states.Add(WidgetState.Focused);
         }
 
-        Widget submenuIcon = Current.SubmenuIcon?.Resolve(states)
+        // The default icon switches automatically with the text direction.
+        Widget submenuIcon = Widget.SubmenuIcon?.Resolve(states)
                              ?? MenuTheme.Of(context).SubmenuIcon?.Resolve(states)
                              ?? new Icon(Icons.ArrowRight, size: MenuConstants.DefaultSubmenuIconSize);
 
-        ButtonStyle mergedStyle = MenuButtonStyleComposer.ComposeStyles(
-            defaults: Current.DefaultStyleOf(context),
-            themeStyle: Current.ThemeStyleOf(context),
-            widgetStyle: Current.Style,
-            legacyOverrides: null);
-        Widget button = new TextButton(
-            child: new MenuItemLabel(
-                hasSubmenu: true,
-                showDecoration: parentOrientation == Axis.Vertical,
-                leadingIcon: Current.LeadingIcon,
-                trailingIcon: Current.TrailingIcon,
-                submenuIcon: submenuIcon,
-                child: Current.Child),
-            onPressed: Current.Enabled ? ToggleShowMenu : null,
-            onFocusChange: HandleFocusChange,
-            focusNode: ButtonFocusNode,
-            style: mergedStyle,
-            statesController: Current.StatesController,
-            clipBehavior: Current.ClipBehavior,
-            isSemanticButton: OperatingSystem.IsBrowser() ? true : null);
+        return new Actions(
+            actions: MenuActions,
+            child: new MenuAnchor(
+                key: _anchorKey,
+                onAnimationStatusChanged: HandleAnimationStatusChanged,
+                controller: MenuController,
+                childFocusNode: ButtonFocusNode,
+                alignmentOffset: menuPaddingOffset,
+                clipBehavior: Widget.ClipBehavior,
+                onClose: HandleClose,
+                onOpen: HandleOpen,
+                style: Widget.MenuStyle,
+                useRootOverlay: Widget.UseRootOverlay,
+                animated: Widget.Animated,
+                builder: (anchorContext, controller, child) =>
+                    BuildAnchorChild(anchorContext, controller, child, submenuIcon),
+                menuChildren: Widget.MenuChildren,
+                child: Widget.Child));
+    }
 
-        if (Current.Enabled)
+    /// <summary>The closure Dart's `_SubmenuButtonState.build` passes as `MenuAnchor.builder`.</summary>
+    private Widget BuildAnchorChild(BuildContext context, MenuController controller, Widget? child, Widget submenuIcon)
+    {
+        // Since we don't want to use the theme style or default style from the TextButton, we merge the styles,
+        // merging them in the right order when each type of style exists. Each "*StyleOf" function is only
+        // called once.
+        ButtonStyle mergedStyle = Widget.ThemeStyleOf(context)?.Merge(Widget.DefaultStyleOf(context))
+                                  ?? Widget.DefaultStyleOf(context);
+        mergedStyle = Widget.Style?.Merge(mergedStyle) ?? mergedStyle;
+
+        void ToggleShowMenu()
         {
-            // As in Flutter, hover is read from MouseRegion.onHover rather than TextButton.onHover:
-            // onEnter/onHover-on-enter also fire when a button scrolls under a stationary pointer,
-            // which interferes with focus traversal and the scroll position.
-            button = new MouseRegion(
-                onHover: _ => HandleHover(true),
-                onExit: _ => HandleHover(false),
-                child: button);
-        }
-
-        Offset menuPaddingOffset = ResolveMenuPaddingOffset(context);
-
-        Widget anchor = new MenuAnchor(
-            menuChildren: Current.MenuChildren,
-            controller: Controller,
-            childFocusNode: ButtonFocusNode,
-            style: Current.MenuStyle,
-            alignmentOffset: menuPaddingOffset,
-            clipBehavior: Current.ClipBehavior,
-            onOpen: HandleOpen,
-            onClose: HandleClose,
-            useRootOverlay: Current.UseRootOverlay,
-            animated: Current.Animated,
-            onAnimationStatusChanged: HandleAnimationStatusChanged,
-            child: new MergeSemantics(
-                new Semantics(
-                    expanded: Current.Enabled && _animationStatus.IsForwardOrCompleted(),
-                    child: button)),
-            builder: (anchorContext, _, child) =>
+            if (!Mounted)
             {
-                AnchorState = MenuAnchorScope.MaybeOf(anchorContext)?.State;
-                return child ?? new SizedBox();
-            });
+                return;
+            }
 
-        Widget result = new Actions(
-            actions: new Dictionary<Type, FlutterAction>
+            if (_animationStatus.IsForwardOrCompleted())
             {
-                [typeof(DirectionalFocusIntent)] = new SubmenuDirectionalFocusAction(this),
-            },
-            child: anchor);
-
-        if (Current.Enabled && MenuAcceleratorLabel.PlatformSupportsAccelerators(context))
-        {
-            result = new MenuAcceleratorCallbackBinding(
-                child: result,
-                onInvoke: ToggleShowMenu,
-                hasSubmenu: true);
+                controller.Close();
+            }
+            else
+            {
+                controller.Open();
+            }
         }
 
-        return result;
+        void HandlePointerExit(PointerExitEvent @event)
+        {
+            if (_isHovered)
+            {
+                Widget.OnHover?.Invoke(false);
+                _isHovered = false;
+                ClearHoverOpenTimer();
+            }
+        }
+
+        // MouseRegion.onEnter and TextButton.onHover are called if a button is hovered after scrolling. This
+        // interferes with focus traversal and scroll position. MouseRegion.onHover avoids this issue.
+        void HandlePointerHover(PointerHoverEvent @event)
+        {
+            if (!_isHovered)
+            {
+                _isHovered = true;
+                Widget.OnHover?.Invoke(true);
+                MenuAnchorState root = MenuAnchorState.MaybeOf(context)!.RootAnchor;
+
+                // Don't open the root menu bar menus on hover unless a sibling menu is already open. This means
+                // that the user has to first click to open a menu on the menu bar before hovering allows them to
+                // traverse it.
+                if (Parent?.Orientation == Axis.Horizontal && !root.MenuController.IsOpen)
+                {
+                    return;
+                }
+
+                if (ButtonFocusNode.HasPrimaryFocus)
+                {
+                    ClearHoverOpenTimer();
+                    MaybeOpenMenuOnHoverOrFocus();
+                }
+                else
+                {
+                    ButtonFocusNode.RequestFocus();
+                }
+            }
+        }
+
+        child = new MergeSemantics(
+            child: new Semantics(
+                expanded: Enabled && _animationStatus.IsForwardOrCompleted(),
+                child: new TextButton(
+                    style: mergedStyle,
+                    focusNode: ButtonFocusNode,
+                    onFocusChange: Enabled ? Widget.OnFocusChange : null,
+                    onPressed: Enabled ? ToggleShowMenu : null,
+                    isSemanticButton: PlatformDefaults.IsWeb ? true : null,
+                    child: new MenuItemLabel(
+                        leadingIcon: Widget.LeadingIcon,
+                        trailingIcon: Widget.TrailingIcon,
+                        hasSubmenu: true,
+                        showDecoration: (Parent?.Orientation ?? Axis.Horizontal) == Axis.Vertical,
+                        submenuIcon: submenuIcon,
+                        child: child))));
+
+        if (!Enabled)
+        {
+            return child;
+        }
+
+        child = new MouseRegion(onHover: HandlePointerHover, onExit: HandlePointerExit, child: child);
+
+        if (MenuAcceleratorLabel.PlatformSupportsAccelerators)
+        {
+            return new MenuAcceleratorCallbackBinding(onInvoke: ToggleShowMenu, hasSubmenu: true, child: child);
+        }
+
+        return child;
     }
 
-    internal void ToggleShowMenu()
+    private void HandleAnimationStatusChanged(AnimationStatus status)
     {
-        if (!Mounted)
-        {
-            return;
-        }
-
-        if (_animationStatus.IsForwardOrCompleted())
-        {
-            Controller.Close();
-        }
-        else
-        {
-            Controller.Open();
-        }
+        SetState(() => _animationStatus = status);
+        Widget.OnAnimationStatusChanged?.Invoke(status);
     }
 
-    private Offset ResolveMenuPaddingOffset(BuildContext context)
+    private void HandleClose()
     {
-        Offset offset = Current.AlignmentOffset ?? default;
-        IReadOnlySet<WidgetState> states = Current.StatesController?.Value ?? new HashSet<WidgetState>();
-        EdgeInsetsGeometry menuPaddingGeometry = Current.MenuStyle?.Padding?.Resolve(states)
-                                                 ?? MenuTheme.Of(context).Style?.Padding?.Resolve(states)
-                                                 ?? new MenuDefaultsM3(context).Padding!
-                                                     .Resolve(states)!.Value;
-        TextDirection direction = Directionality.Of(context);
-        EdgeInsets menuPadding = menuPaddingGeometry.Resolve(direction);
-
-        // Flutter's `_SubmenuButtonState.build` falls back to `Axis.vertical` here, unlike the
-        // horizontal fallback the label decoration and the overlay theme switch use.
-        Axis orientation = _parentAnchor?.Orientation ?? Axis.Vertical;
-        Offset delta = (orientation, direction) switch
+        // After closing the children of this submenu, this submenu button will regain focus. Because submenu
+        // buttons open on focus, this submenu will immediately reopen. To prevent this from happening, we prevent
+        // focus on SubmenuButtons that do not already have focus using the _isOpenOnFocusEnabled flag. This flag
+        // is reset after one frame.
+        if (!ButtonFocusNode.HasFocus)
         {
-            (Axis.Horizontal, TextDirection.Rtl) => new Offset(menuPadding.Right, 0),
-            (Axis.Horizontal, TextDirection.Ltr) => new Offset(-menuPadding.Left, 0),
-            _ => new Offset(0, -menuPadding.Top),
-        };
-        return offset + delta;
-    }
-
-    private void ValidateHoverOpenDelay()
-    {
-        if (_parentAnchor?.Orientation == Axis.Horizontal && Current.HoverOpenDelay > TimeSpan.Zero)
-        {
-            throw new InvalidOperationException(
-                "A non-zero hoverOpenDelay was used in a top-level SubmenuButton situated in a MenuBar.");
+            _isOpenOnFocusEnabled = false;
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
+                {
+                    FocusManager.Instance.ApplyFocusChangesIfNeeded();
+                    _isOpenOnFocusEnabled = true;
+                },
+                debugLabel: "MenuAnchor.preventOpenOnFocus");
         }
+
+        Widget.OnClose?.Invoke();
     }
 
     private void HandleOpen()
     {
         if (!_waitingToFocusMenu)
         {
-            _waitingToFocusMenu = true;
-            SchedulerBinding.Instance.AddPostFrameCallback(_ =>
-            {
-                if (Mounted)
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
                 {
-                    ButtonFocusNode.RequestFocus();
-                }
-
-                _waitingToFocusMenu = false;
-            });
+                    if (Mounted)
+                    {
+                        ButtonFocusNode.RequestFocus();
+                        _waitingToFocusMenu = false;
+                    }
+                },
+                debugLabel: "MenuAnchor.focus");
+            _waitingToFocusMenu = true;
         }
 
+        // Rebuild with updated controller.IsOpen value.
         SetState(static () => { });
-        Current.OnOpen?.Invoke();
+        Widget.OnOpen?.Invoke();
     }
 
-    private void HandleClose()
+    private EdgeInsets ComputeMenuPadding(BuildContext context)
     {
-        if (!ButtonFocusNode.HasFocus)
-        {
-            _isOpenOnFocusEnabled = false;
-            SchedulerBinding.Instance.AddPostFrameCallback(_ => _isOpenOnFocusEnabled = true);
-        }
-
-        SetState(static () => { });
-        Current.OnClose?.Invoke();
+        WidgetStateProperty<EdgeInsetsGeometry?> insets = Widget.MenuStyle?.Padding
+                                                          ?? MenuTheme.Of(context).Style?.Padding
+                                                          ?? new MenuDefaultsM3(context).Padding!;
+        return insets
+            .Resolve(Widget.StatesController?.Value ?? new HashSet<WidgetState>())!
+            .Value
+            .Resolve(Directionality.Of(context));
     }
 
-    private void HandleHover(bool hovered)
+    private void HandleFocusChange()
     {
-        if (!Current.Enabled)
+        ClearHoverOpenTimer();
+        if (!ButtonFocusNode.HasPrimaryFocus)
         {
-            return;
-        }
-
-        if (!hovered)
-        {
-            if (_isHovered)
+            if (!AnchorState!.MenuScopeNode.HasFocus && _animationStatus.IsForwardOrCompleted())
             {
-                Current.OnHover?.Invoke(false);
-                _isHovered = false;
-                CancelDelayedOpen();
-            }
-
-            return;
-        }
-
-        if (_isHovered)
-        {
-            return;
-        }
-
-        _isHovered = true;
-        Current.OnHover?.Invoke(true);
-        MenuAnchorState? root = _parentAnchor?.RootAnchor ?? AnchorState?.RootAnchor;
-        if (_parentAnchor?.Orientation == Axis.Horizontal && root?.MenuController.IsOpen != true)
-        {
-            return;
-        }
-
-        if (ButtonFocusNode.HasPrimaryFocus)
-        {
-            CancelDelayedOpen();
-            MaybeOpenMenuOnHoverOrFocus();
-        }
-        else
-        {
-            ButtonFocusNode.RequestFocus();
-        }
-    }
-
-    private void HandleFocusChange(bool focused)
-    {
-        Current.OnFocusChange?.Invoke(focused);
-        CancelDelayedOpen();
-        if (!focused)
-        {
-            if (AnchorState?.MenuScopeNode.HasFocusInScope != true && _animationStatus.IsForwardOrCompleted())
-            {
-                Controller.Close();
+                MenuController.Close();
             }
 
             return;
@@ -2406,152 +2441,175 @@ internal sealed class SubmenuButtonState : State<SubmenuButton>
 
     private void MaybeOpenMenuOnHoverOrFocus()
     {
-        if (!_isOpenOnFocusEnabled || !Current.Enabled)
+        if (!_isOpenOnFocusEnabled)
         {
             return;
         }
 
-        if (Controller.IsOpen)
+        if (MenuController.IsOpen)
         {
-            if (_animationStatus != AnimationStatus.Reverse) return;
-            if (_isHovered) return;
-            if (_parentAnchor?.Orientation == Axis.Horizontal) return;
+            if (_animationStatus != AnimationStatus.Reverse)
+            {
+                // If the menu isn't closing, there's no reason to reopen it.
+                return;
+            }
+
+            if (_isHovered)
+            {
+                // If the button is hovered, avoid reopening the menu that the user deliberately closed.
+                return;
+            }
+
+            if (Parent?.Orientation == Axis.Horizontal)
+            {
+                // Top-level (horizontal) buttons in a menubar will try to reopen when closed, since focus
+                // returns to their button.
+                return;
+            }
         }
 
-        if (Current.HoverOpenDelay == TimeSpan.Zero)
+        if (Widget.HoverOpenDelay == TimeSpan.Zero)
         {
-            Controller.Open();
+            MenuController.Open();
             return;
         }
 
         // The menu controller could change, so this can't be a method group.
-        _hoverOpenTimer = new Timer(Current.HoverOpenDelay, () => Controller.Open());
+        _hoverOpenTimer = new Timer(Widget.HoverOpenDelay, () => MenuController.Open());
     }
 
-    private void CancelDelayedOpen()
+    private void ClearHoverOpenTimer()
     {
         _hoverOpenTimer?.Cancel();
         _hoverOpenTimer = null;
     }
 
-    private void HandleAnimationStatusChanged(AnimationStatus status)
+    private bool DebugValidateHoverOpenDelay()
     {
-        if (_animationStatus != status && Mounted)
+        if (Parent?.Orientation == Axis.Horizontal && Widget.HoverOpenDelay > TimeSpan.Zero)
         {
-            SetState(() => _animationStatus = status);
-        }
-        else
-        {
-            _animationStatus = status;
+            throw new FlutterError([
+                new ErrorSummary(
+                    "A non-zero hoverOpenDelay was used in a top-level SubmenuButton situated in a MenuBar."),
+                new ErrorDescription(
+                    "MenuBar children can only be opened by hover if a sibling SubmenuButton is already open. When "
+                    + "the hoverOpenDelay for a SubmenuButton is longer than the closing animation of a sibling "
+                    + "SubmenuButton, that sibling will close before this SubmenuButton begins opening, leading to "
+                    + "this SubmenuButton never opening."),
+                Context.DescribeElement("The affected SubmenuButton is"),
+            ]);
         }
 
-        Current.OnAnimationStatusChanged?.Invoke(status);
+        return true;
     }
 }
 
-/// <summary>Flutter's `_MenuDirectionalFocusAction`: arrow keys traverse, open and close submenus.</summary>
-internal sealed class SubmenuDirectionalFocusAction : FlutterAction<DirectionalFocusIntent>
+/// <summary>Flutter's `_SubmenuDirectionalFocusAction`: arrow keys traverse, open and close submenus.</summary>
+internal sealed class SubmenuDirectionalFocusAction(SubmenuButtonState submenu) : DirectionalFocusAction
 {
-    private readonly SubmenuButtonState _submenu;
+    private MenuAnchorState? Parent => submenu.Parent;
 
-    public SubmenuDirectionalFocusAction(SubmenuButtonState submenu)
-    {
-        _submenu = submenu;
-    }
+    private MenuAnchorState? AnchorState => submenu.AnchorState;
+
+    private MenuController Controller => submenu.MenuController;
+
+    private Axis? Orientation => Parent?.Orientation;
+
+    private bool IsSubmenu => submenu.ButtonFocusNode.HasPrimaryFocus;
+
+    private FocusNode Button => submenu.ButtonFocusNode;
 
     public override object? Invoke(DirectionalFocusIntent intent)
     {
-        MenuAnchorState? parent = _submenu.ParentAnchor;
-        Axis? orientation = parent?.Orientation;
-        MenuAnchorState? anchorState = _submenu.AnchorState;
-        MenuController controller = _submenu.Controller;
-        FocusNode button = _submenu.ButtonFocusNode;
-        bool isSubmenu = button.HasPrimaryFocus;
-        TextDirection direction = _submenu.Mounted
-            ? Directionality.Of(_submenu.Context)
-            : TextDirection.Ltr;
-
-        switch (orientation, direction, intent.Direction)
+        TextDirection directionality = Directionality.Of(submenu.Context);
+        switch (Orientation, directionality, intent.Direction)
         {
             case (Axis.Horizontal, TextDirection.Ltr, TraversalDirection.Left):
             case (Axis.Horizontal, TextDirection.Rtl, TraversalDirection.Right):
-                button.RequestFocus();
-                button.PreviousFocus();
+                // Focus this MenuBar SubmenuButton, then move focus to the previous focusable MenuBar item.
+                Button.RequestFocus();
+                Button.PreviousFocus();
                 return null;
             case (Axis.Horizontal, TextDirection.Ltr, TraversalDirection.Right):
             case (Axis.Horizontal, TextDirection.Rtl, TraversalDirection.Left):
-                button.RequestFocus();
-                button.NextFocus();
+                // Focus this MenuBar SubmenuButton, then move focus to the next focusable MenuBar item.
+                Button.RequestFocus();
+                Button.NextFocus();
                 return null;
             case (Axis.Horizontal, _, TraversalDirection.Down):
-                if (isSubmenu)
+                if (IsSubmenu)
                 {
-                    anchorState?.FocusFirstMenuItem();
+                    // If this is a top-level (horizontal) button in a menubar, focus the first item in this
+                    // button's submenu.
+                    AnchorState?.FocusFirstMenuItem();
                     return null;
                 }
 
                 break;
             case (Axis.Horizontal, _, TraversalDirection.Up):
-                if (isSubmenu)
+                if (IsSubmenu)
                 {
-                    anchorState?.FocusLastMenuItem();
+                    // If this is a top-level (horizontal) button in a menubar, focus the last item in this
+                    // button's submenu. This makes navigating into upward-oriented submenus more intuitive.
+                    AnchorState?.FocusLastMenuItem();
                     return null;
                 }
 
                 break;
             case (Axis.Vertical, TextDirection.Ltr, TraversalDirection.Left):
             case (Axis.Vertical, TextDirection.Rtl, TraversalDirection.Right):
-                if (parent?.AnchorParent?.Orientation == Axis.Horizontal)
+                if (Parent?.AnchorParent?.Orientation == Axis.Horizontal)
                 {
-                    if (isSubmenu)
+                    if (IsSubmenu)
                     {
-                        FocusNode? parentButton = ResolveParentChildFocusNode(parent);
+                        FocusNode? parentButton = Parent!.Widget.ChildFocusNode;
                         parentButton?.RequestFocus();
                         parentButton?.PreviousFocus();
                     }
                     else
                     {
-                        anchorState?.FocusButton();
+                        // MenuBar SubmenuButton => SubmenuButton => child
+                        // Focus the parent SubmenuButton anchor attached to this child.
+                        AnchorState?.FocusButton();
                     }
-
-                    return null;
-                }
-
-                if (isSubmenu)
-                {
-                    if (parent?.AnchorParent is null)
-                    {
-                        return null;
-                    }
-
-                    parent.FocusButton();
-                    parent.MenuController.Close();
                 }
                 else
                 {
-                    controller.Close();
+                    if (IsSubmenu)
+                    {
+                        if (Parent?.AnchorParent is null)
+                        {
+                            // Moving in the closing direction while focused on a SubmenuButton within a root
+                            // MenuAnchor menu should not close the menu.
+                            return null;
+                        }
+
+                        Parent.FocusButton();
+                        Parent.MenuController.Close();
+                    }
+                    else
+                    {
+                        // If focus is not on a submenu button, closing the anchor this item presides in will
+                        // close the menu and focus the anchor button.
+                        Controller.Close();
+                    }
                 }
 
                 return null;
-            case (Axis.Vertical, TextDirection.Ltr, TraversalDirection.Right):
-            case (Axis.Vertical, TextDirection.Rtl, TraversalDirection.Left):
-                if (!isSubmenu)
+            case (Axis.Vertical, TextDirection.Ltr, TraversalDirection.Right) when IsSubmenu:
+            case (Axis.Vertical, TextDirection.Rtl, TraversalDirection.Left) when IsSubmenu:
+                if (Controller.IsOpen)
                 {
-                    break;
-                }
-
-                if (controller.IsOpen)
-                {
-                    anchorState?.FocusFirstMenuItem();
+                    AnchorState?.FocusFirstMenuItem();
                 }
                 else
                 {
-                    controller.Open();
+                    Controller.Open();
                     SchedulerBinding.Instance.AddPostFrameCallback(_ =>
                     {
-                        if (controller.IsOpen)
+                        if (Controller.IsOpen)
                         {
-                            _submenu.AnchorState?.FocusFirstMenuItem();
+                            AnchorState?.FocusFirstMenuItem();
                         }
                     });
                 }
@@ -2559,17 +2617,8 @@ internal sealed class SubmenuDirectionalFocusAction : FlutterAction<DirectionalF
                 return null;
         }
 
-        if (_submenu.Mounted)
-        {
-            Actions.MaybeInvoke(_submenu.Context, intent);
-        }
-
+        Actions.MaybeInvoke(submenu.Context, intent);
         return null;
-    }
-
-    private static FocusNode? ResolveParentChildFocusNode(MenuAnchorState? parent)
-    {
-        return parent?.CurrentAnchor.ChildFocusNode;
     }
 }
 
@@ -2586,10 +2635,9 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
         Axis orientation,
         Axis parentOrientation,
         EdgeInsetsGeometry reservedPadding,
-        IReadOnlyList<Rect>? avoidBounds = null,
-        double heightFactor = 1.0,
-        EdgeInsets viewPadding = default,
-        EdgeInsets viewInsets = default)
+        IReadOnlySet<Rect> avoidBounds,
+        double heightFactor,
+        MediaQueryData mediaQueryData)
     {
         AnchorRect = anchorRect;
         TextDirection = textDirection;
@@ -2600,10 +2648,9 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
         Orientation = orientation;
         ParentOrientation = parentOrientation;
         ReservedPadding = reservedPadding;
-        AvoidBounds = avoidBounds ?? [];
+        AvoidBounds = avoidBounds;
         HeightFactor = heightFactor;
-        ViewPadding = viewPadding;
-        ViewInsets = viewInsets;
+        MediaQueryData = mediaQueryData;
     }
 
     /// <summary>The anchor's rect, relative to the overlay the menu is placed in.</summary>
@@ -2627,25 +2674,27 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
 
     public EdgeInsetsGeometry ReservedPadding { get; }
 
-    public IReadOnlyList<Rect> AvoidBounds { get; }
+    /// <summary>The rectangles that we should avoid overlapping: unusable screen area.</summary>
+    public IReadOnlySet<Rect> AvoidBounds { get; }
 
     /// <summary>The fraction of the panel's full height that is currently revealed.</summary>
     public double HeightFactor { get; }
 
-    /// <summary>`MediaQueryData.padding` of the overlay's media query.</summary>
-    public EdgeInsets ViewPadding { get; }
-
-    /// <summary>`MediaQueryData.viewInsets` of the overlay's media query.</summary>
-    public EdgeInsets ViewInsets { get; }
+    /// <summary>
+    /// Used to ensure the menu is positioned within the safe area and respects view insets such as the software
+    /// keyboard.
+    /// </summary>
+    public MediaQueryData MediaQueryData { get; }
 
     public override BoxConstraints GetConstraintsForChild(BoxConstraints constraints)
     {
-        return BoxConstraints.Loose(constraints.Biggest).Deflate(ReservedPadding.Resolve(TextDirection));
+        return BoxConstraints.Loose(constraints.Biggest).Deflate(ReservedPadding);
     }
 
     public override Offset GetPositionForChild(Size size, Size childSize)
     {
-        Rect overlayRect = DeflateRect(ViewPadding, DeflateRect(ViewInsets, (Offset.Zero & size)));
+        Rect overlayRect = MediaQueryData.Padding.DeflateRect(
+            MediaQueryData.ViewInsets.DeflateRect(Offset.Zero & size));
 
         // Position the menu using its *unfolded* height so a growing panel does not slide across
         // the screen while it opens.
@@ -2666,9 +2715,7 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
         }
 
         var initialPosition = new Offset(finalPosition.Dx, AnchorRect.Bottom);
-        return new Offset(
-            initialPosition.Dx + ((finalPosition.Dx - initialPosition.Dx) * HeightFactor),
-            initialPosition.Dy + ((finalPosition.Dy - initialPosition.Dy) * HeightFactor));
+        return Offset.Lerp(initialPosition, finalPosition, HeightFactor);
     }
 
     public override bool ShouldRelayout(SingleChildLayoutDelegate oldDelegate)
@@ -2688,7 +2735,7 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
                || ParentOrientation != oldLayout.ParentOrientation
                || ReservedPadding != oldLayout.ReservedPadding
                || HeightFactor != oldLayout.HeightFactor
-               || !AvoidBounds.SequenceEqual(oldLayout.AvoidBounds);
+               || !AvoidBounds.SetEquals(oldLayout.AvoidBounds);
     }
 
     private Offset PositionChild(Size childSize, Rect overlayRect)
@@ -2782,225 +2829,12 @@ internal sealed class MenuLayout : SingleChildLayoutDelegate
         Rect closest = screens[0];
         foreach (Rect screen in screens)
         {
-            if (Distance(screen.Center, point) < Distance(closest.Center, point))
+            if ((screen.Center - point).Distance < (closest.Center - point).Distance)
             {
                 closest = screen;
             }
         }
 
         return closest;
-    }
-
-    private static double Distance(Offset from, Offset to)
-    {
-        double dx = from.Dx - to.Dx;
-        double dy = from.Dy - to.Dy;
-        return Math.Sqrt((dx * dx) + (dy * dy));
-    }
-
-    private static Rect DeflateRect(EdgeInsets insets, Rect rect)
-    {
-        double left = rect.Left + insets.Left;
-        double top = rect.Top + insets.Top;
-        return Rect.FromLTWH(
-            left,
-            top,
-            Math.Max(0.0, rect.Right - insets.Right - left),
-            Math.Max(0.0, rect.Bottom - insets.Bottom - top));
-    }
-}
-
-/// <summary>
-/// The per-state style layering `ButtonStyleButton` does internally. Plumix's `MenuItemButton` and
-/// `SubmenuButton` compose a `TextButton` instead of extending `ButtonStyleButton` the way Dart's do
-/// (`docs/ai/DIVERGENCES.md`), so they layer the three style sources themselves.
-/// </summary>
-internal static class MenuButtonStyleComposer
-{
-    public static ButtonStyle ComposeStyles(
-        ButtonStyle? defaults,
-        ButtonStyle? themeStyle,
-        ButtonStyle? widgetStyle,
-        ButtonStyle? legacyOverrides)
-    {
-        return new ButtonStyle(
-            ForegroundColor: ComposeStateProperty<Color?>(
-                legacyOverrides?.ForegroundColor,
-                widgetStyle?.ForegroundColor,
-                themeStyle?.ForegroundColor,
-                defaults?.ForegroundColor),
-            BackgroundColor: ComposeStateProperty<Color?>(
-                legacyOverrides?.BackgroundColor,
-                widgetStyle?.BackgroundColor,
-                themeStyle?.BackgroundColor,
-                defaults?.BackgroundColor),
-            ShadowColor: ComposeStateProperty<Color?>(
-                legacyOverrides?.ShadowColor,
-                widgetStyle?.ShadowColor,
-                themeStyle?.ShadowColor,
-                defaults?.ShadowColor),
-            SurfaceTintColor: ComposeStateProperty<Color?>(
-                legacyOverrides?.SurfaceTintColor,
-                widgetStyle?.SurfaceTintColor,
-                themeStyle?.SurfaceTintColor,
-                defaults?.SurfaceTintColor),
-            OverlayColor: ComposeStateProperty<Color?>(
-                legacyOverrides?.OverlayColor,
-                widgetStyle?.OverlayColor,
-                themeStyle?.OverlayColor,
-                defaults?.OverlayColor),
-            IconColor: ComposeIconColorProperty(
-                legacyOverrides,
-                widgetStyle,
-                themeStyle,
-                defaults),
-            IconSize: ComposeStateProperty<double?>(
-                legacyOverrides?.IconSize,
-                widgetStyle?.IconSize,
-                themeStyle?.IconSize,
-                defaults?.IconSize),
-            Elevation: ComposeStateProperty<double?>(
-                legacyOverrides?.Elevation,
-                widgetStyle?.Elevation,
-                themeStyle?.Elevation,
-                defaults?.Elevation),
-            Side: ComposeStateProperty<BorderSide?>(
-                legacyOverrides?.Side,
-                widgetStyle?.Side,
-                themeStyle?.Side,
-                defaults?.Side),
-            Padding: ComposeStateProperty<EdgeInsetsGeometry?>(
-                legacyOverrides?.Padding,
-                widgetStyle?.Padding,
-                themeStyle?.Padding,
-                defaults?.Padding),
-            Shape: ComposeStateProperty<OutlinedBorder?>(
-                legacyOverrides?.Shape,
-                widgetStyle?.Shape,
-                themeStyle?.Shape,
-                defaults?.Shape),
-            MinimumSize: ComposeStateProperty<Size?>(
-                legacyOverrides?.MinimumSize,
-                widgetStyle?.MinimumSize,
-                themeStyle?.MinimumSize,
-                defaults?.MinimumSize),
-            FixedSize: ComposeStateProperty<Size?>(
-                legacyOverrides?.FixedSize,
-                widgetStyle?.FixedSize,
-                themeStyle?.FixedSize,
-                defaults?.FixedSize),
-            MaximumSize: ComposeStateProperty<Size?>(
-                legacyOverrides?.MaximumSize,
-                widgetStyle?.MaximumSize,
-                themeStyle?.MaximumSize,
-                defaults?.MaximumSize),
-            Alignment: legacyOverrides?.Alignment
-                       ?? widgetStyle?.Alignment
-                       ?? themeStyle?.Alignment
-                       ?? defaults?.Alignment,
-            IconAlignment: legacyOverrides?.IconAlignment
-                           ?? widgetStyle?.IconAlignment
-                           ?? themeStyle?.IconAlignment
-                           ?? defaults?.IconAlignment,
-            TapTargetSize: legacyOverrides?.TapTargetSize
-                           ?? widgetStyle?.TapTargetSize
-                           ?? themeStyle?.TapTargetSize
-                           ?? defaults?.TapTargetSize,
-            TextStyle: ComposeStateProperty<TextStyle?>(
-                legacyOverrides?.TextStyle,
-                widgetStyle?.TextStyle,
-                themeStyle?.TextStyle,
-                defaults?.TextStyle),
-            MouseCursor: ComposeStateProperty<MouseCursor?>(
-                legacyOverrides?.MouseCursor,
-                widgetStyle?.MouseCursor,
-                themeStyle?.MouseCursor,
-                defaults?.MouseCursor),
-            VisualDensity: legacyOverrides?.VisualDensity
-                           ?? widgetStyle?.VisualDensity
-                           ?? themeStyle?.VisualDensity
-                           ?? defaults?.VisualDensity,
-            AnimationDuration: legacyOverrides?.AnimationDuration
-                               ?? widgetStyle?.AnimationDuration
-                               ?? themeStyle?.AnimationDuration
-                               ?? defaults?.AnimationDuration,
-            EnableFeedback: legacyOverrides?.EnableFeedback
-                            ?? widgetStyle?.EnableFeedback
-                            ?? themeStyle?.EnableFeedback
-                            ?? defaults?.EnableFeedback,
-            SplashFactory: legacyOverrides?.SplashFactory
-                           ?? widgetStyle?.SplashFactory
-                           ?? themeStyle?.SplashFactory
-                           ?? defaults?.SplashFactory,
-            BackgroundBuilder: legacyOverrides?.BackgroundBuilder
-                               ?? widgetStyle?.BackgroundBuilder
-                               ?? themeStyle?.BackgroundBuilder
-                               ?? defaults?.BackgroundBuilder,
-            ForegroundBuilder: legacyOverrides?.ForegroundBuilder
-                               ?? widgetStyle?.ForegroundBuilder
-                               ?? themeStyle?.ForegroundBuilder
-                               ?? defaults?.ForegroundBuilder);
-    }
-
-    private static WidgetStateProperty<T>? ComposeStateProperty<T>(
-        params IWidgetStateProperty<T>?[] layers)
-    {
-        bool hasAny = false;
-        foreach (var layer in layers)
-        {
-            if (layer is not null)
-            {
-                hasAny = true;
-                break;
-            }
-        }
-
-        if (!hasAny)
-        {
-            return null;
-        }
-
-        return WidgetStateProperty<T>.ResolveWith(states =>
-        {
-            foreach (var layer in layers)
-            {
-                if (layer is null)
-                {
-                    continue;
-                }
-
-                var resolved = layer.Resolve(states);
-                if (resolved is not null)
-                {
-                    return resolved;
-                }
-            }
-
-            return default!;
-        });
-    }
-
-    private static WidgetStateProperty<Color?>? ComposeIconColorProperty(params ButtonStyle?[] layers)
-    {
-        bool hasAny = layers.Any(style => style?.IconColor is not null || style?.ForegroundColor is not null);
-        if (!hasAny)
-        {
-            return null;
-        }
-
-        return WidgetStateProperty<Color?>.ResolveWith(states =>
-        {
-            foreach (ButtonStyle? style in layers)
-            {
-                Color? resolved = style?.IconColor?.Resolve(states)
-                                  ?? style?.ForegroundColor?.Resolve(states);
-                if (resolved != null)
-                {
-                    return resolved;
-                }
-            }
-
-            return null;
-        });
     }
 }
