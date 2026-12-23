@@ -30,7 +30,7 @@ public abstract class UpstreamDartTestBase : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         GC.SuppressFinalize(this);
         try
