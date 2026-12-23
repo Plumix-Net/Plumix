@@ -75,7 +75,7 @@ public sealed class MaterialRadioListTileTests
 
     /// The `RadioGroup` ancestor and the (deprecated) `groupValue`/`onChanged` pair both drive the
     /// tile; without either, `enabled: true` is a contract error.
-    [Fact]
+    [DebugOnlyFact]
     public void EnabledWithoutOnChangedOrGroup_Throws()
     {
         using var harness = new ListTileControlHarness(new SizedBox());

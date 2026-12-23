@@ -2688,6 +2688,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
     {
         using FrameworkDartTester tester = CreateTester();
         ImageCache.Shared.Clear();
+        ImageCache.Shared.ClearLiveImages();
         var provider1 = new TestImageProvider();
         var provider2 = new TestImageProvider();
 

@@ -1945,7 +1945,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(OffScreenMessage, exception.Message);
     }
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBar position Material3 - Snackbar with SnackBarBehavior.floating will assert when "
             + "offset too high by a large Scaffold.persistentFooterButtons")]
     public void SnackBarPositionMaterial3SnackbarWithSnackBarBehaviorFloatingWillAssertOffsetTooHighByLargeScaf()
@@ -1983,7 +1983,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(OffScreenMessage, exception.Message);
     }
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBar position Material3 - Snackbar with SnackBarBehavior.floating will assert when "
             + "offset too high by a large Scaffold.bottomNavigationBar")]
     public void SnackBarPositionMaterial3SnackbarWithSnackBarBehaviorFloatingWillAssertOffsetTooHighByLargeScaf2()

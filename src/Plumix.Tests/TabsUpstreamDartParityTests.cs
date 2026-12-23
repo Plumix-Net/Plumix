@@ -8104,8 +8104,8 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.NotSame(innerMaterial, outerMaterial);
         var outerRenderer = Assert.IsType<RenderInkFeatures>(outerMaterial);
         var innerRenderer = Assert.IsType<RenderInkFeatures>(innerMaterial);
-        Assert.Null(outerRenderer.DebugInkFeatures);
-        Assert.Null(innerRenderer.DebugInkFeatures);
+        Assert.Null(outerRenderer.InkFeaturesForTests);
+        Assert.Null(innerRenderer.InkFeaturesForTests);
 
         // Hover over the first tab to trigger the ink highlight.
         TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
@@ -8113,8 +8113,8 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
         tester.Pump();
 
         // Only the inner Material should have ink features.
-        Assert.Null(outerRenderer.DebugInkFeatures);
-        Assert.Equal(1, innerRenderer.DebugInkFeatures!.Count);
+        Assert.Null(outerRenderer.InkFeaturesForTests);
+        Assert.Equal(1, innerRenderer.InkFeaturesForTests!.Count);
     }
 
     [Fact(DisplayName = "Tab can have children with other semantics roles")]

@@ -1085,7 +1085,7 @@ public sealed class ListTileUpstreamDartParityTests : UpstreamDartTestBase
         PaintAssert.Paints(Find.ByType<Material.Material>(), PaintPattern.Paints.Rect(color: defaultColor));
     }
 
-    [Fact(DisplayName = "Default tile color when ListTile is wrapped with an elevated widget")]
+    [DebugOnlyFact(DisplayName = "Default tile color when ListTile is wrapped with an elevated widget")]
     public void DefaultTileColorWhenListTileIsWrappedWithAnElevatedWidget()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -3844,7 +3844,7 @@ public sealed class ListTileUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(Size.Zero, tester.GetSize(Find.ByType<ListTile>()));
     }
 
-    [Fact(DisplayName = "ListTile shows warning when a Container with color wraps it")]
+    [DebugOnlyFact(DisplayName = "ListTile shows warning when a Container with color wraps it")]
     public void ListTileShowsWarningWhenAContainerWithColorWrapsIt()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -3872,7 +3872,7 @@ public sealed class ListTileUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Contains("color:", message);
     }
 
-    [Fact(DisplayName = "ListTile throw exception when wrapped in ColoredBox with non-transparent color")]
+    [DebugOnlyFact(DisplayName = "ListTile throw exception when wrapped in ColoredBox with non-transparent color")]
     public void ListTileThrowExceptionWhenWrappedInColoredBoxWithNonTransparentColor()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -3899,7 +3899,7 @@ public sealed class ListTileUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Contains("color:", message);
     }
 
-    [Fact(DisplayName = "ListTile throw exception when wrapped in DecoratedBox with non-transparent color")]
+    [DebugOnlyFact(DisplayName = "ListTile throw exception when wrapped in DecoratedBox with non-transparent color")]
     public void ListTileThrowExceptionWhenWrappedInDecoratedBoxWithNonTransparentColor()
     {
         using FrameworkDartTester tester = CreateTester();
