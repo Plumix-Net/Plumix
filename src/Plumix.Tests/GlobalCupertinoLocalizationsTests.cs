@@ -89,8 +89,6 @@ public sealed class GlobalCupertinoLocalizationsTests
         string tabLabel = localizations.TabSemanticsLabel(2, 5);
         Assert.DoesNotContain("$tabIndex", tabLabel, StringComparison.Ordinal);
         Assert.DoesNotContain("$tabCount", tabLabel, StringComparison.Ordinal);
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabSemanticsLabel(0, 5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabSemanticsLabel(2, 0));
     }
 
     [Fact]

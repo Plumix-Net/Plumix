@@ -774,7 +774,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
     }
 
     // Flutter: 'Actions section height for 2 stacked buttons without enough room and regular font is 1.5 buttons
-    // tall.', '… large accessibility font is 50% of dialog height.', '… for 3 buttons without enough room is 1.5 buttons tall.'
+    // tall.', '… large accessibility font is 50% of dialog height.', '… for 3 buttons without
+    // enough room is 1.5 buttons tall.'
     [Fact]
     public void ActionsSectionHeightWithoutEnoughRoom()
     {
@@ -1268,7 +1269,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         Close(130.64, SheetRect.Height);
     }
 
-    // Flutter: '1 action button with cancel button' … '4+ action buttons with cancel button', '… without cancel button'
+    // Flutter: '1 action button with cancel button' … '4+ action buttons with cancel button', '… without
+    // cancel button'
     [Theory]
     [InlineData(1, true, 57.17)]
     [InlineData(2, true, 84.0)]
@@ -1449,7 +1451,8 @@ public sealed class CupertinoDialogDartParityTests : CupertinoDartTestBase
         Expect(false, false);
     }
 
-    // Flutter: 'CupertinoActionSheetActions in CupertinoActionSheet can be focused and unfocused', '… can be traversed
+    // Flutter: 'CupertinoActionSheetActions in CupertinoActionSheet can be focused and unfocused', '… can be
+    // traversed
     // with keyboard'
     [Fact]
     public void ActionSheetActionsCanBeFocusedAndTraversed()

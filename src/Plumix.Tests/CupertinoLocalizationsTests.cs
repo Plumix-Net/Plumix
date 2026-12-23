@@ -98,9 +98,14 @@ public sealed class CupertinoLocalizationsTests : IDisposable
                 DatePickerDateOrder.Ydm,
             ],
             Enum.GetValues<DatePickerDateOrder>());
+    }
+
+    [DebugOnlyFact]
+    public void TabSemanticsLabel_AssertsItsArguments()
+    {
         var localizations = new DefaultCupertinoLocalizations();
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabSemanticsLabel(0, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => localizations.TabSemanticsLabel(1, 0));
+        Assert.Throws<AssertionError>(() => localizations.TabSemanticsLabel(0, 1));
+        Assert.Throws<AssertionError>(() => localizations.TabSemanticsLabel(1, 0));
     }
 
     [Fact]

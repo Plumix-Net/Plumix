@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.Widgets;
 
@@ -185,6 +186,12 @@ public sealed class CupertinoPageScaffoldBackgroundColor : InheritedWidget
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
         return Color != ((CupertinoPageScaffoldBackgroundColor)oldWidget).Color;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new ColorProperty("page scaffold background color", Color));
     }
 }
 

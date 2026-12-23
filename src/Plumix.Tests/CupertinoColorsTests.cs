@@ -375,6 +375,43 @@ public sealed class CupertinoColorsTests
         Assert.Equal(CupertinoColors.SystemRed, CupertinoColors.DestructiveRed);
     }
 
+    // Flutter: 'CupertinoDynamicColor used in a CupertinoTheme', 'CupertinoDynamicColor toARGB32() is the same as
+    // value'
+    [Fact]
+    public void DynamicColor_UsedInACupertinoTheme()
+    {
+        Color PrimaryColor(Brightness? theme, MediaQueryData? media, CupertinoUserInterfaceLevelData level)
+        {
+            Color primary = null!;
+            using var harness = new CupertinoThemeTestHarness(new MediaQuery(
+                data: media ?? new MediaQueryData(),
+                child: new CupertinoUserInterfaceLevel(
+                    data: level,
+                    child: new CupertinoTheme(
+                        new CupertinoThemeData(brightness: theme, primaryColor: DynamicColor),
+                        new Builder(context =>
+                        {
+                            primary = CupertinoTheme.Of(context).PrimaryColor;
+                            return new SizedBox();
+                        })))));
+            Assert.IsType<CupertinoDynamicColor>(primary);
+            Assert.Equal(primary.ToARGB32(), primary.Value);
+            return primary;
+        }
+
+        const CupertinoUserInterfaceLevelData baseLevel = CupertinoUserInterfaceLevelData.Base;
+        Assert.Equal(Color1.Value, PrimaryColor(Brightness.Dark, null, baseLevel).Value);
+        Assert.Equal(Color0.Value, PrimaryColor(Brightness.Light, null, baseLevel).Value);
+        // The theme without a brightness follows the media query.
+        Assert.Equal(Color0.Value, PrimaryColor(null, null, baseLevel).Value);
+        Assert.Equal(
+            Color7.Value,
+            PrimaryColor(
+                null,
+                new MediaQueryData(PlatformBrightness: Brightness.Dark, HighContrast: true),
+                CupertinoUserInterfaceLevelData.Elevated).Value);
+    }
+
     private static Color Resolve(Color color, Func<Widget, Widget> wrap)
     {
         Color resolved = null!;

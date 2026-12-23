@@ -68,7 +68,11 @@ internal sealed class TestRecordingPaintingContext() : PaintingContext(new Offse
         Clip clipBehavior = Clip.AntiAlias,
         ClipRSuperellipseLayer? oldLayer = null)
     {
-        ClipRSuperellipseAndPaint(clipRSuperellipse.Shift(offset), clipBehavior, bounds.Shift(offset), () => painter(this, offset));
+        ClipRSuperellipseAndPaint(
+            clipRSuperellipse.Shift(offset),
+            clipBehavior,
+            bounds.Shift(offset),
+            () => painter(this, offset));
         return null;
     }
 

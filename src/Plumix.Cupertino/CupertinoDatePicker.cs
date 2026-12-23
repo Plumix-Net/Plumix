@@ -295,7 +295,8 @@ public sealed class CupertinoDatePicker : StatefulWidget
             if (Constants.KDebugMode && minimumDate > effectiveInitialDateTime)
             {
                 throw new AssertionError(
-                    $"initial date {effectiveInitialDateTime} is not greater than or equal to minimumDate {minimumDate}");
+                    $"initial date {effectiveInitialDateTime} is not greater than or equal to "
+                    + $"minimumDate {minimumDate}");
             }
 
             if (Constants.KDebugMode && maximumDate < effectiveInitialDateTime)

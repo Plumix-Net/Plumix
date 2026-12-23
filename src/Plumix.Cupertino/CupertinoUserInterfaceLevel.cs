@@ -36,13 +36,25 @@ public sealed class CupertinoUserInterfaceLevel : InheritedWidget
     public static CupertinoUserInterfaceLevelData Of(BuildContext context)
     {
         return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "CupertinoUserInterfaceLevel.Of() called with a context that does not contain a "
-                   + "CupertinoUserInterfaceLevel.");
+               ?? throw new FlutterError(
+                   "CupertinoUserInterfaceLevel.of() called with a context that does not contain a "
+                   + "CupertinoUserInterfaceLevel.\n"
+                   + "No CupertinoUserInterfaceLevel ancestor could be found starting from the context that was "
+                   + "passed to CupertinoUserInterfaceLevel.of(). This can happen because you do not have a "
+                   + "WidgetsApp or MaterialApp widget (those widgets introduce a CupertinoUserInterfaceLevel), or "
+                   + "it can happen if the context you use comes from a widget above those widgets.\n"
+                   + "The context used was:\n"
+                   + $"  {context}");
     }
 
     public static CupertinoUserInterfaceLevelData? MaybeOf(BuildContext context)
     {
         return context.DependOnInheritedWidgetOfExactType<CupertinoUserInterfaceLevel>()?.Data;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new EnumProperty<CupertinoUserInterfaceLevelData>("user interface level", Data));
     }
 }

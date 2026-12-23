@@ -128,6 +128,13 @@ public sealed class CupertinoSwitch : StatefulWidget
 
     public override State CreateState() => new CupertinoSwitchState();
 
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new FlagProperty("value", value: Value, ifTrue: "on", ifFalse: "off", showName: true));
+        properties.Add(new ObjectFlagProperty<Action<bool>>("onChanged", OnChanged, ifNull: "disabled"));
+    }
+
     private sealed class CupertinoSwitchState : ToggleableState<CupertinoSwitch>
     {
         private const double DisabledOpacity = 0.5;
