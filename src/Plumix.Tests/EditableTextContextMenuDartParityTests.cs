@@ -4,6 +4,7 @@ using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
+using static Plumix.Tests.MockProcessTextHandler;
 
 namespace Plumix.Tests;
 
@@ -14,11 +15,6 @@ namespace Plumix.Tests;
 // widgets/text_selection_toolbar_anchors.dart that those tests reach.
 public sealed class EditableTextContextMenuDartParityTests : IDisposable
 {
-    private const string FakeAction1Id = "fakeActivity.fakeAction1";
-    private const string FakeAction2Id = "fakeActivity.fakeAction2";
-    private const string FakeAction1Label = "Action1";
-    private const string FakeAction2Label = "Action2";
-
     public EditableTextContextMenuDartParityTests()
     {
         FocusManager.Instance.ResetForTests();
@@ -33,60 +29,6 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
     public static TheoryData<TargetPlatform> AllPlatforms => new(Enum.GetValues<TargetPlatform>());
 
     public static TheoryData<TargetPlatform> IOSAndAndroid => new(TargetPlatform.IOS, TargetPlatform.Android);
-
-    /// <summary>Dart's <c>MockProcessTextHandler</c> (process_text_utils.dart).</summary>
-    private sealed class MockProcessTextHandler : IDisposable
-    {
-        private readonly MockMethodCallHandler _handler;
-
-        public MockProcessTextHandler()
-        {
-            _handler = new MockMethodCallHandler(SystemChannels.ProcessText, HandleMethodCall);
-        }
-
-        public string? LastCalledActionId { get; private set; }
-
-        public string? LastTextToProcess { get; private set; }
-
-        private object? HandleMethodCall(MethodCall call)
-        {
-            if (call.Method == "ProcessText.queryTextActions")
-            {
-                if (PlatformDefaults.TargetPlatform == TargetPlatform.Android)
-                {
-                    return new Dictionary<string, string>
-                    {
-                        [FakeAction1Id] = FakeAction1Label,
-                        [FakeAction2Id] = FakeAction2Label,
-                    };
-                }
-
-                return null;
-            }
-
-            if (call.Method == "ProcessText.processTextAction")
-            {
-                var args = (System.Collections.IList)call.Arguments!;
-                string actionId = (string)args[0]!;
-                string textToProcess = (string)args[1]!;
-                LastCalledActionId = actionId;
-                LastTextToProcess = textToProcess;
-
-                if (actionId == FakeAction1Id)
-                {
-                    // Simulates an action that returns a transformed text.
-                    return textToProcess + "!!!";
-                }
-
-                // Simulates an action that failed or does not transform text.
-                return null;
-            }
-
-            return null;
-        }
-
-        public void Dispose() => _handler.Dispose();
-    }
 
     private static FrameworkDartTester PumpMaterial(
         TargetPlatform platform,

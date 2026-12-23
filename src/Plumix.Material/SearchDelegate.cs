@@ -7,14 +7,37 @@ namespace Plumix.Material;
 
 // Dart parity source: material_ui/lib/src/search.dart
 
+/// <summary>Dart's top-level <c>showSearch</c>.</summary>
+public static class MaterialSearch
+{
+    /// <summary>
+    /// Shows a full screen search page and returns the search result selected by the user when the page is
+    /// closed.
+    /// </summary>
+    public static Task<T?> ShowSearch<T>(
+        BuildContext context,
+        SearchDelegate<T> searchDelegate,
+        string? query = "",
+        bool useRootNavigator = false,
+        bool maintainState = false)
+    {
+        searchDelegate.Query = query ?? searchDelegate.Query;
+        searchDelegate.CurrentBody = SearchBody.Suggestions;
+        var route = new SearchPageRoute<T>(searchDelegate, maintainState);
+        Navigator.Of(context, rootNavigator: useRootNavigator).Push(route);
+        return route.Popped;
+    }
+}
+
+/// <summary>
+/// Delegate for <see cref="MaterialSearch.ShowSearch{T}"/> to define the content of the search page.
+/// </summary>
+/// <remarks>
+/// A delegate can serve one active search at a time. Call <see cref="Dispose"/> when it is no longer needed.
+/// </remarks>
 public abstract class SearchDelegate<T> : IDisposable
 {
-    private readonly TextEditingController _queryController = new();
-    private readonly ProxyAnimation _proxyAnimation = new();
-    private readonly ValueNotifier<SearchBody?> _currentBodyNotifier = new(null);
-    private SearchPageRoute<T>? _route;
-    private SearchPageState<T>? _page;
-    private FocusNode? _focusNode;
+    private readonly ProxyAnimation _proxyAnimation = new(AnimationConstants.KAlwaysDismissedAnimation);
 
     protected SearchDelegate(
         string? searchFieldLabel = null,
@@ -25,13 +48,7 @@ public abstract class SearchDelegate<T> : IDisposable
         bool autocorrect = true,
         bool enableSuggestions = true)
     {
-        if (searchFieldStyle is not null && searchFieldDecorationTheme is not null)
-        {
-            throw new ArgumentException(
-                "Only one of searchFieldStyle and searchFieldDecorationTheme may be specified.",
-                nameof(searchFieldDecorationTheme));
-        }
-
+        DebugAssertions.Assert(searchFieldStyle is null || searchFieldDecorationTheme is null);
         SearchFieldLabel = searchFieldLabel;
         SearchFieldStyle = searchFieldStyle;
         SearchFieldDecorationTheme = searchFieldDecorationTheme;
@@ -41,267 +58,209 @@ public abstract class SearchDelegate<T> : IDisposable
         EnableSuggestions = enableSuggestions;
     }
 
-    public string? SearchFieldLabel { get; }
-
-    public TextStyle? SearchFieldStyle { get; }
-
-    public InputDecorationThemeData? SearchFieldDecorationTheme { get; }
-
-    public TextInputType? KeyboardType { get; }
-
-    public TextInputAction TextInputAction { get; }
-
-    public bool Autocorrect { get; }
-
-    public bool EnableSuggestions { get; }
-
-    public string Query
-    {
-        get => _queryController.Text;
-        set
-        {
-            string next = value ?? string.Empty;
-            _queryController.Value = new TextEditingValue(
-                text: next,
-                selection: TextSelection.Collapsed(next.Length));
-        }
-    }
-
-    public Animation<double> TransitionAnimation => _proxyAnimation;
-
+    /// <summary>
+    /// Suggestions shown in the body of the search page while the user types a query into the search field.
+    /// </summary>
     public abstract Widget BuildSuggestions(BuildContext context);
 
+    /// <summary>The results shown after the user submits a search from the search page.</summary>
     public abstract Widget BuildResults(BuildContext context);
 
-    public virtual Widget? BuildLeading(BuildContext context) => null;
+    /// <summary>A widget to display before the current query in the app bar.</summary>
+    public abstract Widget? BuildLeading(BuildContext context);
 
-    public virtual IReadOnlyList<Widget>? BuildActions(BuildContext context) => null;
+    /// <summary>Controls whether to imply the leading widget if <see cref="BuildLeading"/> returns null.</summary>
+    public virtual bool? AutomaticallyImplyLeading { get; set; }
 
+    /// <summary>The width of the leading widget in the app bar.</summary>
+    public virtual double? LeadingWidth { get; set; }
+
+    /// <summary>Widgets to display after the search query in the app bar.</summary>
+    public abstract IReadOnlyList<Widget>? BuildActions(BuildContext context);
+
+    /// <summary>Widget to display across the bottom of the app bar.</summary>
     public virtual IPreferredSizeWidget? BuildBottom(BuildContext context) => null;
 
+    /// <summary>Widget to display a flexible space in the app bar.</summary>
     public virtual Widget? BuildFlexibleSpace(BuildContext context) => null;
 
-    public virtual bool? AutomaticallyImplyLeading => null;
-
-    public virtual double? LeadingWidth => null;
-
+    /// <summary>The theme used to configure the search page.</summary>
     public virtual ThemeData AppBarTheme(BuildContext context)
     {
-        var theme = Theme.Of(context);
-        Color background = theme.ColorScheme.Brightness == Brightness.Dark
-            ? new Color(0xFF212121)
-            : Colors.White;
-        var decorationTheme = SearchFieldDecorationTheme
-                              ?? new InputDecorationThemeData(
-                                  hintStyle: SearchFieldStyle ?? theme.InputDecorationTheme.HintStyle,
-                                  border: InputBorder.None);
+        ThemeData theme = Theme.Of(context);
+        ColorScheme colorScheme = theme.ColorScheme;
         return theme with
         {
-            AppBarTheme = theme.AppBarTheme with
+            AppBarTheme = new AppBarThemeData
             {
-                SystemOverlayStyle = theme.ColorScheme.Brightness == Brightness.Dark
+                SystemOverlayStyle = colorScheme.Brightness == Brightness.Dark
                     ? SystemUiOverlayStyle.Light
                     : SystemUiOverlayStyle.Dark,
-                BackgroundColor = background,
+                BackgroundColor = colorScheme.Brightness == Brightness.Dark
+                    ? Colors.Grey.Shade900
+                    : Colors.White,
                 IconTheme = theme.PrimaryIconTheme.CopyWith(color: Colors.Grey),
                 TitleTextStyle = theme.TextTheme.TitleLarge,
                 ToolbarTextStyle = theme.TextTheme.BodyMedium,
             },
-            InputDecorationTheme = decorationTheme,
+            InputDecorationTheme = SearchFieldDecorationTheme
+                ?? new InputDecorationThemeData(
+                    hintStyle: SearchFieldStyle ?? theme.InputDecorationTheme.HintStyle,
+                    border: InputBorder.None),
         };
     }
 
-    public void ShowResults(BuildContext context)
+    /// <summary>
+    /// The current query string shown in the app bar. Setting it programmatically moves the cursor to its end.
+    /// </summary>
+    public string Query
     {
-        _ = context;
-        ShowResults();
+        get => QueryTextController.Text;
+        set => QueryTextController.Value = new TextEditingValue(
+            text: value,
+            selection: TextSelection.Collapsed(value.Length));
     }
 
-    public void ShowResults()
+    /// <summary>
+    /// Transition from the suggestions returned by <see cref="BuildSuggestions"/> to the
+    /// <see cref="Query"/> results returned by <see cref="BuildResults"/>.
+    /// </summary>
+    public virtual void ShowResults(BuildContext context)
     {
-        _focusNode?.Unfocus();
+        FocusNode?.Unfocus();
         CurrentBody = SearchBody.Results;
     }
 
-    public void ShowSuggestions(BuildContext context)
+    /// <summary>
+    /// Transition from showing the results returned by <see cref="BuildResults"/> to showing the suggestions
+    /// returned by <see cref="BuildSuggestions"/>.
+    /// </summary>
+    public virtual void ShowSuggestions(BuildContext context)
     {
-        _ = context;
-        ShowSuggestions();
-    }
-
-    public void ShowSuggestions()
-    {
-        if (_focusNode is null)
-        {
-            throw new InvalidOperationException(
-                "SearchDelegate must be associated with an active search before showing suggestions.");
-        }
-
-        _focusNode.RequestFocus();
+        DebugAssertions.Assert(
+            FocusNode is not null,
+            "_focusNode must be set by route before showSuggestions is called.");
+        FocusNode!.RequestFocus();
         CurrentBody = SearchBody.Suggestions;
     }
 
-    public void Close(BuildContext context, T? result)
+    /// <summary>
+    /// Closes the search page and returns to the underlying route. <paramref name="result"/> is what
+    /// <see cref="MaterialSearch.ShowSearch{T}"/> returns.
+    /// </summary>
+    public virtual void Close(BuildContext context, T result)
     {
-        if (_route is null)
-        {
-            throw new InvalidOperationException("SearchDelegate is not associated with an active showSearch call.");
-        }
-
         CurrentBody = null;
-        _focusNode?.Unfocus();
+        FocusNode?.Unfocus();
         NavigatorState navigator = Navigator.Of(context);
-        navigator.PopUntil(route => ReferenceEquals(route, _route));
+        navigator.PopUntil(route => ReferenceEquals(route, Route));
         navigator.Pop(result);
     }
 
-    public void Close(T? result)
+    // Dart's `_pop`: closes the search page without a result.
+    internal void Pop(BuildContext context)
     {
-        if (_route is null)
-        {
-            throw new InvalidOperationException("SearchDelegate is not associated with an active showSearch call.");
-        }
-
-        _page?.Close(result);
+        CurrentBody = null;
+        FocusNode?.Unfocus();
+        NavigatorState navigator = Navigator.Of(context);
+        navigator.PopUntil(route => ReferenceEquals(route, Route));
+        navigator.Pop();
     }
 
-    internal TextEditingController QueryController => _queryController;
+    /// <summary>The hint text shown in the search field when it is empty.</summary>
+    public virtual string? SearchFieldLabel { get; }
 
-    internal ValueNotifier<SearchBody?> CurrentBodyNotifier => _currentBodyNotifier;
+    /// <summary>The style of <see cref="SearchFieldLabel"/>.</summary>
+    public virtual TextStyle? SearchFieldStyle { get; }
+
+    /// <summary>The input decoration theme of the search field.</summary>
+    public virtual InputDecorationThemeData? SearchFieldDecorationTheme { get; }
+
+    /// <summary>The type of action button to use for the keyboard.</summary>
+    public virtual TextInputType? KeyboardType { get; }
+
+    /// <summary>Whether to enable autocorrection.</summary>
+    public virtual bool Autocorrect { get; }
+
+    /// <summary>Whether to show input suggestions as the user types.</summary>
+    public virtual bool EnableSuggestions { get; }
+
+    /// <summary>The text input action configuring the soft keyboard to a particular action button.</summary>
+    public virtual TextInputAction TextInputAction { get; }
+
+    /// <summary>
+    /// Triggered when the search pages fades in or out. Usually passed to an icon of the app bar.
+    /// </summary>
+    public virtual Animation<double> TransitionAnimation => _proxyAnimation;
+
+    // The focus node to use for manipulating focus on the search page. It is managed, owned and set by the
+    // search page using this delegate.
+    internal FocusNode? FocusNode { get; set; }
+
+    internal TextEditingController QueryTextController { get; } = new();
+
+    internal ProxyAnimation ProxyAnimation => _proxyAnimation;
+
+    internal ValueNotifier<SearchBody?> CurrentBodyNotifier { get; } = new(null);
 
     internal SearchBody? CurrentBody
     {
-        get => _currentBodyNotifier.Value;
-        set => _currentBodyNotifier.Value = value;
+        get => CurrentBodyNotifier.Value;
+        set => CurrentBodyNotifier.Value = value;
     }
 
-    public bool IsActive => _route is not null;
+    internal SearchPageRoute<T>? Route { get; set; }
 
-    internal void AttachRoute(SearchPageRoute<T> route)
-    {
-        if (_route is not null && !ReferenceEquals(_route, route))
-        {
-            throw new InvalidOperationException(
-                "A SearchDelegate can only be associated with one active showSearch call.");
-        }
-
-        _route = route;
-    }
-
-    internal void AttachTransitionAnimation(Animation<double> animation)
-    {
-        _proxyAnimation.Parent = animation;
-    }
-
-    internal void DetachRoute(SearchPageRoute<T> route)
-    {
-        if (ReferenceEquals(_route, route))
-        {
-            _route = null;
-            _page = null;
-        }
-    }
-
-    internal void AttachPage(SearchPageState<T> page, FocusNode focusNode)
-    {
-        _page = page;
-        _focusNode = focusNode;
-    }
-
-    internal void DetachPage(SearchPageState<T> page)
-    {
-        if (ReferenceEquals(_page, page))
-        {
-            _page = null;
-            _focusNode = null;
-        }
-    }
-
+    /// <summary>Releases the resources. An override must call the base method.</summary>
     public virtual void Dispose()
     {
-        _currentBodyNotifier.Dispose();
-        _focusNode?.Dispose();
-        _queryController.Dispose();
+        CurrentBodyNotifier.Dispose();
+        FocusNode?.Dispose();
+        QueryTextController.Dispose();
         _proxyAnimation.Parent = null;
+        GC.SuppressFinalize(this);
     }
 }
 
-public static class MaterialSearch
-{
-    public static Task<T?> ShowSearch<T>(
-        BuildContext context,
-        SearchDelegate<T> searchDelegate,
-        string? query = "",
-        bool useRootNavigator = false,
-        bool maintainState = false)
-    {
-        ArgumentNullException.ThrowIfNull(searchDelegate);
-        if (searchDelegate.IsActive)
-        {
-            throw new InvalidOperationException(
-                "A SearchDelegate can only be associated with one active showSearch call.");
-        }
-
-        if (query is not null)
-        {
-            searchDelegate.Query = query;
-        }
-
-        searchDelegate.CurrentBody = SearchBody.Suggestions;
-
-        var route = new SearchPageRoute<T>(context, searchDelegate, maintainState);
-        Navigator.Of(context, rootNavigator: useRootNavigator).Push(route);
-        return route.Popped;
-    }
-}
-
+/// <summary>Describes the body that is currently shown under the app bar in the search page.</summary>
 internal enum SearchBody
 {
+    /// <summary>Suggested queries are shown in the body.</summary>
     Suggestions,
+
+    /// <summary>Search results are currently shown in the body.</summary>
     Results,
 }
 
 internal sealed class SearchPageRoute<T> : PageRoute
 {
-    private readonly SearchDelegate<T> _delegate;
-
-    public SearchPageRoute(BuildContext context, SearchDelegate<T> searchDelegate, bool maintainState)
-    {
-        _delegate = searchDelegate ?? throw new ArgumentNullException(nameof(searchDelegate));
-        _ = context;
-        MaintainState = maintainState;
-        _delegate.AttachRoute(this);
-    }
-
-    public bool MaintainState { get; }
-
-    public override TimeSpan TransitionDuration => TimeSpan.FromMilliseconds(300);
-
     private Task<T?>? _typedCompleted;
     private Task<T?>? _typedPopped;
 
+    public SearchPageRoute(SearchDelegate<T> searchDelegate, bool maintainState)
+        : base(maintainState: maintainState)
+    {
+        SearchDelegate = searchDelegate;
+        DebugAssertions.Assert(
+            searchDelegate.Route is null,
+            $"The {searchDelegate.GetType()} instance is currently used by another active "
+            + "search. Please close that search by calling close() on the SearchDelegate "
+            + "before opening another search with the same delegate instance.");
+        searchDelegate.Route = this;
+    }
+
+    public SearchDelegate<T> SearchDelegate { get; }
+
     /// <summary>Completes after the reverse transition and overlay disposal.</summary>
     public new Task<T?> Completed => _typedCompleted ??= CompletedAs<T>();
+
     public new Task<T?> Popped => _typedPopped ??= PoppedAs<T>();
 
-    protected override void Install()
-    {
-        base.Install();
-        _delegate.AttachTransitionAnimation(Animation);
-    }
+    public override Color? BarrierColor => null;
 
-    public override void DidComplete(object? result)
-    {
-        base.DidComplete(result);
-        _delegate.DetachRoute(this);
-        _delegate.CurrentBody = null;
-    }
+    public override string? BarrierLabel => null;
 
-    public override Widget BuildPage(BuildContext context)
-    {
-        _ = context;
-        return new SearchPage<T>(_delegate, Animation);
-    }
+    public override TimeSpan TransitionDuration => TimeSpan.FromMilliseconds(300);
 
     public override Widget BuildTransitions(
         BuildContext context,
@@ -309,30 +268,35 @@ internal sealed class SearchPageRoute<T> : PageRoute
         Animation<double> secondaryAnimation,
         Widget child)
     {
-        _ = context;
-        _ = secondaryAnimation;
         return new FadeTransition(opacity: animation, child: child);
     }
 
-    public override void Dispose()
+    protected override Animation<double> CreateAnimation()
     {
-        _delegate.DetachRoute(this);
+        Animation<double> animation = base.CreateAnimation();
+        SearchDelegate.ProxyAnimation.Parent = animation;
+        return animation;
+    }
 
-        base.Dispose();
+    public override Widget BuildPage(BuildContext context)
+    {
+        return new SearchPage<T>(searchDelegate: SearchDelegate, animation: Animation);
+    }
+
+    public override void DidComplete(object? result)
+    {
+        base.DidComplete(result);
+        DebugAssertions.Assert(ReferenceEquals(SearchDelegate.Route, this));
+        SearchDelegate.Route = null;
+        SearchDelegate.CurrentBody = null;
     }
 }
 
-internal sealed class SearchPage<T> : StatefulWidget
+internal sealed class SearchPage<T>(SearchDelegate<T> searchDelegate, Animation<double> animation) : StatefulWidget
 {
-    public SearchPage(SearchDelegate<T> searchDelegate, Animation<double> animation) : base(key: null)
-    {
-        SearchDelegate = searchDelegate;
-        Animation = animation;
-    }
+    public SearchDelegate<T> SearchDelegate { get; } = searchDelegate;
 
-    public SearchDelegate<T> SearchDelegate { get; }
-
-    public Animation<double> Animation { get; }
+    public Animation<double> Animation { get; } = animation;
 
     public override State CreateState() => new SearchPageState<T>();
 }
@@ -344,42 +308,100 @@ internal sealed class SearchPageState<T> : State<SearchPage<T>>
 
     public SearchPageState()
     {
-        _focusNode = new FocusNode(onKeyEvent: HandleKeyEvent);
-    }
+        _focusNode = new FocusNode(onKeyEvent: (_, @event) =>
+        {
+            // When the user presses the escape key, close the search page.
+            if (@event is KeyDownEvent && @event.LogicalKey.Equals(LogicalKeyboardKey.Escape))
+            {
+                Widget.SearchDelegate.Pop(Context);
+                return KeyEventResult.Handled;
+            }
 
-    private SearchPage<T> Current => (SearchPage<T>)StateWidget;
+            return KeyEventResult.Ignored;
+        });
+    }
 
     public override void InitState()
     {
-        Current.SearchDelegate.QueryController.AddListener(HandleQueryChanged);
-        Current.SearchDelegate.CurrentBodyNotifier.AddListener(HandleSearchBodyChanged);
-        Current.Animation.AddStatusListener(HandleAnimationStatusChanged);
-        _focusNode.AddListener(HandleFocusChanged);
-        Current.SearchDelegate.AttachPage(this, _focusNode);
-        if (Current.Animation.Status == AnimationStatus.Completed)
-        {
-            HandleAnimationStatusChanged(AnimationStatus.Completed);
-        }
+        base.InitState();
+        Widget.SearchDelegate.QueryTextController.AddListener(OnQueryChanged);
+        Widget.Animation.AddStatusListener(OnAnimationStatusChanged);
+        Widget.SearchDelegate.CurrentBodyNotifier.AddListener(OnSearchBodyChanged);
+        _focusNode.AddListener(OnFocusChanged);
+        Widget.SearchDelegate.FocusNode = _focusNode;
     }
 
     public override void Dispose()
     {
-        Current.SearchDelegate.QueryController.RemoveListener(HandleQueryChanged);
-        Current.SearchDelegate.CurrentBodyNotifier.RemoveListener(HandleSearchBodyChanged);
-        Current.Animation.RemoveStatusListener(HandleAnimationStatusChanged);
-        Current.SearchDelegate.DetachPage(this);
-        _focusNode.RemoveListener(HandleFocusChanged);
-        _focusNode.Dispose();
-
         base.Dispose();
+        Widget.SearchDelegate.QueryTextController.RemoveListener(OnQueryChanged);
+        Widget.Animation.RemoveStatusListener(OnAnimationStatusChanged);
+        Widget.SearchDelegate.CurrentBodyNotifier.RemoveListener(OnSearchBodyChanged);
+        Widget.SearchDelegate.FocusNode = null;
+        _focusNode.Dispose();
+    }
+
+    private void OnAnimationStatusChanged(AnimationStatus status)
+    {
+        if (status != AnimationStatus.Completed)
+        {
+            return;
+        }
+
+        Widget.Animation.RemoveStatusListener(OnAnimationStatusChanged);
+        if (Widget.SearchDelegate.CurrentBody == SearchBody.Suggestions)
+        {
+            _focusNode.RequestFocus();
+        }
+    }
+
+    public override void DidUpdateWidget(SearchPage<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        SearchDelegate<T> oldDelegate = oldWidget.SearchDelegate;
+        SearchDelegate<T> searchDelegate = Widget.SearchDelegate;
+        if (!ReferenceEquals(searchDelegate, oldDelegate))
+        {
+            oldDelegate.QueryTextController.RemoveListener(OnQueryChanged);
+            searchDelegate.QueryTextController.AddListener(OnQueryChanged);
+            oldDelegate.CurrentBodyNotifier.RemoveListener(OnSearchBodyChanged);
+            searchDelegate.CurrentBodyNotifier.AddListener(OnSearchBodyChanged);
+            oldDelegate.FocusNode = null;
+            searchDelegate.FocusNode = _focusNode;
+        }
+    }
+
+    private void OnFocusChanged()
+    {
+        if (_focusNode.HasFocus && Widget.SearchDelegate.CurrentBody != SearchBody.Suggestions)
+        {
+            Widget.SearchDelegate.ShowSuggestions(Context);
+        }
+    }
+
+    private void OnQueryChanged()
+    {
+        SetState(static () =>
+        {
+            // rebuild ourselves because query changed.
+        });
+    }
+
+    private void OnSearchBodyChanged()
+    {
+        SetState(static () =>
+        {
+            // rebuild ourselves because search body changed.
+        });
     }
 
     public override Widget Build(BuildContext context)
     {
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
-        var searchDelegate = Current.SearchDelegate;
-        var theme = searchDelegate.AppBarTheme(context);
-        string fieldLabel = searchDelegate.SearchFieldLabel ?? MaterialLocalizations.Of(context).SearchFieldLabel;
+        SearchDelegate<T> searchDelegate = Widget.SearchDelegate;
+        ThemeData theme = searchDelegate.AppBarTheme(context);
+        string searchFieldLabel = searchDelegate.SearchFieldLabel
+            ?? MaterialLocalizations.Of(context).SearchFieldLabel;
         Widget? body = searchDelegate.CurrentBody switch
         {
             SearchBody.Suggestions => new KeyedSubtree(
@@ -390,89 +412,38 @@ internal sealed class SearchPageState<T> : State<SearchPage<T>>
                 child: searchDelegate.BuildResults(context)),
             _ => null,
         };
-        string routeLabel = theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS ? string.Empty : fieldLabel;
-        var fieldStyle = searchDelegate.SearchFieldStyle ?? theme.TextTheme.TitleLarge;
-        Widget title = new TextField(
-            controller: searchDelegate.QueryController,
-            focusNode: _focusNode,
-            style: fieldStyle,
-            textInputAction: searchDelegate.TextInputAction,
-            autocorrect: searchDelegate.Autocorrect,
-            enableSuggestions: searchDelegate.EnableSuggestions,
-            keyboardType: searchDelegate.KeyboardType,
-            decoration: new InputDecoration(hintText: fieldLabel),
-            onSubmitted: _ => ShowResults());
-        title = new Semantics(
-            inputType: SemanticsInputType.Search,
-            child: title);
-        Widget page = new Scaffold(
-            appBar: new AppBar(
-                leading: searchDelegate.BuildLeading(context),
-                automaticallyImplyLeading: searchDelegate.AutomaticallyImplyLeading ?? true,
-                leadingWidth: searchDelegate.LeadingWidth,
-                title: title,
-                actions: searchDelegate.BuildActions(context),
-                bottom: searchDelegate.BuildBottom(context),
-                flexibleSpace: searchDelegate.BuildFlexibleSpace(context)),
-            body: new AnimatedSwitcher(
-                duration: TimeSpan.FromMilliseconds(300),
-                child: body));
-        page = new Theme(theme, page);
+
+        string routeName = theme.Platform is TargetPlatform.IOS or TargetPlatform.MacOS
+            ? string.Empty
+            : searchFieldLabel;
+
         return new Semantics(
-            label: routeLabel,
+            explicitChildNodes: true,
             scopesRoute: true,
             namesRoute: true,
-            explicitChildNodes: true,
-            child: page);
-    }
-
-    internal void ShowResults()
-    {
-        Current.SearchDelegate.ShowResults(Context);
-    }
-
-    internal void ShowSuggestions()
-    {
-        Current.SearchDelegate.ShowSuggestions(Context);
-    }
-
-    internal void Close(T? result) => Current.SearchDelegate.Close(Context, result);
-
-    private void HandleQueryChanged() => SetState(static () => { });
-
-    private void HandleSearchBodyChanged() => SetState(static () => { });
-
-    private void HandleAnimationStatusChanged(AnimationStatus status)
-    {
-        if (status != AnimationStatus.Completed)
-        {
-            return;
-        }
-
-        Current.Animation.RemoveStatusListener(HandleAnimationStatusChanged);
-        if (Current.SearchDelegate.CurrentBody == SearchBody.Suggestions)
-        {
-            _focusNode.RequestFocus();
-        }
-    }
-
-    private void HandleFocusChanged()
-    {
-        if (_focusNode.HasFocus && Current.SearchDelegate.CurrentBody != SearchBody.Suggestions)
-        {
-            Current.SearchDelegate.ShowSuggestions(Context);
-        }
-    }
-
-    private KeyEventResult HandleKeyEvent(FocusNode node, KeyEvent @event)
-    {
-        _ = node;
-        if (@event is KeyDownEvent && @event.LogicalKey.Equals(LogicalKeyboardKey.Escape))
-        {
-            Navigator.MaybePop(Context);
-            return KeyEventResult.Handled;
-        }
-
-        return KeyEventResult.Ignored;
+            label: routeName,
+            child: new Theme(
+                data: theme,
+                child: new Scaffold(
+                    appBar: new AppBar(
+                        leadingWidth: searchDelegate.LeadingWidth,
+                        automaticallyImplyLeading: searchDelegate.AutomaticallyImplyLeading ?? true,
+                        leading: searchDelegate.BuildLeading(context),
+                        title: new Semantics(
+                            inputType: SemanticsInputType.Search,
+                            child: new TextField(
+                                controller: searchDelegate.QueryTextController,
+                                focusNode: _focusNode,
+                                style: searchDelegate.SearchFieldStyle ?? theme.TextTheme.TitleLarge,
+                                textInputAction: searchDelegate.TextInputAction,
+                                autocorrect: searchDelegate.Autocorrect,
+                                enableSuggestions: searchDelegate.EnableSuggestions,
+                                keyboardType: searchDelegate.KeyboardType,
+                                onSubmitted: _ => Widget.SearchDelegate.ShowResults(context),
+                                decoration: new InputDecoration(hintText: searchFieldLabel))),
+                        flexibleSpace: searchDelegate.BuildFlexibleSpace(context),
+                        actions: searchDelegate.BuildActions(context),
+                        bottom: searchDelegate.BuildBottom(context)),
+                    body: new AnimatedSwitcher(duration: TimeSpan.FromMilliseconds(300), child: body))));
     }
 }

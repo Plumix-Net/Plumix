@@ -14,8 +14,8 @@ public sealed class MaterialDrawerHeaderTests
     {
         var theme = ThemeData.Light with
         {
-            TextTheme = new MaterialTextTheme(
-                bodyLarge: MaterialTextTheme.DefaultBodyLarge.CopyWith(fontSize: 19)),
+            TextTheme = new TextTheme(
+                bodyLarge: ThemeData.Fallback.TextTheme.BodyLarge!.CopyWith(fontSize: 19)),
             DividerColor = Colors.Crimson,
             UseMaterial3 = false,
         };
@@ -115,9 +115,9 @@ public sealed class MaterialDrawerHeaderTests
         {
             PrimaryColor = Colors.DarkGreen,
             ColorScheme = ThemeData.Light.ColorScheme with { Primary = schemePrimary },
-            PrimaryTextTheme = new MaterialTextTheme(
-                bodyLarge: MaterialTextTheme.DefaultBodyLarge.CopyWith(fontSize: 17, color: Colors.White),
-                bodyMedium: MaterialTextTheme.DefaultBodyMedium.CopyWith(fontSize: 13, color: Colors.White)),
+            PrimaryTextTheme = new TextTheme(
+                bodyLarge: ThemeData.Fallback.TextTheme.BodyLarge!.CopyWith(fontSize: 17, color: Colors.White),
+                bodyMedium: ThemeData.Fallback.TextTheme.BodyMedium!.CopyWith(fontSize: 13, color: Colors.White)),
         };
         using var harness = new WidgetRenderHarness(Root(
             new UserAccountsDrawerHeader(

@@ -29,7 +29,7 @@ public sealed class DialogDemoPage : StatefulWidget
                     BackgroundColor: new Color(0xFFE0F2F1),
                     IconColor: new Color(0xFF00695C),
                     Shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(14)),
-                    TitleTextStyle: Theme.Of(context).TextTheme.HeadlineSmall.CopyWith(color: new Color(0xFF004D40)),
+                    TitleTextStyle: Theme.Of(context).TextTheme.HeadlineSmall!.CopyWith(color: new Color(0xFF004D40)),
                     BarrierColor: Color.FromARGB(0x99, 0x00, 0x4D, 0x40))
                 : new DialogThemeData();
             Widget child = new Builder(innerContext => BuildContent(innerContext));

@@ -726,7 +726,7 @@ internal sealed class SnackBarDefaultsM3 : SnackBarThemeData
     public override Color? DisabledActionTextColor => _colors.InversePrimary;
 
     public override TextStyle? ContentTextStyle =>
-        _theme.TextTheme.BodyMedium.CopyWith(color: _colors.OnInverseSurface);
+        _theme.TextTheme.BodyMedium!.CopyWith(color: _colors.OnInverseSurface);
 
     public override double? Elevation => 6.0;
 

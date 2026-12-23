@@ -68,12 +68,12 @@ public class GridTileBar : StatelessWidget
                     children:
                     [
                         new DefaultTextStyle(
-                            style: darkTheme.TextTheme.TitleMedium,
+                            style: darkTheme.TextTheme.TitleMedium!,
                             softWrap: false,
                             overflow: TextOverflow.Ellipsis,
                             child: Title),
                         new DefaultTextStyle(
-                            style: darkTheme.TextTheme.BodySmall,
+                            style: darkTheme.TextTheme.BodySmall!,
                             softWrap: false,
                             overflow: TextOverflow.Ellipsis,
                             child: Subtitle),
@@ -83,7 +83,7 @@ public class GridTileBar : StatelessWidget
         {
             children.Add(new Expanded(
                 child: new DefaultTextStyle(
-                    style: darkTheme.TextTheme.TitleMedium,
+                    style: darkTheme.TextTheme.TitleMedium!,
                     softWrap: false,
                     overflow: TextOverflow.Ellipsis,
                     child: Title ?? Subtitle!)));

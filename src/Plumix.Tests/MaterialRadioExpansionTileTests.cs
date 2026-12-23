@@ -519,7 +519,7 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
             ColorScheme = scheme,
             UnselectedWidgetColor = m2Unselected,
             TextTheme = ThemeData.Light.TextTheme.CopyWith(
-                titleMedium: ThemeData.Light.TextTheme.TitleMedium.CopyWith(color: m2Title)),
+                titleMedium: ThemeData.Light.TextTheme.TitleMedium!.CopyWith(color: m2Title)),
         };
         using var m2Harness = new WidgetRenderHarness(BuildThemed(
             new ExpansionTile(

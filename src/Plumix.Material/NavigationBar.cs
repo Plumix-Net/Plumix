@@ -883,7 +883,7 @@ internal static class NavigationBarDefaults
                 new IconThemeData(Size: 24, Color: colors.OnSurface)),
             IndicatorColor: colors.Secondary.WithOpacity(0.24),
             LabelTextStyle: WidgetStateProperty<TextStyle?>.All(
-                theme.TextTheme.LabelSmall.CopyWith(color: colors.OnSurface)),
+                theme.TextTheme.LabelSmall!.CopyWith(color: colors.OnSurface)),
             LabelPadding: EdgeInsets.Only(top: 4));
     }
 
@@ -906,7 +906,7 @@ internal static class NavigationBarDefaults
                         : colors.OnSurfaceVariant)),
             IndicatorColor: colors.SecondaryContainer,
             IndicatorShape: new StadiumBorder(),
-            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states => theme.TextTheme.LabelMedium.Apply(
+            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states => theme.TextTheme.LabelMedium!.Apply(
                 color: states.Contains(WidgetState.Disabled)
                     ? colors.OnSurfaceVariant.WithOpacity(0.38)
                     : states.Contains(WidgetState.Selected)

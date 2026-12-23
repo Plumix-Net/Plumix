@@ -21,7 +21,7 @@ internal static class ChipDefaultsM3
     public static ChipThemeData Of(BuildContext context, bool isEnabled)
     {
         ColorScheme colors = Theme.Of(context).ColorScheme;
-        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge.CopyWith(
+        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge!.CopyWith(
             color: isEnabled ? colors.OnSurfaceVariant : colors.OnSurface);
         return new ChipThemeData(
             Elevation: 0.0,
@@ -68,7 +68,7 @@ internal static class ActionChipDefaultsM3
     {
         ColorScheme colors = Theme.Of(context).ColorScheme;
         bool isFlat = chipVariant == ChipVariant.Flat;
-        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge.CopyWith(color: colors.OnSurface);
+        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge!.CopyWith(color: colors.OnSurface);
         return new ChipThemeData(
             Shape: ChipDefaultsM3.Shape,
             ShowCheckmark: true,
@@ -107,7 +107,7 @@ internal static class ChoiceChipDefaultsM3
         Color SelectColor(Color selected, Color unselected) =>
             isEnabled ? isSelected ? selected : unselected : colors.OnSurface;
 
-        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge.CopyWith(
+        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge!.CopyWith(
             color: SelectColor(colors.OnSecondaryContainer, colors.OnSurfaceVariant));
         return new ChipThemeData(
             Shape: ChipDefaultsM3.Shape,
@@ -159,7 +159,7 @@ internal static class FilterChipDefaultsM3
         Color SelectColor(Color selected, Color unselected) =>
             isEnabled ? isSelected ? selected : unselected : colors.OnSurface;
 
-        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge.CopyWith(
+        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge!.CopyWith(
             color: SelectColor(colors.OnSecondaryContainer, colors.OnSurfaceVariant));
         return new ChipThemeData(
             Shape: ChipDefaultsM3.Shape,
@@ -210,7 +210,7 @@ internal static class InputChipDefaultsM3
         Color SelectColor(Color selected, Color unselected) =>
             isEnabled ? isSelected ? selected : unselected : colors.OnSurface;
 
-        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge.CopyWith(
+        TextStyle labelStyle = Theme.Of(context).TextTheme.LabelLarge!.CopyWith(
             color: SelectColor(colors.OnSecondaryContainer, colors.OnSurfaceVariant));
         return new ChipThemeData(
             Shape: ChipDefaultsM3.Shape,

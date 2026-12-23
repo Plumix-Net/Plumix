@@ -545,7 +545,10 @@ public sealed record ColorScheme : IDiagnosticable
         Color? onBackground = null,
         Color? surfaceVariant = null)
     {
-        ValidateContrastLevel(contrastLevel);
+        DebugAssertions.Assert(
+            contrastLevel + Constants.PrecisionErrorTolerance >= -1.0
+            && contrastLevel - Constants.PrecisionErrorTolerance <= 1.0,
+            "contrastLevel must be between -1.0 and 1.0 inclusive.");
 
         var builder = ThemeBuilder
             .CreateFromSourceColor(RgbColor.FromRgb((byte)seedColor.Red, (byte)seedColor.Green, (byte)seedColor.Blue))
@@ -917,7 +920,6 @@ public sealed record ColorScheme : IDiagnosticable
         Color? surfaceVariant = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        ValidateContrastLevel(contrastLevel);
 
         // Extract dominant colors from image.
         OrderedDictionary<long, int> quantized = await ExtractColorsFromImageProvider(provider);
@@ -1035,18 +1037,6 @@ public sealed record ColorScheme : IDiagnosticable
 
     /// <summary>The color scheme of the ambient <see cref="Theme"/>.</summary>
     public static ColorScheme Of(BuildContext context) => Theme.Of(context).ColorScheme;
-
-    private static void ValidateContrastLevel(double contrastLevel)
-    {
-        if (!double.IsFinite(contrastLevel)
-            || contrastLevel + Constants.PrecisionErrorTolerance < -1.0
-            || contrastLevel - Constants.PrecisionErrorTolerance > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(contrastLevel),
-                "Contrast level must be finite and between -1.0 and 1.0.");
-        }
-    }
 
     private static Variant ToMaterialVariant(DynamicSchemeVariant variant) => variant switch
     {

@@ -855,7 +855,7 @@ internal static class NavigationRailDefaults
     public static NavigationRailThemeData M2(ThemeData theme)
     {
         ColorScheme colors = theme.ColorScheme;
-        TextStyle bodyLarge = theme.TextTheme.BodyLarge;
+        TextStyle bodyLarge = theme.TextTheme.BodyLarge!;
         return new NavigationRailThemeData(
             Elevation: 0,
             GroupAlignment: -1,
@@ -873,7 +873,7 @@ internal static class NavigationRailDefaults
     public static NavigationRailThemeData M3(ThemeData theme)
     {
         ColorScheme colors = theme.ColorScheme;
-        TextStyle labelMedium = theme.TextTheme.LabelMedium;
+        TextStyle labelMedium = theme.TextTheme.LabelMedium!;
         return new NavigationRailThemeData(
             Elevation: 0.0,
             GroupAlignment: -1,

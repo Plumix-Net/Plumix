@@ -150,12 +150,12 @@ public sealed class ColorSchemeFromImageProviderDartParityTests
         Assert.Equal(new Color(0xffffffff), scheme.OnPrimary);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(-1.5)]
     [InlineData(1.5)]
     public void FromImageProvider_RejectsInvalidContrastLevels(double contrastLevel)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Complete(
+        Assert.Throws<AssertionError>(() => Complete(
             ColorScheme.FromImageProvider(new MemoryImage(BlueSquarePng), contrastLevel: contrastLevel)));
     }
 

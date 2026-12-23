@@ -36,14 +36,14 @@ public sealed class MaterialCircleAvatarTests : IDisposable
     [Fact]
     public void CircleAvatar_DefaultM3CompositionUsesFortyPixelCircleAndDirectColorSchemeTokens()
     {
-        var titleMedium = MaterialTextTheme.DefaultTitleMedium.CopyWith(fontSize: 18);
+        var titleMedium = ThemeData.Fallback.TextTheme.TitleMedium!.CopyWith(fontSize: 18);
         var colorScheme = ThemeData.Light.ColorScheme.CopyWith(
             primaryContainer: Colors.CornflowerBlue,
             onPrimaryContainer: Colors.MidnightBlue);
         var theme = ThemeData.Light with
         {
             ColorScheme = colorScheme,
-            TextTheme = new MaterialTextTheme(titleMedium: titleMedium),
+            TextTheme = new TextTheme(titleMedium: titleMedium),
         };
         using var harness = new WidgetRenderHarness(BuildRoot(
             theme,
@@ -150,8 +150,8 @@ public sealed class MaterialCircleAvatarTests : IDisposable
             UseMaterial3 = false,
             PrimaryColorLight = Colors.Gold,
             PrimaryColorDark = Colors.Navy,
-            PrimaryTextTheme = new MaterialTextTheme(
-                titleMedium: MaterialTextTheme.DefaultTitleMedium.CopyWith(color: Colors.White)),
+            PrimaryTextTheme = new TextTheme(
+                titleMedium: ThemeData.Fallback.TextTheme.TitleMedium!.CopyWith(color: Colors.White)),
         };
         using var defaultHarness = new WidgetRenderHarness(BuildRoot(
             theme,

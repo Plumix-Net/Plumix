@@ -214,9 +214,9 @@ public sealed class MaterialSliverAppBarTests
         {
             UseMaterial3 = true,
             TextTheme = ThemeData.Light.TextTheme.CopyWith(
-                titleLarge: ThemeData.Light.TextTheme.TitleLarge.CopyWith(color: Colors.Purple)),
+                titleLarge: ThemeData.Light.TextTheme.TitleLarge!.CopyWith(color: Colors.Purple)),
             PrimaryTextTheme = ThemeData.Light.PrimaryTextTheme.CopyWith(
-                titleLarge: ThemeData.Light.PrimaryTextTheme.TitleLarge.CopyWith(color: Colors.Green)),
+                titleLarge: ThemeData.Light.PrimaryTextTheme.TitleLarge!.CopyWith(color: Colors.Green)),
         };
         using var rtl = new WidgetRenderHarness(Wrap(
             new FlexibleSpaceBarSettings(

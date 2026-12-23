@@ -443,7 +443,7 @@ public class ExpansionTile : StatefulWidget
             : new ExpansionTileThemeData(
                 TextColor: theme.ColorScheme.Primary,
                 IconColor: theme.ColorScheme.Primary,
-                CollapsedTextColor: theme.TextTheme.TitleMedium.Color,
+                CollapsedTextColor: theme.TextTheme.TitleMedium!.Color,
                 CollapsedIconColor: theme.UnselectedWidgetColor);
 
         public override Widget Build(BuildContext context) => new Expansible(

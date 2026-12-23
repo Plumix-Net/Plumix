@@ -214,7 +214,7 @@ public class PaginatedDataTableState : State<PaginatedDataTable>
                 EdgeInsetsDirectional.Only(start: 24.0 - (8.0 * 2.0)),
                 action)));
         }
-        TextStyle footerTextStyle = theme.TextTheme.BodySmall;
+        TextStyle footerTextStyle = theme.TextTheme.BodySmall!;
         IReadOnlyList<Widget> footerWidgets = BuildFooter(localizations, footerTextStyle);
 
         return new Card(
@@ -230,8 +230,8 @@ public class PaginatedDataTableState : State<PaginatedDataTable>
                         container: true,
                         child: new DefaultTextStyle(
                             _selectedRowCount > 0
-                                ? theme.TextTheme.TitleMedium.CopyWith(color: theme.ColorScheme.Secondary)
-                                : theme.TextTheme.TitleLarge.CopyWith(fontWeight: FontWeight.Normal),
+                                ? theme.TextTheme.TitleMedium!.CopyWith(color: theme.ColorScheme.Secondary)
+                                : theme.TextTheme.TitleLarge!.CopyWith(fontWeight: FontWeight.Normal),
                             IconTheme.Merge(
                                 new IconThemeData(Opacity: 0.54),
                                 new Ink(

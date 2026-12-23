@@ -3532,7 +3532,7 @@ public sealed class MaterialScaffoldTests
         var theme = ThemeData.Light with
         {
             ColorScheme = ThemeData.Light.ColorScheme.CopyWith(onSurface: Colors.Bisque),
-            TextTheme = new MaterialTextTheme(
+            TextTheme = new TextTheme(
                 titleLarge: new TextStyle(
                     FontSize: 29,
                     Color: Colors.Crimson,

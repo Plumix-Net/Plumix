@@ -454,10 +454,10 @@ public class ListTile : StatelessWidget
                 Shape: new Plumix.Rendering.Border(),
                 SelectedColor: theme.ColorScheme.Primary,
                 IconColor: theme.ColorScheme.OnSurfaceVariant,
-                TitleTextStyle: theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurface),
-                SubtitleTextStyle: theme.TextTheme.BodyMedium.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
+                TitleTextStyle: theme.TextTheme.BodyLarge!.CopyWith(color: theme.ColorScheme.OnSurface),
+                SubtitleTextStyle: theme.TextTheme.BodyMedium!.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
                 LeadingAndTrailingTextStyle:
-                    theme.TextTheme.LabelSmall.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
+                    theme.TextTheme.LabelSmall!.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
                 ContentPadding: EdgeInsetsGeometry.Directional(start: 16.0, end: 24.0),
                 TileColor: Colors.Transparent,
                 MinLeadingWidth: 24.0,
@@ -465,8 +465,8 @@ public class ListTile : StatelessWidget
         }
 
         TextStyle titleStyle = style == ListTileStyle.Drawer
-            ? theme.TextTheme.BodyLarge
-            : theme.TextTheme.TitleMedium;
+            ? theme.TextTheme.BodyLarge!
+            : theme.TextTheme.TitleMedium!;
         return new ListTileThemeData(
             Shape: new Plumix.Rendering.Border(),
             SelectedColor: theme.ColorScheme.Primary,
@@ -474,7 +474,7 @@ public class ListTile : StatelessWidget
                 ? M2LightDefaultIconColor
                 : null,
             TitleTextStyle: titleStyle,
-            SubtitleTextStyle: theme.TextTheme.BodyMedium.CopyWith(color: theme.TextTheme.BodySmall.Color),
+            SubtitleTextStyle: theme.TextTheme.BodyMedium!.CopyWith(color: theme.TextTheme.BodySmall!.Color),
             LeadingAndTrailingTextStyle: theme.TextTheme.BodyMedium,
             ContentPadding: EdgeInsetsGeometry.Symmetric(horizontal: 16.0),
             TileColor: Colors.Transparent,

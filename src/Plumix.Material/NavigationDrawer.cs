@@ -367,6 +367,6 @@ internal static class NavigationDrawerDefaults
             IconTheme: WidgetStateProperty<IconThemeData?>.ResolveWith(states =>
                 new IconThemeData(Size: 24.0, Color: ContentColor(states))),
             LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states =>
-                theme.TextTheme.LabelLarge.Apply(color: ContentColor(states))));
+                theme.TextTheme.LabelLarge!.Apply(color: ContentColor(states))));
     }
 }

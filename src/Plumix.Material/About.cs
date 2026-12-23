@@ -841,7 +841,7 @@ internal sealed class PackageLicensePageState : State<PackageLicensePage>
                 ]);
         }
 
-        return new DefaultTextStyle(theme.TextTheme.BodySmall, page);
+        return new DefaultTextStyle(theme.TextTheme.BodySmall!, page);
     }
 }
 

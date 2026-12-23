@@ -111,7 +111,7 @@ public sealed class MaterialGridTileTests
         Assert.NotNull(title);
         Assert.Equal(14, title!.FontSize);
         Assert.Equal(
-            ThemeData.Dark.TextTheme.TitleMedium.Color,
+            ThemeData.Dark.TextTheme.TitleMedium!.Color,
             Assert.IsType<SolidColorBrush>(title.Foreground).Color.ToPlumix());
         Assert.False(title.SoftWrap);
         Assert.Equal(TextOverflow.Ellipsis, title.Overflow);
@@ -153,10 +153,10 @@ public sealed class MaterialGridTileTests
         Assert.Equal(14, title!.FontSize);
         Assert.Equal(14, subtitle!.FontSize);
         Assert.Equal(
-            ThemeData.Dark.TextTheme.TitleMedium.Color,
+            ThemeData.Dark.TextTheme.TitleMedium!.Color,
             Assert.IsType<SolidColorBrush>(title.Foreground).Color.ToPlumix());
         Assert.Equal(
-            ThemeData.Dark.TextTheme.BodySmall.Color,
+            ThemeData.Dark.TextTheme.BodySmall!.Color,
             Assert.IsType<SolidColorBrush>(subtitle.Foreground).Color.ToPlumix());
         Assert.False(title.SoftWrap);
         Assert.False(subtitle.SoftWrap);

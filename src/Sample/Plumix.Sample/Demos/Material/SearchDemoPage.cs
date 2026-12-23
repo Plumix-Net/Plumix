@@ -235,7 +235,7 @@ internal sealed class SearchDemoPageState : State
     private async void OpenLegacySearch(BuildContext context)
     {
         var searchDelegate = _legacyDelegate;
-        if (searchDelegate is null || searchDelegate.IsActive)
+        if (searchDelegate is null)
         {
             return;
         }
@@ -281,7 +281,7 @@ internal sealed class SearchDemoPageState : State
                     onPressed: () =>
                     {
                         Query = string.Empty;
-                        ShowSuggestions();
+                        ShowSuggestions(context);
                     })),
         ];
 
@@ -307,7 +307,7 @@ internal sealed class SearchDemoPageState : State
                         if (label == "Suggestions")
                         {
                             Query = term;
-                            ShowResults();
+                            ShowResults(context);
                         }
                         else
                         {

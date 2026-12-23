@@ -642,13 +642,13 @@ public class InputDecorator : StatefulWidget
             bool filled = decoration.Filled ?? false;
             VisualDensity visualDensity = decoration.VisualDensity ?? themeData.VisualDensity;
 
-            TextStyle labelStyle = themeData.TextTheme.TitleMedium
+            TextStyle labelStyle = themeData.TextTheme.TitleMedium!
                 .Merge(Current.BaseStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(defaults.LabelStyle, stateSet))
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(decoration.LabelStyle, stateSet))
                 .CopyWith(height: 1.0);
             TextStyle hintStyle = (themeData.UseMaterial3
-                    ? themeData.TextTheme.BodyLarge
+                    ? themeData.TextTheme.BodyLarge!
                     : themeData.TextTheme.TitleMedium)
                 .Merge(Current.BaseStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(defaults.HintStyle, stateSet))
@@ -862,7 +862,7 @@ public class InputDecorator : StatefulWidget
 
             // Flutter merges the unresolved widget style here, then the resolved one on top.
             defaultTextStyle = defaultTextStyle.Merge(decoration.FloatingLabelStyle ?? decoration.LabelStyle);
-            return themeData.TextTheme.TitleMedium
+            return themeData.TextTheme.TitleMedium!
                 .Merge(Current.BaseStyle)
                 .Merge(defaultTextStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(decoration.FloatingLabelStyle, stateSet))
@@ -1628,11 +1628,11 @@ internal sealed class InputDecoratorDefaultsM2 : InputDecorationThemeData
     });
 
     public override TextStyle HelperStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Colors.Transparent : _theme.HintColor));
 
     public override TextStyle ErrorStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Colors.Transparent : _theme.ColorScheme.Error));
 
     public override Color FillColor => WidgetStateColor.ResolveWith(states =>
@@ -1738,16 +1738,16 @@ internal sealed class InputDecoratorDefaultsM3 : InputDecorationThemeData
     });
 
     public override TextStyle LabelStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodyLarge.CopyWith(color: ResolveLabelColor(states)));
+        _theme.TextTheme.BodyLarge!.CopyWith(color: ResolveLabelColor(states)));
 
     public override TextStyle FloatingLabelStyle => LabelStyle;
 
     public override TextStyle HelperStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Disabled(0.38) : Colors_.OnSurfaceVariant));
 
     public override TextStyle ErrorStyle => WidgetStateTextStyle.ResolveWith(
-        _ => _theme.TextTheme.BodySmall.CopyWith(color: Colors_.Error));
+        _ => _theme.TextTheme.BodySmall!.CopyWith(color: Colors_.Error));
 }
 
 // Dart parity source: material_ui/lib/src/input_decorator.dart.

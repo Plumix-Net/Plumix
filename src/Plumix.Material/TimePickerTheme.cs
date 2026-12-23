@@ -306,7 +306,7 @@ internal sealed class TimePickerDefaultsM2 : TimePickerDefaults
             ? _colors.Primary
             : WithOpacity(_colors.OnSurface, 0.60));
 
-    public override TextStyle DayPeriodTextStyle => _textTheme.TitleMedium.CopyWith(color: DayPeriodTextColor);
+    public override TextStyle DayPeriodTextStyle => _textTheme.TitleMedium!.CopyWith(color: DayPeriodTextColor);
 
     public override Color DialBackgroundColor =>
         WithOpacity(_colors.OnSurface, _colors.Brightness == Brightness.Dark ? 0.12 : 0.08);
@@ -324,14 +324,14 @@ internal sealed class TimePickerDefaultsM2 : TimePickerDefaults
     public override Color DialTextColor => WidgetStateColor.ResolveWith(
         states => states.Contains(WidgetState.Selected) ? _colors.Surface : _colors.OnSurface);
 
-    public override TextStyle DialTextStyle => _textTheme.BodyLarge;
+    public override TextStyle DialTextStyle => _textTheme.BodyLarge!;
 
     public override double Elevation => 6;
 
     public override Color EntryModeIconColor =>
         WithOpacity(_colors.OnSurface, _colors.Brightness == Brightness.Dark ? 1.0 : 0.6);
 
-    public override TextStyle HelpTextStyle => _textTheme.LabelSmall;
+    public override TextStyle HelpTextStyle => _textTheme.LabelSmall!;
 
     public override Color HourMinuteColor => WidgetStateColor.ResolveWith(states =>
         states.Contains(WidgetState.Selected)
@@ -351,7 +351,7 @@ internal sealed class TimePickerDefaultsM2 : TimePickerDefaults
     public override Color HourMinuteTextColor => WidgetStateColor.ResolveWith(
         states => states.Contains(WidgetState.Selected) ? _colors.Primary : _colors.OnSurface);
 
-    public override TextStyle HourMinuteTextStyle => _textTheme.DisplayMedium;
+    public override TextStyle HourMinuteTextStyle => _textTheme.DisplayMedium!;
 
     private Color HourMinuteInputColor => WidgetStateColor.ResolveWith(states =>
         states.Contains(WidgetState.Selected)
@@ -418,7 +418,7 @@ internal sealed class TimePickerDefaultsM3 : TimePickerDefaults
             ? _colors.OnTertiaryContainer
             : _colors.OnSurfaceVariant);
 
-    public override TextStyle DayPeriodTextStyle => _textTheme.TitleMedium.CopyWith(color: DayPeriodTextColor);
+    public override TextStyle DayPeriodTextStyle => _textTheme.TitleMedium!.CopyWith(color: DayPeriodTextColor);
 
     public override Color DialBackgroundColor => _colors.SurfaceContainerHighest;
 
@@ -435,14 +435,14 @@ internal sealed class TimePickerDefaultsM3 : TimePickerDefaults
     public override Color DialTextColor => WidgetStateColor.ResolveWith(
         states => states.Contains(WidgetState.Selected) ? _colors.OnPrimary : _colors.OnSurface);
 
-    public override TextStyle DialTextStyle => _textTheme.BodyLarge;
+    public override TextStyle DialTextStyle => _textTheme.BodyLarge!;
 
     public override double Elevation => 6;
 
     public override Color EntryModeIconColor => _colors.OnSurface;
 
     public override TextStyle HelpTextStyle => WidgetStateTextStyle.ResolveWith(
-        _ => _textTheme.LabelMedium.CopyWith(color: _colors.OnSurfaceVariant));
+        _ => _textTheme.LabelMedium!.CopyWith(color: _colors.OnSurfaceVariant));
 
     public override Color HourMinuteColor => WidgetStateColor.ResolveWith(states =>
         {
@@ -499,8 +499,8 @@ internal sealed class TimePickerDefaultsM3 : TimePickerDefaults
 
     public override TextStyle HourMinuteTextStyle => WidgetStateTextStyle.ResolveWith(states =>
         (_entryMode is TimePickerEntryMode.Dial or TimePickerEntryMode.DialOnly
-            ? _textTheme.DisplayLarge
-            : _textTheme.DisplayMedium).CopyWith(
+            ? _textTheme.DisplayLarge!
+            : _textTheme.DisplayMedium!).CopyWith(
                 color: WidgetStateProperty<Color>.ResolveAs(HourMinuteTextColor, states)));
 
     // This is NOT correct, but there's no token for 'time-input.container.shape', so this reuses the

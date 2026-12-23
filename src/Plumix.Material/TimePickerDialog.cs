@@ -1091,7 +1091,7 @@ internal sealed class TimePickerInputState : RestorationState<TimePickerInput>
                     _hourHasError.Value || _minuteHasError.Value
                         ? new Text(
                             Current.ErrorInvalidText ?? localizations.InvalidTimeLabel,
-                            style: theme.TextTheme.BodyMedium.CopyWith(color: theme.ColorScheme.Error))
+                            style: theme.TextTheme.BodyMedium!.CopyWith(color: theme.ColorScheme.Error))
                         : new SizedBox(height: 2),
                 ]));
     }

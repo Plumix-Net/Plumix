@@ -58,7 +58,7 @@ public sealed class SearchBarDartParityTests : IDisposable
 
     private static WidgetStateProperty<TextStyle?> StateTextStyle()
     {
-        TextStyle style = new ThemeData().TextTheme.BodyLarge;
+        TextStyle style = new ThemeData().TextTheme.BodyLarge!;
         return ByState<TextStyle?>(
             style.CopyWith(color: Pressed),
             style.CopyWith(color: Hovered),

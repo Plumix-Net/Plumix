@@ -136,7 +136,7 @@ public class MaterialButton : StatelessWidget
             onLongPress: OnLongPress,
             onHighlightChanged: OnHighlightChanged,
             mouseCursor: MouseCursor,
-            textStyle: theme.TextTheme.LabelLarge.CopyWith(
+            textStyle: theme.TextTheme.LabelLarge!.CopyWith(
                 color: buttonTheme.GetTextColor(this)),
             fillColor: buttonTheme.GetFillColor(this),
             focusColor: FocusColor ?? buttonTheme.GetFocusColor(this),

@@ -30,21 +30,21 @@ public sealed class MaterialTextThemeTests
             decorationColor: decorationColor,
             decorationStyle: TextDecorationStyle.Dashed);
 
-        Assert.Equal(displayColor, theme.DisplayLarge.Color);
-        Assert.Equal(displayColor, theme.DisplayMedium.Color);
-        Assert.Equal(displayColor, theme.DisplaySmall.Color);
-        Assert.Equal(displayColor, theme.HeadlineLarge.Color);
-        Assert.Equal(displayColor, theme.HeadlineMedium.Color);
-        Assert.Equal(bodyColor, theme.HeadlineSmall.Color);
-        Assert.Equal(bodyColor, theme.TitleLarge.Color);
-        Assert.Equal(bodyColor, theme.TitleMedium.Color);
-        Assert.Equal(bodyColor, theme.TitleSmall.Color);
-        Assert.Equal(bodyColor, theme.BodyLarge.Color);
-        Assert.Equal(bodyColor, theme.BodyMedium.Color);
-        Assert.Equal(displayColor, theme.BodySmall.Color);
-        Assert.Equal(bodyColor, theme.LabelLarge.Color);
-        Assert.Equal(bodyColor, theme.LabelMedium.Color);
-        Assert.Equal(bodyColor, theme.LabelSmall.Color);
+        Assert.Equal(displayColor, theme.DisplayLarge!.Color);
+        Assert.Equal(displayColor, theme.DisplayMedium!.Color);
+        Assert.Equal(displayColor, theme.DisplaySmall!.Color);
+        Assert.Equal(displayColor, theme.HeadlineLarge!.Color);
+        Assert.Equal(displayColor, theme.HeadlineMedium!.Color);
+        Assert.Equal(bodyColor, theme.HeadlineSmall!.Color);
+        Assert.Equal(bodyColor, theme.TitleLarge!.Color);
+        Assert.Equal(bodyColor, theme.TitleMedium!.Color);
+        Assert.Equal(bodyColor, theme.TitleSmall!.Color);
+        Assert.Equal(bodyColor, theme.BodyLarge!.Color);
+        Assert.Equal(bodyColor, theme.BodyMedium!.Color);
+        Assert.Equal(displayColor, theme.BodySmall!.Color);
+        Assert.Equal(bodyColor, theme.LabelLarge!.Color);
+        Assert.Equal(bodyColor, theme.LabelMedium!.Color);
+        Assert.Equal(bodyColor, theme.LabelSmall!.Color);
 
         Assert.All(StylesForTheme(theme), style =>
         {
@@ -106,13 +106,13 @@ public sealed class MaterialTextThemeTests
         FontVariation[] fontVariations = [new FontVariation("wght", 400.0)];
         TextTheme black = Typography.Material2018().Black;
         TextTheme theme = black.CopyWith(
-            displayLarge: black.DisplayLarge.CopyWith(
+            displayLarge: black.DisplayLarge!.CopyWith(
                 fontFeatures: fontFeatures,
                 fontVariations: fontVariations)).Apply();
 
-        Assert.Equal(fontFeatures, theme.DisplayLarge.FontFeatures);
+        Assert.Equal(fontFeatures, theme.DisplayLarge!.FontFeatures);
         Assert.Equal(fontVariations, theme.DisplayLarge.FontVariations);
-        Assert.Null(theme.DisplayMedium.FontFeatures);
+        Assert.Null(theme.DisplayMedium!.FontFeatures);
         Assert.Null(theme.DisplayMedium.FontVariations);
     }
 
@@ -141,21 +141,21 @@ public sealed class MaterialTextThemeTests
     {
         TextTheme theme = Typography.EnglishLike2018.Merge(Typography.Material2018().Black);
         TextTheme baseTheme = theme.CopyWith(
-            displayLarge: theme.DisplayLarge.CopyWith(wordSpacing: 1.0),
-            displayMedium: theme.DisplayMedium.CopyWith(wordSpacing: 1.0),
-            displaySmall: theme.DisplaySmall.CopyWith(wordSpacing: 1.0),
-            headlineLarge: theme.HeadlineLarge.CopyWith(wordSpacing: 1.0),
-            headlineMedium: theme.HeadlineMedium.CopyWith(wordSpacing: 1.0),
-            headlineSmall: theme.HeadlineSmall.CopyWith(wordSpacing: 1.0),
-            titleLarge: theme.TitleLarge.CopyWith(wordSpacing: 1.0),
-            titleMedium: theme.TitleMedium.CopyWith(wordSpacing: 1.0),
-            titleSmall: theme.TitleSmall.CopyWith(wordSpacing: 1.0),
-            bodyLarge: theme.BodyLarge.CopyWith(wordSpacing: 1.0),
-            bodyMedium: theme.BodyMedium.CopyWith(wordSpacing: 1.0),
-            bodySmall: theme.BodySmall.CopyWith(wordSpacing: 1.0),
-            labelLarge: theme.LabelLarge.CopyWith(wordSpacing: 1.0),
-            labelMedium: theme.LabelMedium.CopyWith(wordSpacing: 1.0),
-            labelSmall: theme.LabelSmall.CopyWith(wordSpacing: 1.0));
+            displayLarge: theme.DisplayLarge!.CopyWith(wordSpacing: 1.0),
+            displayMedium: theme.DisplayMedium!.CopyWith(wordSpacing: 1.0),
+            displaySmall: theme.DisplaySmall!.CopyWith(wordSpacing: 1.0),
+            headlineLarge: theme.HeadlineLarge!.CopyWith(wordSpacing: 1.0),
+            headlineMedium: theme.HeadlineMedium!.CopyWith(wordSpacing: 1.0),
+            headlineSmall: theme.HeadlineSmall!.CopyWith(wordSpacing: 1.0),
+            titleLarge: theme.TitleLarge!.CopyWith(wordSpacing: 1.0),
+            titleMedium: theme.TitleMedium!.CopyWith(wordSpacing: 1.0),
+            titleSmall: theme.TitleSmall!.CopyWith(wordSpacing: 1.0),
+            bodyLarge: theme.BodyLarge!.CopyWith(wordSpacing: 1.0),
+            bodyMedium: theme.BodyMedium!.CopyWith(wordSpacing: 1.0),
+            bodySmall: theme.BodySmall!.CopyWith(wordSpacing: 1.0),
+            labelLarge: theme.LabelLarge!.CopyWith(wordSpacing: 1.0),
+            labelMedium: theme.LabelMedium!.CopyWith(wordSpacing: 1.0),
+            labelSmall: theme.LabelSmall!.CopyWith(wordSpacing: 1.0));
         AssertScaled(
             baseTheme,
             baseTheme.Apply(wordSpacingFactor: 2.0, wordSpacingDelta: 5.0),
@@ -219,10 +219,10 @@ public sealed class MaterialTextThemeTests
 
     private static TextStyle[] StylesForTheme(TextTheme theme) =>
     [
-        theme.DisplayLarge, theme.DisplayMedium, theme.DisplaySmall,
-        theme.HeadlineLarge, theme.HeadlineMedium, theme.HeadlineSmall,
-        theme.TitleLarge, theme.TitleMedium, theme.TitleSmall,
-        theme.BodyLarge, theme.BodyMedium, theme.BodySmall,
-        theme.LabelLarge, theme.LabelMedium, theme.LabelSmall,
+        theme.DisplayLarge!, theme.DisplayMedium!, theme.DisplaySmall!,
+        theme.HeadlineLarge!, theme.HeadlineMedium!, theme.HeadlineSmall!,
+        theme.TitleLarge!, theme.TitleMedium!, theme.TitleSmall!,
+        theme.BodyLarge!, theme.BodyMedium!, theme.BodySmall!,
+        theme.LabelLarge!, theme.LabelMedium!, theme.LabelSmall!,
     ];
 }

@@ -8,6 +8,14 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+- Breaking: `SearchDelegate` re-ported: abstract `BuildLeading`/`BuildActions`, no `IsActive` (search.dart)
+- Breaking: `SearchDelegate.Close(context, result)`, `ShowResults(context)` only (search.dart)
+- Fixed: Escape in a search page pops it with the Dart `_pop`; `maintainState` reaches the route (search.dart)
+- Breaking: the styles of `TextTheme` are nullable, null means not set; no `MaterialTextTheme` (text_theme.dart)
+- Breaking: `Typography(black, white, …)` with five themes is private, use `CopyWith` (typography.dart)
+- Fixed: `TextTheme.Merge`/`Lerp` keep unset styles null (text_theme.dart)
+- Fixed: `NavigationRailThemeData` and `ButtonThemeData` report no unset properties (navigation_rail_theme.dart)
+- Fixed: an invalid `contrastLevel` is an assertion, checked with a tolerance (color_scheme.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

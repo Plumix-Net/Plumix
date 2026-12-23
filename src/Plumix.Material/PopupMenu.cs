@@ -1365,7 +1365,7 @@ internal static class PopupMenuDefaults
         ColorScheme colors = theme.ColorScheme;
         return new PopupMenuThemeData(
             Elevation: 3.0,
-            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states => theme.TextTheme.LabelLarge.Apply(
+            LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states => theme.TextTheme.LabelLarge!.Apply(
                 color: states.Contains(WidgetState.Disabled) ? colors.OnSurface.WithOpacity(0.38) : colors.OnSurface)),
             Color: colors.SurfaceContainer,
             ShadowColor: colors.Shadow,

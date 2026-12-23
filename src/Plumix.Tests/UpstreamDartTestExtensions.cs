@@ -56,6 +56,18 @@ internal static class UpstreamDartTestExtensions
             $"Expected {expected} (±{epsilon}), got {actual}");
     }
 
+    /// <summary><c>inExclusiveRange(low, high)</c>.</summary>
+    public static void InExclusiveRange(double low, double high, double actual) =>
+        Assert.True(actual > low && actual < high, $"Expected a value between {low} and {high}, got {actual}");
+
+    /// <summary><c>unorderedEquals(expected)</c>.</summary>
+    public static void UnorderedEquals<T>(IEnumerable<T> expected, IEnumerable<T> actual)
+    {
+        List<T> rest = [.. actual];
+        Assert.All(expected, item => Assert.True(rest.Remove(item), $"{item} is missing"));
+        Assert.Empty(rest);
+    }
+
     /// <summary>mock_canvas.dart's <c>..drrect(outer:, inner:, color:)</c>.</summary>
     public static PaintPattern DRRect(
         this PaintPattern pattern,

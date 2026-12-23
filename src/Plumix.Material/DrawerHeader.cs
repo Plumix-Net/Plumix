@@ -47,7 +47,7 @@ public class DrawerHeader : StatelessWidget
         if (child is not null)
         {
             child = new DefaultTextStyle(
-                style: Theme.Of(context).TextTheme.BodyLarge,
+                style: Theme.Of(context).TextTheme.BodyLarge!,
                 child: MediaQuery.RemovePadding(context, child, removeTop: true));
         }
 
@@ -282,7 +282,7 @@ public class UserAccountsDrawerHeader : StatefulWidget
                     child: new Padding(
                         insets: EdgeInsetsGeometry.Symmetric(vertical: 2.0),
                         child: new DefaultTextStyle(
-                            style: theme.PrimaryTextTheme.BodyLarge,
+                            style: theme.PrimaryTextTheme.BodyLarge!,
                             overflow: TextOverflow.Ellipsis,
                             child: widget.AccountName))));
             }
@@ -293,7 +293,7 @@ public class UserAccountsDrawerHeader : StatefulWidget
                     child: new Padding(
                         insets: EdgeInsetsGeometry.Symmetric(vertical: 2.0),
                         child: new DefaultTextStyle(
-                            style: theme.PrimaryTextTheme.BodyMedium,
+                            style: theme.PrimaryTextTheme.BodyMedium!,
                             overflow: TextOverflow.Ellipsis,
                             child: widget.AccountEmail))));
             }

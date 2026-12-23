@@ -1372,7 +1372,7 @@ internal static class MenuButtonDefaults
 
         double fontSizeRatio = ButtonStyleButton.EffectiveTextScale(
             context,
-            theme.TextTheme.LabelLarge.FontSize);
+            theme.TextTheme.LabelLarge!.FontSize);
         double densityDx = density.BaseSizeAdjustment.Dx;
         return ButtonStyleButton.ScaledPadding(
             EdgeInsets.Symmetric(

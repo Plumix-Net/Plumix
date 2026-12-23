@@ -359,7 +359,7 @@ public sealed class TextWidgetTests
 
         var theme = ThemeData.Light with
         {
-            TextTheme = new MaterialTextTheme(bodyMedium: themedStyle)
+            TextTheme = new TextTheme(bodyMedium: themedStyle)
         };
 
         var root = new TestRootElement(

@@ -19,7 +19,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
     private static readonly ColorScheme ColorScheme = ColorScheme.Light();
 
-    private static readonly ThemeData Theme = ThemeData.From(colorScheme: ColorScheme);
+    private static ThemeData Theme => ThemeData.From(colorScheme: ColorScheme);
 
     private void SetUp1()
     {

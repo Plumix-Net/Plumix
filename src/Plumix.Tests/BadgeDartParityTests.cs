@@ -35,7 +35,7 @@ public sealed class BadgeDartParityTests
             of: Find.Text("0"),
             matching: Find.ByType<RichText>()));
         Assert.Equal(
-            theme.TextTheme.LabelSmall.CopyWith(color: theme.ColorScheme.OnError),
+            theme.TextTheme.LabelSmall!.CopyWith(color: theme.ColorScheme.OnError),
             paragraph.Text.Style);
 
         Assert.Equal(new Size(24, 24), tester.GetSize(Find.ByType<Badge>()));

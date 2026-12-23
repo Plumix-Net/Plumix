@@ -359,7 +359,7 @@ public sealed class SearchViewDartParityTests : IDisposable
     [Fact]
     public void RespectsHeaderStyles()
     {
-        TextStyle style = new ThemeData().TextTheme.BodyLarge;
+        TextStyle style = new ThemeData().TextTheme.BodyLarge!;
         OpenView(new SearchAnchor(
             viewHintText: "hint text",
             headerTextStyle: style.CopyWith(color: MaterialColors.Red),

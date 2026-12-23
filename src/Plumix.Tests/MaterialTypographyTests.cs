@@ -48,10 +48,10 @@ public sealed class MaterialTypographyTests
             black: Custom,
             white: Custom);
 
-        Assert.Equal("Custom", typography.Black.BodyMedium.FontFamily);
+        Assert.Equal("Custom", typography.Black.BodyMedium!.FontFamily);
         Assert.Equal(OnSurface, typography.Black.BodyMedium.Color);
         Assert.Equal(OnSurface, typography.Black.BodyMedium.DecorationColor);
-        Assert.Equal("Custom", typography.White.BodyMedium.FontFamily);
+        Assert.Equal("Custom", typography.White.BodyMedium!.FontFamily);
         Assert.Equal(Surface, typography.White.BodyMedium.Color);
         Assert.Equal(Surface, typography.White.BodyMedium.DecorationColor);
     }
@@ -64,11 +64,11 @@ public sealed class MaterialTypographyTests
             black: baseTypography.Black.Merge(Custom),
             white: baseTypography.White.Merge(Custom));
 
-        Assert.Equal("Custom", typography.Black.BodyMedium.FontFamily);
+        Assert.Equal("Custom", typography.Black.BodyMedium!.FontFamily);
         Assert.Equal(new Color(0xFFFF0000), typography.Black.BodyMedium.Color);
-        Assert.Equal(new Color(0xFFFF0000), typography.White.BodyMedium.Color);
+        Assert.Equal(new Color(0xFFFF0000), typography.White.BodyMedium!.Color);
         // Styles that are not overridden keep the generated values.
-        Assert.Equal("Roboto", typography.Black.BodyLarge.FontFamily);
+        Assert.Equal("Roboto", typography.Black.BodyLarge!.FontFamily);
         Assert.Equal(OnSurface, typography.Black.BodyLarge.Color);
     }
 
@@ -110,11 +110,11 @@ public sealed class MaterialTypographyTests
     {
         TextStyle[] styles =
         [
-            theme.DisplayLarge, theme.DisplayMedium, theme.DisplaySmall,
-            theme.HeadlineLarge, theme.HeadlineMedium, theme.HeadlineSmall,
-            theme.TitleLarge, theme.TitleMedium, theme.TitleSmall,
-            theme.BodyLarge, theme.BodyMedium, theme.BodySmall,
-            theme.LabelLarge, theme.LabelMedium, theme.LabelSmall,
+            theme.DisplayLarge!, theme.DisplayMedium!, theme.DisplaySmall!,
+            theme.HeadlineLarge!, theme.HeadlineMedium!, theme.HeadlineSmall!,
+            theme.TitleLarge!, theme.TitleMedium!, theme.TitleSmall!,
+            theme.BodyLarge!, theme.BodyMedium!, theme.BodySmall!,
+            theme.LabelLarge!, theme.LabelMedium!, theme.LabelSmall!,
         ];
         Assert.All(styles, style =>
         {

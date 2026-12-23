@@ -321,7 +321,7 @@ public class SimpleDialog : StatelessWidget
         string? label = hostPlatform is TargetPlatform.IOS or TargetPlatform.MacOS
             ? SemanticLabel
             : SemanticLabel ?? MaterialLocalizations.Of(context).DialogLabel;
-        var effectiveTitleTextStyle = TitleTextStyle ?? dialogTheme.TitleTextStyle ?? theme.TextTheme.TitleLarge;
+        var effectiveTitleTextStyle = TitleTextStyle ?? dialogTheme.TitleTextStyle ?? theme.TextTheme.TitleLarge!;
         double fontSizeToScale = effectiveTitleTextStyle.FontSize is { } fontSize && fontSize != 0.0
             ? fontSize
             : 14.0;

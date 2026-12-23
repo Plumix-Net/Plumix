@@ -124,7 +124,7 @@ public sealed class ToggleButtonsDartParityTests
         foreach (string text in new[] { "First child", "Second child" })
         {
             TextStyle style = ButtonTextStyle(tester, text);
-            Assert.Equal(_theme.TextTheme.BodyMedium.FontFamily, style.FontFamily);
+            Assert.Equal(_theme.TextTheme.BodyMedium!.FontFamily, style.FontFamily);
             Assert.Equal(_theme.TextTheme.BodyMedium.Decoration, style.Decoration);
         }
 

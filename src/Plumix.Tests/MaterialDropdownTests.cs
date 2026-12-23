@@ -798,7 +798,7 @@ public sealed class MaterialDropdownTests : IDisposable
             buttonRect: Rect.FromLTWH(0.0, 0.0, 100.0, 48.0),
             selectedIndex: selectedIndex,
             capturedThemes: new CapturedThemes([]),
-            style: ThemeData.Light.TextTheme.TitleMedium,
+            style: ThemeData.Light.TextTheme.TitleMedium!,
             itemHeight: itemHeight,
             menuMaxHeight: menuMaxHeight);
     }

@@ -335,7 +335,7 @@ internal sealed class TabsDefaultsM2 : TabBarDefaults
         }
     }
 
-    public override Color? LabelColor => _theme.PrimaryTextTheme.BodyLarge.Color!;
+    public override Color? LabelColor => _theme.PrimaryTextTheme.BodyLarge!.Color!;
 
     public override TextStyle? LabelStyle => _theme.PrimaryTextTheme.BodyLarge;
 
