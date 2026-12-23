@@ -8,6 +8,8 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+
+## v3.47.0.1 — 2026-12-23
 - The native hosts use AvaloniaUI's `Avalonia.NImpeller` 3.50.0.7 instead of our `Plumix.NImpeller` fork package.
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23

@@ -11,7 +11,7 @@ framework_plan_version: 2
 last_updated: 2026-12-23
 north_star: "Flutter-like widget/rendering framework in C# with Avalonia as host infrastructure."
 current_phase: "Stable release 3.47.0 / material 1.11.1 / cupertino 1.1.7: public API frozen; next is the following upstream pin and host work (docs/ai/BACKLOG.md)."
-latest_release: "3.47.0 / material 1.11.1 / cupertino 1.1.7 (prepared 2026-12-23); versions follow upstream (docs/VERSIONING.md)"
+latest_release: "3.47.0.1 / material 1.11.1 / cupertino 1.1.7 (2026-12-23); versions follow upstream (docs/VERSIONING.md)"
 flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 (re-port of the 1.0.0 deltas closed 2026-12-23) — see AGENTS.md"
 target_pins: "Flutter 3.47.0; material_ui 1.11.1; cupertino_ui 1.1.7 (src/Versions.props); parity release"
 open_work_outside_controls: "docs/ai/BACKLOG.md (control-level gaps, host-level gaps; the 3.44->3.47 re-port table is down to subsystem-blocked rows)"
