@@ -222,37 +222,29 @@ public sealed class UserScrollNotification : ScrollNotification
     public ScrollDirection Direction { get; }
 }
 
-public sealed class KeepAliveNotification : Notification
+/// <summary>
+/// Tells the nearest <see cref="AutomaticKeepAlive"/> that the subtree has to stay alive until
+/// <see cref="Handle"/> notifies its listeners.
+/// </summary>
+public class KeepAliveNotification : Notification
 {
-    public KeepAliveNotification(KeepAliveHandle handle)
+    public KeepAliveNotification(IListenable handle)
     {
         Handle = handle;
     }
 
-    public KeepAliveHandle Handle { get; }
+    /// <summary>Fires when the sender no longer needs to be kept alive.</summary>
+    public IListenable Handle { get; }
 }
 
-public sealed class KeepAliveHandle : ChangeNotifier
+/// <summary>A <see cref="IListenable"/> which can be manually triggered, by disposing of it.</summary>
+public class KeepAliveHandle : ChangeNotifier
 {
-    private bool _released;
-
-    internal bool IsReleased => _released;
-
-    internal void Release()
-    {
-        if (_released)
-        {
-            return;
-        }
-
-        _released = true;
-        NotifyListeners();
-        base.Dispose();
-    }
-
+    /// <summary>Triggers the listeners to indicate that the widget no longer needs to be kept alive.</summary>
     public override void Dispose()
     {
-        Release();
+        NotifyListeners();
+        base.Dispose();
     }
 }
 
@@ -272,7 +264,7 @@ public sealed class AutomaticKeepAlive : StatefulWidget
 
     private sealed class AutomaticKeepAliveState : State<AutomaticKeepAlive>
     {
-        private readonly Dictionary<KeepAliveHandle, Action> _releaseCallbacks = [];
+        private readonly Dictionary<IListenable, Action> _handles = [];
 
         // In order to apply parent data out of turn, the child of the KeepAlive widget must be the
         // same across frames.
@@ -300,12 +292,10 @@ public sealed class AutomaticKeepAlive : StatefulWidget
 
         public override void Dispose()
         {
-            foreach (var (handle, callback) in _releaseCallbacks.ToArray())
+            foreach ((IListenable handle, Action callback) in _handles)
             {
                 handle.RemoveListener(callback);
             }
-
-            _releaseCallbacks.Clear();
 
             base.Dispose();
         }
@@ -313,20 +303,17 @@ public sealed class AutomaticKeepAlive : StatefulWidget
         private void UpdateChild()
         {
             _child = new NotificationListener<KeepAliveNotification>(
-                onNotification: HandleKeepAliveNotification,
+                onNotification: AddClient,
                 child: CurrentWidget.Child);
         }
 
-        private bool HandleKeepAliveNotification(KeepAliveNotification notification)
+        private bool AddClient(KeepAliveNotification notification)
         {
-            var handle = notification.Handle;
-            if (!_releaseCallbacks.ContainsKey(handle))
-            {
-                Action callback = () => HandleReleased(handle);
-                _releaseCallbacks[handle] = callback;
-                handle.AddListener(callback);
-            }
-
+            IListenable handle = notification.Handle;
+            DebugAssertions.Assert(!_handles.ContainsKey(handle), "!_handles!.containsKey(handle)");
+            Action callback = CreateCallback(handle);
+            _handles[handle] = callback;
+            handle.AddListener(callback);
             if (!_keepingAlive)
             {
                 // Dart's `_addClient`: the keep-alive flag is applied to the child `KeepAlive`
@@ -373,37 +360,62 @@ public sealed class AutomaticKeepAlive : StatefulWidget
             childElement.ApplyWidgetOutOfTurn((KeepAlive)Build(Context));
         }
 
-        private void HandleReleased(KeepAliveHandle handle)
+        private Action CreateCallback(IListenable handle)
         {
-            if (!_releaseCallbacks.Remove(handle, out var callback))
-            {
-                return;
-            }
+            return Callback;
 
-            handle.RemoveListener(callback);
-            if (_releaseCallbacks.Count > 0 || !_keepingAlive)
+            void Callback()
             {
-                return;
-            }
-
-            if (SchedulerBinding.Instance.SchedulerPhase < SchedulerPhase.PersistentCallbacks)
-            {
-                // Build/layout haven't started yet so let's just schedule this for the next frame.
-                SetState(() => _keepingAlive = false);
-                return;
-            }
-
-            // We were probably notified by a descendant when it was yanked out of our subtree. We
-            // are in the middle of build or layout, so the only way to clean this up is to schedule
-            // another build for it.
-            _keepingAlive = false;
-            EventLoop.ScheduleMicrotask(() =>
-            {
-                if (Mounted && _releaseCallbacks.Count == 0)
+                if (Constants.KDebugMode && !Mounted)
                 {
-                    SetState(static () => { });
+                    throw new FlutterError(
+                        "AutomaticKeepAlive handle triggered after AutomaticKeepAlive was disposed.\n"
+                        + "Widgets should always trigger their KeepAliveNotification handle when they are "
+                        + "deactivated, so that they (or their handle) do not send spurious events later "
+                        + "when they are no longer in the tree.");
                 }
-            });
+
+                _handles.Remove(handle);
+                handle.RemoveListener(Callback);
+                if (_handles.Count != 0)
+                {
+                    return;
+                }
+
+                if (SchedulerBinding.Instance.SchedulerPhase < SchedulerPhase.PersistentCallbacks)
+                {
+                    // Build/layout haven't started yet so let's just schedule this for the next frame.
+                    SetState(() => _keepingAlive = false);
+                    return;
+                }
+
+                // We were probably notified by a descendant when it was yanked out of our subtree. We
+                // are in the middle of build or layout, so the only way to clean this up is to schedule
+                // another build for it.
+                _keepingAlive = false;
+                EventLoop.ScheduleMicrotask(() =>
+                {
+                    // If another client (or the same client in a new place) registered itself before we
+                    // had a chance to turn off keepalive, there's nothing to do.
+                    if (Mounted && _handles.Count == 0)
+                    {
+                        SetState(() => DebugAssertions.Assert(!_keepingAlive, "!_keepingAlive"));
+                    }
+                });
+            }
+        }
+
+        public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+        {
+            base.DebugFillProperties(properties);
+            properties.Add(new FlagProperty("_keepingAlive", value: _keepingAlive, ifTrue: "keeping subtree alive"));
+            properties.Add(new DiagnosticsProperty<IReadOnlyDictionary<IListenable, Action>>(
+                "handles",
+                _handles.Count == 0 ? null : _handles,
+                description: _handles.Count == 0
+                    ? null
+                    : $"{_handles.Count} active client{(_handles.Count == 1 ? "" : "s")}",
+                ifNull: "no notifications ever received"));
         }
     }
 }

@@ -79,7 +79,11 @@ public sealed class ContextMenuControllerTests : IDisposable
         controller.Remove();
         harness.Pump();
         Assert.False(entry.Mounted);
-        Assert.Throws<ObjectDisposedException>(entry.MarkNeedsBuild);
+        if (Constants.KDebugMode)
+        {
+            Assert.Throws<AssertionError>(entry.MarkNeedsBuild);
+        }
+
         controller.Show(harness.Context, _ => new StatefulMenu(3));
         harness.Pump();
         Assert.NotSame(entry, harness.Overlay.Entries.Last());

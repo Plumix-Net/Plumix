@@ -362,7 +362,7 @@ public sealed class ScrollDelegateTests
         var registrar = new RecordingRegistrar();
         var selectable = new FakeSelectable();
         var host = new SelectableHost(selectable);
-        var handles = new List<KeepAliveHandle>();
+        var handles = new List<IListenable>();
         int releases = 0;
 
         var harness = new WidgetRenderHarness(new SelectionRegistrarScope(

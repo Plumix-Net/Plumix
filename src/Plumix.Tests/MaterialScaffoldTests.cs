@@ -257,11 +257,11 @@ public sealed class MaterialScaffoldTests
         var root = new TestRootElement(
             new Theme(
                 data: ThemeData.Light,
-                child: new Scaffold(
+                child: Overlay.Wrap(new Scaffold(
                     appBar: new AppBar(title: new Text("Root")),
                     drawer: new Drawer(
                         child: new SizedBox(width: 80, height: 40)),
-                    body: new SizedBox(width: 24, height: 12))));
+                    body: new SizedBox(width: 24, height: 12)))));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
@@ -310,11 +310,11 @@ public sealed class MaterialScaffoldTests
         var root = new TestRootElement(
             new Theme(
                 data: ThemeData.Light,
-                child: new Scaffold(
+                child: Overlay.Wrap(new Scaffold(
                     appBar: new AppBar(title: new Text("Root")),
                     endDrawer: new Drawer(
                         child: new SizedBox(width: 80, height: 40)),
-                    body: new SizedBox(width: 24, height: 12))));
+                    body: new SizedBox(width: 24, height: 12)))));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));

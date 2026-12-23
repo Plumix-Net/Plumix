@@ -55,4 +55,14 @@ internal static class DartMatchers
         action(value);
         return value;
     }
+
+    /// <summary>flutter_test's <c>hasOneLineDescription</c>.</summary>
+    public static void HasOneLineDescription(string? description)
+    {
+        Assert.NotNull(description);
+        Assert.NotEmpty(description);
+        Assert.DoesNotContain("\n", description);
+        Assert.DoesNotContain("Instance of ", description);
+        Assert.Equal(description.Trim(), description);
+    }
 }

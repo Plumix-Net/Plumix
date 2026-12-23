@@ -26,8 +26,6 @@ public sealed class AnimatedSwitcher : StatefulWidget
         AnimatedSwitcherLayoutBuilder? layoutBuilder = null,
         Key? key = null) : base(key)
     {
-        ValidateDuration(duration, nameof(duration));
-        ValidateDuration(reverseDuration, nameof(reverseDuration));
         Duration = duration;
         Child = child;
         ReverseDuration = reverseDuration;
@@ -75,14 +73,6 @@ public sealed class AnimatedSwitcher : StatefulWidget
         return new Stack(
             alignment: Alignment.Center,
             children: children);
-    }
-
-    private static void ValidateDuration(TimeSpan? duration, string parameterName)
-    {
-        if (duration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(parameterName);
-        }
     }
 
     private sealed class ChildEntry : IDisposable
@@ -180,7 +170,7 @@ public sealed class AnimatedSwitcher : StatefulWidget
         {
             RebuildOutgoingWidgetsIfNeeded();
             var outgoingWidgets = _outgoingWidgets!
-                .Where(outgoing => outgoing.Key != _currentEntry?.Transition.Key)
+                .Where(outgoing => !Equals(outgoing.Key, _currentEntry?.Transition.Key))
                 .Distinct()
                 .ToArray();
             return CurrentWidget.LayoutBuilder(_currentEntry?.Transition, outgoingWidgets);
@@ -222,9 +212,9 @@ public sealed class AnimatedSwitcher : StatefulWidget
                 parent: controller,
                 curve: CurrentWidget.SwitchInCurve,
                 reverseCurve: CurrentWidget.SwitchOutCurve);
-            Widget transition = new KeyedSubtree(
-                key: new ValueKey<int>(_childNumber),
-                child: CurrentWidget.TransitionBuilder(CurrentWidget.Child, animation));
+            Widget transition = KeyedSubtree.Wrap(
+                CurrentWidget.TransitionBuilder(CurrentWidget.Child, animation),
+                _childNumber);
             _currentEntry = new ChildEntry(
                 controller: controller,
                 animation: animation,
@@ -319,15 +309,6 @@ public sealed class AnimatedCrossFade : StatefulWidget
         Action? onEnd = null,
         Key? key = null) : base(key)
     {
-        if (duration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration));
-        }
-        if (reverseDuration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(reverseDuration));
-        }
-
         FirstChild = firstChild ?? throw new ArgumentNullException(nameof(firstChild));
         SecondChild = secondChild ?? throw new ArgumentNullException(nameof(secondChild));
         CrossFadeState = crossFadeState;

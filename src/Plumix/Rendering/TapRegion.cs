@@ -134,11 +134,7 @@ public sealed class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
 
     public override bool HitTest(BoxHitTestResult result, Offset position)
     {
-        if (!HasSize
-            || position.Dx < 0.0
-            || position.Dy < 0.0
-            || position.Dx > Size.Width
-            || position.Dy > Size.Height)
+        if (!Size.Contains(position))
         {
             return false;
         }
@@ -158,6 +154,9 @@ public sealed class RenderTapRegionSurface : RenderProxyBoxWithHitTestBehavior
     public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
         DebugHandleEvent(@event, entry);
+        DebugAssertions.Assert(
+            !Constants.KDebugMode || _registeredRegions.All(region => region.Enabled),
+            "A RenderTapRegion was registered when it was disabled.");
         if (@event is not PointerDownEvent && @event is not PointerUpEvent)
         {
             return;
@@ -383,10 +382,12 @@ public sealed class RenderTapRegion : RenderProxyBoxWithHitTestBehavior
         }
     }
 
-    protected override void OnDetach()
+    /// <inheritdoc />
+    /// <remarks>Only disposal unregisters: a region that a lazy list keeps alive still hears outside taps.</remarks>
+    public override void Dispose()
     {
         Unregister();
-        base.OnDetach();
+        base.Dispose();
     }
 
     private void Unregister()

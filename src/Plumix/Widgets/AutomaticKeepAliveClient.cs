@@ -21,6 +21,6 @@ internal sealed class AutomaticKeepAliveClient
     {
         KeepAliveHandle? handle = _handle;
         _handle = null;
-        handle?.Release();
+        handle?.Dispose();
     }
 }

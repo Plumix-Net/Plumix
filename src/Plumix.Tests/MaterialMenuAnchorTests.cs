@@ -100,8 +100,8 @@ public sealed class MaterialMenuAnchorTests
 
         Assert.False(controller.IsOpen);
         controller.Close();
-        Assert.Throws<InvalidOperationException>(() => controller.Open(new Offset(12.0, 24.0)));
-        Assert.Throws<InvalidOperationException>(controller.CloseChildren);
+        Assert.Throws<AssertionError>(() => controller.Open(new Offset(12.0, 24.0)));
+        Assert.Throws<AssertionError>(controller.CloseChildren);
     }
 
     [Fact]

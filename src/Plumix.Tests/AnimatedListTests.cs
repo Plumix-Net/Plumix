@@ -47,11 +47,11 @@ public sealed class AnimatedListTests : IDisposable
         Assert.Equal(0, sliver.InitialItemCount);
 
         Assert.Throws<ArgumentNullException>(() => new AnimatedList(null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedList(builder, initialItemCount: -1));
+        Assert.Throws<AssertionError>(() => new AnimatedList(builder, initialItemCount: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => ScrollCacheExtent.Pixels(-1));
         Assert.Equal(CacheExtentStyle.Viewport, ScrollCacheExtent.Viewport(1.5).Style);
         Assert.Throws<ArgumentNullException>(() => new SliverAnimatedList(null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverAnimatedList(builder, initialItemCount: -1));
+        Assert.Throws<AssertionError>(() => new SliverAnimatedList(builder, initialItemCount: -1));
         Assert.Throws<ArgumentNullException>(() => AnimatedList.Separated(
             builder,
             separatorBuilder: null!,
@@ -85,11 +85,11 @@ public sealed class AnimatedListTests : IDisposable
 
         Assert.Throws<ArgumentNullException>(() => new AnimatedGrid(null!, gridDelegate));
         Assert.Throws<ArgumentNullException>(() => new AnimatedGrid(builder, null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new AnimatedGrid(builder, gridDelegate, initialItemCount: -1));
         Assert.Throws<ArgumentNullException>(() => new SliverAnimatedGrid(null!, gridDelegate));
         Assert.Throws<ArgumentNullException>(() => new SliverAnimatedGrid(builder, null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new SliverAnimatedGrid(builder, gridDelegate, initialItemCount: -1));
     }
 
@@ -262,6 +262,8 @@ public sealed class AnimatedListTests : IDisposable
         var key = new LabeledGlobalKey<SliverAnimatedListState>("sliver-animated-list");
         var itemBuilds = new List<(int Index, double Value, AnimationStatus Status)>();
         var removedBuilds = new List<(double Value, AnimationStatus Status)>();
+        Animation<double>? insertedAnimation = null;
+        Animation<double>? removedAnimation = null;
         Widget list = new CustomScrollView(
             slivers:
             [
@@ -269,6 +271,7 @@ public sealed class AnimatedListTests : IDisposable
                     itemBuilder: (_, index, animation) =>
                     {
                         itemBuilds.Add((index, animation.Value, animation.Status));
+                        insertedAnimation = animation.Value == 0.0 ? animation : insertedAnimation;
                         return new SizedBox(height: 30);
                     },
                     initialItemCount: 3,
@@ -297,7 +300,7 @@ public sealed class AnimatedListTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.01));
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.16));
         harness.Pump(new Size(200, 160));
-        Assert.Contains(itemBuilds, build => build.Index == 1 && build.Value is > 0.0 and < 1.0);
+        Assert.InRange(insertedAnimation!.Value, 0.01, 0.99);
 
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.40));
         harness.Pump(new Size(200, 160));
@@ -307,6 +310,7 @@ public sealed class AnimatedListTests : IDisposable
             (_, animation) =>
             {
                 removedBuilds.Add((animation.Value, animation.Status));
+                removedAnimation = animation;
                 return new SizedBox(height: 30);
             });
         itemBuilds.Clear();
@@ -323,7 +327,7 @@ public sealed class AnimatedListTests : IDisposable
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(removeStart + 0.01));
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(removeStart + 0.16));
         harness.Pump(new Size(200, 160));
-        Assert.Contains(removedBuilds, build => build.Value is > 0.0 and < 1.0);
+        Assert.InRange(removedAnimation!.Value, 0.01, 0.99);
 
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(removeStart + 0.35));
         harness.Pump(new Size(200, 160));

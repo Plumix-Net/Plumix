@@ -36,13 +36,8 @@ public class MenuController
     /// <summary>Opens the attached menu, optionally offset from the anchor's top-left corner.</summary>
     public virtual void Open(Offset? position = null)
     {
-        if (Anchor is null)
-        {
-            throw new InvalidOperationException(
-                "MenuController.Open requires the controller to be attached to a menu anchor.");
-        }
-
-        Anchor.HandleOpenRequest(position);
+        DebugAssertions.Assert(Anchor is not null, "_anchor != null");
+        Anchor!.HandleOpenRequest(position);
     }
 
     /// <summary>Closes the attached menu. Does nothing when the controller is not attached.</summary>
@@ -54,13 +49,8 @@ public class MenuController
     /// <summary>Requests that every child menu of the attached anchor close.</summary>
     public virtual void CloseChildren()
     {
-        if (Anchor is null)
-        {
-            throw new InvalidOperationException(
-                "MenuController.CloseChildren requires the controller to be attached to a menu anchor.");
-        }
-
-        Anchor.RequestChildrenClose();
+        DebugAssertions.Assert(Anchor is not null, "_anchor != null");
+        Anchor!.RequestChildrenClose();
     }
 
     /// <summary>Returns the nearest ancestor menu controller without creating a dependency.</summary>
@@ -179,11 +169,9 @@ public abstract class RawMenuAnchorBaseState : State
         RawMenuAnchorBaseState? newParent = MenuController.MaybeOf(Context)?.Anchor;
         if (!ReferenceEquals(newParent, _parent))
         {
-            if (ReferenceEquals(newParent, this))
-            {
-                throw new InvalidOperationException(
-                    "A MenuController should only be attached to one anchor at a time.");
-            }
+            DebugAssertions.Assert(
+                !ReferenceEquals(newParent, this),
+                "A MenuController should only be attached to one anchor at a time.");
 
             _parent?.RemoveChild(this);
             _parent = newParent;

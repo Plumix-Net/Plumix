@@ -756,10 +756,10 @@ public sealed class MaterialFloatingActionButtonTests
         var root = new TestRootElement(
             new Theme(
                 data: ThemeData.Light,
-                child: new FloatingActionButton(
+                child: Overlay.Wrap(new FloatingActionButton(
                     child: new Icon(Icons.Add),
                     tooltip: "Create item",
-                    onPressed: () => { })));
+                    onPressed: () => { }))));
 
         root.Attach(owner);
         owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));

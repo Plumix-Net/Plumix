@@ -136,30 +136,25 @@ public sealed class Visibility : StatelessWidget
         bool maintainInteractivity,
         bool maintainFocusability)
     {
-        if (maintainAnimation && !maintainState)
-        {
-            throw new ArgumentException("Cannot maintain animations if the state is not also maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainState || !maintainAnimation,
+            "Cannot maintain animations if the state is not also maintained.");
 
-        if (maintainSize && !maintainAnimation)
-        {
-            throw new ArgumentException("Cannot maintain size if animations are not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainAnimation || !maintainSize,
+            "Cannot maintain size if animations are not maintained.");
 
-        if (maintainSemantics && !maintainSize)
-        {
-            throw new ArgumentException("Cannot maintain semantics if size is not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainSize || !maintainSemantics,
+            "Cannot maintain semantics if size is not maintained.");
 
-        if (maintainInteractivity && !maintainSize)
-        {
-            throw new ArgumentException("Cannot maintain interactivity if size is not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainSize || !maintainInteractivity,
+            "Cannot maintain interactivity if size is not maintained.");
 
-        if (maintainFocusability && !maintainState)
-        {
-            throw new ArgumentException("Cannot maintain focusability if the state is not also maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainState || !maintainFocusability,
+            "Cannot maintain focusability if the state is not also maintained.");
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -277,25 +272,21 @@ public sealed class SliverVisibility : StatelessWidget
         bool maintainSemantics,
         bool maintainInteractivity)
     {
-        if (maintainAnimation && !maintainState)
-        {
-            throw new ArgumentException("Cannot maintain animations if the state is not also maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainState || !maintainAnimation,
+            "Cannot maintain animations if the state is not also maintained.");
 
-        if (maintainSize && !maintainAnimation)
-        {
-            throw new ArgumentException("Cannot maintain size if animations are not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainAnimation || !maintainSize,
+            "Cannot maintain size if animations are not maintained.");
 
-        if (maintainSemantics && !maintainSize)
-        {
-            throw new ArgumentException("Cannot maintain semantics if size is not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainSize || !maintainSemantics,
+            "Cannot maintain semantics if size is not maintained.");
 
-        if (maintainInteractivity && !maintainSize)
-        {
-            throw new ArgumentException("Cannot maintain interactivity if size is not maintained.");
-        }
+        DebugAssertions.Assert(
+            maintainSize || !maintainInteractivity,
+            "Cannot maintain interactivity if size is not maintained.");
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)

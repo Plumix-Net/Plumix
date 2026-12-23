@@ -458,7 +458,7 @@ public sealed class MaterialActionButtonsTests
             _pipeline.Attach(RenderView);
             _rootElement = new HarnessRootElement(
                 RenderView,
-                new Directionality(TextDirection.Ltr, child: rootWidget));
+                new Directionality(TextDirection.Ltr, child: Overlay.Wrap(rootWidget)));
             _rootElement.Attach(_owner);
             _owner.BuildScope(_rootElement, () => _rootElement.Mount(parent: null, newSlot: null));
             _owner.PumpFrame();

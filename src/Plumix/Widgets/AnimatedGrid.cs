@@ -23,10 +23,7 @@ public sealed class AnimatedGrid : StatefulWidget
         ScrollCacheExtent? scrollCacheExtent = null,
         Key? key = null) : base(key)
     {
-        if (initialItemCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialItemCount));
-        }
+        DebugAssertions.Assert(initialItemCount >= 0, "initialItemCount >= 0");
 
         ItemBuilder = itemBuilder ?? throw new ArgumentNullException(nameof(itemBuilder));
         GridDelegate = gridDelegate ?? throw new ArgumentNullException(nameof(gridDelegate));
@@ -65,9 +62,26 @@ public sealed class AnimatedGrid : StatefulWidget
 
     public static AnimatedGridState Of(BuildContext context)
     {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "AnimatedGrid.Of() called with a context that does not contain an AnimatedGrid.");
+        AnimatedGridState? result = MaybeOf(context);
+        if (Constants.KDebugMode && result is null)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary(
+                    "AnimatedGrid.of() called with a context that does not contain an AnimatedGrid."),
+                new ErrorDescription(
+                    "No AnimatedGrid ancestor could be found starting from the context that was passed to "
+                    + "AnimatedGrid.of()."),
+                new ErrorHint(
+                    "This can happen when the context provided is from the same StatefulWidget that "
+                    + "built the AnimatedGrid. Please see the AnimatedGrid documentation for examples "
+                    + "of how to refer to an AnimatedGridState object:\n"
+                    + "  https://api.flutter.dev/flutter/widgets/AnimatedGridState-class.html"),
+                context.DescribeElement("The context used was"),
+            ]);
+        }
+
+        return result!;
     }
 
     public static AnimatedGridState? MaybeOf(BuildContext context)
@@ -82,10 +96,7 @@ public sealed class AnimatedGridState : State<AnimatedGrid>
 {
     private readonly LabeledGlobalKey<SliverAnimatedGridState> _sliverKey = new("AnimatedGrid");
 
-    private AnimatedGrid CurrentWidget => (AnimatedGrid)StateWidget;
-
-    private SliverAnimatedGridState SliverState => _sliverKey.CurrentState
-        ?? throw new InvalidOperationException("AnimatedGrid is not mounted.");
+    private SliverAnimatedGridState SliverState => _sliverKey.CurrentState!;
 
     public void InsertItem(int index, TimeSpan? duration = null)
     {
@@ -116,7 +127,7 @@ public sealed class AnimatedGridState : State<AnimatedGrid>
 
     public override Widget Build(BuildContext context)
     {
-        AnimatedGrid widget = CurrentWidget;
+        AnimatedGrid widget = Widget;
         Widget sliver = new SliverAnimatedGrid(
             itemBuilder: widget.ItemBuilder,
             gridDelegate: widget.GridDelegate,
@@ -162,10 +173,7 @@ public sealed class SliverAnimatedGrid : StatefulWidget
         int initialItemCount = 0,
         Key? key = null) : base(key)
     {
-        if (initialItemCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(initialItemCount));
-        }
+        DebugAssertions.Assert(initialItemCount >= 0, "initialItemCount >= 0");
 
         ItemBuilder = itemBuilder ?? throw new ArgumentNullException(nameof(itemBuilder));
         GridDelegate = gridDelegate ?? throw new ArgumentNullException(nameof(gridDelegate));
@@ -183,9 +191,22 @@ public sealed class SliverAnimatedGrid : StatefulWidget
 
     public static SliverAnimatedGridState Of(BuildContext context)
     {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "SliverAnimatedGrid.Of() called with a context that does not contain a SliverAnimatedGrid.");
+        SliverAnimatedGridState? result = MaybeOf(context);
+        if (Constants.KDebugMode && result is null)
+        {
+            throw new FlutterError(
+                "SliverAnimatedGrid.of() called with a context that does not contain a SliverAnimatedGrid.\n"
+                + "No SliverAnimatedGridState ancestor could be found starting from the "
+                + "context that was passed to SliverAnimatedGridState.of(). This can "
+                + "happen when the context provided is from the same StatefulWidget that "
+                + "built the AnimatedGrid. Please see the SliverAnimatedGrid documentation "
+                + "for examples of how to refer to an AnimatedGridState object: "
+                + "https://api.flutter.dev/flutter/widgets/SliverAnimatedGridState-class.html\n"
+                + "The context used was:\n"
+                + $"  {context}");
+        }
+
+        return result!;
     }
 
     public static SliverAnimatedGridState? MaybeOf(BuildContext context)
@@ -198,349 +219,51 @@ public sealed class SliverAnimatedGrid : StatefulWidget
 
 public sealed class SliverAnimatedGridState : State<SliverAnimatedGrid>
 {
-    private static readonly TimeSpan DefaultDuration = TimeSpan.FromMilliseconds(300);
+    private readonly SliverAnimatedItems _items;
 
-    private readonly List<ActiveItem> _incomingItems = [];
-    private readonly List<ActiveItem> _outgoingItems = [];
-    private int _itemsCount;
+    public SliverAnimatedGridState()
+    {
+        _items = new SliverAnimatedItems(
+            vsync: this,
+            setState: SetState,
+            itemBuilder: () => Widget.ItemBuilder,
+            findChildIndexCallback: () => Widget.FindChildIndexCallback);
+    }
 
-    private SliverAnimatedGrid CurrentWidget => (SliverAnimatedGrid)StateWidget;
+    internal int ItemsCount => _items.ItemsCount;
 
-    internal int ItemsCount => _itemsCount;
+    internal int OutgoingItemsCount => _items.OutgoingItemsCount;
 
     public override void InitState()
     {
-        _itemsCount = CurrentWidget.InitialItemCount;
-    }
-
-    public void InsertItem(int index, TimeSpan? duration = null)
-    {
-        TimeSpan effectiveDuration = ResolveDuration(duration);
-        int itemIndex = IndexToItemIndex(index);
-        if (index < 0 || itemIndex < 0 || itemIndex > _itemsCount)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        foreach (ActiveItem item in _incomingItems)
-        {
-            if (item.ItemIndex >= itemIndex)
-            {
-                item.ItemIndex++;
-            }
-        }
-
-        foreach (ActiveItem item in _outgoingItems)
-        {
-            if (item.ItemIndex >= itemIndex)
-            {
-                item.ItemIndex++;
-            }
-        }
-
-        var controller = CreateController(effectiveDuration);
-        ActiveItem incomingItem = ActiveItem.Incoming(controller, itemIndex);
-        SetState(() =>
-        {
-            _incomingItems.Add(incomingItem);
-            _incomingItems.Sort();
-            _itemsCount++;
-        });
-        controller.Forward();
-    }
-
-    public void InsertAllItems(int index, int length, TimeSpan? duration = null)
-    {
-        if (length < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(length));
-        }
-
-        for (int offset = 0; offset < length; offset++)
-        {
-            InsertItem(index + offset, duration);
-        }
-    }
-
-    public void RemoveItem(
-        int index,
-        AnimatedRemovedItemBuilder builder,
-        TimeSpan? duration = null)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-        TimeSpan effectiveDuration = ResolveDuration(duration);
-        int itemIndex = IndexToItemIndex(index);
-        if (index < 0 || itemIndex < 0 || itemIndex >= _itemsCount
-            || ActiveItemAt(_outgoingItems, itemIndex) is not null)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        ActiveItem? incomingItem = RemoveActiveItemAt(_incomingItems, itemIndex);
-        AnimationController controller;
-        if (incomingItem is not null)
-        {
-            controller = incomingItem.Controller;
-        }
-        else
-        {
-            controller = CreateController(effectiveDuration);
-            controller.SetValue(1.0);
-        }
-
-        controller.Duration = effectiveDuration;
-        ActiveItem outgoingItem = ActiveItem.Outgoing(controller, itemIndex, builder);
-        SetState(() =>
-        {
-            _outgoingItems.Add(outgoingItem);
-            _outgoingItems.Sort();
-        });
-        controller.Reverse();
-    }
-
-    public void RemoveAllItems(AnimatedRemovedItemBuilder builder, TimeSpan? duration = null)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-        int visibleItemCount = _itemsCount - _outgoingItems.Count;
-        for (int index = visibleItemCount - 1; index >= 0; index--)
-        {
-            RemoveItem(index, builder, duration);
-        }
-    }
-
-    public override Widget Build(BuildContext context)
-    {
-        return new SliverGrid(
-            new SliverChildBuilderDelegate(
-                builder: BuildItem,
-                childCount: _itemsCount,
-                findChildIndexCallback: CurrentWidget.FindChildIndexCallback is null
-                    ? null
-                    : key =>
-                    {
-                        int? index = CurrentWidget.FindChildIndexCallback(key);
-                        return index.HasValue ? IndexToItemIndex(index.Value) : null;
-                    }),
-            CurrentWidget.GridDelegate);
+        base.InitState();
+        _items.InitState(Widget.InitialItemCount);
     }
 
     public override void Dispose()
     {
-        foreach (ActiveItem item in _incomingItems
-                     .Concat(_outgoingItems)
-                     .DistinctBy(static item => item.Controller))
-        {
-            DisposeController(item.Controller);
-        }
-
-        _incomingItems.Clear();
-        _outgoingItems.Clear();
-
+        _items.Dispose();
         base.Dispose();
     }
 
-    private Widget BuildItem(BuildContext context, int itemIndex)
-    {
-        ActiveItem? outgoingItem = ActiveItemAt(_outgoingItems, itemIndex);
-        if (outgoingItem is not null)
-        {
-            return outgoingItem.RemovedItemBuilder!(context, outgoingItem.Controller);
-        }
+    /// <summary>Inserts an item at an index and starts the animation that is passed to the item builder.</summary>
+    public void InsertItem(int index, TimeSpan? duration = null) => _items.InsertItem(index, duration);
 
-        ActiveItem? incomingItem = ActiveItemAt(_incomingItems, itemIndex);
-        Animation<double> animation = incomingItem?.Controller ?? AnimationConstants.KAlwaysCompleteAnimation;
-        return CurrentWidget.ItemBuilder(context, ItemIndexToIndex(itemIndex), animation);
-    }
+    /// <summary>Inserts several items at an index.</summary>
+    public void InsertAllItems(int index, int length, TimeSpan? duration = null) =>
+        _items.InsertAllItems(index, length, duration);
 
-    private AnimationController CreateController(TimeSpan duration)
-    {
-        var controller = new AnimationController(duration: duration, vsync: this);
-        controller.Changed += HandleAnimationChanged;
-        controller.Completed += HandleAnimationCompleted;
-        controller.Dismissed += HandleAnimationDismissed;
-        return controller;
-    }
+    /// <summary>
+    /// Removes the item at an index and starts the animation that is passed to <paramref name="builder"/>
+    /// while the item is visible. An item that is still animating in keeps its own duration.
+    /// </summary>
+    public void RemoveItem(int index, AnimatedRemovedItemBuilder builder, TimeSpan? duration = null) =>
+        _items.RemoveItem(index, builder, duration);
 
-    private void HandleAnimationChanged()
-    {
-        if (Mounted)
-        {
-            SetState(static () => { });
-        }
-    }
+    /// <summary>Removes all the items.</summary>
+    public void RemoveAllItems(AnimatedRemovedItemBuilder builder, TimeSpan? duration = null) =>
+        _items.RemoveAllItems(builder, duration);
 
-    private void HandleAnimationCompleted()
-    {
-        ActiveItem? item = _incomingItems.FirstOrDefault(static candidate =>
-            candidate.Controller.Status == AnimationStatus.Completed);
-        if (item is null)
-        {
-            return;
-        }
-
-        _incomingItems.Remove(item);
-        DisposeController(item.Controller);
-    }
-
-    private void HandleAnimationDismissed()
-    {
-        ActiveItem? outgoingItem = _outgoingItems.FirstOrDefault(static candidate =>
-            candidate.Controller.Status == AnimationStatus.Dismissed);
-        if (outgoingItem is null)
-        {
-            return;
-        }
-
-        _outgoingItems.Remove(outgoingItem);
-        foreach (ActiveItem item in _incomingItems)
-        {
-            if (item.ItemIndex > outgoingItem.ItemIndex)
-            {
-                item.ItemIndex--;
-            }
-        }
-
-        foreach (ActiveItem item in _outgoingItems)
-        {
-            if (item.ItemIndex > outgoingItem.ItemIndex)
-            {
-                item.ItemIndex--;
-            }
-        }
-
-        DisposeController(outgoingItem.Controller);
-        if (Mounted)
-        {
-            SetState(() => _itemsCount--);
-        }
-    }
-
-    private void DisposeController(AnimationController controller)
-    {
-        controller.Changed -= HandleAnimationChanged;
-        controller.Completed -= HandleAnimationCompleted;
-        controller.Dismissed -= HandleAnimationDismissed;
-        controller.Dispose();
-    }
-
-    private int IndexToItemIndex(int index)
-    {
-        int itemIndex = index;
-        foreach (ActiveItem item in _outgoingItems)
-        {
-            if (item.ItemIndex <= itemIndex)
-            {
-                itemIndex++;
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        return itemIndex;
-    }
-
-    private int ItemIndexToIndex(int itemIndex)
-    {
-        int index = itemIndex;
-        foreach (ActiveItem item in _outgoingItems)
-        {
-            if (item.ItemIndex < itemIndex)
-            {
-                index--;
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        return index;
-    }
-
-    private static ActiveItem? RemoveActiveItemAt(List<ActiveItem> items, int itemIndex)
-    {
-        ActiveItem? item = ActiveItemAt(items, itemIndex);
-        if (item is not null)
-        {
-            items.Remove(item);
-        }
-
-        return item;
-    }
-
-    private static ActiveItem? ActiveItemAt(IReadOnlyList<ActiveItem> items, int itemIndex)
-    {
-        int low = 0;
-        int high = items.Count - 1;
-        while (low <= high)
-        {
-            int middle = low + ((high - low) / 2);
-            int comparison = items[middle].ItemIndex.CompareTo(itemIndex);
-            if (comparison == 0)
-            {
-                return items[middle];
-            }
-
-            if (comparison < 0)
-            {
-                low = middle + 1;
-            }
-            else
-            {
-                high = middle - 1;
-            }
-        }
-
-        return null;
-    }
-
-    private static TimeSpan ResolveDuration(TimeSpan? duration)
-    {
-        TimeSpan value = duration ?? DefaultDuration;
-        if (value < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration));
-        }
-
-        return value;
-    }
-
-    private sealed class ActiveItem : IComparable<ActiveItem>
-    {
-        private ActiveItem(
-            AnimationController controller,
-            int itemIndex,
-            AnimatedRemovedItemBuilder? removedItemBuilder)
-        {
-            Controller = controller;
-            ItemIndex = itemIndex;
-            RemovedItemBuilder = removedItemBuilder;
-        }
-
-        public AnimationController Controller { get; }
-
-        public int ItemIndex { get; set; }
-
-        public AnimatedRemovedItemBuilder? RemovedItemBuilder { get; }
-
-        public static ActiveItem Incoming(AnimationController controller, int itemIndex)
-        {
-            return new ActiveItem(controller, itemIndex, removedItemBuilder: null);
-        }
-
-        public static ActiveItem Outgoing(
-            AnimationController controller,
-            int itemIndex,
-            AnimatedRemovedItemBuilder removedItemBuilder)
-        {
-            return new ActiveItem(controller, itemIndex, removedItemBuilder);
-        }
-
-        public int CompareTo(ActiveItem? other)
-        {
-            return other is null ? 1 : ItemIndex.CompareTo(other.ItemIndex);
-        }
-    }
+    public override Widget Build(BuildContext context) =>
+        new SliverGrid(_items.CreateDelegate(), Widget.GridDelegate);
 }

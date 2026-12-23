@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Painting;
@@ -86,7 +87,7 @@ public enum TooltipTriggerMode
 
 public sealed class RawTooltip : StatefulWidget
 {
-    private static readonly List<RawTooltipState> OpenedTooltips = [];
+    internal static readonly List<RawTooltipState> OpenedTooltips = [];
 
     public RawTooltip(
         string? semanticsTooltip,
@@ -107,13 +108,9 @@ public sealed class RawTooltip : StatefulWidget
         SemanticsTooltip = semanticsTooltip;
         TooltipBuilder = tooltipBuilder ?? throw new ArgumentNullException(nameof(tooltipBuilder));
         Child = child ?? throw new ArgumentNullException(nameof(child));
-        HoverDelay = ValidateDuration(hoverDelay ?? TimeSpan.Zero, nameof(hoverDelay));
-        TouchDelay = ValidateDuration(
-            touchDelay ?? TimeSpan.FromMilliseconds(1500),
-            nameof(touchDelay));
-        DismissDelay = ValidateDuration(
-            dismissDelay ?? TimeSpan.FromMilliseconds(100),
-            nameof(dismissDelay));
+        HoverDelay = hoverDelay ?? TimeSpan.Zero;
+        TouchDelay = touchDelay ?? TimeSpan.FromMilliseconds(1500);
+        DismissDelay = dismissDelay ?? TimeSpan.FromMilliseconds(100);
         EnableTapToDismiss = enableTapToDismiss;
         TriggerMode = triggerMode;
         EnableFeedback = enableFeedback;
@@ -161,40 +158,14 @@ public sealed class RawTooltip : StatefulWidget
 
         foreach (RawTooltipState state in OpenedTooltips.ToArray())
         {
-            state.ScheduleDismissTooltip();
+            DebugAssertions.Assert(state.Mounted, "state.mounted");
+            state.ScheduleDismissTooltip(withDelay: TimeSpan.Zero);
         }
 
         return true;
     }
 
     public override State CreateState() => new RawTooltipState();
-
-    internal static void AddOpened(RawTooltipState state)
-    {
-        if (!OpenedTooltips.Contains(state))
-        {
-            OpenedTooltips.Add(state);
-        }
-    }
-
-    internal static void RemoveOpened(RawTooltipState state)
-    {
-        OpenedTooltips.Remove(state);
-    }
-
-    internal static IReadOnlyList<RawTooltipState> Opened => OpenedTooltips;
-
-    private static TimeSpan ValidateDuration(TimeSpan value, string parameterName)
-    {
-        if (value < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(
-                parameterName,
-                "Tooltip durations must be non-negative.");
-        }
-
-        return value;
-    }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
@@ -222,382 +193,371 @@ public sealed class RawTooltip : StatefulWidget
 
 public sealed class RawTooltipState : State<RawTooltip>
 {
+    private static readonly IReadOnlySet<PointerDeviceKind> TriggerModeDeviceKinds = new HashSet<PointerDeviceKind>
+    {
+        PointerDeviceKind.InvertedStylus,
+        PointerDeviceKind.Stylus,
+        PointerDeviceKind.Touch,
+        PointerDeviceKind.Unknown,
+        // MouseRegion only tracks PointerDeviceKind.Mouse, so a trackpad counts as a touch device.
+        PointerDeviceKind.Trackpad,
+    };
+
     private readonly OverlayPortalController _overlayController = new();
-    private readonly HashSet<int> _activeHoveringPointers = [];
-    private readonly HashSet<int> _triggerPointers = [];
-    private AnimationController? _controller;
-    private CurvedAnimation? _overlayAnimation;
+
+    // The ids of the mouse devices that are keeping the tooltip from being dismissed.
+    private readonly HashSet<int> _activeHoveringPointerDevices = [];
+
+    // The delay before the tooltip shows or hides; null when no change is scheduled.
     private Timer? _timer;
+    private AnimationController? _backingController;
+    private CurvedAnimation? _backingOverlayAnimation;
+    private LongPressGestureRecognizer? _longPressRecognizer;
+    private TapGestureRecognizer? _tapRecognizer;
     private AnimationStatus _animationStatus = AnimationStatus.Dismissed;
 
-    private RawTooltip CurrentWidget => (RawTooltip)StateWidget;
-
-    private AnimationController Controller => _controller ??= CreateController();
-
-    private CurvedAnimation OverlayAnimation => _overlayAnimation ??= new CurvedAnimation(
-        Controller,
-        CurrentWidget.AnimationStyle.Curve ?? Curves.FastOutSlowIn,
-        CurrentWidget.AnimationStyle.ReverseCurve);
-
-    public override void InitState()
+    private AnimationController Controller
     {
-        base.InitState();
-        GestureBinding.Instance.PointerRouter.AddGlobalRoute(HandleGlobalPointerEvent);
+        get
+        {
+            if (_backingController is null)
+            {
+                _backingController = new AnimationController(
+                    duration: Widget.AnimationStyle.Duration,
+                    reverseDuration: Widget.AnimationStyle.ReverseDuration,
+                    vsync: this);
+                _backingController.AddStatusListener(HandleStatusChanged);
+            }
+
+            return _backingController;
+        }
     }
 
-    public override void DidUpdateWidget(RawTooltip oldWidget)
+    private CurvedAnimation OverlayAnimation => _backingOverlayAnimation ??= new CurvedAnimation(
+        parent: Controller,
+        curve: Widget.AnimationStyle.Curve ?? Curves.FastOutSlowIn);
+
+    private bool HasActiveTimer => _timer?.IsActive ?? false;
+
+    private void HandleStatusChanged(AnimationStatus status)
     {
-        base.DidUpdateWidget(oldWidget);
-        if (_controller is null)
+        DebugAssertions.Assert(Mounted, "mounted");
+        switch (_animationStatus.IsDismissed(), status.IsDismissed())
+        {
+            case (false, true):
+                RawTooltip.OpenedTooltips.Remove(this);
+                _overlayController.Hide();
+                break;
+            case (true, false):
+                _overlayController.Show();
+                RawTooltip.OpenedTooltips.Add(this);
+                SemanticsService.Tooltip(Widget.SemanticsTooltip ?? "");
+                break;
+        }
+
+        _animationStatus = status;
+    }
+
+    private void ScheduleShowTooltip(TimeSpan withDelay, TimeSpan? touchDelay = null)
+    {
+        DebugAssertions.Assert(Mounted, "mounted");
+
+        void Show()
+        {
+            DebugAssertions.Assert(Mounted, "mounted");
+            Controller.Forward();
+            _timer?.Cancel();
+            _timer = touchDelay is { } delay ? new Timer(delay, () => Controller.Reverse()) : null;
+        }
+
+        DebugAssertions.Assert(
+            !HasActiveTimer || Controller.Status != AnimationStatus.Reverse,
+            "timer must not be active when the tooltip is animating out");
+        if (Controller.Status.IsDismissed() && withDelay > TimeSpan.Zero)
+        {
+            _timer?.Cancel();
+            _timer = new Timer(withDelay, Show);
+        }
+        else
+        {
+            // If the tooltip is already animating in or visible, show it immediately.
+            Show();
+        }
+    }
+
+    internal void ScheduleDismissTooltip(TimeSpan withDelay)
+    {
+        DebugAssertions.Assert(Mounted, "mounted");
+        DebugAssertions.Assert(
+            !HasActiveTimer || _backingController?.Status != AnimationStatus.Reverse,
+            "timer must not be active when the tooltip is animating out");
+
+        _timer?.Cancel();
+        _timer = null;
+        // Use _backingController instead of Controller to prevent the lazy getter from
+        // instantiating an AnimationController unnecessarily.
+        if (_backingController?.Status.IsForwardOrCompleted() ?? false)
+        {
+            // Dismiss when the tooltip is animating in: if there's a dismiss delay we'll allow the
+            // enter animation to continue until the delay is up.
+            if (withDelay > TimeSpan.Zero)
+            {
+                _timer = new Timer(withDelay, () => Controller.Reverse());
+            }
+            else
+            {
+                Controller.Reverse();
+            }
+        }
+    }
+
+    private void HandlePointerDown(PointerDownEvent @event)
+    {
+        switch (Widget.TriggerMode)
+        {
+            case TooltipTriggerMode.LongPress:
+                _longPressRecognizer ??= new LongPressGestureRecognizer
+                {
+                    DebugOwner = this,
+                    SupportedDevices = TriggerModeDeviceKinds,
+                };
+                _longPressRecognizer.OnLongPressCancel = HandleTapToDismiss;
+                _longPressRecognizer.OnLongPress = HandleLongPress;
+                _longPressRecognizer.OnLongPressUp = HandlePressUp;
+                _longPressRecognizer.AddPointer(@event);
+                break;
+            case TooltipTriggerMode.Tap:
+                _tapRecognizer ??= new TapGestureRecognizer
+                {
+                    DebugOwner = this,
+                    SupportedDevices = TriggerModeDeviceKinds,
+                };
+                _tapRecognizer.OnTapCancel = HandleTapToDismiss;
+                _tapRecognizer.OnTap = HandleTap;
+                _tapRecognizer.AddPointer(@event);
+                break;
+            case TooltipTriggerMode.Manual:
+                break;
+        }
+    }
+
+    // For PointerDownEvents, this method will be called after HandlePointerDown.
+    private void HandleGlobalPointerEvent(PointerEvent @event)
+    {
+        DebugAssertions.Assert(Mounted, "mounted");
+        if (_tapRecognizer?.PrimaryPointer == @event.Pointer
+            || _longPressRecognizer?.PrimaryPointer == @event.Pointer)
+        {
+            // This is a pointer of interest to the trigger gesture: the recognizers' cancel and up
+            // callbacks take care of it.
+            return;
+        }
+
+        if ((_timer is null && Controller.Status.IsDismissed()) || @event is not PointerDownEvent)
         {
             return;
         }
 
-        _controller.Duration = CurrentWidget.AnimationStyle.Duration
-                               ?? TimeSpan.FromMilliseconds(150);
-        _controller.ReverseDuration = CurrentWidget.AnimationStyle.ReverseDuration
-                                      ?? TimeSpan.FromMilliseconds(75);
-        if (_overlayAnimation is not null)
+        HandleTapToDismiss();
+    }
+
+    // The primary pointer is not part of a trigger gesture, so the tooltip should be dismissed.
+    private void HandleTapToDismiss()
+    {
+        if (!Widget.EnableTapToDismiss)
         {
-            _overlayAnimation.Curve = CurrentWidget.AnimationStyle.Curve
-                                      ?? Curves.FastOutSlowIn;
-            _overlayAnimation.ReverseCurve = CurrentWidget.AnimationStyle.ReverseCurve;
+            return;
         }
+
+        ScheduleDismissTooltip(withDelay: TimeSpan.Zero);
+        _activeHoveringPointerDevices.Clear();
+    }
+
+    private void HandleTap()
+    {
+        bool tooltipCreated = Controller.Status.IsDismissed();
+        if (tooltipCreated && Widget.EnableFeedback)
+        {
+            DebugAssertions.Assert(
+                Widget.TriggerMode == TooltipTriggerMode.Tap,
+                "widget.triggerMode == TooltipTriggerMode.tap");
+            _ = Feedback.ForTap(Context);
+        }
+
+        Widget.OnTriggered?.Invoke();
+        ScheduleShowTooltip(
+            withDelay: TimeSpan.Zero,
+            // ScheduleDismissTooltip will be called when the mouse exits, if a mouse hovers the tooltip.
+            touchDelay: _activeHoveringPointerDevices.Count == 0 ? Widget.TouchDelay : null);
+    }
+
+    // When a "trigger" gesture is recognized and the pointer down event is a part of it.
+    private void HandleLongPress()
+    {
+        bool tooltipCreated = Controller.Status.IsDismissed();
+        if (tooltipCreated && Widget.EnableFeedback)
+        {
+            DebugAssertions.Assert(
+                Widget.TriggerMode == TooltipTriggerMode.LongPress,
+                "widget.triggerMode == TooltipTriggerMode.longPress");
+            _ = Feedback.ForLongPress(Context);
+        }
+
+        Widget.OnTriggered?.Invoke();
+        ScheduleShowTooltip(withDelay: TimeSpan.Zero);
+    }
+
+    private void HandlePressUp()
+    {
+        if (_activeHoveringPointerDevices.Count != 0)
+        {
+            return;
+        }
+
+        ScheduleDismissTooltip(withDelay: Widget.TouchDelay);
+    }
+
+    // Mouse hover events only dismiss other tooltips that no mouse hovers.
+    private void HandleMouseEnter(PointerEnterEvent @event)
+    {
+        // The callback is also called while the tooltip is hovered, as the regions of the child and
+        // of the tooltip share it.
+        _activeHoveringPointerDevices.Add(@event.Device);
+        // Dismiss other open tooltips unless they are kept visible by other mice. The tooltip shows
+        // without its delay when it replaces one that was already visible.
+        List<RawTooltipState> tooltipsToDismiss =
+            RawTooltip.OpenedTooltips.Where(tooltip => tooltip._activeHoveringPointerDevices.Count == 0).ToList();
+        foreach (RawTooltipState tooltip in tooltipsToDismiss)
+        {
+            DebugAssertions.Assert(tooltip.Mounted, "tooltip.mounted");
+            tooltip.ScheduleDismissTooltip(withDelay: TimeSpan.Zero);
+        }
+
+        ScheduleShowTooltip(withDelay: tooltipsToDismiss.Count != 0 ? TimeSpan.Zero : Widget.HoverDelay);
+    }
+
+    private void HandleMouseExit(PointerExitEvent @event)
+    {
+        if (_activeHoveringPointerDevices.Count == 0)
+        {
+            return;
+        }
+
+        _activeHoveringPointerDevices.Remove(@event.Device);
+        if (_activeHoveringPointerDevices.Count == 0)
+        {
+            ScheduleDismissTooltip(withDelay: Widget.DismissDelay);
+        }
+    }
+
+    /// <summary>
+    /// Shows the tooltip if it is not already visible. Returns <c>false</c> when the tooltip
+    /// shouldn't be shown or when it was already visible.
+    /// </summary>
+    public bool EnsureTooltipVisible()
+    {
+        _timer?.Cancel();
+        _timer = null;
+        if (Controller.Status.IsForwardOrCompleted())
+        {
+            return false;
+        }
+
+        ScheduleShowTooltip(withDelay: TimeSpan.Zero);
+        return true;
+    }
+
+    public override void InitState()
+    {
+        base.InitState();
+        // Listen to global pointer events so that we can hide a tooltip immediately if some other
+        // control is clicked on.
+        GestureBinding.Instance.PointerRouter.AddGlobalRoute(HandleGlobalPointerEvent);
+    }
+
+    private Widget BuildTooltipOverlay(BuildContext context, OverlayChildLayoutInfo layoutInfo)
+    {
+        if (layoutInfo.ChildPaintTransform.Determinant() == 0.0)
+        {
+            // The child is not visible.
+            return SizedBox.Shrink();
+        }
+
+        Offset target = MatrixUtils.TransformPoint(
+            layoutInfo.ChildPaintTransform,
+            layoutInfo.ChildSize.Center(Offset.Zero));
+
+        Widget tooltip = new IgnorePointer(
+            ignoring: Widget.IgnorePointer,
+            child: new ExclusiveMouseRegion(
+                onEnter: HandleMouseEnter,
+                onExit: HandleMouseExit,
+                child: Widget.TooltipBuilder(context, OverlayAnimation)));
+
+        Widget overlayChild = Positioned.Fill(
+            bottom: MediaQuery.MaybeViewInsetsOf(context)?.Bottom ?? 0.0,
+            child: new CustomSingleChildLayout(
+                @delegate: new RawTooltipPositionLayoutDelegate(
+                    target,
+                    layoutInfo.ChildSize,
+                    Widget.PositionDelegate),
+                child: tooltip));
+
+        return SelectionContainer.MaybeOf(context) is null
+            ? overlayChild
+            : SelectionContainer.Disabled(overlayChild);
     }
 
     public override void Dispose()
     {
         GestureBinding.Instance.PointerRouter.RemoveGlobalRoute(HandleGlobalPointerEvent);
-        RawTooltip.RemoveOpened(this);
-        CancelTimer();
-        if (_controller is not null)
+        RawTooltip.OpenedTooltips.Remove(this);
+        // Disposing a recognizer can call its cancel callback synchronously, which would use the
+        // state that is being torn down.
+        if (_longPressRecognizer is not null)
         {
-            _controller.RemoveStatusListener(HandleStatusChanged);
-            _controller.Dispose();
-            _controller = null;
+            _longPressRecognizer.OnLongPressCancel = null;
+            _longPressRecognizer.Dispose();
         }
 
-        _overlayAnimation?.Dispose();
-        _overlayAnimation = null;
+        if (_tapRecognizer is not null)
+        {
+            _tapRecognizer.OnTapCancel = null;
+            _tapRecognizer.Dispose();
+        }
+
+        _timer?.Cancel();
+        _backingController?.Dispose();
+        _backingOverlayAnimation?.Dispose();
         base.Dispose();
     }
 
     public override Widget Build(BuildContext context)
     {
-        if (CurrentWidget.SemanticsTooltip?.Length == 0)
+        // If message is empty then no need to create a tooltip overlay to show the empty black
+        // container so just return the wrapped child as is.
+        if (Widget.SemanticsTooltip?.Length == 0)
         {
-            return CurrentWidget.Child;
+            return Widget.Child;
         }
 
-        Widget result = new Semantics(
-            tooltip: CurrentWidget.SemanticsTooltip,
-            child: CurrentWidget.Child);
-        result = new Listener(
-            behavior: HitTestBehavior.Opaque,
-            onPointerDown: @event =>
-            {
-                if (CurrentWidget.TriggerMode != TooltipTriggerMode.Manual)
-                {
-                    _triggerPointers.Add(@event.Pointer);
-                }
-            },
-            onPointerUp: @event => _triggerPointers.Remove(@event.Pointer),
-            onPointerCancel: @event => _triggerPointers.Remove(@event.Pointer),
-            child: new RawGestureDetector(
-                excludeFromSemantics: true,
-                behavior: HitTestBehavior.Opaque,
-                gestures: BuildTriggerGestures(),
-                child: result));
+        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        Widget result = new Semantics(tooltip: Widget.SemanticsTooltip, child: Widget.Child);
+
+        // Only check for gestures if tooltip should be visible.
         result = new ExclusiveMouseRegion(
             onEnter: HandleMouseEnter,
             onExit: HandleMouseExit,
-            child: result);
+            child: new Listener(
+                onPointerDown: HandlePointerDown,
+                behavior: HitTestBehavior.Opaque,
+                child: result));
 
         return OverlayPortal.WithLayoutBuilder(
             controller: _overlayController,
             overlayChildBuilder: BuildTooltipOverlay,
             child: result);
     }
-
-    public bool EnsureTooltipVisible()
-    {
-        CancelTimer();
-        if (Controller.Status.IsForwardOrCompleted())
-        {
-            return false;
-        }
-
-        ScheduleShowTooltip(TimeSpan.Zero);
-        return true;
-    }
-
-    internal void ScheduleDismissTooltip(TimeSpan? delay = null)
-    {
-        CancelTimer();
-        if (_controller?.Status.IsForwardOrCompleted() != true)
-        {
-            return;
-        }
-
-        TimeSpan effectiveDelay = delay ?? TimeSpan.Zero;
-        if (effectiveDelay > TimeSpan.Zero)
-        {
-            ScheduleTimer(effectiveDelay, () => Controller.Reverse());
-        }
-        else
-        {
-            Controller.Reverse();
-        }
-    }
-
-    private AnimationController CreateController()
-    {
-        var controller = new AnimationController(
-            duration: CurrentWidget.AnimationStyle.Duration ?? TimeSpan.FromMilliseconds(150), vsync: this)
-        {
-            ReverseDuration = CurrentWidget.AnimationStyle.ReverseDuration
-                              ?? TimeSpan.FromMilliseconds(75),
-        };
-        controller.AddStatusListener(HandleStatusChanged);
-        return controller;
-    }
-
-    private void HandleStatusChanged(AnimationStatus status)
-    {
-        bool wasDismissed = _animationStatus == AnimationStatus.Dismissed;
-        bool isDismissed = status == AnimationStatus.Dismissed;
-        if (!wasDismissed && isDismissed)
-        {
-            RawTooltip.RemoveOpened(this);
-            _overlayController.Hide();
-        }
-        else if (wasDismissed && !isDismissed)
-        {
-            _overlayController.Show();
-            RawTooltip.AddOpened(this);
-            SemanticsService.Tooltip(CurrentWidget.SemanticsTooltip ?? string.Empty);
-        }
-
-        _animationStatus = status;
-    }
-
-    private void ScheduleShowTooltip(TimeSpan delay, TimeSpan? touchDelay = null)
-    {
-        void Show()
-        {
-            Controller.Forward();
-            CancelTimer();
-            if (touchDelay.HasValue)
-            {
-                ScheduleTimer(touchDelay.Value, () => Controller.Reverse());
-            }
-        }
-
-        CancelTimer();
-        if (Controller.Status == AnimationStatus.Dismissed && delay > TimeSpan.Zero)
-        {
-            ScheduleTimer(delay, Show);
-        }
-        else
-        {
-            Show();
-        }
-    }
-
-    private void HandleGlobalPointerEvent(PointerEvent @event)
-    {
-        if (_triggerPointers.Contains(@event.Pointer))
-        {
-            if (@event is PointerUpEvent or PointerCancelEvent)
-            {
-                _triggerPointers.Remove(@event.Pointer);
-            }
-
-            return;
-        }
-
-        if (@event is PointerDownEvent
-            && (_timer is not null || _controller?.Status != AnimationStatus.Dismissed))
-        {
-            HandleTapToDismiss();
-        }
-    }
-
-    private void HandleTapToDismiss()
-    {
-        if (!CurrentWidget.EnableTapToDismiss)
-        {
-            return;
-        }
-
-        ScheduleDismissTooltip();
-        _activeHoveringPointers.Clear();
-    }
-
-    private void HandleTap()
-    {
-        bool tooltipCreated = Controller.Status == AnimationStatus.Dismissed;
-        if (tooltipCreated && CurrentWidget.EnableFeedback)
-        {
-            _ = Feedback.ForTap(Context);
-        }
-
-        CurrentWidget.OnTriggered?.Invoke();
-        ScheduleShowTooltip(
-            TimeSpan.Zero,
-            _activeHoveringPointers.Count == 0 ? CurrentWidget.TouchDelay : null);
-    }
-
-    private void HandleLongPress()
-    {
-        bool tooltipCreated = Controller.Status == AnimationStatus.Dismissed;
-        if (tooltipCreated && CurrentWidget.EnableFeedback)
-        {
-            _ = Feedback.ForLongPress(Context);
-        }
-
-        CurrentWidget.OnTriggered?.Invoke();
-        ScheduleShowTooltip(TimeSpan.Zero);
-    }
-
-    private void HandlePressUp()
-    {
-        if (_activeHoveringPointers.Count == 0)
-        {
-            ScheduleDismissTooltip(CurrentWidget.TouchDelay);
-        }
-    }
-
-    private void HandleMouseEnter(PointerEnterEvent @event)
-    {
-        _activeHoveringPointers.Add(@event.Pointer);
-        RawTooltipState[] tooltipsToDismiss = RawTooltipStatesToDismiss();
-        foreach (RawTooltipState tooltip in tooltipsToDismiss)
-        {
-            tooltip.ScheduleDismissTooltip();
-        }
-
-        ScheduleShowTooltip(
-            tooltipsToDismiss.Length > 0 ? TimeSpan.Zero : CurrentWidget.HoverDelay);
-    }
-
-    private void HandleMouseExit(PointerExitEvent @event)
-    {
-        _activeHoveringPointers.Remove(@event.Pointer);
-        if (_activeHoveringPointers.Count == 0)
-        {
-            ScheduleDismissTooltip(CurrentWidget.DismissDelay);
-        }
-    }
-
-    private RawTooltipState[] RawTooltipStatesToDismiss()
-    {
-        return GetOpenedTooltips()
-            .Where(tooltip => !ReferenceEquals(tooltip, this)
-                              && tooltip._activeHoveringPointers.Count == 0)
-            .ToArray();
-    }
-
-    private static IEnumerable<RawTooltipState> GetOpenedTooltips()
-    {
-        return RawTooltip.Opened;
-    }
-
-    private Widget BuildTooltipOverlay(
-        BuildContext context,
-        OverlayChildLayoutInfo layoutInfo)
-    {
-        if (layoutInfo.ChildPaintTransform.Determinant() == 0.0)
-        {
-            return new SizedBox();
-        }
-
-        Offset target = MatrixUtils.TransformPoint(
-            layoutInfo.ChildPaintTransform,
-            new Offset(
-                layoutInfo.ChildSize.Width / 2.0,
-                layoutInfo.ChildSize.Height / 2.0));
-        Widget tooltip = new IgnorePointer(
-            ignoring: CurrentWidget.IgnorePointer,
-            child: new ExclusiveMouseRegion(
-                onEnter: HandleMouseEnter,
-                onExit: HandleMouseExit,
-                child: CurrentWidget.TooltipBuilder(context, OverlayAnimation)));
-
-        double bottomViewInset = MediaQuery.MaybeViewInsetsOf(context)?.Bottom ?? 0.0;
-        Widget overlayChild = new Padding(
-            insets: EdgeInsets.FromLTRB(0, 0, 0, bottomViewInset),
-            child: new CustomSingleChildLayout(
-                @delegate: new RawTooltipPositionLayoutDelegate(
-                    target,
-                    layoutInfo.ChildSize,
-                    CurrentWidget.PositionDelegate),
-                child: tooltip));
-        if (SelectionContainer.MaybeOf(context) is not null)
-        {
-            overlayChild = SelectionContainer.Disabled(overlayChild);
-        }
-
-        return overlayChild;
-    }
-
-    private void ScheduleTimer(TimeSpan delay, Action callback)
-    {
-        CancelTimer();
-        _timer = new Timer(delay, callback);
-    }
-
-    private void CancelTimer()
-    {
-        _timer?.Cancel();
-        _timer = null;
-    }
-
-    /// <summary>
-    /// The tap/long-press recognizers the current <see cref="TooltipTriggerMode"/> needs, restricted
-    /// to the pointer kinds a tooltip may be triggered from.
-    /// </summary>
-    private IReadOnlyDictionary<Type, IGestureRecognizerFactory> BuildTriggerGestures()
-    {
-        var gestures = new Dictionary<Type, IGestureRecognizerFactory>();
-        if (CurrentWidget.TriggerMode == TooltipTriggerMode.Tap)
-        {
-            gestures[typeof(TapGestureRecognizer)] =
-                new GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                    () => new TapGestureRecognizer { SupportedDevices = TriggerDeviceKinds },
-                    instance =>
-                    {
-                        instance.OnTap = HandleTap;
-                        instance.OnTapCancel = HandleTapToDismiss;
-                        instance.SupportedDevices = TriggerDeviceKinds;
-                    });
-        }
-
-        if (CurrentWidget.TriggerMode == TooltipTriggerMode.LongPress)
-        {
-            gestures[typeof(LongPressGestureRecognizer)] =
-                new GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-                    () => new LongPressGestureRecognizer { SupportedDevices = TriggerDeviceKinds },
-                    instance =>
-                    {
-                        instance.OnLongPress = HandleLongPress;
-                        instance.OnLongPressUp = HandlePressUp;
-                        instance.SupportedDevices = TriggerDeviceKinds;
-                    });
-        }
-
-        return gestures;
-    }
-
-    private static IReadOnlySet<PointerDeviceKind> TriggerDeviceKinds { get; } =
-        new HashSet<PointerDeviceKind>
-        {
-            PointerDeviceKind.InvertedStylus,
-            PointerDeviceKind.Stylus,
-            PointerDeviceKind.Touch,
-            PointerDeviceKind.Trackpad,
-            PointerDeviceKind.Unknown,
-        };
 }
 
 internal sealed class RawTooltipPositionLayoutDelegate : SingleChildLayoutDelegate

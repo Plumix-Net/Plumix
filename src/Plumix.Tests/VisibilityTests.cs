@@ -34,22 +34,22 @@ public sealed class VisibilityTests
         Assert.True(maintained.MaintainInteractivity);
         Assert.True(maintained.MaintainFocusability);
 
-        Assert.Throws<ArgumentException>(() => new Visibility(child, maintainAnimation: true));
-        Assert.Throws<ArgumentException>(() => new Visibility(
+        Assert.Throws<AssertionError>(() => new Visibility(child, maintainAnimation: true));
+        Assert.Throws<AssertionError>(() => new Visibility(
             child,
             maintainState: true,
             maintainSize: true));
-        Assert.Throws<ArgumentException>(() => new Visibility(
+        Assert.Throws<AssertionError>(() => new Visibility(
             child,
             maintainState: true,
             maintainAnimation: true,
             maintainSemantics: true));
-        Assert.Throws<ArgumentException>(() => new Visibility(
+        Assert.Throws<AssertionError>(() => new Visibility(
             child,
             maintainState: true,
             maintainAnimation: true,
             maintainInteractivity: true));
-        Assert.Throws<ArgumentException>(() => new Visibility(child, maintainFocusability: true));
+        Assert.Throws<AssertionError>(() => new Visibility(child, maintainFocusability: true));
     }
 
     [Fact]
@@ -75,17 +75,17 @@ public sealed class VisibilityTests
         Assert.True(maintained.MaintainSemantics);
         Assert.True(maintained.MaintainInteractivity);
 
-        Assert.Throws<ArgumentException>(() => new SliverVisibility(sliver, maintainAnimation: true));
-        Assert.Throws<ArgumentException>(() => new SliverVisibility(
+        Assert.Throws<AssertionError>(() => new SliverVisibility(sliver, maintainAnimation: true));
+        Assert.Throws<AssertionError>(() => new SliverVisibility(
             sliver,
             maintainState: true,
             maintainSize: true));
-        Assert.Throws<ArgumentException>(() => new SliverVisibility(
+        Assert.Throws<AssertionError>(() => new SliverVisibility(
             sliver,
             maintainState: true,
             maintainAnimation: true,
             maintainSemantics: true));
-        Assert.Throws<ArgumentException>(() => new SliverVisibility(
+        Assert.Throws<AssertionError>(() => new SliverVisibility(
             sliver,
             maintainState: true,
             maintainAnimation: true,

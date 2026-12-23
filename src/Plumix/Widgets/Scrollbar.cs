@@ -30,7 +30,7 @@ internal readonly record struct ScrollbarGeometry(
     public double MaxThumbTravel => Math.Max(0, TrackMainAxisExtent - ThumbMainAxisExtent);
 }
 
-public sealed class ScrollbarPainter : CustomPainter, IListenable
+public sealed class ScrollbarPainter : CustomPainter
 {
     /// <summary>`scrollbar.dart`'s `_kMinInteractiveSize`: the minimum touch target of a thumb.</summary>
     private const double KMinInteractiveSize = 48.0;
@@ -512,9 +512,9 @@ public sealed class ScrollbarPainter : CustomPainter, IListenable
         base.Dispose();
     }
 
-    public void AddListener(Action listener) => _repaint.AddListener(listener);
+    public override void AddListener(Action listener) => _repaint.AddListener(listener);
 
-    public void RemoveListener(Action listener) => _repaint.RemoveListener(listener);
+    public override void RemoveListener(Action listener) => _repaint.RemoveListener(listener);
 
     public void NotifyListeners() => _repaint.NotifyListeners();
 
