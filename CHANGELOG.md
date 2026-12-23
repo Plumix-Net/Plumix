@@ -9,6 +9,12 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
 
+## v3.47.0.2 — 2026-12-23
+- Fixed: Android crashed when a page was popped during a back gesture (a disposed `OnBackAnimationCallback`).
+- Fixed: a quick flick on an app bar's back button also counted as Android's back gesture and closed the app.
+- Fixed: a second `PlumixActivity` in the process lost the platform channels when the first one was destroyed.
+- The app template's Activity is `singleTop`, as in Flutter's: a launch from the store and the icon share one.
+
 ## v3.47.0.1 — 2026-12-23
 - The native hosts use AvaloniaUI's `Avalonia.NImpeller` 3.50.0.7 instead of our `Plumix.NImpeller` fork package.
 
