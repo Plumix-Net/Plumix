@@ -1,6 +1,7 @@
 using Plumix.UI;
 using Plumix.Foundation;
 using Plumix.Painting;
+using Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/painting/box_decoration.dart
 // Dart parity source: flutter/packages/flutter/lib/src/painting/decoration.dart
@@ -203,13 +204,19 @@ public readonly record struct BorderSide : IDiagnosticable
     public const double StrokeAlignCenter = 0.0;
     public const double StrokeAlignOutside = 1.0;
 
+    /// <summary>A solid black side one logical pixel wide, as Dart's `BorderSide()`.</summary>
+    public BorderSide() : this(color: null)
+    {
+    }
+
     public BorderSide(
-        Color color,
+        Color? color = null,
         double width = 1.0,
         BorderStyle style = BorderStyle.Solid,
-        double strokeAlign = StrokeAlignInside) : this()
+        double strokeAlign = StrokeAlignInside)
     {
-        Color = color;
+        DebugAssertions.Assert(width >= 0.0, "'width >= 0.0': is not true.");
+        Color = color ?? new Color(0xFF000000);
         Width = Math.Max(0, width);
         Style = style;
         StrokeAlign = strokeAlign;

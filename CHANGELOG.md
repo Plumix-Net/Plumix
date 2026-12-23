@@ -173,6 +173,23 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - `PaintingContext.PushClipRRect`, `PushClipRSuperellipse` and `PushClipPath` are virtual, as in Dart.
 - Breaking: `MediaQuery.WithNoTextScaling` takes `child` and `key` without a context, as in Dart.
 - Breaking: `Router`, `RouterConfig` and Material localization argument checks are Dart's asserts (debug only).
+- Breaking: Material controls throw debug-only `AssertionError`/`FlutterError` like Dart, not `ArgumentException`.
+- Breaking: `SnackBar.CreateAnimationController` requires a `vsync`; its duration constants are internal.
+- Breaking: `new BorderSide()` is a black side of width 1, as in Dart; every argument is optional.
+- Fixed: `TabBarView` warps, child keys, page rounding and user physics follow Dart.
+- Fixed: `TabController.IndexIsChanging` no longer sticks when a listener changes the index.
+- Fixed: `TabBar` drag start behavior, state-aware mouse cursor, M2 indicator color and indicator repaint.
+- Fixed: `TabPageSelector` asserts its arguments and no longer clamps its color lerp.
+- Fixed: `SnackBarAction` passes its colors as `WidgetStateColor`, so custom states resolve.
+- Fixed: semantics nodes with explicit roles never merge (a dialog and its label stay separate nodes).
+- Fixed: a disabled `ListTile` reports its enabled state to accessibility services.
+- Fixed: `ListTile` resolves its mouse cursor per state and reports oversized leading/trailing like Dart.
+- Fixed: `Expansible` keeps its body between frames, honors the reverse curve and clips from the center.
+- Fixed: `ExpansionTile` icon color comes from the tile theme; Android accessibility focus block added.
+- Fixed: image provider errors are reported once, silently, after listeners attach.
+- Fixed: `AutomaticKeepAliveClientMixin.Build` re-creates the keep-alive after a move; overrides must call it.
+- Fixed: `Dismissible` and selectable list children stay alive after a move in the tree.
+- `ToString` of theme data, `AnimationStyle` and other diagnosticable records prints like Dart.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks
