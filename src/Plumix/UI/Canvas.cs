@@ -89,7 +89,6 @@ internal readonly record struct CanvasCall(
     Rect? SourceRect = null,
     Paint? Paint = null,
     RasterImage? Image = null,
-    RRect? InnerRRect = null,
     double? StartAngle = null,
     double? SweepAngle = null)
 {

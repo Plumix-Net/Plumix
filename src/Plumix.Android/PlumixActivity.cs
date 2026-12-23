@@ -31,6 +31,7 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     private AndroidLifecycleChannel? _lifecycle;
     private AndroidAccessibilityFeatures? _accessibilityFeatures;
     private AndroidPlatformChannel? _platformChannel;
+    private AndroidSensitiveContentChannel? _sensitiveContentChannel;
     private Java.Lang.Object? _backCallback;
 
     /// <summary>The app's root widget, created once the backend is installed.</summary>
@@ -63,6 +64,7 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         surfaceView.TouchProcessor = _host.TouchProcessor;
         surfaceView.SetOnApplyWindowInsetsListener(new InsetsListener(_host));
         SetContentView(surfaceView);
+        _sensitiveContentChannel = new AndroidSensitiveContentChannel(surfaceView);
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
             Window!.SetDecorFitsSystemWindows(false);
@@ -161,6 +163,8 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         SetFrameworkHandlesBack(false);
         _platformChannel?.Dispose();
         _platformChannel = null;
+        _sensitiveContentChannel?.Dispose();
+        _sensitiveContentChannel = null;
         _host?.Dispose();
         _host = null;
         base.OnDestroy();
