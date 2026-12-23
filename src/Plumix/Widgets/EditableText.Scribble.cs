@@ -11,7 +11,7 @@ namespace Plumix.Widgets;
 
 public partial class EditableText
 {
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         private ScribbleCacheKey? _scribbleCacheKey;
 

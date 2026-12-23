@@ -534,30 +534,26 @@ public sealed class FocusTests : IDisposable
     [Fact]
     public void FocusWidgets_TabKey_TraversesRegisteredFocusNodes()
     {
-        var owner = TestBuildOwner.Create();
+        using var tester = new FrameworkDartTester();
         var first = new FocusNode();
         var second = new FocusNode();
 
-        var root = new TestRootElement(AppTraversalScope.Wrap(
-            new Row(children:
+        tester.PumpWidget(AppTraversalScope.Wrap(
+            new Row(textDirection: TextDirection.Ltr, children:
             [
                 new Focus(focusNode: first, autofocus: true, child: new SizedBox(width: 12, height: 12)),
                 new Focus(focusNode: second, child: new SizedBox(width: 12, height: 12))
             ])));
 
-        root.Attach(owner);
-        owner.BuildScope(root, () => root.Mount(parent: null, newSlot: null));
-        owner.PumpFrame();
-
-        Assert.Same(first, owner.FocusManager.PrimaryFocus);
+        Assert.Same(first, FocusManager.Instance.PrimaryFocus);
         Assert.True(first.HasFocus);
         Assert.False(second.HasFocus);
 
-        bool handled = owner.FocusManager.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.Tab));
+        bool handled = FocusManager.Instance.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.Tab));
         EventLoop.FlushMicrotasks();
 
         Assert.True(handled);
-        Assert.Same(second, owner.FocusManager.PrimaryFocus);
+        Assert.Same(second, FocusManager.Instance.PrimaryFocus);
         Assert.False(first.HasFocus);
         Assert.True(second.HasFocus);
     }

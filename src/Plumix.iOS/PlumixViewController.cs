@@ -29,6 +29,8 @@ public abstract class PlumixViewController : UIViewController
     private IosPlatformChannel? _platformChannel;
     private StatusBarTapDelegate? _statusBarTapDelegate;
     private IosTextInputPlugin? _textInputPlugin;
+    private IosSpellCheckPlugin? _spellCheckPlugin;
+    private IosUndoManagerPlugin? _undoManagerPlugin;
     private IosKeyboardInsetManager? _keyboardInsetManager;
     private IosAccessibilityBridge? _accessibilityBridge;
     private IOSRestorationPlugin? _restorationPlugin;
@@ -78,6 +80,8 @@ public abstract class PlumixViewController : UIViewController
         _platformChannel = new IosPlatformChannel(this);
         _textInputPlugin = new IosTextInputPlugin(this, View!);
         _platformChannel.TextInput = _textInputPlugin;
+        _spellCheckPlugin = new IosSpellCheckPlugin();
+        _undoManagerPlugin = new IosUndoManagerPlugin(this, () => _textInputPlugin?.ActiveView);
         _accessibilityBridge = new IosAccessibilityBridge(
             host.Accessibility, this, View!, () => _textInputPlugin?.ActiveView);
         _keyboardInsetManager = new IosKeyboardInsetManager(
@@ -330,6 +334,10 @@ public abstract class PlumixViewController : UIViewController
             _observers.Clear();
             _platformChannel?.Dispose();
             _platformChannel = null;
+            _undoManagerPlugin?.Destroy();
+            _undoManagerPlugin = null;
+            _spellCheckPlugin?.Dispose();
+            _spellCheckPlugin = null;
             _textInputPlugin?.Dispose();
             _textInputPlugin = null;
             _keyboardInsetManager?.Dispose();

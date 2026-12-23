@@ -92,10 +92,10 @@ public abstract record Page : RouteSettings
     public string? RestorationId { get; }
 
     /// <summary>Whether the route created by this page may be popped. Defaults to <see langword="true"/>.</summary>
-    public bool CanPop { get; }
+    public virtual bool CanPop { get; }
 
     /// <summary>Invoked after a pop was attempted on this page's route.</summary>
-    public PopInvokedWithResultCallback<object>? OnPopInvoked { get; }
+    public virtual PopInvokedWithResultCallback<object>? OnPopInvoked { get; }
 
     /// <summary>Whether a route created from <paramref name="other"/> can be updated to show this page.</summary>
     public virtual bool CanUpdate(Page other)

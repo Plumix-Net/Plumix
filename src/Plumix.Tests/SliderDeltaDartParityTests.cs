@@ -176,7 +176,9 @@ public sealed class SliderDeltaDartParityTests : IDisposable
                 labels: new RangeLabels(label, label),
                 onChanged: _ => { }))));
 
-        TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.ByType<RangeSlider>()), PointerDeviceKind.Touch);
+        TestGesture gesture = tester.StartGesture(
+            tester.GetCenter(Find.ByType<RangeSlider>()),
+            PointerDeviceKind.Touch);
         tester.PumpAndSettle();
         Assert.NotEmpty(widths);
         Assert.InRange(widths[^1], 1.0, 800.0 - 64.0);

@@ -215,12 +215,12 @@ public sealed class InlineSpanTests
             widgets.Select(widget => ScaleFactorOf(widget)).ToArray());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RichText_ValidatesMaxLinesAndSelectionColor()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new RichText(new TextSpan(text: "a"), maxLines: 0));
-        Assert.Throws<ArgumentException>(() => new RichText(
+        Assert.Throws<AssertionError>(() => new RichText(
             new TextSpan(text: "a"),
             selectionRegistrar: new RecordingSelectionRegistrar()));
     }

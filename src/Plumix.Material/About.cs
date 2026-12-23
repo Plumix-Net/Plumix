@@ -1011,7 +1011,7 @@ internal sealed class MasterDetailFlowState : State<MasterDetailFlow>, IPageOpen
                             throw new InvalidOperationException($"Unknown route {settings.Name}");
                     }
                 },
-                initialRouteName: "initial",
+                initialRoute: "initial",
                 onGenerateInitialRoutes: (_, _) => _focus == MasterDetailFocus.Master
                     ? [masterPageRoute]
                     : [masterPageRoute, DetailPageRoute(_cachedDetailArguments)],

@@ -39,7 +39,9 @@ public sealed class HostMenuPluginTests : IDisposable
                 label: "Open",
                 shortcut: new SingleActivator(LogicalKeyboardKey.KeyO, meta: true, shift: true),
                 onSelected: () => { }),
-            new PlatformMenuItem(label: "Next", shortcut: new SingleActivator(LogicalKeyboardKey.ArrowRight, alt: true)),
+            new PlatformMenuItem(
+                label: "Next",
+                shortcut: new SingleActivator(LogicalKeyboardKey.ArrowRight, alt: true)),
             new PlatformMenuItem(label: "Search", shortcut: new CharacterActivator("/", control: true)),
             new PlatformMenu(label: "More", menus: [new PlatformMenuItem(label: "Child")])));
 

@@ -271,7 +271,8 @@ public sealed class MaterialPageDartParityTests
                 onPressed: () => Navigator.Of(context).PushNamed("/b"))),
             ["/b"] = _ => new Text("HELLO"),
         };
-        Widget App(TargetPlatform platform) => new MaterialApp(theme: new ThemeData(platform: platform), routes: routes);
+        Widget App(TargetPlatform platform) =>
+            new MaterialApp(theme: new ThemeData(platform: platform), routes: routes);
         Offset Hello() => tester.GetCenter(Find.Text("HELLO"));
         TargetPlatform Platform() => Theme.Of(tester.Element(Find.Text("HELLO"))).Platform;
 

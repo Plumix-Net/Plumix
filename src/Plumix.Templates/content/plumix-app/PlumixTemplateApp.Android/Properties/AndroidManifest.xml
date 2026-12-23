@@ -2,4 +2,11 @@
 <!-- Predictive back: PlumixActivity registers its back callback only while the framework handles back. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="@string/app_name" android:enableOnBackInvokedCallback="true" />
+    <!-- Lists the text selection actions of other apps (ProcessText), as Flutter's app template does. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
 </manifest>

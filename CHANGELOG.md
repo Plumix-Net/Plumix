@@ -8,6 +8,9 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+- Android and iOS answer the spell check channel: `DefaultSpellCheckService` works (`SpellCheckPlugin`).
+- Android: other apps' text actions (`ProcessTextPlugin`), stylus handwriting (`ScribePlugin`), mouse cursors.
+- iOS: system undo and redo gestures reach the focused text field (`FlutterUndoManagerPlugin`).
 - `SensitiveContent`, `SensitiveContentService`; Android 15+ hides the view while sharing (`sensitive_content.dart`).
 - Fixed: diagnostics print an object without its own `ToString` as `Instance of 'X'` (`diagnostics.dart`).
 - Fixed: `ToggleButtonsThemeData` lists its text style in diagnostics (`toggle_buttons_theme.dart`).
@@ -32,6 +35,37 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `FloatingLabelAlignment` is a class with `Start` and `Center`, as in Dart (input_decorator.dart)
 - Fixed: `InputDecorator` asserts slot conflicts and unbounded width, describes its slots (input_decorator.dart)
 - Fixed: the `InputDecorator` border paints from its animations without rebuilding (input_decorator.dart)
+- Breaking: `Navigator` has Dart's one constructor: `initialRoute` is a name, `Pages` is never null (`navigator.dart`).
+- Breaking: `RouteData` is gone; `PushNamed` hands the whole name, query included, to `onGenerateRoute` (`navigator`).
+- Breaking: `RouteListFactory` and `InitialRouteListFactory` take Dart's names (`navigator.dart`, `app.dart`).
+- Fixed: `Navigator` reports wrong `pages` arguments as `FlutterError`s, checks observer ownership (`navigator.dart`).
+- `NavigatorObserver` can be used as is; `Page.CanPop` and `OnPopInvoked` can be overridden (`navigator.dart`).
+- `FormFieldState.Value` and `Widget` for the untyped states of `FormState.Fields` (`form.dart`).
+- `RenderParagraph.TextScaleFactor`, deprecated as in Flutter (`paragraph.dart`).
+- `EditableTextState`, `RenderEditable` selection methods and `AnimationController.Forward` can be overridden.
+- Fixed: popping a typed route with a result of another type throws in debug builds, as in Flutter (`navigator.dart`).
+- Fixed: a page-based route without a transition popped in a transition delegate notifies observers (`navigator.dart`).
+- Fixed: `Restorable*` methods of `Navigator` check their arguments and route builder in debug (`navigator.dart`).
+- Fixed: Dart text of `Navigator.Of` errors, `ToString` of routes and bindings (`navigator.dart`, `routes.dart`).
+- `AppLifecycleListener.Dispose` can be overridden (`app_lifecycle_listener.dart`).
+- Fixed: `Shortcuts`, `ShortcutManager`, `CallbackShortcuts` and the shortcut registry follow Dart (shortcuts.dart)
+- Breaking: `ShortcutRegistryEntry.Registry` is public; registry misuse throws `FlutterError` (shortcuts.dart)
+- Fixed: `FocusNode.Rect`, `Size` and `Offset` use the semantic bounds, not normalized (focus_manager.dart)
+- Fixed: `Focus` leaves the node alone when `canRequestFocus` is not given (focus_scope.dart)
+- Breaking: `RadioGroupRegistry<T>` is an interface; the single-selection check runs after the frame (radio_group.dart)
+- Breaking: `Locale` keeps its subtags, maps deprecated ones, and prints as `en_US` (platform_dispatcher.dart)
+- Fixed: misuse of enum restoration, `RawRadio`, `MediaQueryData`, `RichText` is an assertion, as in Dart
+- Fixed: `Router.Of` without a router throws `FlutterError`; `MagnifierInfo` has a description (router.dart)
+- Fixed: the headless text engine applies bidi embeddings and overrides
+- Fixed: `EditableText` checks its arguments with Dart's asserts, multiline obscured text included (editable_text.dart)
+- Fixed: `EditableTextState.OnFocusReceived` takes the focus the platform gives to a field (editable_text.dart)
+- Fixed: the visible context menu of a text field follows a changed `contextMenuBuilder` (editable_text.dart)
+- Fixed: Alt+Shift+Up/Down stops at the selection base on Apple platforms (text_editing_intents.dart)
+- Fixed: `EditableTextState.BuildTextSpan`, `TextEditingController.Clear` can be overridden (editable_text.dart)
+- Breaking: `TextEditingController.ClearComposing` returns nothing, as in Dart (editable_text.dart)
+- Breaking: `ExtendSelectionToNextWordBoundaryIntent` has no `collapseAtReversal` (text_editing_intents.dart)
+- Breaking: `DefaultSpellCheckService` uses the spell check channel, `PlatformHandler` removed (spell_check.dart)
+- Fixed: `SuggestionSpan`, `SpellCheckResults`, `SpellCheckConfiguration` compare by value (spell_check.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

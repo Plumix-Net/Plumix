@@ -497,6 +497,30 @@ internal sealed class TestPointer
             device: Device);
     }
 
+    /// <summary>Dart's <c>TestPointer.addPointer</c>.</summary>
+    public PointerAddedEvent AddPointer(Offset? location = null, TimeSpan timeStamp = default)
+    {
+        Location = location ?? Location;
+        return new PointerAddedEvent(
+            kind: Kind,
+            position: Location ?? default,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _tester.View.ViewId,
+            device: Device);
+    }
+
+    /// <summary>Dart's <c>TestPointer.scrollInertiaCancel</c>.</summary>
+    public PointerScrollInertiaCancelEvent ScrollInertiaCancel(TimeSpan timeStamp = default)
+    {
+        Offset location = Location ?? throw new InvalidOperationException("scrollInertiaCancel needs a location.");
+        return new PointerScrollInertiaCancelEvent(
+            kind: Kind,
+            position: location,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _tester.View.ViewId,
+            device: Device);
+    }
+
     /// <summary>Dart's <c>TestPointer.scale</c>: a scale signal at the current location.</summary>
     public PointerScaleEvent Scale(double scale, TimeSpan timeStamp = default)
     {

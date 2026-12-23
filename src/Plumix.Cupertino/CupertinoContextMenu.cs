@@ -514,6 +514,8 @@ internal sealed class DecoyChildState : State<DecoyChild>
 /// <summary>The open <see cref="CupertinoContextMenu"/> modal.</summary>
 internal sealed class ContextMenuRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(T);
+
     // The tweens are static in Dart too: only one context menu can be open at a time.
     private static readonly CurveTween CurveForward = new(Curves.EaseOutBack);
     private static readonly CurveTween CurveReverse = new(Curves.EaseInBack);

@@ -395,6 +395,8 @@ internal sealed class StretchDragControllerProvider : InheritedWidget
 /// <summary>A non-opaque page route that presents content as an iOS sheet.</summary>
 public class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionMixin
 {
+    internal override Type ResultType => typeof(T);
+
     private readonly ScrollableWidgetBuilder _effectiveBuilder;
     private readonly WidgetBuilder? _builder;
     private readonly double? _topGap;
@@ -1123,18 +1125,22 @@ public static class CupertinoSheets
                     onPopWithResult: _ => nestedNavigatorKey.CurrentState!.MaybePop(),
                     child: new Navigator(
                         key: nestedNavigatorKey,
-                        initialRoute: new CupertinoPageRoute<object?>(pageContext => new PopScope<object?>(
-                            canPop: false,
-                            onPopInvokedWithResult: (didPop, result) =>
-                            {
-                                if (didPop)
+                        initialRoute: "/",
+                        onGenerateInitialRoutes: (_, _) =>
+                        [
+                            new CupertinoPageRoute<object?>(pageContext => new PopScope<object?>(
+                                canPop: false,
+                                onPopInvokedWithResult: (didPop, result) =>
                                 {
-                                    return;
-                                }
+                                    if (didPop)
+                                    {
+                                        return;
+                                    }
 
-                                Navigator.Of(pageContext, rootNavigator: true).Pop(result);
-                            },
-                            child: contentBuilder(pageContext)))));
+                                    Navigator.Of(pageContext, rootNavigator: true).Pop(result);
+                                },
+                                child: contentBuilder(pageContext))),
+                        ]));
             };
             effectiveBuilder = null;
         }

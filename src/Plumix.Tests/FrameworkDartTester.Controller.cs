@@ -108,6 +108,10 @@ internal static partial class Find
         /// <summary>Dart's <c>find.semantics.byLabel(label)</c>.</summary>
         public static SemanticsFinder ByLabel(string label) =>
             new(node => node.Label == label, $"SemanticsNode with label \"{label}\"");
+
+        /// <summary>Dart's <c>find.semantics.byValue(value)</c>.</summary>
+        public static SemanticsFinder ByValue(string value) =>
+            new(node => node.Value == value, $"SemanticsNode with value \"{value}\"");
     }
 }
 

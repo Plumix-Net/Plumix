@@ -373,13 +373,9 @@ public class RestorableEnumN<T> : RestorableValue<T?>
     {
         ArgumentNullException.ThrowIfNull(values);
         var allowed = new HashSet<T>(values);
-        if (defaultValue is { } value && !allowed.Contains(value))
-        {
-            throw new ArgumentException(
-                $"Default value {typeof(T).Name}.{defaultValue} not found in {typeof(T).Name} values: "
-                + string.Join(", ", allowed),
-                nameof(defaultValue));
-        }
+        DebugAssertions.Assert(
+            defaultValue is not { } value || allowed.Contains(value),
+            $"Default value {defaultValue} not found in {typeof(T).Name} values: {string.Join(", ", allowed)}");
 
         _defaultValue = defaultValue;
         Values = allowed;
@@ -393,15 +389,11 @@ public class RestorableEnumN<T> : RestorableValue<T?>
         get => base.Value;
         set
         {
-            if (value is { } newValue && !Values.Contains(newValue))
-            {
-                throw new ArgumentException(
-                    $"Attempted to set an unknown enum value \"{newValue}\" that is not null, or in the "
-                    + $"valid set of enum values for the {typeof(T).Name} type: "
-                    + string.Join(", ", Values),
-                    nameof(value));
-            }
-
+            DebugAssertions.Assert(
+                value is not { } newValue || Values.Contains(newValue),
+                $"Attempted to set an unknown enum value \"{value}\" that is not null, or "
+                + $"in the valid set of enum values for the {typeof(T).Name} type: "
+                + $"{{{string.Join(", ", Values)}}}");
             base.Value = value;
         }
     }
@@ -430,11 +422,11 @@ public class RestorableEnumN<T> : RestorableValue<T?>
                 }
             }
 
-            throw new ArgumentException(
-                $"Attempted to set an unknown enum value \"{name}\" that is not null, or in the valid "
-                + $"set of enum values for the {typeof(T).Name} type: "
-                + string.Join(", ", Values),
-                nameof(data));
+            DebugAssertions.Assert(
+                false,
+                $"Attempted to set an unknown enum value \"{name}\" that is not null, or "
+                + $"in the valid set of enum values for the {typeof(T).Name} type: "
+                + $"{{{string.Join(", ", Values)}}}");
         }
 
         return _defaultValue;
@@ -455,13 +447,9 @@ public class RestorableEnum<T> : RestorableValue<T>
     {
         ArgumentNullException.ThrowIfNull(values);
         var allowed = new HashSet<T>(values);
-        if (!allowed.Contains(defaultValue))
-        {
-            throw new ArgumentException(
-                $"Default value {typeof(T).Name}.{defaultValue} not found in {typeof(T).Name} values: "
-                + string.Join(", ", allowed),
-                nameof(defaultValue));
-        }
+        DebugAssertions.Assert(
+            allowed.Contains(defaultValue),
+            $"Default value {defaultValue} not found in {typeof(T).Name} values: {string.Join(", ", allowed)}");
 
         _defaultValue = defaultValue;
         Values = allowed;
@@ -475,15 +463,11 @@ public class RestorableEnum<T> : RestorableValue<T>
         get => base.Value;
         set
         {
-            if (!Values.Contains(value))
-            {
-                throw new ArgumentException(
-                    $"Attempted to set an unknown enum value \"{value}\" that is not in the valid set "
-                    + $"of enum values for the {typeof(T).Name} type: "
-                    + string.Join(", ", Values),
-                    nameof(value));
-            }
-
+            DebugAssertions.Assert(
+                Values.Contains(value),
+                $"Attempted to set an unknown enum value \"{value}\" that is not in the "
+                + $"valid set of enum values for the {typeof(T).Name} type: "
+                + $"{{{string.Join(", ", Values)}}}");
             base.Value = value;
         }
     }
@@ -507,11 +491,11 @@ public class RestorableEnum<T> : RestorableValue<T>
                 }
             }
 
-            throw new ArgumentException(
-                $"Attempted to restore an unknown enum value \"{name}\" that is not in the valid set of "
-                + $"enum values for the {typeof(T).Name} type: "
-                + string.Join(", ", Values),
-                nameof(data));
+            DebugAssertions.Assert(
+                false,
+                $"Attempted to restore an unknown enum value \"{name}\" that is not in the "
+                + $"valid set of enum values for the {typeof(T).Name} type: "
+                + $"{{{string.Join(", ", Values)}}}");
         }
 
         return _defaultValue;

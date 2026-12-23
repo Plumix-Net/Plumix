@@ -584,7 +584,8 @@ public sealed class PageTransitionsThemeDartParityTests
 
     // Partially transparent OpacityLayers. When the page under one is snapshotted, the layer contains only a
     // single picture (the image draw), which lets the engine apply the opacity without a saveLayer.
-    private static List<OpacityLayer> FadingLayers(FrameworkDartTester tester) => WalkLayers(tester.RenderView.DebugLayer!)
+    private static List<OpacityLayer> FadingLayers(FrameworkDartTester tester) =>
+        WalkLayers(tester.RenderView.DebugLayer!)
         .OfType<OpacityLayer>()
         .Where(layer => layer.Alpha is > 0 and < 255)
         .ToList();

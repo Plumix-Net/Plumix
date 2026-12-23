@@ -155,7 +155,6 @@ public class FocusAttachment
 public class FocusNode : ChangeNotifier, IDiagnosticableTree
 {
     private readonly List<FocusNode> _children = [];
-    private readonly List<FocusOnKeyEventCallback> _keyEventHandlers = [];
     private List<FocusNode>? _ancestors;
     private List<FocusNode>? _descendants;
     private FocusScopeNode? _enclosingScope;
@@ -388,14 +387,57 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
     /// <summary>Alias kept for call sites written against the pre-tree model.</summary>
     internal FocusScopeNode? Scope => EnclosingScope;
 
-    /// <summary>Dart parity source: <c>FocusNode.rect</c>.</summary>
-    public Rect Rect => ResolveTraversalRect() ?? default;
+    /// <summary>
+    /// The rectangle of the attached widget in global coordinates, mostly used by the traversal policies.
+    /// Dart parity source: <c>FocusNode.rect</c>.
+    /// </summary>
+    public Rect Rect
+    {
+        get
+        {
+            if (TraversalRect is { } traversalRect)
+            {
+                return traversalRect;
+            }
+
+            RenderObject @object = DebugCheckedRenderObject("bounds");
+            Matrix4 transform = @object.GetTransformTo(null);
+            Offset topLeft = MatrixUtils.TransformPoint(transform, @object.SemanticBoundsForSemantics.TopLeft);
+            Offset bottomRight = MatrixUtils.TransformPoint(transform, @object.SemanticBoundsForSemantics.BottomRight);
+            return Rect.FromLTRB(topLeft.Dx, topLeft.Dy, bottomRight.Dx, bottomRight.Dy);
+        }
+    }
 
     /// <summary>Dart parity source: <c>FocusNode.size</c>.</summary>
     public Size Size => Rect.Size;
 
-    /// <summary>Dart parity source: <c>FocusNode.offset</c>.</summary>
-    public Offset Offset => Rect.TopLeft;
+    /// <summary>
+    /// The global offset to the upper left corner of the attached widget.
+    /// Dart parity source: <c>FocusNode.offset</c>.
+    /// </summary>
+    public Offset Offset
+    {
+        get
+        {
+            if (TraversalRect is { } traversalRect)
+            {
+                return traversalRect.TopLeft;
+            }
+
+            RenderObject @object = DebugCheckedRenderObject("offset");
+            return MatrixUtils.TransformPoint(@object.GetTransformTo(null), @object.SemanticBoundsForSemantics.TopLeft);
+        }
+    }
+
+    private RenderObject DebugCheckedRenderObject(string what)
+    {
+        DebugAssertions.Assert(
+            Context is not null,
+            $"Tried to get the {what} of a focus node that didn't have its context set yet.\n"
+            + "The context needs to be set before trying to evaluate traversal policies. "
+            + "Setting the context is typically done with the attach method.");
+        return Context!.FindRenderObject()!;
+    }
 
     /// <summary>Dart parity source: <c>FocusNode.unfocus</c>.</summary>
     public void Unfocus(UnfocusDisposition disposition = UnfocusDisposition.Scope)
@@ -510,51 +552,9 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
         return Attachment;
     }
 
-    /// <summary>C#-only: extra key handlers layered under <see cref="OnKeyEvent"/>.</summary>
-    internal void AddKeyEventHandler(FocusOnKeyEventCallback handler)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        if (!_keyEventHandlers.Contains(handler))
-        {
-            _keyEventHandlers.Add(handler);
-        }
-    }
-
-    internal void RemoveKeyEventHandler(FocusOnKeyEventCallback handler)
-    {
-        _keyEventHandlers.Remove(handler);
-    }
-
     internal KeyEventResult HandleKeyEvent(KeyEvent @event)
     {
-        foreach (FocusOnKeyEventCallback handler in _keyEventHandlers.ToArray())
-        {
-            KeyEventResult result = handler(this, @event);
-            if (result != KeyEventResult.Ignored)
-            {
-                return result;
-            }
-        }
-
         return OnKeyEvent?.Invoke(this, @event) ?? KeyEventResult.Ignored;
-    }
-
-    /// <summary>Dart parity source: <c>FocusNode.rect</c>, resolved through the attached render object.</summary>
-    internal Rect? ResolveTraversalRect()
-    {
-        if (TraversalRect.HasValue)
-        {
-            return TraversalRect.Value;
-        }
-
-        if (AttachmentElement?.RenderObject is not RenderBox renderBox || !renderBox.HasSize)
-        {
-            return null;
-        }
-
-        var localRect = new Offset(0, 0) & renderBox.Size;
-        Matrix4 transformToRoot = renderBox.ComputePaintTransformToRoot();
-        return RenderObject.TransformRect(transformToRoot, localRect);
     }
 
     /// <summary>Dart parity source: <c>FocusNode._reparent</c>.</summary>
@@ -759,7 +759,6 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
     public override void Dispose()
     {
         Attachment?.Detach();
-        _keyEventHandlers.Clear();
         base.Dispose();
     }
 
@@ -1448,6 +1447,26 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     internal bool RouteKeyEvent(KeyEvent @event) =>
         _highlightManager.HandleKeyMessage(new KeyMessage([@event], null));
 #pragma warning restore CS0618
+
+    /// <summary>
+    /// flutter_test gives every test a new manager, whose primary focus is still null and which listens to the
+    /// lifecycle only on the platforms that support it.
+    /// </summary>
+    internal void PrepareForTests()
+    {
+        if (_appLifecycleListener is not null)
+        {
+            _ = WidgetsBinding.Instance.RemoveObserver(_appLifecycleListener);
+            _appLifecycleListener = null;
+        }
+
+        ListenToApplicationLifecycleChangesIfSupported();
+        _suspendedNode = null;
+        if (ReferenceEquals(PrimaryFocus, _rootScope))
+        {
+            PrimaryFocus = null;
+        }
+    }
 
     internal void ResetForTests()
     {

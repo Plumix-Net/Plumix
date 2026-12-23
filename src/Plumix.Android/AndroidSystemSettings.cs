@@ -29,6 +29,7 @@ internal static class AndroidSystemSettings
         }
 
         dispatcher.PlatformLocaleResolver = supported => ResolveNativeLocale(activity, supported);
+        AndroidSpellCheckPlugin.ReportServiceDefined(activity);
         bool night = configuration is not null
                      && (configuration.UiMode & UiMode.NightMask) == UiMode.NightYes;
         double? touchSlop = AndroidViewConfiguration.Get(activity)?.ScaledTouchSlop;

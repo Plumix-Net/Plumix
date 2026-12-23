@@ -234,6 +234,8 @@ internal enum SearchBody
 
 internal sealed class SearchPageRoute<T> : PageRoute
 {
+    internal override Type ResultType => typeof(T);
+
     private Task<T?>? _typedCompleted;
     private Task<T?>? _typedPopped;
 

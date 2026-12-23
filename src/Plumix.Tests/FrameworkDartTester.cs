@@ -81,6 +81,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
         // AutomatedTestWidgetsFlutterBinding.runTest gives every test its own semantics ids from 1.
         SemanticsNode.DebugResetSemanticsIdCounter();
         WidgetsBinding.Instance.ResetLifecycleStateForTests();
+        FocusManager.Instance.PrepareForTests();
         _timers = fakeGestureTimers ? new FakeGestureTimers() : null;
         Size size = logicalSize ?? new Size(800, 600);
         _flutterView = new FlutterView(
@@ -607,6 +608,7 @@ internal static class FrameworkDartTestWidgets
     public static readonly BoxDecoration BoxDecorationC = new(Color: new Color(0xFF0000FF));
 
     /// <summary>Dart's <c>flipStatefulWidget</c>.</summary>
-    public static void FlipStatefulWidget(FrameworkDartTester tester)
-        => tester.State<FrameworkDartFlipWidgetState>().Flip();
+    public static void FlipStatefulWidget(FrameworkDartTester tester, bool skipOffstage = true)
+        => tester.State<FrameworkDartFlipWidgetState>(
+            Find.ByType<FrameworkDartFlipWidget>(skipOffstage: skipOffstage)).Flip();
 }

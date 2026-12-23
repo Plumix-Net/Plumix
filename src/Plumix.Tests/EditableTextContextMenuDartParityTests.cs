@@ -366,8 +366,10 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         // The toolbar is visible and the text processing actions are visible on Android.
         bool areTextActionsSupported = platform == TargetPlatform.Android;
         Assert.Single(tester.ElementsOfType<AdaptiveTextSelectionToolbar>());
-        Assert.Equal(areTextActionsSupported ? 1 : 0, tester.ElementsWithText(FakeAction1Label).Count);
-        Assert.Equal(areTextActionsSupported ? 1 : 0, tester.ElementsWithText(FakeAction2Label).Count);
+        Assert.Equal(
+            areTextActionsSupported ? 1 : 0, tester.ElementsWithText(MockProcessTextHandler.FakeAction1Label).Count);
+        Assert.Equal(
+            areTextActionsSupported ? 1 : 0, tester.ElementsWithText(MockProcessTextHandler.FakeAction2Label).Count);
     }
 
     [Theory]
@@ -385,8 +387,8 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
 
         // The toolbar is visible but does not contain the text processing actions.
         Assert.Single(tester.ElementsOfType<AdaptiveTextSelectionToolbar>());
-        Assert.Empty(tester.ElementsWithText(FakeAction1Label));
-        Assert.Empty(tester.ElementsWithText(FakeAction2Label));
+        Assert.Empty(tester.ElementsWithText(MockProcessTextHandler.FakeAction1Label));
+        Assert.Empty(tester.ElementsWithText(MockProcessTextHandler.FakeAction2Label));
     }
 
     [Fact]
@@ -404,8 +406,8 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         Assert.Single(tester.ElementsOfType<AdaptiveTextSelectionToolbar>());
         Assert.True(controller.Selection.IsCollapsed);
 
-        Assert.Empty(tester.ElementsWithText(FakeAction1Label));
-        Assert.Empty(tester.ElementsWithText(FakeAction2Label));
+        Assert.Empty(tester.ElementsWithText(MockProcessTextHandler.FakeAction1Label));
+        Assert.Empty(tester.ElementsWithText(MockProcessTextHandler.FakeAction2Label));
     }
 
     [Fact]
@@ -419,11 +421,11 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         SelectWordWithLongPressThenDoubleTap(tester, initialText.IndexOf('F', StringComparison.Ordinal));
         Assert.Equal(new TextSelection(7, 14), controller.Selection);
 
-        TapText(tester, FakeAction2Label);
+        TapText(tester, MockProcessTextHandler.FakeAction2Label);
         tester.Pump(TimeSpan.FromMilliseconds(200));
 
         // This action does not return a value, so the selection is not replaced.
-        Assert.Equal(FakeAction2Id, mockProcessTextHandler.LastCalledActionId);
+        Assert.Equal(MockProcessTextHandler.FakeAction2Id, mockProcessTextHandler.LastCalledActionId);
         Assert.Equal("Flutter", mockProcessTextHandler.LastTextToProcess);
         Assert.Equal(initialText, controller.Text);
 
@@ -442,10 +444,10 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         SelectWordWithLongPressThenDoubleTap(tester, initialText.IndexOf('F', StringComparison.Ordinal));
         Assert.Equal(new TextSelection(7, 14), controller.Selection);
 
-        TapText(tester, FakeAction1Label);
+        TapText(tester, MockProcessTextHandler.FakeAction1Label);
         tester.Pump(TimeSpan.FromMilliseconds(200));
 
-        Assert.Equal(FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
+        Assert.Equal(MockProcessTextHandler.FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
         Assert.Equal("Flutter", mockProcessTextHandler.LastTextToProcess);
         // This action returns a transformed text which replaces the selection, and the caret lands
         // after it.
@@ -467,11 +469,11 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         SelectWordWithLongPressThenDoubleTap(tester, initialText.IndexOf('F', StringComparison.Ordinal));
         Assert.Equal(new TextSelection(7, 14), controller.Selection);
 
-        TapText(tester, FakeAction1Label);
+        TapText(tester, MockProcessTextHandler.FakeAction1Label);
         tester.Pump(TimeSpan.FromMilliseconds(200));
 
         // The action returns a value, but the field is read-only.
-        Assert.Equal(FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
+        Assert.Equal(MockProcessTextHandler.FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
         Assert.Equal("Flutter", mockProcessTextHandler.LastTextToProcess);
         Assert.Equal(initialText, controller.Text);
 
@@ -485,7 +487,10 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
         using var processText = new MockMethodCallHandler(SystemChannels.ProcessText, call =>
             call.Method == "ProcessText.queryTextActions"
-                ? new Dictionary<string, string> { [FakeAction1Id] = FakeAction1Label }
+                ? new Dictionary<string, string>
+                {
+                    [MockProcessTextHandler.FakeAction1Id] = MockProcessTextHandler.FakeAction1Label,
+                }
                 : null);
         var controller = new TextEditingController("alpha beta", new TextSelection(0, 5));
         var key = new LabeledGlobalKey<EditableText.EditableTextState>("processing");
@@ -505,14 +510,14 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
 
         IReadOnlyList<ContextMenuButtonItem> items = state.ContextMenuButtonItems;
         Assert.Equal([ContextMenuButtonType.Copy, ContextMenuButtonType.Custom], items.Select(item => item.Type));
-        Assert.Equal(FakeAction1Label, items[1].Label);
+        Assert.Equal(MockProcessTextHandler.FakeAction1Label, items[1].Label);
 
         items[1].OnPressed!();
         tester.Pump();
         MethodCall call = processText.Log[^1];
         Assert.Equal("ProcessText.processTextAction", call.Method);
         Assert.Equal(
-            new object?[] { FakeAction1Id, "alpha", true },
+            new object?[] { MockProcessTextHandler.FakeAction1Id, "alpha", true },
             ((System.Collections.IEnumerable)call.Arguments!).Cast<object?>());
         Assert.Equal("alpha beta", controller.Text);
     }
@@ -634,11 +639,13 @@ public sealed class EditableTextContextMenuDartParityTests : IDisposable
                 ContextMenuButtonType.Custom, ContextMenuButtonType.Custom,
             ],
             items.Select(item => item.Type));
-        Assert.Equal([FakeAction1Label, FakeAction2Label], items.Skip(3).Select(item => item.Label));
+        Assert.Equal(
+            [MockProcessTextHandler.FakeAction1Label, MockProcessTextHandler.FakeAction2Label],
+            items.Skip(3).Select(item => item.Label));
 
         items[3].OnPressed!();
         tester.Pump();
-        Assert.Equal(FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
+        Assert.Equal(MockProcessTextHandler.FakeAction1Id, mockProcessTextHandler.LastCalledActionId);
         Assert.Equal("share me", mockProcessTextHandler.LastTextToProcess);
         Assert.False(state.ContextMenuIsVisible);
     }

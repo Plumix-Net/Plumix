@@ -143,7 +143,7 @@ public sealed class NestedScrollViewTests : IDisposable
     // SliverOverlapInjector
     // ---------------------------------------------------------------------------------------------
 
-    [Fact]
+    [DebugOnlyFact]
     public void OverlapInjector_WithoutAnAbsorberFailsWithFluttersMessage()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
@@ -151,7 +151,7 @@ public sealed class NestedScrollViewTests : IDisposable
         var injector = new RenderSliverOverlapInjector(handle);
         Attach(injector);
 
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(
+        AssertionError error = Assert.Throws<AssertionError>(
             () => injector.Layout(Constraints(), parentUsesSize: true));
         Assert.Contains("SliverOverlapInjector has found no absorbed extent to inject.", error.Message);
     }
@@ -261,7 +261,7 @@ public sealed class NestedScrollViewTests : IDisposable
         Assert.Null(view.ScrollBehavior);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SliverOverlapAbsorberHandleFor_RequiresANestedScrollViewAncestor()
     {
         Exception? captured = null;
@@ -271,7 +271,7 @@ public sealed class NestedScrollViewTests : IDisposable
             {
                 NestedScrollView.SliverOverlapAbsorberHandleFor(context);
             }
-            catch (InvalidOperationException error)
+            catch (AssertionError error)
             {
                 captured = error;
             }

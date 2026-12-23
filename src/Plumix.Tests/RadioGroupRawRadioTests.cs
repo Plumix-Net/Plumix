@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Material;
 using Plumix.Rendering;
@@ -25,10 +26,10 @@ public sealed class RadioGroupRawRadioTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RawRadio_Constructor_RequiresRegistryWhenEnabled()
     {
-        Assert.Throws<ArgumentException>(() => new RawRadio<string>(
+        Assert.Throws<AssertionError>(() => new RawRadio<string>(
             value: "a",
             mouseCursor: WidgetStateProperty<MouseCursor>.All(SystemMouseCursors.Click),
             toggleable: false,
@@ -331,10 +332,10 @@ public sealed class RadioGroupRawRadioTests : IDisposable
         Assert.True(radio.Flags.HasFlag(SemanticsFlags.IsEnabled));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RadioGroup_RejectsMultipleClientsWithSelectedValue()
     {
-        BuildErrors.Throws<InvalidOperationException>(() => new WidgetRenderHarness(
+        BuildErrors.Throws<FlutterError>(() => new WidgetRenderHarness(
             new Theme(
                 data: ThemeData.Light,
                 child: new Directionality(
@@ -392,21 +393,21 @@ public sealed class RadioGroupRawRadioTests : IDisposable
 
         public List<RadioClient<T>> Clients { get; } = [];
 
-        public override T? GroupValue => _groupValue;
+        public T? GroupValue => _groupValue;
 
-        public override Action<T?> OnChanged => value => _groupValue = value;
+        public Action<T?> OnChanged => value => _groupValue = value;
 
         public void SetGroupValue(T? value)
         {
             _groupValue = value;
         }
 
-        public override void RegisterClient(RadioClient<T> radio)
+        public void RegisterClient(RadioClient<T> radio)
         {
             Clients.Add(radio);
         }
 
-        public override void UnregisterClient(RadioClient<T> radio)
+        public void UnregisterClient(RadioClient<T> radio)
         {
             Clients.Remove(radio);
         }

@@ -107,6 +107,8 @@ internal sealed class DialogWindowDelegate : DialogWindowControllerDelegate
 /// </summary>
 internal sealed class DialogWindowRoute<T> : Route
 {
+    internal override Type ResultType => typeof(T);
+
     private readonly WindowRegistry? _registry;
     private DialogWindowController? _controller;
     private WindowEntry? _entry;

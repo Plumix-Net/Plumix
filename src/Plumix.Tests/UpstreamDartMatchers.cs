@@ -80,36 +80,3 @@ internal static class UpstreamDartMatchers
         return offstage;
     }
 }
-
-/// <summary>flutter_test's <c>TransitionDurationObserver</c>.</summary>
-internal sealed class TransitionDurationObserver : NavigatorObserver
-{
-    private TimeSpan? _transitionDuration;
-
-    public TimeSpan TransitionDuration => _transitionDuration ?? throw new FlutterError(
-        "No route transition has occurred, but the transition duration was requested.");
-
-    public void PumpPastTransition(FrameworkDartTester tester)
-    {
-        tester.Pump();
-        tester.Pump(TransitionDuration + TimeSpan.FromMilliseconds(1));
-    }
-
-    public override void DidPush(Route route, Route? previousRoute)
-    {
-        _transitionDuration = (route as TransitionRoute)?.TransitionDuration ?? _transitionDuration;
-        base.DidPush(route, previousRoute);
-    }
-
-    public override void DidPop(Route route, Route? previousRoute)
-    {
-        _transitionDuration = (route as TransitionRoute)?.ReverseTransitionDuration ?? _transitionDuration;
-        base.DidPop(route, previousRoute);
-    }
-
-    public override void DidReplace(Route newRoute, Route? oldRoute)
-    {
-        _transitionDuration = (newRoute as TransitionRoute)?.TransitionDuration ?? _transitionDuration;
-        base.DidReplace(newRoute, oldRoute);
-    }
-}

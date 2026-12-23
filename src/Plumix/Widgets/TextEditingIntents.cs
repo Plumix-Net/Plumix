@@ -32,12 +32,7 @@ public abstract class DirectionalCaretMovementIntent : DirectionalTextEditingInt
         bool collapseAtReversal = false,
         bool continuesAtWrap = false) : base(forward)
     {
-        if (collapseSelection && collapseAtReversal)
-        {
-            throw new ArgumentException(
-                "CollapseAtReversal can only be true when collapseSelection is false.",
-                nameof(collapseAtReversal));
-        }
+        DebugAssertions.Assert(!collapseSelection || !collapseAtReversal);
 
         CollapseSelection = collapseSelection;
         CollapseAtReversal = collapseAtReversal;
@@ -95,11 +90,8 @@ public class ExtendSelectionByCharacterIntent : DirectionalCaretMovementIntent
 /// [TextSelection.extent] position to the closest word boundary.
 public class ExtendSelectionToNextWordBoundaryIntent : DirectionalCaretMovementIntent
 {
-    public ExtendSelectionToNextWordBoundaryIntent(
-        bool forward,
-        bool collapseSelection,
-        bool collapseAtReversal = false)
-        : base(forward, collapseSelection, collapseAtReversal)
+    public ExtendSelectionToNextWordBoundaryIntent(bool forward, bool collapseSelection)
+        : base(forward, collapseSelection)
     {
     }
 }
@@ -185,7 +177,7 @@ public class ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent
     : DirectionalCaretMovementIntent
 {
     public ExtendSelectionToNextParagraphBoundaryOrCaretLocationIntent(bool forward)
-        : base(forward, collapseSelection: false)
+        : base(forward, collapseSelection: false, collapseAtReversal: true)
     {
     }
 }

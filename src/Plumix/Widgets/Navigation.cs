@@ -21,7 +21,7 @@ public record RouteSettings(string? Name = null, object? Arguments = null)
 }
 
 public delegate Route? RouteFactory(RouteSettings settings);
-public delegate IReadOnlyList<Route> NavigatorInitialRouteListFactory(
+public delegate IReadOnlyList<Route> RouteListFactory(
     NavigatorState navigator,
     string initialRouteName);
 public delegate bool RoutePredicate(Route route);
@@ -97,102 +97,6 @@ public interface PopEntry
     void OnPopInvokedWithResult(bool didPop, object? result)
     {
         OnPopInvoked(didPop);
-    }
-}
-
-public sealed class RouteData
-{
-    private static readonly IReadOnlyDictionary<string, string> EmptyQueryParameters =
-        new Dictionary<string, string>();
-
-    public RouteData(
-        string name,
-        IReadOnlyDictionary<string, string>? queryParameters = null,
-        object? arguments = null)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("name cannot be null or whitespace.", nameof(name));
-        }
-
-        Name = name;
-        QueryParameters = queryParameters ?? EmptyQueryParameters;
-        Arguments = arguments;
-    }
-
-    public string Name { get; }
-
-    public IReadOnlyDictionary<string, string> QueryParameters { get; }
-
-    public object? Arguments { get; }
-
-    public static RouteData FromLocation(string location, object? arguments = null)
-    {
-        if (string.IsNullOrWhiteSpace(location))
-        {
-            throw new ArgumentException("location cannot be null or whitespace.", nameof(location));
-        }
-
-        string normalized = NormalizeLocation(location);
-        int queryIndex = normalized.IndexOf('?', StringComparison.Ordinal);
-        string path = queryIndex >= 0
-            ? normalized[..queryIndex]
-            : normalized;
-        if (string.IsNullOrEmpty(path))
-        {
-            path = "/";
-        }
-
-        string query = queryIndex >= 0 ? normalized[(queryIndex + 1)..] : string.Empty;
-        return new RouteData(
-            name: path,
-            queryParameters: ParseQueryParameters(query),
-            arguments: arguments);
-    }
-
-    private static string NormalizeLocation(string location)
-    {
-        if (location.Contains("://", StringComparison.Ordinal)
-            && Uri.TryCreate(location, UriKind.Absolute, out var absoluteUri))
-        {
-            string normalized = absoluteUri.PathAndQuery;
-            if (!string.IsNullOrEmpty(absoluteUri.Fragment))
-            {
-                normalized += absoluteUri.Fragment;
-            }
-
-            return normalized;
-        }
-
-        return location;
-    }
-
-    private static IReadOnlyDictionary<string, string> ParseQueryParameters(string query)
-    {
-        if (string.IsNullOrEmpty(query))
-        {
-            return EmptyQueryParameters;
-        }
-
-        var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (string pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            int separatorIndex = pair.IndexOf('=', StringComparison.Ordinal);
-            string rawKey = separatorIndex < 0 ? pair : pair[..separatorIndex];
-            if (rawKey.Length == 0)
-            {
-                continue;
-            }
-
-            string rawValue = separatorIndex < 0 ? string.Empty : pair[(separatorIndex + 1)..];
-            string key = Uri.UnescapeDataString(rawKey.Replace('+', ' '));
-            string value = Uri.UnescapeDataString(rawValue.Replace('+', ' '));
-            parameters[key] = value;
-        }
-
-        return parameters.Count == 0
-            ? EmptyQueryParameters
-            : parameters;
     }
 }
 
@@ -277,6 +181,9 @@ public abstract class Route
     /// <summary>Flutter's <c>Route.currentResult</c>: the result used when the route is completed implicitly.</summary>
     public virtual object? CurrentResult => null;
 
+    /// <summary>Dart's type argument <c>T</c> of <c>Route&lt;T&gt;</c>; the generic routes report theirs.</summary>
+    internal virtual Type ResultType => typeof(object);
+
     /// <summary>
     /// Whether the navigator hands focus to this route when it is pushed; falls back to
     /// <see cref="Widgets.Navigator.RequestFocus"/>.
@@ -300,7 +207,8 @@ public abstract class Route
     /// <summary>Flutter's <c>Route._updateSettings</c>: adopts the new page/settings during a pages update.</summary>
     internal void UpdateSettings(RouteSettings newSettings)
     {
-        if (Equals(Settings, newSettings))
+        // Dart's `==`: a `RouteSettings` has no value equality there.
+        if (ReferenceEquals(Settings, newSettings))
         {
             return;
         }
@@ -574,6 +482,39 @@ public abstract class Route
     protected internal virtual void ChangedExternalState()
     {
     }
+
+    /// <summary>
+    /// Dart's <c>Route._debugCheckCanConsumeResult</c>: throws when <paramref name="result"/> is not of the type
+    /// this route completes with.
+    /// </summary>
+    internal void DebugCheckCanConsumeResult(object? result, string methodName)
+    {
+        if (!Constants.KDebugMode || result is null)
+        {
+            return;
+        }
+
+        Type expected = Nullable.GetUnderlyingType(ResultType) ?? ResultType;
+        if (expected.IsInstanceOfType(result))
+        {
+            return;
+        }
+
+        throw new FlutterError(
+        [
+            new ErrorSummary(
+                "A request was made to pop a route with a result of type "
+                + $"{Diagnostics.ObjectRuntimeType(result, "Object")}, but the route expected a value of type "
+                + $"{Diagnostics.DescribeType(expected)}."),
+            new ErrorDescription(
+                $"This usually happens when the type provided to Navigator.{methodName}() "
+                + "is not a subtype of the type expected by the Route (e.g. DialogRoute<Null>), "
+                + "or when a generic type is explicitly provided to a route creation method "
+                + "(such as showDialog<T>()) but the popped value does not match this type."),
+            new DiagnosticsProperty<Route>("The route was", this),
+            new DiagnosticsProperty<object>("The provided result was", result),
+        ]);
+    }
 }
 
 /// <summary>
@@ -631,7 +572,8 @@ public abstract class OverlayRoute : Route
     }
 }
 
-/// <summary>An interface for a route that supports predictive back gestures (Dart's <c>PredictiveBackRoute</c>).</summary>
+/// <summary>An interface for a route that supports predictive back gestures
+/// (Dart's <c>PredictiveBackRoute</c>).</summary>
 public interface IPredictiveBackRoute
 {
     /// <summary>Whether this route is the top-most route on the navigator.</summary>
@@ -891,6 +833,9 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
         _transitionCompleter.Complete(_result);
         base.Dispose();
     }
+
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "TransitionRoute")}(animation: {_controller?.ToString() ?? "null"})";
 
     private void HandleStatusChanged(AnimationStatus status)
     {
@@ -1420,6 +1365,10 @@ public abstract class ModalRoute : TransitionRoute
     }
 
     /// <summary>The barrier overlay entry: the barrier plus the filter, pointer and semantics wrappers.</summary>
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "ModalRoute")}({Settings}, "
+        + $"animation: {(HasController ? RawAnimation.ToString() : "null")})";
+
     internal Widget BuildModalBarrierEntry(BuildContext context)
     {
         Widget barrier = BuildModalBarrier();
@@ -1735,7 +1684,7 @@ public class PageRouteBuilder : PageRoute
     }
 }
 
-public abstract class NavigatorObserver
+public class NavigatorObserver
 {
     public NavigatorState? Navigator { get; internal set; }
 
@@ -1887,7 +1836,53 @@ public partial class Navigator : StatefulWidget
     /// <summary>Flutter's <c>Navigator.defaultRouteName</c>.</summary>
     public const string DefaultRouteName = "/";
 
+    // Dart's `const <Page<dynamic>>[]`, the default of `pages`: `NavigatorState._usingPagesAPI` compares with it.
+    internal static readonly IReadOnlyList<Page> EmptyPages = [];
+
+    /// <summary>Creates a widget that maintains a stack-based history of child widgets.</summary>
+    /// <remarks>
+    /// Dart's <c>onPopPage</c> is deprecated (after v3.16.0-17.0.pre): use <paramref name="onDidRemovePage"/>.
+    /// Exactly one of the two must be provided with <paramref name="pages"/>.
+    /// </remarks>
     public Navigator(
+        IReadOnlyList<Page>? pages = null,
+        PopPageCallback? onPopPage = null,
+        string? initialRoute = null,
+        RouteListFactory? onGenerateInitialRoutes = null,
+        RouteFactory? onGenerateRoute = null,
+        RouteFactory? onUnknownRoute = null,
+        TransitionDelegate? transitionDelegate = null,
+        bool reportsRouteUpdateToEngine = false,
+        Clip clipBehavior = Clip.HardEdge,
+        IReadOnlyList<NavigatorObserver>? observers = null,
+        bool requestFocus = true,
+        string? restorationScopeId = null,
+        TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
+        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
+        DidRemovePageCallback? onDidRemovePage = null,
+        Key? key = null) : base(key)
+    {
+        Pages = pages ?? EmptyPages;
+#pragma warning disable CS0618 // Dart's deprecated `onPopPage` is still honored.
+        OnPopPage = onPopPage;
+#pragma warning restore CS0618
+        InitialRoute = initialRoute;
+        OnGenerateInitialRoutes = onGenerateInitialRoutes ?? DefaultGenerateInitialRoutes;
+        OnGenerateRoute = onGenerateRoute;
+        OnUnknownRoute = onUnknownRoute;
+        TransitionDelegate = transitionDelegate ?? new DefaultTransitionDelegate();
+        ReportsRouteUpdateToEngine = reportsRouteUpdateToEngine;
+        ClipBehavior = clipBehavior;
+        Observers = observers ?? [];
+        RequestFocus = requestFocus;
+        RestorationScopeId = restorationScopeId;
+        RouteTraversalEdgeBehavior = routeTraversalEdgeBehavior;
+        RouteDirectionalTraversalEdgeBehavior = routeDirectionalTraversalEdgeBehavior;
+        OnDidRemovePage = onDidRemovePage;
+    }
+
+    // C#-only shorthand of the tests: a navigator whose only initial route is the given one.
+    internal Navigator(
         Route initialRoute,
         IReadOnlyList<NavigatorObserver>? observers = null,
         Key? key = null,
@@ -1897,181 +1892,25 @@ public partial class Navigator : StatefulWidget
         string? restorationScopeId = null,
         TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
         TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine = false) : base(key)
+        bool reportsRouteUpdateToEngine = false) : this(
+            onGenerateInitialRoutes: (_, _) => [initialRoute],
+            transitionDelegate: transitionDelegate,
+            reportsRouteUpdateToEngine: reportsRouteUpdateToEngine,
+            clipBehavior: clipBehavior,
+            observers: observers,
+            requestFocus: requestFocus,
+            restorationScopeId: restorationScopeId,
+            routeTraversalEdgeBehavior: routeTraversalEdgeBehavior,
+            routeDirectionalTraversalEdgeBehavior: routeDirectionalTraversalEdgeBehavior,
+            key: key)
     {
-        InitialRoute = initialRoute ?? throw new ArgumentNullException(nameof(initialRoute));
-        Observers = observers ?? [];
-        ApplyOptions(
-            transitionDelegate,
-            requestFocus,
-            clipBehavior,
-            restorationScopeId,
-            routeTraversalEdgeBehavior,
-            routeDirectionalTraversalEdgeBehavior,
-            reportsRouteUpdateToEngine);
-    }
-
-    public Navigator(
-        RouteFactory onGenerateRoute,
-        RouteData initialRouteData,
-        IReadOnlyList<NavigatorObserver>? observers = null,
-        Key? key = null,
-        RouteFactory? onUnknownRoute = null,
-        TransitionDelegate? transitionDelegate = null,
-        bool requestFocus = true,
-        Clip clipBehavior = Clip.HardEdge,
-        string? restorationScopeId = null,
-        TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
-        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine = false) : base(key)
-    {
-        OnGenerateRoute = onGenerateRoute ?? throw new ArgumentNullException(nameof(onGenerateRoute));
-        InitialRouteData = initialRouteData ?? throw new ArgumentNullException(nameof(initialRouteData));
-        Observers = observers ?? [];
-        OnUnknownRoute = onUnknownRoute;
-        ApplyOptions(
-            transitionDelegate,
-            requestFocus,
-            clipBehavior,
-            restorationScopeId,
-            routeTraversalEdgeBehavior,
-            routeDirectionalTraversalEdgeBehavior,
-            reportsRouteUpdateToEngine);
-    }
-
-    public Navigator(
-        RouteFactory onGenerateRoute,
-        string initialRouteName = DefaultRouteName,
-        IReadOnlyList<NavigatorObserver>? observers = null,
-        Key? key = null,
-        NavigatorInitialRouteListFactory? onGenerateInitialRoutes = null,
-        RouteFactory? onUnknownRoute = null,
-        TransitionDelegate? transitionDelegate = null,
-        bool requestFocus = true,
-        Clip clipBehavior = Clip.HardEdge,
-        string? restorationScopeId = null,
-        TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
-        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine = false) : base(key)
-    {
-        if (string.IsNullOrWhiteSpace(initialRouteName))
-        {
-            throw new ArgumentException("initialRouteName cannot be null or whitespace.", nameof(initialRouteName));
-        }
-
-        OnGenerateRoute = onGenerateRoute ?? throw new ArgumentNullException(nameof(onGenerateRoute));
-        InitialRouteName = initialRouteName;
-        Observers = observers ?? [];
-        OnGenerateInitialRoutes = onGenerateInitialRoutes;
-        OnUnknownRoute = onUnknownRoute;
-        ApplyOptions(
-            transitionDelegate,
-            requestFocus,
-            clipBehavior,
-            restorationScopeId,
-            routeTraversalEdgeBehavior,
-            routeDirectionalTraversalEdgeBehavior,
-            reportsRouteUpdateToEngine);
     }
 
     /// <summary>
-    /// Flutter's declarative <c>Navigator.pages</c> constructor with the deprecated <c>onPopPage</c>
-    /// callback in place of <c>onDidRemovePage</c>.
+    /// The list of pages with which to populate the history. When it changes, the set of routes is updated
+    /// accordingly; a route pushed with the imperative API is tied to the page route below it.
     /// </summary>
-    [Obsolete("Use onDidRemovePage instead. This feature was deprecated after v3.16.0-17.0.pre.")]
-    public Navigator(
-        IReadOnlyList<Page> pages,
-        PopPageCallback onPopPage,
-        IReadOnlyList<NavigatorObserver>? observers = null,
-        Key? key = null,
-        TransitionDelegate? transitionDelegate = null,
-        bool requestFocus = true,
-        Clip clipBehavior = Clip.HardEdge,
-        string? restorationScopeId = null,
-        RouteFactory? onGenerateRoute = null,
-        RouteFactory? onUnknownRoute = null,
-        TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
-        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine = false,
-        string? initialRouteName = null,
-        NavigatorInitialRouteListFactory? onGenerateInitialRoutes = null) : base(key)
-    {
-        Pages = pages ?? throw new ArgumentNullException(nameof(pages));
-        InitialRouteName = initialRouteName;
-        OnGenerateInitialRoutes = onGenerateInitialRoutes;
-        OnGenerateRoute = onGenerateRoute;
-        OnUnknownRoute = onUnknownRoute;
-        OnPopPage = onPopPage ?? throw new ArgumentNullException(nameof(onPopPage));
-        Observers = observers ?? [];
-        ApplyOptions(
-            transitionDelegate,
-            requestFocus,
-            clipBehavior,
-            restorationScopeId,
-            routeTraversalEdgeBehavior,
-            routeDirectionalTraversalEdgeBehavior,
-            reportsRouteUpdateToEngine);
-    }
-
-    /// <summary>
-    /// Flutter's declarative <c>Navigator.pages</c> constructor: the page list owns the history, and
-    /// <paramref name="onDidRemovePage"/> tells the owner to drop a page whose route left the navigator.
-    /// </summary>
-    public Navigator(
-        IReadOnlyList<Page> pages,
-        DidRemovePageCallback onDidRemovePage,
-        IReadOnlyList<NavigatorObserver>? observers = null,
-        Key? key = null,
-        RouteFactory? onGenerateRoute = null,
-        RouteFactory? onUnknownRoute = null,
-        TransitionDelegate? transitionDelegate = null,
-        bool requestFocus = true,
-        Clip clipBehavior = Clip.HardEdge,
-        string? restorationScopeId = null,
-        TraversalEdgeBehavior routeTraversalEdgeBehavior = DefaultRouteTraversalEdgeBehavior,
-        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior = DefaultRouteDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine = false,
-        string? initialRouteName = null,
-        NavigatorInitialRouteListFactory? onGenerateInitialRoutes = null) : base(key)
-    {
-        Pages = pages ?? throw new ArgumentNullException(nameof(pages));
-        InitialRouteName = initialRouteName;
-        OnGenerateInitialRoutes = onGenerateInitialRoutes;
-        OnGenerateRoute = onGenerateRoute;
-        OnUnknownRoute = onUnknownRoute;
-        OnDidRemovePage = onDidRemovePage ?? throw new ArgumentNullException(nameof(onDidRemovePage));
-        Observers = observers ?? [];
-        OnGenerateRoute = onGenerateRoute;
-        OnUnknownRoute = onUnknownRoute;
-        ApplyOptions(
-            transitionDelegate,
-            requestFocus,
-            clipBehavior,
-            restorationScopeId,
-            routeTraversalEdgeBehavior,
-            routeDirectionalTraversalEdgeBehavior,
-            reportsRouteUpdateToEngine);
-    }
-
-    public Route? InitialRoute { get; }
-
-    public string? InitialRouteName { get; }
-
-    internal RouteData? InitialRouteData { get; }
-
-    public RouteFactory? OnGenerateRoute { get; }
-
-    public NavigatorInitialRouteListFactory? OnGenerateInitialRoutes { get; }
-
-    public RouteFactory? OnUnknownRoute { get; }
-
-    public IReadOnlyList<NavigatorObserver> Observers { get; }
-
-    /// <summary>The declarative page list, or <see langword="null"/> when the imperative API is used.</summary>
-    public IReadOnlyList<Page>? Pages { get; }
-
-    /// <summary>Called when a page-based route left the navigator and its page must be dropped.</summary>
-    public DidRemovePageCallback? OnDidRemovePage { get; }
+    public IReadOnlyList<Page> Pages { get; }
 
     /// <summary>Called when <see cref="NavigatorState.Pop"/> is invoked on a page-based route.</summary>
     /// <remarks>
@@ -2081,59 +1920,63 @@ public partial class Navigator : StatefulWidget
     [Obsolete("Use onDidRemovePage instead. This feature was deprecated after v3.16.0-17.0.pre.")]
     public PopPageCallback? OnPopPage { get; }
 
+    /// <summary>Called when a page-based route left the navigator and its page must be dropped.</summary>
+    public DidRemovePageCallback? OnDidRemovePage { get; }
+
     /// <summary>Decides how routes enter and leave when <see cref="Pages"/> changes.</summary>
-    public TransitionDelegate TransitionDelegate { get; private set; } = new DefaultTransitionDelegate();
+    public TransitionDelegate TransitionDelegate { get; }
 
-    /// <summary>Whether pushed routes take focus. Defaults to <see langword="true"/>.</summary>
-    public bool RequestFocus { get; private set; } = true;
+    /// <summary>
+    /// The name of the first route to show. Defaults to <see cref="DefaultRouteName"/>; with <see cref="Pages"/>
+    /// no route is generated unless it is set.
+    /// </summary>
+    public string? InitialRoute { get; }
 
-    /// <summary>The clip applied by the navigator's overlay. Defaults to <see cref="Clip.HardEdge"/>.</summary>
-    public Clip ClipBehavior { get; private set; } = Clip.HardEdge;
+    /// <summary>Called to generate a route for a given <see cref="RouteSettings"/>.</summary>
+    public RouteFactory? OnGenerateRoute { get; }
+
+    /// <summary>Called when <see cref="OnGenerateRoute"/> fails to generate a route.</summary>
+    public RouteFactory? OnUnknownRoute { get; }
+
+    /// <summary>The observers of this navigator.</summary>
+    public IReadOnlyList<NavigatorObserver> Observers { get; }
 
     /// <summary>The restoration id this navigator stores its history under.</summary>
-    public string? RestorationScopeId { get; private set; }
+    public string? RestorationScopeId { get; }
 
     /// <summary>How Tab traversal behaves at a route's focus-scope edge.</summary>
-    public TraversalEdgeBehavior RouteTraversalEdgeBehavior { get; private set; } =
-        DefaultRouteTraversalEdgeBehavior;
+    public TraversalEdgeBehavior RouteTraversalEdgeBehavior { get; }
 
     /// <summary>How arrow-key traversal behaves at a route's focus-scope edge.</summary>
-    public TraversalEdgeBehavior RouteDirectionalTraversalEdgeBehavior { get; private set; } =
-        DefaultRouteDirectionalTraversalEdgeBehavior;
+    public TraversalEdgeBehavior RouteDirectionalTraversalEdgeBehavior { get; }
+
+    /// <summary>
+    /// Called when the widget is created to generate the initial routes. Defaults to
+    /// <see cref="DefaultGenerateInitialRoutes"/>.
+    /// </summary>
+    public RouteListFactory OnGenerateInitialRoutes { get; }
 
     /// <summary>Whether the top route's name is reported to the host as the current location.</summary>
-    public bool ReportsRouteUpdateToEngine { get; private set; }
+    public bool ReportsRouteUpdateToEngine { get; }
 
-    /// <summary>Whether this navigator's history is owned by <see cref="Pages"/>.</summary>
-    internal bool UsingPagesApi => Pages is not null;
+    /// <summary>The clip applied by the navigator's overlay. Defaults to <see cref="Clip.HardEdge"/>.</summary>
+    public Clip ClipBehavior { get; }
+
+    /// <summary>Whether pushed routes take focus. Defaults to <see langword="true"/>.</summary>
+    public bool RequestFocus { get; }
 
     public override State CreateState()
     {
         return new NavigatorState();
     }
 
-    private void ApplyOptions(
-        TransitionDelegate? transitionDelegate,
-        bool requestFocus,
-        Clip clipBehavior,
-        string? restorationScopeId,
-        TraversalEdgeBehavior routeTraversalEdgeBehavior,
-        TraversalEdgeBehavior routeDirectionalTraversalEdgeBehavior,
-        bool reportsRouteUpdateToEngine)
-    {
-        TransitionDelegate = transitionDelegate ?? TransitionDelegate;
-        RequestFocus = requestFocus;
-        ClipBehavior = clipBehavior;
-        RestorationScopeId = restorationScopeId;
-        RouteTraversalEdgeBehavior = routeTraversalEdgeBehavior;
-        RouteDirectionalTraversalEdgeBehavior = routeDirectionalTraversalEdgeBehavior;
-        ReportsRouteUpdateToEngine = reportsRouteUpdateToEngine;
-    }
-
     public static NavigatorState Of(BuildContext context, bool rootNavigator = false)
     {
         return MaybeOf(context, rootNavigator)
-               ?? throw new InvalidOperationException("Navigator not found in context.");
+               ?? throw new FlutterError(
+                   "Navigator operation requested with a context that does not include a Navigator.\n"
+                   + "The context used to push or pop routes from the Navigator must be that of a "
+                   + "widget that is a descendant of a Navigator widget.");
     }
 
     public static NavigatorState? MaybeOf(BuildContext context, bool rootNavigator = false)
@@ -2197,11 +2040,6 @@ public partial class Navigator : StatefulWidget
         return Of(context).PushNamed(routeName, arguments);
     }
 
-    public static Task<object?> PushNamed(BuildContext context, RouteData routeData)
-    {
-        return Of(context).PushNamed(routeData);
-    }
-
     public static Task<object?> PushNamedAndRemoveUntil(
         BuildContext context,
         string routeName,
@@ -2209,14 +2047,6 @@ public partial class Navigator : StatefulWidget
         object? arguments = null)
     {
         return Of(context).PushNamedAndRemoveUntil(routeName, predicate, arguments);
-    }
-
-    public static Task<object?> PushNamedAndRemoveUntil(
-        BuildContext context,
-        RouteData routeData,
-        RoutePredicate predicate)
-    {
-        return Of(context).PushNamedAndRemoveUntil(routeData, predicate);
     }
 
     public static Task<object?> PushReplacement(BuildContext context, Route newRoute, object? result = null)
@@ -2231,11 +2061,6 @@ public partial class Navigator : StatefulWidget
         object? result = null)
     {
         return Of(context).PushReplacementNamed(routeName, arguments, result);
-    }
-
-    public static Task<object?> PushReplacementNamed(BuildContext context, RouteData routeData, object? result = null)
-    {
-        return Of(context).PushReplacementNamed(routeData, result);
     }
 
     public static void RemoveRoute(BuildContext context, Route route, object? result = null)
@@ -2353,7 +2178,8 @@ internal sealed class ModalScopeState : State<ModalScope>
     private Widget? _page;
 
     /// <summary>The scope the route hands focus to; owned by this state, as it is in Flutter.</summary>
-    internal FocusScopeNode FocusScopeNode { get; } = new();
+    internal FocusScopeNode FocusScopeNode { get; } =
+        new(debugLabel: $"{nameof(ModalScopeState)} Focus Scope");
 
     private ModalScope CurrentWidget => (ModalScope)StateWidget;
 

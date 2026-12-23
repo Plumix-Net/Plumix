@@ -19,6 +19,14 @@ public sealed record MagnifierInfo(
     Rect CurrentLineBoundaries)
 {
     public static MagnifierInfo Empty { get; } = new(default, default, default, default);
+
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "MagnifierInfo")}("
+        + $"position: {GlobalGesturePosition}, "
+        + $"line: {CurrentLineBoundaries}, "
+        + $"caret: {CaretRect}, "
+        + $"field: {FieldBounds}"
+        + ")";
 }
 
 public class TextMagnifierConfiguration
@@ -129,10 +137,12 @@ public class MagnifierController
 
     public static Rect ShiftWithinBounds(Rect rect, Rect bounds)
     {
-        if (rect.Width > bounds.Width || rect.Height > bounds.Height)
-        {
-            throw new ArgumentException("rect must fit within bounds.", nameof(rect));
-        }
+        DebugAssertions.Assert(
+            rect.Width <= bounds.Width,
+            $"attempted to shift {rect} within {bounds}, but the rect has a greater width.");
+        DebugAssertions.Assert(
+            rect.Height <= bounds.Height,
+            $"attempted to shift {rect} within {bounds}, but the rect has a greater height.");
 
         double dx = rect.Left < bounds.Left
             ? bounds.Left - rect.Left
@@ -191,16 +201,9 @@ public class RawMagnifier : StatelessWidget
         double magnificationScale = 1.0,
         Key? key = null) : base(key)
     {
-        if (!double.IsFinite(size.Width) || !double.IsFinite(size.Height)
-            || size.Width < 0 || size.Height < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(size));
-        }
-
-        if (!double.IsFinite(magnificationScale) || magnificationScale == 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(magnificationScale));
-        }
+        DebugAssertions.Assert(
+            magnificationScale != 0,
+            "Magnification scale of 0 results in undefined behavior.");
 
         Size = size;
         Child = child;

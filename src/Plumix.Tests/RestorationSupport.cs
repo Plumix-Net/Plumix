@@ -144,27 +144,34 @@ internal static class RawRestorationData
 /// <summary>Mirrors Flutter's <c>BucketSpy</c>: reports the bucket visible at its position.</summary>
 internal sealed class BucketSpy : StatefulWidget
 {
-    public BucketSpy(Action<RestorationBucket?> onBucket, Widget? child = null, Key? key = null) : base(key)
+    public BucketSpy(Action<RestorationBucket?>? onBucket = null, Widget? child = null, Key? key = null) : base(key)
     {
         OnBucket = onBucket;
         Child = child;
     }
 
-    public Action<RestorationBucket?> OnBucket { get; }
+    public Action<RestorationBucket?>? OnBucket { get; }
 
     public Widget? Child { get; }
 
     public override State CreateState() => new BucketSpyState();
+}
 
-    private sealed class BucketSpyState : State
+/// <summary>Flutter's <c>BucketSpyState</c>.</summary>
+internal sealed class BucketSpyState : State<BucketSpy>
+{
+    public RestorationBucket? Bucket { get; private set; }
+
+    public override void DidChangeDependencies()
     {
-        private BucketSpy CurrentWidget => (BucketSpy)StateWidget;
+        base.DidChangeDependencies();
+        Bucket = RestorationScope.MaybeOf(Context);
+    }
 
-        public override Widget Build(BuildContext context)
-        {
-            CurrentWidget.OnBucket(RestorationScope.MaybeOf(context));
-            return CurrentWidget.Child ?? new SizedBox(width: 0.0, height: 0.0);
-        }
+    public override Widget Build(BuildContext context)
+    {
+        Widget.OnBucket?.Invoke(RestorationScope.MaybeOf(context));
+        return Widget.Child ?? new SizedBox(width: 0.0, height: 0.0);
     }
 }
 

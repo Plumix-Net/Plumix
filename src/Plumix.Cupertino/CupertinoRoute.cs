@@ -29,6 +29,8 @@ internal static class CupertinoRoutePhysics
 /// <summary>Shared iOS page-route behavior corresponding to Dart's route transition mixin.</summary>
 public abstract class CupertinoRouteTransitionMixin<T> : PageRoute, ICupertinoRouteTransition
 {
+    internal override Type ResultType => typeof(T);
+
     private static readonly Color PageTransitionBarrierColor = new Color(0x18000000);
     private ValueNotifier<string?>? _previousTitle;
 
@@ -573,6 +575,8 @@ public class CupertinoPageTransitionsBuilder : PageTransitionsBuilder
 /// <summary>A non-opaque iOS popup route that springs up from the bottom edge.</summary>
 public class CupertinoModalPopupRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(T);
+
     private static readonly VectorTween OffsetTween = new(
         begin: new Offset(0.0, 1.0),
         end: new Offset(0.0, 0.0));

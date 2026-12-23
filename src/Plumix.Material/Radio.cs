@@ -303,15 +303,15 @@ internal sealed class RadioState<T> : State<Radio<T>>
 /// </summary>
 internal sealed class RadioRegistry<T>(RadioState<T> state) : RadioGroupRegistry<T>
 {
-    public override T? GroupValue => state.Widget.GroupValue;
+    public T? GroupValue => state.Widget.GroupValue;
 
-    public override Action<T?> OnChanged => state.Widget.OnChanged!;
+    public Action<T?> OnChanged => state.Widget.OnChanged!;
 
-    public override void RegisterClient(RadioClient<T> radio)
+    public void RegisterClient(RadioClient<T> radio)
     {
     }
 
-    public override void UnregisterClient(RadioClient<T> radio)
+    public void UnregisterClient(RadioClient<T> radio)
     {
     }
 }

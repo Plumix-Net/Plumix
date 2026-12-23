@@ -10,7 +10,7 @@ using static Plumix.UI.FlutterTestText;
 // descent 0.25 em, visible glyphs painted as solid em boxes), so Flutter's own text layout and
 // pixel-reading tests port with their expected values. Line breaking
 // is a UAX #14 subset (spaces, hard breaks, placeholders, ideographs), bidi a simplified UAX #9 without
-// explicit embeddings. No Dart source maps to this file.
+// isolates. No Dart source maps to this file.
 
 namespace Plumix.UI;
 
@@ -199,20 +199,93 @@ internal sealed class HeadlessParagraph : Paragraph
         }
     }
 
+    // UAX #9 for one paragraph segment: the explicit levels of the embedding controls (X1-X9), then the implicit
+    // levels of every level run. Isolates are neutrals.
     private void ResolveBidiSegment(int start, int end)
     {
-        int length = end - start;
-        if (length <= 0)
+        int[] levels = new int[Math.Max(end - start, 0)];
+        var resolved = new List<int>(levels.Length);
+        var embeddings = new Stack<(int Level, BidiCategory? Override)>();
+        embeddings.Push((_baseLevel, null));
+        for (int index = start; index < end; index++)
         {
-            return;
+            Cluster cluster = _clusters[index];
+            (int level, BidiCategory? directionOverride) = embeddings.Peek();
+            switch (cluster.FirstCodePoint)
+            {
+                case UnicodeText.LeftToRightEmbedding or UnicodeText.LeftToRightOverride:
+                    embeddings.Push((
+                        (level + 2) & ~1,
+                        cluster.FirstCodePoint == UnicodeText.LeftToRightOverride ? BidiCategory.Left : null));
+                    break;
+                case UnicodeText.RightToLeftEmbedding or UnicodeText.RightToLeftOverride:
+                    embeddings.Push((
+                        (level + 1) | 1,
+                        cluster.FirstCodePoint == UnicodeText.RightToLeftOverride ? BidiCategory.Right : null));
+                    break;
+                case UnicodeText.PopDirectionalFormatting:
+                    if (embeddings.Count > 1)
+                    {
+                        embeddings.Pop();
+                    }
+
+                    break;
+                default:
+                    levels[index - start] = level;
+                    cluster.Category = directionOverride ?? cluster.Category;
+                    resolved.Add(index);
+                    continue;
+            }
+
+            levels[index - start] = -1;
         }
 
-        BidiCategory embedding = _baseLevel == 1 ? BidiCategory.Right : BidiCategory.Left;
+        int previousLevel = _baseLevel;
+        for (int runStart = 0; runStart < resolved.Count;)
+        {
+            int level = levels[resolved[runStart] - start];
+            int runEnd = runStart + 1;
+            while (runEnd < resolved.Count && levels[resolved[runEnd] - start] == level)
+            {
+                runEnd++;
+            }
+
+            int nextLevel = runEnd < resolved.Count ? levels[resolved[runEnd] - start] : _baseLevel;
+            ResolveBidiLevelRun(
+                resolved.GetRange(runStart, runEnd - runStart),
+                level,
+                DirectionOfLevel(Math.Max(previousLevel, level)),
+                DirectionOfLevel(Math.Max(nextLevel, level)));
+            previousLevel = level;
+            runStart = runEnd;
+        }
+
+        // A removed control takes the level of the character before it.
+        int lastLevel = _baseLevel;
+        for (int index = start; index < end; index++)
+        {
+            if (levels[index - start] < 0)
+            {
+                _clusters[index].Level = lastLevel;
+            }
+
+            lastLevel = _clusters[index].Level;
+        }
+    }
+
+    private void ResolveBidiLevelRun(
+        List<int> clusters,
+        int level,
+        BidiCategory startOfRun,
+        BidiCategory endOfRun)
+    {
+        int length = clusters.Count;
+        BidiCategory embedding = DirectionOfLevel(level);
         var types = new BidiCategory[length];
-        BidiCategory lastStrong = embedding;
+        BidiCategory lastStrong = startOfRun;
         for (int index = 0; index < length; index++)
         {
-            BidiCategory type = _clusters[start + index].Category;
+            BidiCategory type = _clusters[clusters[index]].Category;
             if (type == BidiCategory.Number && lastStrong == BidiCategory.Left)
             {
                 type = BidiCategory.Left;
@@ -241,8 +314,8 @@ internal sealed class HeadlessParagraph : Paragraph
                 cursor++;
             }
 
-            BidiCategory previous = runStart == 0 ? embedding : StrongDirection(types[runStart - 1]);
-            BidiCategory next = cursor == length ? embedding : StrongDirection(types[cursor]);
+            BidiCategory previous = runStart == 0 ? startOfRun : StrongDirection(types[runStart - 1]);
+            BidiCategory next = cursor == length ? endOfRun : StrongDirection(types[cursor]);
             BidiCategory resolved = previous == next ? previous : embedding;
             for (int index = runStart; index < cursor; index++)
             {
@@ -252,14 +325,17 @@ internal sealed class HeadlessParagraph : Paragraph
 
         for (int index = 0; index < length; index++)
         {
-            _clusters[start + index].Level = types[index] switch
+            _clusters[clusters[index]].Level = level + (types[index], level % 2) switch
             {
-                BidiCategory.Left => _baseLevel == 0 ? 0 : 2,
-                BidiCategory.Right => 1,
-                _ => 2,
+                (BidiCategory.Left, 0) or (BidiCategory.Right, 1) => 0,
+                (BidiCategory.Number, 0) => 2,
+                _ => 1,
             };
         }
     }
+
+    private static BidiCategory DirectionOfLevel(int level) =>
+        level % 2 == 1 ? BidiCategory.Right : BidiCategory.Left;
 
     private static BidiCategory StrongDirection(BidiCategory type)
     {
@@ -1153,6 +1229,12 @@ internal sealed class HeadlessParagraph : Paragraph
                     continue;
                 }
 
+                if (item.Width == 0.0 && UnicodeText.IsEmbeddingControl(cluster.FirstCodePoint))
+                {
+                    // The bidi algorithm removes the control, so it is in no run and has no box.
+                    continue;
+                }
+
                 (double top, double bottom) = BoxVertical(line, item, boxHeightStyle);
                 TextDirection direction = item.Level % 2 == 1 ? TextDirection.Rtl : TextDirection.Ltr;
                 bool isPlaceholder = cluster.Placeholder is not null;
@@ -1896,7 +1978,7 @@ internal sealed class HeadlessParagraph : Paragraph
 
         public int FirstCodePoint { get; init; }
 
-        public BidiCategory Category { get; init; }
+        public BidiCategory Category { get; set; }
 
         public int Level { get; set; }
 

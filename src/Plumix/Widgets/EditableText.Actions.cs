@@ -13,7 +13,7 @@ internal delegate TextPosition ApplyTextBoundary(TextPosition extent, bool forwa
 
 public partial class EditableText
 {
-    public sealed partial class EditableTextState
+    public partial class EditableTextState
     {
         private Dictionary<Type, FlutterAction>? _actions;
         private CallbackAction<TransposeCharactersIntent>? _transposeCharactersAction;

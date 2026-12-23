@@ -8,7 +8,7 @@ namespace Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/app.dart
 
 public delegate PageRoute PageRouteFactory(RouteSettings settings, WidgetBuilder builder);
-public delegate IReadOnlyList<Route> AppInitialRouteListFactory(string initialRoute);
+public delegate IReadOnlyList<Route> InitialRouteListFactory(string initialRoute);
 public delegate string GenerateAppTitle(BuildContext context);
 
 public class WidgetsApp : StatefulWidget
@@ -147,7 +147,7 @@ public class WidgetsApp : StatefulWidget
         Color color,
         GlobalKey<NavigatorState>? navigatorKey = null,
         RouteFactory? onGenerateRoute = null,
-        AppInitialRouteListFactory? onGenerateInitialRoutes = null,
+        InitialRouteListFactory? onGenerateInitialRoutes = null,
         RouteFactory? onUnknownRoute = null,
         Func<NavigationNotification, bool>? onNavigationNotification = null,
         IReadOnlyList<NavigatorObserver>? navigatorObservers = null,
@@ -444,7 +444,7 @@ public class WidgetsApp : StatefulWidget
 
     public RouteFactory? OnGenerateRoute { get; }
 
-    public AppInitialRouteListFactory? OnGenerateInitialRoutes { get; }
+    public InitialRouteListFactory? OnGenerateInitialRoutes { get; }
 
     public RouteFactory? OnUnknownRoute { get; }
 
@@ -876,7 +876,7 @@ public class WidgetsApp : StatefulWidget
                 return null;
             }
 
-            NavigatorInitialRouteListFactory? initialRouteFactory =
+            RouteListFactory? initialRouteFactory =
                 CurrentWidget.OnGenerateInitialRoutes == null
                     ? null
                     : (_, routeName) => CurrentWidget.OnGenerateInitialRoutes(routeName);
@@ -887,7 +887,7 @@ public class WidgetsApp : StatefulWidget
                     clipBehavior: Clip.None,
                     restorationScopeId: "nav",
                     key: CurrentWidget.NavigatorKey ?? _navigatorKey,
-                    initialRouteName: InitialRouteName,
+                    initialRoute: InitialRouteName,
                     onGenerateRoute: GenerateRoute,
                     onGenerateInitialRoutes: initialRouteFactory,
                     onUnknownRoute: UnknownRoute,

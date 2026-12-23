@@ -218,6 +218,9 @@ internal static class DidPushRouteLocation
 
 public partial class WidgetsBinding
 {
+    /// <summary>Dart's <c>BindingBase.toString</c>.</summary>
+    public override string ToString() => $"<{Diagnostics.ObjectRuntimeType(this, "BindingBase")}>";
+
     /// <summary>Schedules cancellation before the next queued pointer event.</summary>
     internal void CancelPointer(int pointer) => Gestures.GestureBinding.Instance.CancelPointer(pointer);
 
@@ -1031,7 +1034,7 @@ public class AppLifecycleListener : WidgetsBindingObserver, IDisposable, IDiagno
         return OnExitRequested?.Invoke() ?? Task.FromResult(AppExitResponse.Exit);
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         ThrowIfDisposed();
         if (Constants.KDebugMode)

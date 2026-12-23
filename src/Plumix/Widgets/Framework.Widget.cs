@@ -528,6 +528,20 @@ public abstract class State : Diagnosticable, ITickerProvider
         return ticker;
     }
 
+    /// <summary>
+    /// Dart's <c>TickerProviderStateMixin.debugFillProperties</c>, for the states that use that mixin in Dart.
+    /// </summary>
+    internal void DebugFillTickers(DiagnosticPropertiesBuilder properties)
+    {
+        properties.Add(new DiagnosticsProperty<HashSet<Ticker>>(
+            "tickers",
+            _tickers,
+            description: _tickers is null
+                ? null
+                : $"tracking {_tickers.Count} ticker{(_tickers.Count == 1 ? string.Empty : "s")}",
+            defaultValue: DiagnosticsDefaults.NullValue));
+    }
+
     internal void ActivateTickerProvider()
     {
         if (_tickerModeNotifier is null && _tickers is null)

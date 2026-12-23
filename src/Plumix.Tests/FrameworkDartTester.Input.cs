@@ -73,6 +73,21 @@ internal sealed partial class FrameworkDartTester
         return handled;
     }
 
+    /// <summary>Dart's <c>tester.sendKeyRepeatEvent(key)</c>.</summary>
+    public bool SendKeyRepeatEvent(
+        LogicalKeyboardKey key,
+        string? character = null,
+        PhysicalKeyboardKey? physicalKey = null)
+    {
+        LogicalKeyboardKey logicalKey = KeySynonym(key);
+        bool handled = FocusManager.Instance.HandleKeyEvent(new KeyRepeatEvent(
+            physicalKey ?? KeySim.PhysicalFor(logicalKey),
+            logicalKey,
+            character: character ?? KeyLabelCharacter(key)));
+        EventLoop.FlushMicrotasks();
+        return handled;
+    }
+
     /// <summary>Dart's <c>tester.sendKeyUpEvent(key)</c>.</summary>
     public bool SendKeyUpEvent(LogicalKeyboardKey key, PhysicalKeyboardKey? physicalKey = null)
     {

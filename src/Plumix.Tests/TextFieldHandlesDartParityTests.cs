@@ -1296,6 +1296,8 @@ public sealed class TextFieldHandlesDartParityTests : TextFieldDartTestBase
 
         tester.ShowKeyboard(Find.ByType<EditableText>());
         tester.TestTextInput.StartScribbleInteraction();
+        // Dart runs each test file in its own isolate; here the state would leak into other classes.
+        tester.AddTearDown(tester.TestTextInput.FinishScribbleInteraction);
         tester.TestTextInput.UpdateEditingValue(
             new TextEditingValue(text: testText, selection: new TextSelection(BaseOffset: 2, ExtentOffset: 7)));
         tester.PumpAndSettle();

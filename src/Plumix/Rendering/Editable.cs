@@ -1060,7 +1060,7 @@ public class RenderEditable : RenderBox,
     }
 
     /// <summary>Whether the editable is currently focused.</summary>
-    public bool HasFocus
+    public virtual bool HasFocus
     {
         get => _hasFocus;
         set
@@ -2318,7 +2318,7 @@ public class RenderEditable : RenderBox,
     /// selection change is fed back into <c>TextEditingController.Selection</c>. If you have a
     /// <see cref="TextEditingController"/>, it's generally easier to programmatically manipulate its
     /// <c>Value</c> or <c>Selection</c> directly.</remarks>
-    public void SelectPosition(SelectionChangedCause cause)
+    public virtual void SelectPosition(SelectionChangedCause cause)
     {
         SelectPositionAt(from: _lastTapDownPosition!.Value, cause: cause);
     }
@@ -2327,7 +2327,7 @@ public class RenderEditable : RenderBox,
     /// <paramref name="to"/>.</summary>
     /// <remarks><paramref name="from"/> corresponds to the <see cref="TextSelection.BaseOffset"/>, and
     /// <paramref name="to"/> corresponds to the <see cref="TextSelection.ExtentOffset"/>.</remarks>
-    public void SelectPositionAt(Offset from, SelectionChangedCause cause, Offset? to = null)
+    public virtual void SelectPositionAt(Offset from, SelectionChangedCause cause, Offset? to = null)
     {
         ComputeTextMetricsIfNeeded();
         TextPosition fromPosition = _textPainter.GetPositionForOffset(GlobalToLocal(from) - PaintOffset);
@@ -2348,7 +2348,7 @@ public class RenderEditable : RenderBox,
     public WordBoundary WordBoundaries => _textPainter.WordBoundaries;
 
     /// <summary>Select a word around the location of the last tap down.</summary>
-    public void SelectWord(SelectionChangedCause cause)
+    public virtual void SelectWord(SelectionChangedCause cause)
     {
         SelectWordsInRange(from: _lastTapDownPosition!.Value, cause: cause);
     }
@@ -2358,7 +2358,7 @@ public class RenderEditable : RenderBox,
     /// <remarks>The set of words selected are not strictly bounded by the range of global positions.
     /// The first and last endpoints of the selection will always be at the beginning and end of a word
     /// respectively.</remarks>
-    public void SelectWordsInRange(Offset from, SelectionChangedCause cause, Offset? to = null)
+    public virtual void SelectWordsInRange(Offset from, SelectionChangedCause cause, Offset? to = null)
     {
         ComputeTextMetricsIfNeeded();
         TextPosition fromPosition = _textPainter.GetPositionForOffset(GlobalToLocal(from) - PaintOffset);
@@ -2378,7 +2378,7 @@ public class RenderEditable : RenderBox,
     }
 
     /// <summary>Move the selection to the beginning or end of a word.</summary>
-    public void SelectWordEdge(SelectionChangedCause cause)
+    public virtual void SelectWordEdge(SelectionChangedCause cause)
     {
         ComputeTextMetricsIfNeeded();
         DebugAssert(_lastTapDownPosition is not null);

@@ -158,7 +158,10 @@ public class ImageStream : IDiagnosticable
     {
         ArgumentNullException.ThrowIfNull(properties);
         properties.Add(new ObjectFlagProperty<ImageStreamCompleter>(
-            "completer", _completer, ifPresent: _completer is null ? null : Diagnostics.DescribeIdentity(_completer), ifNull: "unresolved"));
+            "completer",
+            _completer,
+            ifPresent: _completer is null ? null : Diagnostics.DescribeIdentity(_completer),
+            ifNull: "unresolved"));
         properties.Add(new ObjectFlagProperty<IReadOnlyList<ImageStreamListener>>(
             "listeners",
             _listeners,

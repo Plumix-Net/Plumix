@@ -21,7 +21,7 @@ public class CupertinoApp : StatefulWidget
         IReadOnlyDictionary<string, WidgetBuilder>? routes = null,
         string? initialRoute = null,
         RouteFactory? onGenerateRoute = null,
-        AppInitialRouteListFactory? onGenerateInitialRoutes = null,
+        InitialRouteListFactory? onGenerateInitialRoutes = null,
         RouteFactory? onUnknownRoute = null,
         Func<NavigationNotification, bool>? onNavigationNotification = null,
         IReadOnlyList<NavigatorObserver>? navigatorObservers = null,
@@ -224,7 +224,7 @@ public class CupertinoApp : StatefulWidget
     public IReadOnlyDictionary<string, WidgetBuilder> Routes { get; }
     public string? InitialRoute { get; }
     public RouteFactory? OnGenerateRoute { get; }
-    public AppInitialRouteListFactory? OnGenerateInitialRoutes { get; }
+    public InitialRouteListFactory? OnGenerateInitialRoutes { get; }
     public RouteFactory? OnUnknownRoute { get; }
     public Func<NavigationNotification, bool>? OnNavigationNotification { get; }
     public IReadOnlyList<NavigatorObserver> NavigatorObservers { get; }
@@ -264,7 +264,7 @@ public class CupertinoApp : StatefulWidget
         IReadOnlyDictionary<string, WidgetBuilder> routes,
         string? initialRoute,
         RouteFactory? onGenerateRoute,
-        AppInitialRouteListFactory? onGenerateInitialRoutes,
+        InitialRouteListFactory? onGenerateInitialRoutes,
         RouteFactory? onUnknownRoute,
         IReadOnlyList<NavigatorObserver> navigatorObservers,
         TransitionBuilder? builder)

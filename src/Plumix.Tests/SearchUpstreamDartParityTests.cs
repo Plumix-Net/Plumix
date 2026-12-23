@@ -1249,7 +1249,7 @@ public sealed class SearchUpstreamDartParityTests : UpstreamDartTestBase
                     }
                     throw new NotImplementedException();
                 },
-                initialRouteName: "nested")));
+                initialRoute: "nested")));
 
         Assert.Equal(0, rootObserver.PushCount);
         Assert.Equal(0, localObserver.PushCount);

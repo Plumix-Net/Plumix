@@ -199,15 +199,15 @@ public class CupertinoRadio<T> : StatefulWidget
                 _state = state;
             }
 
-            public override T? GroupValue => _state.CurrentWidget.GroupValue;
+            public T? GroupValue => _state.CurrentWidget.GroupValue;
 
-            public override Action<T?> OnChanged => _state.CurrentWidget.OnChanged!;
+            public Action<T?> OnChanged => _state.CurrentWidget.OnChanged!;
 
-            public override void RegisterClient(RadioClient<T> radio)
+            public void RegisterClient(RadioClient<T> radio)
             {
             }
 
-            public override void UnregisterClient(RadioClient<T> radio)
+            public void UnregisterClient(RadioClient<T> radio)
             {
             }
         }

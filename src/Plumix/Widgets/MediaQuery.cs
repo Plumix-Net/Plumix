@@ -72,12 +72,9 @@ public sealed record MediaQueryData
         double? WordSpacingOverride = null,
         double? ParagraphSpacingOverride = null)
     {
-        if (TextScaler is not null && TextScaleFactor != 1.0)
-        {
-            throw new ArgumentException(
-                "TextScaleFactor cannot be specified when TextScaler is specified.",
-                nameof(TextScaleFactor));
-        }
+        DebugAssertions.Assert(
+            TextScaler is null || TextScaleFactor == 1.0,
+            "textScaleFactor is deprecated and cannot be specified when textScaler is specified.");
 
         this.Size = Size;
         this.DevicePixelRatio = DevicePixelRatio;
@@ -228,14 +225,11 @@ public sealed record MediaQueryData
         bool? boldText = null,
         bool? supportsShowingSystemContextMenu = null)
     {
-        if (textScaleFactor is not null && textScaler is not null)
-        {
-            throw new ArgumentException("TextScaleFactor and TextScaler cannot both be specified.");
-        }
-
-        TextScaler effectiveTextScaler = textScaleFactor is { } scaleFactor
-            ? Painting.TextScaler.Linear(scaleFactor)
-            : textScaler ?? TextScaler;
+        DebugAssertions.Assert(textScaleFactor is null || textScaler is null);
+        TextScaler effectiveTextScaler = textScaler
+                                         ?? (textScaleFactor is { } scaleFactor
+                                             ? Painting.TextScaler.Linear(scaleFactor)
+                                             : TextScaler);
         return new MediaQueryData(
             Size: size ?? Size,
             DevicePixelRatio: devicePixelRatio ?? DevicePixelRatio,

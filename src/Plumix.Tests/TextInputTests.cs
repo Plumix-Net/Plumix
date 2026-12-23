@@ -208,7 +208,7 @@ public sealed class TextInputTests : IDisposable
         Assert.Equal(new TextRange(1, 2), controller.Composing);
         Assert.Equal(TextSelection.Collapsed(2), controller.Selection);
 
-        Assert.True(controller.ClearComposing());
+        controller.ClearComposing();
         Assert.Equal(TextRange.Empty, controller.Composing);
         Assert.Equal("aNb", controller.Text);
 

@@ -70,7 +70,8 @@ internal sealed class TestSemantics(
         int? maxValueLength = null,
         int? currentValueLength = null,
         IReadOnlyCollection<SemanticsTag>? tags = null,
-        string tooltip = "")
+        string tooltip = "",
+        int? headingLevel = null)
     {
         Matrix4 scale = Matrix4.Diagonal3Values(3, 3, 1);
         return new TestSemantics(
@@ -89,7 +90,8 @@ internal sealed class TestSemantics(
             currentValueLength: currentValueLength,
             children: children,
             tags: tags,
-            tooltip: tooltip);
+            tooltip: tooltip,
+            headingLevel: headingLevel);
     }
 
     internal string? Match(

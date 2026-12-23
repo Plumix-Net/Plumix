@@ -49,7 +49,7 @@ public class MaterialApp : StatefulWidget
         IReadOnlyDictionary<string, WidgetBuilder>? routes = null,
         string? initialRoute = null,
         RouteFactory? onGenerateRoute = null,
-        AppInitialRouteListFactory? onGenerateInitialRoutes = null,
+        InitialRouteListFactory? onGenerateInitialRoutes = null,
         RouteFactory? onUnknownRoute = null,
         Func<NavigationNotification, bool>? onNavigationNotification = null,
         IReadOnlyList<NavigatorObserver>? navigatorObservers = null,
@@ -352,7 +352,7 @@ public class MaterialApp : StatefulWidget
 
     public RouteFactory? OnGenerateRoute { get; }
 
-    public AppInitialRouteListFactory? OnGenerateInitialRoutes { get; }
+    public InitialRouteListFactory? OnGenerateInitialRoutes { get; }
 
     public RouteFactory? OnUnknownRoute { get; }
 

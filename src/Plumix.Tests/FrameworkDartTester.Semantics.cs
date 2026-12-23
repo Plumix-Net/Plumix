@@ -358,6 +358,8 @@ internal sealed class SemanticsMatcher
 
     public string? Label { get; init; }
 
+    public AttributedString? AttributedLabel { get; init; }
+
     public string? Hint { get; init; }
 
     public string? Value { get; init; }
@@ -451,6 +453,11 @@ internal sealed class SemanticsMatcher
                           ?? Mismatch("increasedValue", IncreasedValue, data.IncreasedValue)
                           ?? Mismatch("decreasedValue", DecreasedValue, data.DecreasedValue)
                           ?? Mismatch("tooltip", Tooltip, data.Tooltip);
+        if (AttributedLabel is not null && !AttributedLabel.Equals(data.AttributedLabel))
+        {
+            failure ??= $"attributedLabel was: {data.AttributedLabel} (expected {AttributedLabel})";
+        }
+
         if (failure is not null)
         {
             return failure;
@@ -595,6 +602,7 @@ internal static class SemanticsMatchers
     public static SemanticsMatcher MatchesSemantics(
         string? identifier = null,
         string? label = null,
+        AttributedString? attributedLabel = null,
         string? hint = null,
         string? value = null,
         string? increasedValue = null,
@@ -672,7 +680,8 @@ internal static class SemanticsMatchers
         IReadOnlyList<CustomSemanticsAction>? customActions = null)
     {
         return ContainsSemantics(
-            identifier, label, hint, value, increasedValue, decreasedValue, tooltip, textDirection, rect, size,
+            identifier, label, attributedLabel, hint, value, increasedValue, decreasedValue, tooltip, textDirection,
+            rect, size,
             platformViewId, maxValueLength, currentValueLength, validationResult, inputType, maxValue, minValue, role,
             hasCheckedState, isChecked, isCheckStateMixed, isSelected, hasSelectedState, isButton, isSlider,
             isKeyboardKey, isLink, isFocused, isFocusable, isTextField, isReadOnly, hasEnabledState, isEnabled,
@@ -695,6 +704,7 @@ internal static class SemanticsMatchers
     public static SemanticsMatcher ContainsSemantics(
         string? identifier = null,
         string? label = null,
+        AttributedString? attributedLabel = null,
         string? hint = null,
         string? value = null,
         string? increasedValue = null,
@@ -848,6 +858,7 @@ internal static class SemanticsMatchers
         {
             Identifier = identifier,
             Label = label,
+            AttributedLabel = attributedLabel,
             Hint = hint,
             Value = value,
             IncreasedValue = increasedValue,

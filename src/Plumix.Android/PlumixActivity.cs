@@ -6,6 +6,7 @@ using Android.Views;
 using Android.Window;
 using Plumix.UI;
 using Plumix.Widgets;
+using Intent = Android.Content.Intent;
 using View = Android.Views.View;
 using Widget = Plumix.Widgets.Widget;
 
@@ -32,6 +33,10 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     private AndroidAccessibilityFeatures? _accessibilityFeatures;
     private AndroidPlatformChannel? _platformChannel;
     private AndroidSensitiveContentChannel? _sensitiveContentChannel;
+    private AndroidSpellCheckPlugin? _spellCheckPlugin;
+    private AndroidProcessTextPlugin? _processTextPlugin;
+    private AndroidScribePlugin? _scribePlugin;
+    private AndroidMouseCursorPlugin? _mouseCursorPlugin;
     private Java.Lang.Object? _backCallback;
 
     /// <summary>The app's root widget, created once the backend is installed.</summary>
@@ -65,6 +70,10 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         surfaceView.SetOnApplyWindowInsetsListener(new InsetsListener(_host));
         SetContentView(surfaceView);
         _sensitiveContentChannel = new AndroidSensitiveContentChannel(surfaceView);
+        _spellCheckPlugin = AndroidSpellCheckPlugin.Create(this);
+        _processTextPlugin = new AndroidProcessTextPlugin(this);
+        _scribePlugin = new AndroidScribePlugin(surfaceView);
+        _mouseCursorPlugin = new AndroidMouseCursorPlugin(surfaceView);
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
             Window!.SetDecorFitsSystemWindows(false);
@@ -106,6 +115,14 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
 
         // The bold-text setting changes the configuration's font weight adjustment.
         _accessibilityFeatures?.Report();
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        if (_processTextPlugin?.OnActivityResult(requestCode, resultCode, data) != true)
+        {
+            base.OnActivityResult(requestCode, resultCode, data);
+        }
     }
 
     protected override void OnResume()
@@ -165,6 +182,14 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         _platformChannel = null;
         _sensitiveContentChannel?.Dispose();
         _sensitiveContentChannel = null;
+        _spellCheckPlugin?.Destroy();
+        _spellCheckPlugin = null;
+        _processTextPlugin?.Dispose();
+        _processTextPlugin = null;
+        _scribePlugin?.Dispose();
+        _scribePlugin = null;
+        _mouseCursorPlugin?.Dispose();
+        _mouseCursorPlugin = null;
         _host?.Dispose();
         _host = null;
         base.OnDestroy();

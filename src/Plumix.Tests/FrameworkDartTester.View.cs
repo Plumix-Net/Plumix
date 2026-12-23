@@ -253,6 +253,10 @@ internal sealed class FrameworkDartTestBinding
     public void SetMockMessageHandler(string channel, MessageHandler? handler) =>
         DefaultBinaryMessenger.SetPlatformMessageHandler(channel, handler);
 
+    /// <summary>Dart's <c>binding.setLocale(languageCode, countryCode)</c>.</summary>
+    public void SetLocale(string languageCode, string countryCode) =>
+        WidgetsBinding.Instance.DispatchLocalesChanged([new Locale(languageCode, countryCode)]);
+
     /// <summary>
     /// Dart's <c>binding.takeAnnouncements</c>; see <see cref="FrameworkDartTester.TakeAnnouncements"/>.
     /// </summary>

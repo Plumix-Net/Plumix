@@ -30,6 +30,16 @@ internal static class UnicodeText
     /// The object replacement character a placeholder occupies in the text.
     public const char ObjectReplacementCharacter = '\uFFFC';
 
+    public const char LeftToRightEmbedding = '\u202A';
+    public const char RightToLeftEmbedding = '\u202B';
+    public const char PopDirectionalFormatting = '\u202C';
+    public const char LeftToRightOverride = '\u202D';
+    public const char RightToLeftOverride = '\u202E';
+
+    /// Whether the code point is an explicit embedding control, which rule X9 of UAX #9 removes.
+    public static bool IsEmbeddingControl(int codePoint) =>
+        codePoint is >= LeftToRightEmbedding and <= RightToLeftOverride;
+
     /// Whether the code point draws no advance: combining marks, format characters (ZWJ, ZWSP,
     /// bidi controls) and variation selectors.
     public static bool IsZeroWidth(Rune rune)

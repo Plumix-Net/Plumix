@@ -224,13 +224,13 @@ public sealed class RouterTests : IDisposable
     public void Router_MaybeOfIsNullOutsideARouterAndOfThrows()
     {
         Router<RouteInformation>? seen = null;
-        InvalidOperationException? failure = null;
+        FlutterError? failure = null;
 
         using var harness = new RestorationHarness(new Builder(context =>
         {
             seen = Router.MaybeOf<RouteInformation>(context);
             failure = Record.Exception(() => Router.Of<RouteInformation>(context))
-                as InvalidOperationException;
+                as FlutterError;
             return new SizedBox();
         }));
 
