@@ -30,6 +30,15 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: misuse of enum restoration, `RawRadio`, `MediaQueryData`, `RichText` is an assertion, as in Dart
 - Fixed: `Router.Of` without a router throws `FlutterError`; `MagnifierInfo` has a description (router.dart)
 - Fixed: the headless text engine applies bidi embeddings and overrides
+- Fixed: `EditableText` checks its arguments with Dart's asserts, multiline obscured text included (editable_text.dart)
+- Fixed: `EditableTextState.OnFocusReceived` takes the focus the platform gives to a field (editable_text.dart)
+- Fixed: the visible context menu of a text field follows a changed `contextMenuBuilder` (editable_text.dart)
+- Fixed: Alt+Shift+Up/Down stops at the selection base on Apple platforms (text_editing_intents.dart)
+- Fixed: `EditableTextState.BuildTextSpan`, `TextEditingController.Clear` can be overridden (editable_text.dart)
+- Breaking: `TextEditingController.ClearComposing` returns nothing, as in Dart (editable_text.dart)
+- Breaking: `ExtendSelectionToNextWordBoundaryIntent` has no `collapseAtReversal` (text_editing_intents.dart)
+- Breaking: `DefaultSpellCheckService` uses the spell check channel, `PlatformHandler` removed (spell_check.dart)
+- Fixed: `SuggestionSpan`, `SpellCheckResults`, `SpellCheckConfiguration` compare by value (spell_check.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.
