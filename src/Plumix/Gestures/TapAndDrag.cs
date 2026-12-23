@@ -52,6 +52,9 @@ public sealed class TapDragDownDetails : IDiagnosticable
         properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
         properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for [GestureTapDragUpCallback].</summary>
@@ -85,6 +88,9 @@ public sealed class TapDragUpDetails : IDiagnosticable
         properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
         properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for [GestureTapDragStartCallback].</summary>
@@ -125,6 +131,9 @@ public sealed class TapDragStartDetails : IDiagnosticable
         properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
         properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for [GestureTapDragUpdateCallback].</summary>
@@ -198,6 +207,9 @@ public sealed class TapDragUpdateDetails : IDiagnosticable
         properties.Add(new DiagnosticsProperty<Offset?>("localOffsetFromOrigin", LocalOffsetFromOrigin));
         properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for [GestureTapDragEndCallback].</summary>
@@ -248,6 +260,9 @@ public sealed class TapDragEndDetails : IDiagnosticable
         properties.Add(new DoubleProperty("primaryVelocity", PrimaryVelocity));
         properties.Add(new IntProperty("consecutiveTapCount", ConsecutiveTapCount));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>

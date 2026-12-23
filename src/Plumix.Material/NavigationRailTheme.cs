@@ -134,6 +134,9 @@ public sealed record NavigationRailThemeData(
         properties.Add(new DoubleProperty(
             "minExtendedWidth", MinExtendedWidth, defaultValue: defaultData.MinExtendedWidth));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class NavigationRailTheme : InheritedTheme

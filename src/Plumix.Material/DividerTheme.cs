@@ -43,6 +43,9 @@ public sealed partial record DividerThemeData(
         properties.Add(new DiagnosticsProperty<BorderRadiusGeometry?>(
             "radius", Radius, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class DividerTheme : InheritedTheme

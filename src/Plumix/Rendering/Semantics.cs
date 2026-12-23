@@ -2121,7 +2121,9 @@ public sealed class SemanticsConfiguration
             | SemanticsFlags.IsLink
             | SemanticsFlags.ScopesRoute
             | SemanticsFlags.IsImage
-            | SemanticsFlags.IsKeyboardKey)) != SemanticsFlags.None;
+            | SemanticsFlags.IsKeyboardKey)) != SemanticsFlags.None
+        // On platforms other than the web the header is a trait.
+        || (Constants.KIsWeb && (Flags & SemanticsFlags.IsHeader) != SemanticsFlags.None);
 
     internal bool IsCompatibleWith(SemanticsConfiguration? other)
     {

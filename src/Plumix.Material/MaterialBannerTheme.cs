@@ -80,6 +80,9 @@ public sealed partial record MaterialBannerThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "leadingPadding", LeadingPadding, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class MaterialBannerTheme : InheritedTheme

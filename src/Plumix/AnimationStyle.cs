@@ -154,4 +154,7 @@ public sealed record AnimationStyle(
             new DiagnosticsProperty<TimeSpan?>(
                 "reverseDuration", ReverseDuration, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

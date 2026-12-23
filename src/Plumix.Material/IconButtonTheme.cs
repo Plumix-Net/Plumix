@@ -57,6 +57,9 @@ public sealed record IconButtonThemeData : IDiagnosticable
             Variant,
             defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Dart parity: `IconButtonTheme`.</summary>

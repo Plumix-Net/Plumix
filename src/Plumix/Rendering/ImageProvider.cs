@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using Plumix.Foundation;
 using Plumix.UI;
 using IOPath = System.IO.Path;
 
@@ -430,27 +431,26 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
     public sealed override ImageStream Resolve(ImageConfiguration configuration)
     {
         configuration ??= ImageConfiguration.Empty;
-        var stream = CreateStream(configuration);
-        ValueTask<T> keyTask;
-        try
-        {
-            keyTask = ObtainKey(configuration);
-        }
-        catch (Exception exception)
-        {
-            ResolveError(stream, exception);
-            return stream;
-        }
+        ImageStream stream = CreateStream(configuration);
+        // Load the key (potentially asynchronously), set up an error handler, and call ResolveStreamForKey.
+        CreateErrorHandlerAndKey(
+            configuration,
+            (key, errorHandler) => ResolveStreamForKey(configuration, stream, key, errorHandler),
+            (key, exception, stack) => EventLoop.ScheduleMicrotask(() =>
+            {
+                // A microtask later, in case a listener has been added to the image stream.
+                if (stream.Completer is null)
+                {
+                    stream.SetCompleter(new ErrorImageStreamCompleter());
+                }
 
-        if (keyTask.IsCompletedSuccessfully)
-        {
-            ResolveStreamSafely(configuration, stream, keyTask.Result);
-        }
-        else
-        {
-            EventLoop.RunAsync(() => ResolveKeyAsync(configuration, stream, keyTask));
-        }
-
+                stream.Completer!.ReportError(
+                    exception,
+                    stack,
+                    context: new ErrorDescription("while resolving an image"),
+                    informationCollector: DescribeResolution(configuration, key),
+                    silent: true); // could be a network error or whatnot
+            }));
         return stream;
     }
 
@@ -479,19 +479,113 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
         return (cache ?? ImageCache.Shared).Evict(key);
     }
 
-    public sealed override async Task<ImageCacheStatus?> ObtainCacheStatus(
+    public sealed override Task<ImageCacheStatus?> ObtainCacheStatus(
         ImageConfiguration configuration,
         ImageErrorListener? handleError = null)
     {
+        var completer = new TaskCompletionSource<ImageCacheStatus?>();
+        CreateErrorHandlerAndKey(
+            configuration,
+            (key, _) => completer.SetResult(ImageCache.Shared.StatusForKey(key)),
+            (key, exception, stack) =>
+            {
+                if (handleError is not null)
+                {
+                    handleError(exception, stack);
+                }
+                else
+                {
+                    FlutterError.ReportError(new FlutterErrorDetails(
+                        exception,
+                        context: new ErrorDescription("while checking the cache location of an image"),
+                        informationCollector: DescribeResolution(configuration, key),
+                        stack: stack?.ToString()));
+                }
+
+                completer.TrySetResult(null);
+            });
+        return completer.Task;
+    }
+
+    private InformationCollector? DescribeResolution(ImageConfiguration configuration, object? key)
+    {
+        return Constants.KDebugMode
+            ? () =>
+            [
+                new DiagnosticsProperty<ImageProvider>("Image provider", this),
+                new DiagnosticsProperty<ImageConfiguration>("Image configuration", configuration),
+                new DiagnosticsProperty<object>("Image key", key, defaultValue: DiagnosticsDefaults.NullValue),
+            ]
+            : null;
+    }
+
+    /// <summary>
+    /// Used by both <see cref="Resolve"/> and <see cref="ObtainCacheStatus"/> to ensure that errors thrown
+    /// during key creation are handled whether synchronous or asynchronous.
+    /// </summary>
+    private void CreateErrorHandlerAndKey(
+        ImageConfiguration configuration,
+        Action<T, ImageErrorListener> successCallback,
+        Action<object?, Exception, StackTrace?> errorCallback)
+    {
+        object? obtainedKey = null;
+        bool didError = false;
+        ValueTask<T> keyTask;
         try
         {
-            var key = await ObtainKey(configuration);
-            return ImageCache.Shared.StatusForKey(key);
+            keyTask = ObtainKey(configuration);
         }
-        catch (Exception exception)
+        catch (Exception error)
         {
-            handleError?.Invoke(exception, new StackTrace(exception, true));
-            return null;
+            HandleError(error, new StackTrace(error, true));
+            return;
+        }
+
+        if (keyTask.IsCompletedSuccessfully)
+        {
+            OnKey(keyTask.Result);
+        }
+        else
+        {
+            EventLoop.RunAsync(async () =>
+            {
+                T key;
+                try
+                {
+                    key = await keyTask;
+                }
+                catch (Exception error)
+                {
+                    HandleError(error, new StackTrace(error, true));
+                    return;
+                }
+
+                OnKey(key);
+            });
+        }
+
+        void OnKey(T key)
+        {
+            obtainedKey = key;
+            try
+            {
+                successCallback(key, HandleError);
+            }
+            catch (Exception error)
+            {
+                HandleError(error, new StackTrace(error, true));
+            }
+        }
+
+        void HandleError(Exception exception, StackTrace? stack)
+        {
+            if (didError)
+            {
+                return;
+            }
+
+            didError = true;
+            errorCallback(obtainedKey, exception, stack);
         }
     }
 
@@ -529,60 +623,7 @@ public abstract class ImageProvider<T> : ImageProvider where T : notnull
     internal sealed override ImageStreamCompleter LoadImageWithDecoder(object key, ImageDecoderCallback decode) =>
         LoadImage((T)key, decode);
 
-    private async Task ResolveKeyAsync(
-        ImageConfiguration configuration,
-        ImageStream stream,
-        ValueTask<T> keyTask)
-    {
-        try
-        {
-            ResolveStreamSafely(configuration, stream, await keyTask);
-        }
-        catch (Exception exception)
-        {
-            ResolveError(stream, exception);
-        }
-    }
-
-    private void ResolveStreamSafely(ImageConfiguration configuration, ImageStream stream, T key)
-    {
-        try
-        {
-            ResolveStreamForKey(
-                configuration,
-                stream,
-                key,
-                (exception, stack) => EnsureErrorCompleter(stream).ReportError(exception, stack));
-        }
-        catch (Exception exception)
-        {
-            ResolveError(stream, exception);
-        }
-    }
-
-    private static void ResolveError(ImageStream stream, Exception exception)
-    {
-        EventLoop.RunAsync(() => ReportErrorAfterListenerTurnAsync(stream, exception));
-    }
-
-    private static async Task ReportErrorAfterListenerTurnAsync(ImageStream stream, Exception exception)
-    {
-        await Task.Yield();
-        EnsureErrorCompleter(stream).ReportError(exception, new StackTrace(exception, true));
-    }
-
-    private static ImageStreamCompleter EnsureErrorCompleter(ImageStream stream)
-    {
-        if (stream.Completer is not null)
-        {
-            return stream.Completer;
-        }
-
-        var completer = new ErrorImageStreamCompleter();
-        stream.SetCompleter(completer);
-        return completer;
-    }
-
+    // A completer used when resolving an image fails synchronously.
     private sealed class ErrorImageStreamCompleter : ImageStreamCompleter
     {
     }

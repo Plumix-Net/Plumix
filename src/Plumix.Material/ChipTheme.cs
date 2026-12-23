@@ -172,6 +172,9 @@ public sealed partial record ChipThemeData(
         properties.Add(new DiagnosticsProperty<BoxConstraints?>(
             "deleteIconBoxConstraints", DeleteIconBoxConstraints, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class ChipTheme : InheritedTheme

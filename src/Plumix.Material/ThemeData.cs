@@ -167,8 +167,11 @@ public readonly record struct VisualDensity : IDiagnosticable
         };
     }
 
-    /// <summary>Dart's `toString`: `toStringShort()` (the identity) followed by the densities.</summary>
-    public override string ToString() =>
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
+
+    /// <summary>The identity followed by the densities.</summary>
+    public string ToStringShort() =>
         $"{Diagnostics.DescribeIdentity(this)}(h: {DoubleProperty.FormatDouble(Horizontal)}, " +
         $"v: {DoubleProperty.FormatDouble(Vertical)})";
 
@@ -384,6 +387,9 @@ public sealed record AppBarThemeData(
             .Select(static entry => $"{entry.Name}: {entry.Value}");
         return $"SystemUiOverlayStyle({string.Join(", ", set)})";
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed record ThemeData : IDiagnosticable

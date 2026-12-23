@@ -1151,4 +1151,7 @@ public sealed record ColorScheme : IDiagnosticable
         properties.Add(new ColorProperty(
             "surfaceVariant", SurfaceVariant, defaultValue: defaultScheme.SurfaceVariant));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

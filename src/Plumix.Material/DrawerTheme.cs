@@ -60,6 +60,9 @@ public sealed partial record DrawerThemeData(
         properties.Add(new DiagnosticsProperty<Clip?>(
             "clipBehavior", ClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class DrawerTheme : InheritedTheme

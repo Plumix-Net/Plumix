@@ -340,4 +340,7 @@ public sealed partial record DialogThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<Clip?>("clipBehavior", ClipBehavior, defaultValue: nullDefault));
         properties.Add(new DiagnosticsProperty<BoxConstraints?>("constraints", Constraints, defaultValue: nullDefault));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

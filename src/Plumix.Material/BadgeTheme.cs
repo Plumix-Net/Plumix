@@ -111,6 +111,9 @@ public sealed record BadgeThemeData(
         properties.Add(new DiagnosticsProperty<Offset?>(
             "offset", Offset, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class BadgeTheme : InheritedTheme

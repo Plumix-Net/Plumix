@@ -122,194 +122,186 @@ public sealed class ExpansionTile : StatefulWidget
 
     private sealed class ExpansionTileState : State<ExpansionTile>
     {
-        private ExpansibleController? _controller;
-        private bool _ownsController;
-        private Timer? _timer;
+        private static readonly Animatable<double> EaseInTween = new CurveTween(Curves.EaseIn);
+        private static readonly Animatable<double> EaseOutTween = new CurveTween(Curves.EaseOut);
+        private static readonly Animatable<double> HalfTween = new Tween<double>(0.0, 0.5);
 
-        private ExpansionTile CurrentWidget => (ExpansionTile)StateWidget;
+        private readonly ShapeBorderTween _borderTween = new();
+        private readonly ColorTween _headerColorTween = new();
+        private readonly ColorTween _iconColorTween = new();
+        private readonly ColorTween _backgroundColorTween = new();
+
+        private ExpansionTileThemeData _expansionTileTheme = null!;
+        private ExpansibleController _tileController = null!;
+        private Timer? _timer;
+        private Curve _curve = Curves.EaseIn;
+        private Curve? _reverseCurve;
+        private TimeSpan _duration = TimeSpan.FromMilliseconds(200);
 
         public override void InitState()
         {
-            AttachController(CurrentWidget.Controller);
-            if (CurrentWidget.InitiallyExpanded)
+            base.InitState();
+            _tileController = Widget.Controller ?? new ExpansibleController();
+            if (Widget.InitiallyExpanded)
             {
-                _controller!.Expand();
+                _tileController.Expand();
             }
 
-            _controller!.AddListener(HandleExpansionChanged);
-        }
-
-        public override void DidUpdateWidget(ExpansionTile oldWidget)
-        {
-            var oldTile = (ExpansionTile)oldWidget;
-            if (!ReferenceEquals(oldTile.Controller, CurrentWidget.Controller))
-            {
-                DetachController();
-                AttachController(CurrentWidget.Controller);
-                _controller!.AddListener(HandleExpansionChanged);
-            }
+            _tileController.AddListener(OnExpansionChanged);
         }
 
         public override void Dispose()
         {
+            _tileController.RemoveListener(OnExpansionChanged);
+            if (Widget.Controller is null)
+            {
+                _tileController.Dispose();
+            }
+
             _timer?.Cancel();
             _timer = null;
-            DetachController();
-
             base.Dispose();
         }
 
-        public override Widget Build(BuildContext context)
+        private void OnExpansionChanged()
         {
-            ExpansionTileThemeData expansionTheme = ExpansionTileTheme.Of(context);
-            AnimationStyle animationStyle = CurrentWidget.ExpansionAnimationStyle
-                                            ?? expansionTheme.ExpansionAnimationStyle
-                                            ?? new AnimationStyle(
-                                                Duration: TimeSpan.FromMilliseconds(200),
-                                                Curve: Curves.EaseIn);
+            TextDirection textDirection = WidgetsLocalizations.Of(Context).TextDirection;
+            MaterialLocalizations localizations = MaterialLocalizations.Of(Context);
+            string stateHint = _tileController.IsExpanded ? localizations.CollapsedHint : localizations.ExpandedHint;
 
-            return new Expansible(
-                controller: _controller!,
-                animationStyle: animationStyle,
-                maintainState: CurrentWidget.MaintainState,
-                headerBuilder: (buildContext, animation) =>
-                    BuildHeader(buildContext, animation, expansionTheme),
-                bodyBuilder: (buildContext, animation) => BuildBody(expansionTheme),
-                expansibleBuilder: (buildContext, header, body, animation) =>
-                    BuildExpansible(header, body, animation, expansionTheme));
+            if (PlatformDefaults.TargetPlatform == TargetPlatform.IOS)
+            {
+                // VoiceOver interrupts an announcement made right away (flutter/flutter#122101).
+                _timer?.Cancel();
+                _timer = new Timer(TimeSpan.FromSeconds(1), () =>
+                {
+                    SendAnnouncement(View.Of(Context), stateHint, textDirection);
+                    _timer?.Cancel();
+                    _timer = null;
+                });
+            }
+            // Android announces through the live region of the header.
+            else if (PlatformDefaults.TargetPlatform != TargetPlatform.Android)
+            {
+                SendAnnouncement(View.Of(Context), stateHint, textDirection);
+            }
+
+            Widget.OnExpansionChanged?.Invoke(_tileController.IsExpanded);
         }
 
-        private Widget BuildHeader(
-            BuildContext context,
-            Animation<double> animation,
-            ExpansionTileThemeData expansionTheme)
+        private static void SendAnnouncement(FlutterView view, string message, TextDirection textDirection)
         {
-            ThemeData theme = Theme.Of(context);
-            ExpansionTileThemeData defaults = ResolveDefaults(theme);
-            double progress = Curves.EaseIn.Transform(animation.Value);
-            Color expandedTextColor = CurrentWidget.TextColor
-                                      ?? expansionTheme.TextColor
-                                      ?? defaults.TextColor!;
-            Color collapsedTextColor = CurrentWidget.CollapsedTextColor
-                                       ?? expansionTheme.CollapsedTextColor
-                                       ?? defaults.CollapsedTextColor!;
-            Color expandedIconColor = CurrentWidget.IconColor
-                                      ?? expansionTheme.IconColor
-                                      ?? defaults.IconColor!;
-            Color collapsedIconColor = CurrentWidget.CollapsedIconColor
-                                       ?? expansionTheme.CollapsedIconColor
-                                       ?? defaults.CollapsedIconColor!;
-            Color textColor = LerpColor(collapsedTextColor, expandedTextColor, progress);
-            Color iconColor = LerpColor(collapsedIconColor, expandedIconColor, progress);
-            ListTileControlAffinity affinity = ResolveAffinity();
-            Widget arrow = BuildArrow(animation, iconColor);
-            Widget? leading = affinity == ListTileControlAffinity.Leading
-                ? CurrentWidget.Leading ?? arrow
-                : CurrentWidget.Leading;
-            Widget? trailing = CurrentWidget.ShowTrailingIcon
-                ? affinity == ListTileControlAffinity.Trailing
-                    ? CurrentWidget.Trailing ?? arrow
-                    : CurrentWidget.Trailing
-                : null;
+            Task announcement = SemanticsService.SendAnnouncement(view, message, textDirection);
+            EventLoop.RunAsync(async () =>
+            {
+                try
+                {
+                    await announcement;
+                }
+                catch (Exception exception)
+                {
+                    FlutterError.ReportError(new FlutterErrorDetails(
+                        exception: exception,
+                        stack: exception.StackTrace,
+                        library: "material library",
+                        context: new ErrorDescription("while sending semantics announcement")));
+                }
+            });
+        }
 
-            Widget child = ListTileTheme.Merge(
-                iconColor: iconColor,
-                textColor: textColor,
-                child: new ListTile(
-                    enabled: CurrentWidget.Enabled,
-                    onTap: _controller!.IsExpanded ? _controller.Collapse : _controller.Expand,
-                    dense: CurrentWidget.Dense,
-                    splashColor: CurrentWidget.SplashColor,
-                    visualDensity: CurrentWidget.VisualDensity,
-                    enableFeedback: CurrentWidget.EnableFeedback,
-                    contentPadding: CurrentWidget.TilePadding ?? expansionTheme.TilePadding,
-                    leading: leading,
-                    title: CurrentWidget.Title,
-                    subtitle: CurrentWidget.Subtitle,
-                    trailing: trailing,
-                    minTileHeight: CurrentWidget.MinTileHeight,
-                    internalAddSemanticForOnTap: CurrentWidget.InternalAddSemanticForOnTap,
-                    statesController: CurrentWidget.StatesController));
+        // Platform or null affinity defaults to trailing.
+        private ListTileControlAffinity EffectiveAffinity()
+        {
+            ListTileThemeData listTileTheme = ListTileTheme.Of(Context);
+            ListTileControlAffinity affinity =
+                Widget.ControlAffinity ?? listTileTheme.ControlAffinity ?? ListTileControlAffinity.Trailing;
+            return affinity == ListTileControlAffinity.Leading
+                ? ListTileControlAffinity.Leading
+                : ListTileControlAffinity.Trailing;
+        }
 
+        private static Widget BuildIcon(Animation<double> animation) => new RotationTransition(
+            turns: animation.Drive(HalfTween.Chain(EaseInTween)),
+            child: new Icon(Icons.ExpandMore));
+
+        private Widget? BuildLeadingIcon(Animation<double> animation) =>
+            EffectiveAffinity() == ListTileControlAffinity.Leading ? BuildIcon(animation) : null;
+
+        private Widget? BuildTrailingIcon(Animation<double> animation) =>
+            EffectiveAffinity() == ListTileControlAffinity.Trailing ? BuildIcon(animation) : null;
+
+        private Widget BuildHeader(BuildContext context, Animation<double> animation)
+        {
+            Animation<Color?> iconColor = animation.Drive(_iconColorTween.Chain(EaseInTween));
+            Animation<Color?> headerColor = animation.Drive(_headerColorTween.Chain(EaseInTween));
             MaterialLocalizations localizations = MaterialLocalizations.Of(context);
-            string onTapHint = _controller.IsExpanded
+            string onTapHint = _tileController.IsExpanded
                 ? localizations.ExpansionTileExpandedTapHint
                 : localizations.ExpansionTileCollapsedTapHint;
-            TargetPlatform platform = PlatformDefaults.TargetPlatform;
-            string semanticsHint = platform is TargetPlatform.IOS or TargetPlatform.MacOS
-                ? _controller.IsExpanded
+            string semanticsHint = PlatformDefaults.TargetPlatform switch
+            {
+                TargetPlatform.IOS or TargetPlatform.MacOS => _tileController.IsExpanded
                     ? $"{localizations.CollapsedHint}\n {localizations.ExpansionTileExpandedHint}"
-                    : $"{localizations.ExpandedHint}\n {localizations.ExpansionTileCollapsedHint}"
-                : _controller.IsExpanded
-                    ? localizations.CollapsedHint
-                    : localizations.ExpandedHint;
-            child = new Semantics(
-                hint: semanticsHint,
-                onTapHint: onTapHint,
-                child: child);
-            return platform == TargetPlatform.Android
+                    : $"{localizations.ExpandedHint}\n {localizations.ExpansionTileCollapsedHint}",
+                _ => _tileController.IsExpanded ? localizations.CollapsedHint : localizations.ExpandedHint,
+            };
+
+            Widget child = ListTileTheme.Merge(
+                iconColor: iconColor.Value ?? _expansionTileTheme.IconColor,
+                textColor: headerColor.Value,
+                child: new ListTile(
+                    enabled: Widget.Enabled,
+                    onTap: _tileController.IsExpanded ? _tileController.Collapse : _tileController.Expand,
+                    dense: Widget.Dense,
+                    splashColor: Widget.SplashColor,
+                    visualDensity: Widget.VisualDensity,
+                    enableFeedback: Widget.EnableFeedback,
+                    contentPadding: Widget.TilePadding ?? _expansionTileTheme.TilePadding,
+                    leading: Widget.Leading ?? BuildLeadingIcon(animation),
+                    title: Widget.Title,
+                    subtitle: Widget.Subtitle,
+                    trailing: Widget.ShowTrailingIcon ? Widget.Trailing ?? BuildTrailingIcon(animation) : null,
+                    minTileHeight: Widget.MinTileHeight,
+                    internalAddSemanticForOnTap: Widget.InternalAddSemanticForOnTap,
+                    statesController: Widget.StatesController));
+
+            child = new Semantics(hint: semanticsHint, onTapHint: onTapHint, child: child);
+            return PlatformDefaults.TargetPlatform == TargetPlatform.Android
                 ? new Semantics(
                     container: true,
                     label: semanticsHint,
                     liveRegion: true,
+                    accessibilityFocusBlockType: AccessibilityFocusBlockType.BlockNode,
                     child: child)
                 : child;
         }
 
-        private Widget BuildBody(ExpansionTileThemeData expansionTheme)
-        {
-            Widget body = new Column(
-                crossAxisAlignment: CurrentWidget.ExpandedCrossAxisAlignment
-                                    ?? CrossAxisAlignment.Center,
-                children: CurrentWidget.Children);
-            body = new Padding(
-                CurrentWidget.ChildrenPadding
-                ?? expansionTheme.ChildrenPadding
-                ?? EdgeInsetsGeometry.Zero,
-                body);
-            return new Align(
-                alignment: CurrentWidget.ExpandedAlignment
-                           ?? expansionTheme.ExpandedAlignment
-                           ?? Alignment.Center,
-                child: body);
-        }
-
-        private Widget BuildExpansible(
-            Widget header,
-            Widget body,
-            Animation<double> animation,
-            ExpansionTileThemeData expansionTheme)
-        {
-            ThemeData theme = Theme.Of(Context);
-            double progress = Curves.EaseOut.Transform(animation.Value);
-            Color? background = MaterialThemeLerp.Color(
-                CurrentWidget.CollapsedBackgroundColor ?? expansionTheme.CollapsedBackgroundColor,
-                CurrentWidget.BackgroundColor ?? expansionTheme.BackgroundColor,
-                progress);
-            Color backgroundColor = background ?? expansionTheme.BackgroundColor ?? Colors.Transparent;
-            ShapeBorder collapsedShape = CurrentWidget.CollapsedShape
-                                         ?? expansionTheme.CollapsedShape
-                                         ?? new Plumix.Rendering.Border(
-                                             top: new BorderSide(Colors.Transparent),
-                                             bottom: new BorderSide(Colors.Transparent));
-            ShapeBorder expandedShape = CurrentWidget.Shape
-                                        ?? expansionTheme.Shape
-                                        ?? new Plumix.Rendering.Border(
-                                            top: new BorderSide(theme.DividerColor),
-                                            bottom: new BorderSide(theme.DividerColor));
-            ShapeBorder expansionTileBorder = MaterialThemeLerp.Shape(collapsedShape, expandedShape, progress)!;
-            Clip clipBehavior = CurrentWidget.ClipBehavior
-                                ?? expansionTheme.ClipBehavior
-                                ?? Clip.AntiAlias;
-            Widget tile = new Padding(
-                expansionTileBorder.Dimensions.Resolve(TextDirection.Ltr),
+        private Widget BuildBody(BuildContext context, Animation<double> animation) => new Align(
+            alignment: Widget.ExpandedAlignment ?? _expansionTileTheme.ExpandedAlignment ?? Alignment.Center,
+            child: new Padding(
+                Widget.ChildrenPadding ?? _expansionTileTheme.ChildrenPadding ?? EdgeInsetsGeometry.Zero,
                 new Column(
-                    mainAxisSize: MainAxisSize.Min,
-                    children: [header, body]));
-            bool isShapeProvided = CurrentWidget.Shape is not null
-                                   || expansionTheme.Shape is not null
-                                   || CurrentWidget.CollapsedShape is not null
-                                   || expansionTheme.CollapsedShape is not null;
+                    crossAxisAlignment: Widget.ExpandedCrossAxisAlignment ?? CrossAxisAlignment.Center,
+                    children: Widget.Children)));
+
+        private Widget BuildExpansible(BuildContext context, Widget header, Widget body, Animation<double> animation)
+        {
+            Animation<Color?> animatedBackgroundColor = animation.Drive(_backgroundColorTween.Chain(EaseOutTween));
+            Animation<ShapeBorder?> border = animation.Drive(_borderTween.Chain(EaseOutTween));
+            Color backgroundColor =
+                animatedBackgroundColor.Value ?? _expansionTileTheme.BackgroundColor ?? Colors.Transparent;
+            ShapeBorder expansionTileBorder = border.Value ?? TransparentBorder();
+            Clip clipBehavior = Widget.ClipBehavior ?? _expansionTileTheme.ClipBehavior ?? Clip.AntiAlias;
+
+            Decoration decoration = new ShapeDecoration(expansionTileBorder, backgroundColor);
+            Widget tile = new Padding(
+                decoration.Padding,
+                new Column(mainAxisSize: MainAxisSize.Min, children: [header, body]));
+
+            bool isShapeProvided = Widget.Shape is not null
+                || _expansionTileTheme.Shape is not null
+                || Widget.CollapsedShape is not null
+                || _expansionTileTheme.CollapsedShape is not null;
             if (isShapeProvided)
             {
                 return new Material(
@@ -319,134 +311,151 @@ public sealed class ExpansionTile : StatefulWidget
                     child: tile);
             }
 
-            if (backgroundColor.Alpha > 0)
+            if (backgroundColor.A > 0)
             {
+                // Lets the header's ink show over the background color.
                 tile = new Material(type: MaterialType.Transparency, child: tile);
             }
 
-            return new DecoratedBox(
-                decoration: new ShapeDecoration(expansionTileBorder, backgroundColor),
-                child: tile);
+            return new DecoratedBox(decoration: decoration, child: tile);
         }
 
-        private static ExpansionTileThemeData ResolveDefaults(ThemeData theme)
+        public override void DidUpdateWidget(ExpansionTile oldWidget)
         {
-            return theme.UseMaterial3
-                ? new ExpansionTileThemeData(
-                    TextColor: theme.ColorScheme.OnSurface,
-                    IconColor: theme.ColorScheme.Primary,
-                    CollapsedTextColor: theme.ColorScheme.OnSurface,
-                    CollapsedIconColor: theme.ColorScheme.OnSurfaceVariant)
-                : new ExpansionTileThemeData(
-                    TextColor: theme.ColorScheme.Primary,
-                    IconColor: theme.ColorScheme.Primary,
-                    CollapsedTextColor: theme.TextTheme.TitleMedium.Color,
-                    CollapsedIconColor: theme.UnselectedWidgetColor);
-        }
-
-        private Widget BuildArrow(Animation<double> animation, Color color)
-        {
-            double turns = Curves.EaseIn.Transform(animation.Value) * 0.5;
-            return new RotationTransition(
-                turns: new ConstantAnimation<double>(turns, animation.Status),
-                child: new Icon(Icons.ExpandMore, color: color));
-        }
-
-        private ListTileControlAffinity ResolveAffinity()
-        {
-            ListTileControlAffinity affinity = CurrentWidget.ControlAffinity
-                                               ?? ListTileTheme.Of(Context).ControlAffinity
-                                               ?? ListTileControlAffinity.Trailing;
-            return affinity == ListTileControlAffinity.Leading
-                ? ListTileControlAffinity.Leading
-                : ListTileControlAffinity.Trailing;
-        }
-
-        private void AttachController(ExpansibleController? externalController)
-        {
-            _controller = externalController ?? new ExpansibleController();
-            _ownsController = externalController is null;
-        }
-
-        private void DetachController()
-        {
-            if (_controller is null)
+            base.DidUpdateWidget(oldWidget);
+            ThemeData theme = Theme.Of(Context);
+            _expansionTileTheme = ExpansionTileTheme.Of(Context);
+            ExpansionTileThemeData defaults = ResolveDefaults(theme);
+            if (!Equals(Widget.CollapsedShape, oldWidget.CollapsedShape) || !Equals(Widget.Shape, oldWidget.Shape))
             {
-                return;
+                UpdateShapeBorder(theme);
             }
 
-            _controller.RemoveListener(HandleExpansionChanged);
-            if (_ownsController)
+            if (Widget.CollapsedTextColor != oldWidget.CollapsedTextColor || Widget.TextColor != oldWidget.TextColor)
             {
-                _controller.Dispose();
+                UpdateHeaderColor(defaults);
             }
 
-            _controller = null;
-            _ownsController = false;
-        }
-
-        private void HandleExpansionChanged()
-        {
-            AnnounceExpansionState();
-            CurrentWidget.OnExpansionChanged?.Invoke(_controller!.IsExpanded);
-        }
-
-        private void AnnounceExpansionState()
-        {
-            TargetPlatform platform = PlatformDefaults.TargetPlatform;
-            if (platform == TargetPlatform.Android)
+            if (Widget.CollapsedIconColor != oldWidget.CollapsedIconColor || Widget.IconColor != oldWidget.IconColor)
             {
-                return;
+                UpdateIconColor(defaults);
             }
 
-            MaterialLocalizations localizations = MaterialLocalizations.Of(Context);
-            string stateHint = _controller!.IsExpanded
-                ? localizations.CollapsedHint
-                : localizations.ExpandedHint;
-            TextDirection direction = Localizations.MaybeOf<WidgetsLocalizations>(Context)?.TextDirection
-                                      ?? Directionality.Of(Context);
-            FlutterView view = View.Of(Context);
-            if (platform == TargetPlatform.IOS)
+            if (Widget.BackgroundColor != oldWidget.BackgroundColor
+                || Widget.CollapsedBackgroundColor != oldWidget.CollapsedBackgroundColor)
             {
-                // This is a workaround for VoiceOver interrupting semantic announcements on iOS.
-                // https://github.com/flutter/flutter/issues/122101.
-                _timer?.Cancel();
-                _timer = new Timer(TimeSpan.FromSeconds(1), () =>
+                UpdateBackgroundColor();
+            }
+
+            if (!Equals(Widget.ExpansionAnimationStyle, oldWidget.ExpansionAnimationStyle))
+            {
+                UpdateAnimationDuration();
+                UpdateHeightFactorCurve();
+            }
+
+            if (!ReferenceEquals(Widget.Controller, oldWidget.Controller))
+            {
+                _tileController.RemoveListener(OnExpansionChanged);
+                if (oldWidget.Controller is null)
                 {
-                    Task delayed = SemanticsService.SendAnnouncement(view, stateHint, direction);
-                    EventLoop.RunAsync(() => ReportAnnouncementError(delayed));
-                    _timer?.Cancel();
-                    _timer = null;
-                });
-                return;
-            }
+                    _tileController.Dispose();
+                }
 
-            // SemanticsService.SendAnnouncement is deprecated on android. We use live region to achieve the
-            // announcement effect instead.
-            Task announcement = SemanticsService.SendAnnouncement(view, stateHint, direction);
-            EventLoop.RunAsync(() => ReportAnnouncementError(announcement));
+                _tileController = Widget.Controller ?? new ExpansibleController();
+                _tileController.AddListener(OnExpansionChanged);
+            }
         }
 
-        // Dart's `.catchError` on the announcement future.
-        private static async Task ReportAnnouncementError(Task announcement)
+        public override void DidChangeDependencies()
         {
-            try
-            {
-                await announcement;
-            }
-            catch (Exception exception)
-            {
-                FlutterError.ReportError(new FlutterErrorDetails(
-                    exception: exception,
-                    stack: exception.StackTrace,
-                    library: "material library",
-                    context: new ErrorDescription("while sending semantics announcement")));
-            }
+            ThemeData theme = Theme.Of(Context);
+            _expansionTileTheme = ExpansionTileTheme.Of(Context);
+            ExpansionTileThemeData defaults = ResolveDefaults(theme);
+            UpdateAnimationDuration();
+            UpdateShapeBorder(theme);
+            UpdateHeaderColor(defaults);
+            UpdateIconColor(defaults);
+            UpdateBackgroundColor();
+            UpdateHeightFactorCurve();
+            base.DidChangeDependencies();
         }
 
-        private static Color LerpColor(Color from, Color to, double progress)
+        private void UpdateAnimationDuration()
         {
-            return Color.Lerp(from, to, Math.Clamp(progress, 0.0, 1.0))!;
+            _duration = Widget.ExpansionAnimationStyle?.Duration
+                ?? _expansionTileTheme.ExpansionAnimationStyle?.Duration
+                ?? TimeSpan.FromMilliseconds(200);
         }
+
+        private void UpdateShapeBorder(ThemeData theme)
+        {
+            _borderTween.Begin = Widget.CollapsedShape ?? _expansionTileTheme.CollapsedShape ?? TransparentBorder();
+            _borderTween.End = Widget.Shape
+                ?? _expansionTileTheme.Shape
+                ?? new Plumix.Rendering.Border(
+                    top: new BorderSide(theme.DividerColor),
+                    bottom: new BorderSide(theme.DividerColor));
+        }
+
+        private void UpdateHeaderColor(ExpansionTileThemeData defaults)
+        {
+            _headerColorTween.Begin = Widget.CollapsedTextColor
+                ?? _expansionTileTheme.CollapsedTextColor
+                ?? defaults.CollapsedTextColor;
+            _headerColorTween.End = Widget.TextColor ?? _expansionTileTheme.TextColor ?? defaults.TextColor;
+        }
+
+        private void UpdateIconColor(ExpansionTileThemeData defaults)
+        {
+            _iconColorTween.Begin = Widget.CollapsedIconColor
+                ?? _expansionTileTheme.CollapsedIconColor
+                ?? defaults.CollapsedIconColor;
+            _iconColorTween.End = Widget.IconColor ?? _expansionTileTheme.IconColor ?? defaults.IconColor;
+        }
+
+        private void UpdateBackgroundColor()
+        {
+            _backgroundColorTween.Begin =
+                Widget.CollapsedBackgroundColor ?? _expansionTileTheme.CollapsedBackgroundColor;
+            _backgroundColorTween.End = Widget.BackgroundColor ?? _expansionTileTheme.BackgroundColor;
+        }
+
+        private void UpdateHeightFactorCurve()
+        {
+            _curve = Widget.ExpansionAnimationStyle?.Curve
+                ?? _expansionTileTheme.ExpansionAnimationStyle?.Curve
+                ?? Curves.EaseIn;
+            _reverseCurve = Widget.ExpansionAnimationStyle?.ReverseCurve
+                ?? _expansionTileTheme.ExpansionAnimationStyle?.ReverseCurve;
+        }
+
+        private static Plumix.Rendering.Border TransparentBorder() => new(
+            top: new BorderSide(Colors.Transparent),
+            bottom: new BorderSide(Colors.Transparent));
+
+        // Dart's _ExpansionTileDefaultsM3 and _ExpansionTileDefaultsM2.
+        private static ExpansionTileThemeData ResolveDefaults(ThemeData theme) => theme.UseMaterial3
+            ? new ExpansionTileThemeData(
+                TextColor: theme.ColorScheme.OnSurface,
+                IconColor: theme.ColorScheme.Primary,
+                CollapsedTextColor: theme.ColorScheme.OnSurface,
+                CollapsedIconColor: theme.ColorScheme.OnSurfaceVariant)
+            : new ExpansionTileThemeData(
+                TextColor: theme.ColorScheme.Primary,
+                IconColor: theme.ColorScheme.Primary,
+                CollapsedTextColor: theme.TextTheme.TitleMedium.Color,
+                CollapsedIconColor: theme.UnselectedWidgetColor);
+
+        public override Widget Build(BuildContext context) => new Expansible(
+            controller: _tileController,
+#pragma warning disable CS0618 // Dart passes the deprecated parameters.
+            curve: _curve,
+            duration: _duration,
+            reverseCurve: _reverseCurve,
+#pragma warning restore CS0618
+            maintainState: Widget.MaintainState,
+            headerBuilder: BuildHeader,
+            bodyBuilder: BuildBody,
+            expansibleBuilder: BuildExpansible);
     }
 }

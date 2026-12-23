@@ -148,6 +148,9 @@ public sealed partial record TooltipThemeData : IDiagnosticable
         properties.Add(new FlagProperty("enableFeedback", EnableFeedback, "true", showName: true));
         properties.Add(new DiagnosticsProperty<bool?>("ignorePointer", IgnorePointer, defaultValue: nullDefault));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class TooltipTheme : InheritedTheme

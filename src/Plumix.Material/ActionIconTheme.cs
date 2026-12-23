@@ -36,6 +36,9 @@ public sealed partial record ActionIconThemeData(
         properties.Add(new DiagnosticsProperty<Func<BuildContext, Widget>?>(
             "endDrawerButtonIconBuilder", EndDrawerButtonIconBuilder, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class ActionIconTheme : InheritedTheme

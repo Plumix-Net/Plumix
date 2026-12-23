@@ -81,6 +81,9 @@ public sealed partial record ExpansionTileThemeData(
         properties.Add(new DiagnosticsProperty<AnimationStyle?>(
             "expansionAnimationStyle", ExpansionAnimationStyle, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class ExpansionTileTheme : InheritedTheme

@@ -591,6 +591,9 @@ public sealed class SelectionGeometry : IEquatable<SelectionGeometry>, IDiagnost
         properties.Add(new EnumProperty<SelectionStatus>("status", Status));
         properties.Add(new DiagnosticsProperty<bool?>("hasContent", HasContent));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// The geometry information of a selection point.
@@ -637,4 +640,7 @@ public sealed class SelectionPoint : IEquatable<SelectionPoint>, IDiagnosticable
         properties.Add(new DoubleProperty("lineHeight", LineHeight));
         properties.Add(new EnumProperty<TextSelectionHandleType>("handleType", HandleType));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

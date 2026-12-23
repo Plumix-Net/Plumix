@@ -39,6 +39,9 @@ public sealed partial record DropdownMenuThemeData(
         properties.Add(new ColorProperty(
             "disabledColor", DisabledColor, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>

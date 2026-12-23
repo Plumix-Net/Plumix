@@ -37,6 +37,9 @@ public sealed record ImageChunkEvent : IDiagnosticable
         properties.Add(new DiagnosticsProperty<long?>("cumulativeBytesLoaded", CumulativeBytesLoaded));
         properties.Add(new DiagnosticsProperty<long?>("expectedTotalBytes", ExpectedTotalBytes));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed record ImageStreamListener(
@@ -164,6 +167,9 @@ public sealed class ImageStream : IDiagnosticable
             level: _completer != null ? DiagnosticLevel.Hidden : DiagnosticLevel.Info));
         _completer?.DebugFillProperties(properties);
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class ImageStreamCompleterHandle : IDisposable

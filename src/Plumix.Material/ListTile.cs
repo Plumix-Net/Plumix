@@ -222,6 +222,7 @@ public sealed class ListTile : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
+        DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterial(context));
         ThemeData theme = Theme.Of(context);
         IconButtonThemeData iconButtonTheme = IconButtonTheme.Of(context);
         ListTileThemeData tileTheme = ListTileTheme.Of(context);
@@ -330,25 +331,20 @@ public sealed class ListTile : StatelessWidget
         IReadOnlySet<WidgetState> mouseStates = !Enabled || (OnTap is null && OnLongPress is null)
             ? new HashSet<WidgetState> { WidgetState.Disabled }
             : new HashSet<WidgetState>();
-        MouseCursor effectiveMouseCursor = MouseCursor
-                                           ?? tileTheme.MouseCursor?.Resolve(mouseStates)
-                                           ?? (mouseStates.Contains(WidgetState.Disabled)
-                                               ? SystemMouseCursors.Basic
-                                               : SystemMouseCursors.Click);
+        MouseCursor effectiveMouseCursor =
+            WidgetStateProperty<MouseCursor?>.ResolveAs(MouseCursor, mouseStates)
+            ?? tileTheme.MouseCursor?.Resolve(mouseStates)
+            ?? WidgetStateMouseCursor.Clickable.Resolve(mouseStates);
         ListTileTitleAlignment effectiveTitleAlignment = TitleAlignment
                                                          ?? tileTheme.TitleAlignment
                                                          ?? (theme.UseMaterial3
                                                              ? ListTileTitleAlignment.ThreeLine
                                                              : ListTileTitleAlignment.TitleHeight);
-        ShapeBorder effectiveShape = Shape ?? tileTheme.Shape ?? new RoundedRectangleBorder(borderRadius:
-            Plumix.Rendering.BorderRadius.Circular(0.0));
-        ButtonStyle effectiveIconButtonStyle = iconButtonTheme.Style is null
-            ? new ButtonStyle(
-                ForegroundColor: WidgetStateProperty<Color?>.All(effectiveIconButtonColor))
-            : iconButtonTheme.Style with
-            {
-                ForegroundColor = WidgetStateProperty<Color?>.All(effectiveIconButtonColor)
-            };
+        ShapeBorder effectiveShape = Shape ?? tileTheme.Shape ?? new Plumix.Rendering.Border();
+        ButtonStyle effectiveIconButtonStyle =
+            iconButtonTheme.Style?.CopyWith(
+                foregroundColor: WidgetStateProperty<Color?>.All(effectiveIconButtonColor))
+            ?? IconButton.StyleFrom(foregroundColor: effectiveIconButtonColor);
 
         Widget content = new ListTileRenderWidget(
             leading: leading,
@@ -389,10 +385,8 @@ public sealed class ListTile : StatelessWidget
             decoration: new ShapeDecoration(effectiveShape, effectiveTileColor),
             child: content);
         content = new Semantics(
-            enabled: Enabled ? true : null,
-            button: InternalAddSemanticForOnTap && (OnTap is not null || OnLongPress is not null)
-                ? true
-                : null,
+            enabled: Enabled,
+            button: InternalAddSemanticForOnTap && (OnTap is not null || OnLongPress is not null),
             selected: Selected,
             child: content);
 
@@ -457,7 +451,7 @@ public sealed class ListTile : StatelessWidget
         if (theme.UseMaterial3)
         {
             return new ListTileThemeData(
-                Shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(0.0)),
+                Shape: new Plumix.Rendering.Border(),
                 SelectedColor: theme.ColorScheme.Primary,
                 IconColor: theme.ColorScheme.OnSurfaceVariant,
                 TitleTextStyle: theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurface),
@@ -474,7 +468,7 @@ public sealed class ListTile : StatelessWidget
             ? theme.TextTheme.BodyLarge
             : theme.TextTheme.TitleMedium;
         return new ListTileThemeData(
-            Shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(0.0)),
+            Shape: new Plumix.Rendering.Border(),
             SelectedColor: theme.ColorScheme.Primary,
             IconColor: theme.Brightness == Brightness.Light
                 ? M2LightDefaultIconColor

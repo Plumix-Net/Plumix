@@ -216,6 +216,9 @@ public partial class SnackBarThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<DismissDirection?>(
             "dismissDirection", DismissDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// Applies a snack bar theme to descendant [SnackBar] widgets.

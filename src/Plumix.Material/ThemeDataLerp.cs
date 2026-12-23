@@ -193,6 +193,9 @@ public sealed partial record ToggleButtonsThemeData : IDiagnosticable
             "borderRadius", BorderRadius, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DoubleProperty("borderWidth", BorderWidth, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed partial record TooltipThemeData

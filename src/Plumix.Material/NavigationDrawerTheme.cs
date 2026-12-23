@@ -110,6 +110,9 @@ public sealed record NavigationDrawerThemeData(
         properties.Add(new DiagnosticsProperty<WidgetStateProperty<IconThemeData?>?>(
             "iconTheme", IconTheme, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class NavigationDrawerTheme : InheritedTheme

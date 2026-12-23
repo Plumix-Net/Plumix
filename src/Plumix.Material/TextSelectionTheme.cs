@@ -33,6 +33,9 @@ public sealed partial record TextSelectionThemeData(
             SelectionColor: selectionColor ?? SelectionColor,
             SelectionHandleColor: selectionHandleColor ?? SelectionHandleColor);
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class TextSelectionTheme : InheritedTheme

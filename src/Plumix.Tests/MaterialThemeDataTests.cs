@@ -160,7 +160,7 @@ public sealed class MaterialThemeDataTests
             "VisualDensity#00000(h: 0.0, v: 0.0)",
             FrameworkDartTester.IgnoringHashCodes(VisualDensity.Standard.ToString()));
         Assert.Equal(
-            "VisualDensity#00000(h: -1.0, v: -1.0)",
+            "VisualDensity#00000(h: -1.0, v: -1.0)(horizontal: -1.0, vertical: -1.0)",
             FrameworkDartTester.IgnoringHashCodes(VisualDensity.Comfortable.ToString()));
     }
 

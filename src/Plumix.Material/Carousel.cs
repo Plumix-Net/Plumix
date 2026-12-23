@@ -53,6 +53,9 @@ public sealed partial record CarouselViewThemeData(
         properties.Add(new EnumProperty<Clip>(
             "itemClipBehavior", ItemClipBehavior, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed class CarouselViewTheme : InheritedTheme

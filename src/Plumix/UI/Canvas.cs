@@ -88,7 +88,10 @@ internal readonly record struct CanvasCall(
     BlendMode? BlendMode = null,
     Rect? SourceRect = null,
     Paint? Paint = null,
-    RasterImage? Image = null)
+    RasterImage? Image = null,
+    RRect? InnerRRect = null,
+    double? StartAngle = null,
+    double? SweepAngle = null)
 {
     /// <summary>
     /// The paint colour (Dart's <c>Paint.color</c>): the colour captured with the call, else the shadow
