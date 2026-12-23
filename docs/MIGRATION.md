@@ -1,6 +1,6 @@
 # Migration guide
 
-Updated 2026-12-22. The newest version comes first.
+Updated 2026-12-23. The newest version comes first.
 
 ## 3.47.0 (from 3.47.0-preview.N)
 
@@ -10,16 +10,20 @@ full list is in `CHANGELOG.md` under the `Breaking:` prefix.
 | Before | After |
 |---|---|
 | `CustomPainter.Paint(PaintingContext context, Size size)` | `Paint(Canvas canvas, Size size)`; also `ShapeBorder`, `BoxBorder`, `BoxPainter` |
-| `TextInputAction` | `TextInputAction` |
-| `BlendMode.SrcOver`, `SourceIn`, `DestinationOut`, ... | `BlendMode.SrcOver`, `SrcIn`, `DstOut`, ... |
-| `Container.Padding` | `Container.Padding` |
-| `BoxDecoration.BoxShadow` | `BoxDecoration.BoxShadow` |
+| `TextInputActionType` | `TextInputAction` |
+| `BlendMode.SourceOver`, `SourceIn`, `DestinationOut`, ... | `BlendMode.SrcOver`, `SrcIn`, `DstOut`, ... |
+| `Container.PaddingInsets` | `Container.Padding` |
+| `BoxDecoration.BoxShadows` | `BoxDecoration.BoxShadow` |
 | `EdgeInsetsGeometry.DirectionalOnly(...)` | `EdgeInsetsGeometry.Directional(...)`; same for `BorderRadiusGeometry` |
 | `CustomSingleChildLayout.LayoutDelegate` | `Delegate` |
-| `TruncateDivide` | `TruncateDivide` |
+| `TruncatingDivide` | `TruncateDivide` |
 | `BorderRadius.TopLeft` and the other corners as `double` | as `Radius` |
 | `Scaffold.HasDrawerOf` | `Scaffold.HasDrawer` |
 | `AnimationController.Behavior` | `AnimationController.AnimationBehavior` |
+| `MediaQuery.WithNoTextScaling(context, child)` | `MediaQuery.WithNoTextScaling(child)` |
+| `SnackBar.CreateAnimationController()`, `MaterialBanner.CreateAnimationController()` | pass the `vsync` |
+| `Scrollbar`, `CupertinoScrollbar`, `ScrollbarThemeData` radius as `double` | as `Radius` |
+| `OverlayWidgetBuilder` | `WidgetBuilder` |
 
 Behavior to check:
 
@@ -27,6 +31,11 @@ Behavior to check:
   (`Material`, `MediaQuery`, `Overlay`) and say so in debug builds.
 - A missing `Directionality` throws where Flutter throws.
 - An `OverlayEntry` must be removed before it is disposed, even after its `Overlay` is gone.
+- Argument checks that threw `ArgumentException` or `InvalidOperationException` are Dart's asserts now: an
+  `AssertionError` or `FlutterError` in debug builds, no check in release builds.
+- Code after `await Navigator.Push(...)` or `await ShowDialog(...)` runs once the pop is complete.
+- `new BorderSide()` is a black side of width 1; an empty side is `BorderSide.None`.
+- `RawTooltip` and `Tooltip` need an `Overlay` ancestor.
 - `Theme.Of` without a `Theme` ancestor returns a fallback theme for the current platform.
 
 ## 3.47.0-preview.1

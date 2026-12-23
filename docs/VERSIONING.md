@@ -39,8 +39,8 @@ differences are listed in `docs/ai/DIVERGENCES.md`, open host work in `docs/ai/B
 ## Dependencies between packages
 
 Packages reference each other with `ProjectReference`, so a nuspec floor is the referenced package's line in
-`Versions.props` (for example `Plumix.Material 1.11.1-preview.1` → `Plumix >= 3.47.0-preview.1`,
-`Plumix.Cupertino >= 1.1.7-preview.1`). `Plumix.Packages` depends on Plumix through `PlumixVersion` in its
+`Versions.props` (for example `Plumix.Material 1.11.1` → `Plumix >= 3.47.0`,
+`Plumix.Cupertino >= 1.1.7`). `Plumix.Packages` depends on Plumix through `PlumixVersion` in its
 `Directory.Packages.props`: the lowest Plumix it is tested against, independent of the Plumix line.
 
 Never pass `-p:Version` to `dotnet pack`: as a global property it restamps every ProjectReference floor.
@@ -49,7 +49,7 @@ Never pass `-p:Version` to `dotnet pack`: as a global property it restamps every
 
 1. Bump the line(s) in `src/Versions.props` and collapse `CHANGELOG.md`; commit.
 2. Tag the commit once per bumped line and push the tags together:
-   `git push --atomic origin main v3.47.0-preview.2 material-v1.11.1-preview.2`. GitHub creates no events when
+   `git push --atomic origin main v3.47.0 cupertino-v1.1.7 material-v1.11.1`. GitHub creates no events when
    more than three tags are pushed at once; then no run starts — delete one of the tags on origin and push it
    again on its own (`git push origin :refs/tags/<tag>` then `git push origin <tag>`): that single run sees all
    the tags and releases every line.

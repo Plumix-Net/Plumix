@@ -8,239 +8,113 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+
+## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
+- First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.
+  Intentional differences: `docs/ai/DIVERGENCES.md`. Upgrading: `docs/MIGRATION.md`.
+- Flutter's own tests of the core widgets, Material and Cupertino controls are ported; what they found is fixed.
+- The 1.0.0 → 1.11.1 / 1.1.7 re-ports are complete: text fields, page transitions, sheets, pickers, chips, menus,
+  search, tabs, sliders, segmented controls, navigation bars.
+- Material 3 Expressive: `RoundedPolygon`, `MaterialShapes`, spring tokens, button size, width and shape variants.
+- `ThemeData(contrastLevel:)`, `ColorScheme.FromImageProvider`, `CopyWith`/`Lerp` and diagnostics on theme data.
+- New: `SemanticsDebugger`, `FlutterLogo`, `ScrollAwareImageProvider`, `CachingAssetBundle`, `NetworkAssetBundle`,
+  `DeviceOrientationBuilder`, `FractionalOffset`, `GravitySimulation`, `TrackingScrollController`, `PrecacheImage`.
+- `EditableText`: `locale`, `textScaler`, `forceLine`, `textWidthBasis`, `hintLocales`; Android content insertion.
+- macOS shows `PlatformMenuBar` in the system menu bar; Android has orientations and system UI modes.
+- Classes that Flutter leaves open for extension are no longer `sealed`.
+- Fixed: semantics nodes stayed `IsHidden` after a page transition or a scroll (`object.dart`).
+- Fixed: code awaiting a route or dialog result resumes after the pop is complete, not in the middle of it.
+- Fixed: tab views, drag and drop, overlays, tooltips, autocomplete, animated lists, keep-alive, slivers, selection
+  boxes and semantics follow Flutter where its tests showed a difference.
 - Breaking: `ContentInsertionConfiguration` takes a `KeyboardInsertedContent` callback (`editable_text.dart`).
-- `EditableText`: `locale`, `textScaler`, `forceLine`, `textHeightBehavior`, `textWidthBasis`, `hintLocales`.
-- Android: `hintLocales`, content MIME types, `commitContent` and private IME commands reach the text field.
 - Breaking: `TextField` re-ported in full: needs a `Material` ancestor, no `onSelectionChanged` (`text_field.dart`).
 - Breaking: `TextFieldCounterBuilder` is `InputCounterWidgetBuilder` and may return null (`text_field.dart`).
 - Breaking: `TextFormField` keeps only Dart's properties, `Controller`/`GroupId`/`OnChanged` (`text_form_field.dart`).
 - Breaking: `SelectableText` re-ported: `Rich`, nullable `MagnifierConfiguration`, Dart's defaults (`selectable_text`).
 - Breaking: `TextField` and `SelectableText` leave `MagnifierConfiguration` null; the state picks the adaptive one.
-- `PageTransitionsBuilder` moved to core; Material page transitions re-ported (`page_transitions_theme.dart`).
 - Breaking: `PageTransitionsTheme.Resolve` is removed (`page_transitions_theme.dart`).
-- `MaterialPage`, `MaterialRouteTransitionMixin` (`page.dart`), predictive back transition builders.
 - Breaking: `DidStartUserGesture`/`DidStopUserGesture` take Dart's names; the `Navigator` statics are gone.
-- `PageRouteBuilder` barrier parameters, `includeRouteSemantics`, unsealed `DefaultTransitionDelegate`.
-- Cupertino sheet follows `cupertino_ui` 1.1.7 (`sheet.dart`).
 - Breaking: drawer re-ported: `IsOpen`/`Progress` removed, `MediaQuery` required, expanded semantics (`drawer.dart`).
-- Bottom sheets keep the keyboard inset; fullscreen dialogs stay behind the keyboard (`bottom_sheet`, `dialog`).
-- `NavigationRail` destinations have tab semantics (`navigation_rail.dart`).
 - Breaking: tab indicator is at least 24 px; `indicatorWeight` is checked at build, default indicator only (`tabs`).
 - Breaking: discrete `Slider` tap mapping; the overlay shows for keyboard focus only (`slider.dart`).
-- `RangeSlider` edits with keyboard and D-pad; long value labels are ellipsized; RTL track fixes (`range_slider`).
-- `ThemeData(contrastLevel:)`, `ContrastLevel`, `StyleVariant` (`theme_data.dart`).
-- Medium- and high-contrast baseline schemes (`color_scheme_defaults.dart`).
 - Breaking: `Theme.Of` without a `Theme` falls back to a theme for the current platform (`theme.dart`).
-- `Springs`: the 12 Material 3 Expressive spring tokens (`motion.dart`).
-- `TextTheme.Apply(fontFeatures:, fontVariations:)` (`text_theme.dart`).
-- `ButtonStyle.SizeVariant`, `IconButtonWidth`, `ShapeVariant`; `ButtonStyleButton.IsSelected` (`button_style`).
-- `ElevatedButton`: `isSelected`, `StyleFrom` variants, opt-in M3 Expressive defaults (`elevated_button.dart`).
-- `IconButton`: size, width and shape variants, opt-in M3 Expressive defaults (`icon_button.dart`).
 - Breaking: M3 `IconButton` defaults to `StadiumBorder`; the default `IconTheme` size no longer overrides it.
-- `RoundedPolygon`, `CornerRounding`, 35 `MaterialShapes`, `MaterialShapeBorder` (`shapes/`, `material_shapes`).
-- `CalendarDelegate.KeyboardInputFormatters` restricts typed dates (`date.dart`, `input_date_picker_form_field`).
-- Date pickers: `dayBuilder`, `weekdayBuilder`; Breaking: the current year keeps the themed `TodayBorder` colour.
 - Breaking: time picker input parses 0–23 in 24-hour locales and accepts localized digits (`time_picker.dart`).
-- `SortIconBuilder` on `DataTable`, its theme and `PaginatedDataTable` (`data_table.dart`).
 - Breaking: `DropdownButtonFormField` no longer stretches vertically; `enabled`, `isVerticallyExpanded` (`dropdown`).
-- `DropdownMenu` restores focusability when re-enabled; `DropdownMenuFormField` `scrollPadding` (`dropdown_menu`).
-- `InputDecoration`: `LabelTextDirection`, `SupportingTextPadding` (`input_decorator.dart`).
 - Breaking: `InputDecorator` intrinsic height, label hit testing and RTL `ContentPadding` match Flutter.
-- `EnableInlinePrediction` on text fields; `Checkbox.MarkInsets`; `InkWell` tertiary taps.
 - Breaking: `GridTile` sizes to its child on unbounded axes (`grid_tile.dart`).
-- `Tooltip.IgnorePointer` from the theme; Breaking: `TooltipThemeData` `CopyWith`/`Lerp` carry every field.
 - Breaking: `SnackBarThemeData.Lerp` keeps `ShowCloseIcon` (`snack_bar_theme.dart`).
-- `MenuAnchor`: `SemanticLabel`, unclipped leading icons, Tab and F-key labels (`menu_anchor.dart`).
 - Breaking: an opening root menu can take focus so that Escape closes it; needs `MediaQuery` (`menu_anchor.dart`).
-- `SearchAnchor`: `EnableTapHandling`, `barFocusNode`; stale async suggestions are dropped (`search_anchor.dart`).
 - Breaking: `SearchAnchor.Bar` uses the theme padding; the `SearchBar` ink well takes no focus (`search_anchor.dart`).
-- Fixed: semantics nodes built off screen stayed `IsHidden` after a page transition or a scroll (`object.dart`).
-- Fixed: a paint clip between two semantics nodes no longer drops the parent's semantics clip (`object.dart`).
-- `ColorScheme.FromImageProvider` and `ColorScheme.Of` (`color_scheme.dart`, `material_color_utilities`).
-- `DebugFillProperties` on every Material theme-data type and on the remaining widgets.
-- Chip attribute interfaces, `RawChip.DefaultProperties`, optional chip callbacks (`chip.dart`).
-- `StandardFabLocation` and the `Fab*OffsetX`/`Fab*OffsetY` rules (`floating_action_button_location.dart`).
-- `WidgetStateInputBorder` (`material_state.dart`), `MenuItemButton`/`SubmenuButton.StyleFrom` (`menu_anchor.dart`).
-- `CopyWith` on the button, dropdown menu, search bar/view, switch and time picker theme data.
 - Breaking: `ButtonThemeData.Shape` and `MaterialButton.Shape` take a `ShapeBorder` (`button_theme.dart`).
 - Breaking: `ModalBottomSheetRoute` takes `capturedThemes` instead of a context; `requestFocus` (`bottom_sheet.dart`).
 - Breaking: `Scaffold.HasDrawerOf` is `Scaffold.HasDrawer`; `MaterialBanner.WithAnimation(newAnimation)`.
-- `BottomAppBarTheme` values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
 - Breaking: `NavigationIndicator` takes an `Animation<double>`, paints with `Ink`, fades in 100 ms (`navigation_bar`).
 - Breaking: `NavigationRail.ExtendedAnimation(context)` replaces `ExtendedAnimationValueOf` (`navigation_rail.dart`).
 - Breaking: `NavigationBar` has no default overlay color, clamps label scaling to 1.3 and respects side safe areas.
 - Breaking: `NavigationRail`, `NavigationBar`, `NavigationDrawer` re-ported 1:1; argument checks are debug asserts.
 - Breaking: `BottomNavigationBar` requires an `Overlay` (debug check); argument checks are debug asserts.
 - Breaking: popup menus re-ported 1:1 on `PopupRoute`; `PopupMenuItemState<T, W>` (`popup_menu.dart`).
-- Fixed: `PopupMenuButton` callbacks run after the pop completes, so `onSelected` may push a route.
 - Breaking: progress indicators re-ported 1:1; `valueColor` is an `Animation<Color?>` (`progress_indicator.dart`).
 - Breaking: `ToggleButtons` re-ported 1:1: path borders, merged semantics, overlay colors (`toggle_buttons.dart`).
 - Breaking: `Badge` re-ported 1:1: intrinsic stadium layout, dry layout and baseline (`badge.dart`).
 - Breaking: `SliverAppBar` loses `titleText`; medium and large titles use the scroll-under space (`app_bar.dart`).
-- Fixed: `IconButton` honors an explicit white or black87 icon color from the app bar's icon theme.
 - Breaking: `FloatingActionButton` takes `onPressed` first, `child` is optional (`floating_action_button.dart`).
 - Breaking: `Radio` requires a `Material` ancestor (debug check); `Radio<T>.Width` removed (`radio.dart`).
-- Fixed: `Radio` paints a custom side with its stroke alignment (`radio.dart`).
 - Breaking: `CupertinoContextMenu` constants are `KOpenBorderRadius`, `KEndBoxShadow` and `KBackgroundColor`.
 - Breaking: `CupertinoTextField.IsBorderless` removed; `ScrollPadding` is `EdgeInsets` (`text_field.dart`).
 - Breaking: `CupertinoDatePicker` ignores later `initialDateTime` changes; min/max checks follow Flutter per mode.
 - Breaking: `CupertinoDatePicker` date mode ignores `selectableDayPredicate` (`date_picker.dart`).
 - Breaking: `CupertinoNavigationBarBackButton` throws `AssertionError` in a route that cannot be popped.
-- `CupertinoSegmentedControl`, `CupertinoSlidingSegmentedControl` re-ported 1:1 (`segmented_control`, `sliding_…`).
-- `CupertinoContextMenu`, `CupertinoTextField`, `CupertinoDatePicker`, `CupertinoTimerPicker` re-ported 1:1.
-- `CupertinoMenuAnchor`: display features, overlay placement and swipe distance match Flutter (`menu_anchor.dart`).
-- `CupertinoTabScaffold`, `CupertinoSlider` and `CupertinoRadio` aligned with Flutter.
-- `CupertinoNavigationBar`: back label keeps its opacity mid-transition; horizontal scroll resets the background.
-- `CupertinoSliverNavigationBar` accepts a custom `heroTag` with `transitionBetweenRoutes` (`nav_bar.dart`).
-- Fixed: `CupertinoSliverNavigationBar.Search` scheduled frames endlessly (`nav_bar.dart`).
-- `RawRadio` exposes one semantics node and reports every tap (`raw_radio.dart`).
 - Breaking: `BorderRadius` corners are `Radius` values, with directional ellipses and operators (`border_radius.dart`).
-- `DebugFillProperties` on the core value types; `ShortcutMapProperty` (`shortcuts.dart`).
-- `CustomPainter`: `SemanticsBuilder`, `ShouldRebuildSemantics`, `isComplex`, `willChange` (`custom_paint.dart`).
 - Breaking: `RelativeRect.Lerp` is nullable; `AnimationController.AnimationBehavior` (was `Behavior`).
-- `FractionalOffset`, `FractionalOffsetTween`, `GravitySimulation`; missing `EdgeInsets` and `Animation` members.
 - Breaking: a missing text direction throws a `FlutterError` in debug builds (`painting/debug.dart`).
-- `DebugPaintFocusBoxes`, `PrintHitTestResults`, `PrintMouseHoverEvents` (`debug.dart`).
 - Breaking: `LayoutBuilder` rejects intrinsic sizing, shows builder errors as `ErrorWidget` (`layout_builder.dart`).
-- `AbstractLayoutBuilder`, `ConstrainedLayoutBuilder`, `DeviceOrientationBuilder` (`layout_builder`, `orientation_…`).
-- `Image` waits for a fast scroll to slow down before it loads: `ScrollAwareImageProvider` (`scroll_aware_…`).
-- `TrackingScrollController`, `KeyedSubtree.Wrap`/`EnsureUniqueKeysForList`, `KeyEventResults.Combine`.
 - Breaking: `ScrollController.AnimateTo` returns a `Task`; `Attach`/`Detach` are public (`scroll_controller.dart`).
 - Breaking: `EdgeDraggingAutoScroller.Scrolling` (was `IsAutoScrolling`), `OnScrollViewScrolled`.
 - Breaking: `TooltipSemanticsEvent` (was `TooltipSemanticEvent`); `SemanticsLabelBuilder`, `SemanticsNode.SendEvent`.
 - Breaking: `OrdinalSortKey` takes `name` (was `GroupName`); `SemanticsSortKey` subclasses override `DoCompare`.
-- `SemanticsDebugger`, shown by `showSemanticsDebugger` on the apps (`semantics_debugger.dart`).
-- `FlutterLogo`, `FlutterLogoDecoration` (`flutter_logo.dart`).
-- `PrecacheImage`, `ResizeImagePolicy`, `ImageDecoding.DecodeImageFromList` (`image.dart`, `image_provider.dart`).
-- `CachingAssetBundle`, `NetworkAssetBundle`, `LoadStringAsync`, `LoadStructured…DataAsync` (`asset_bundle.dart`).
-- `GradientShader` (Dart's `ui.Gradient`) is public.
-- `WidgetStateOutlinedBorder`; `FromMap` on `WidgetStateBorderSide` and `WidgetStateMouseCursor` (`widget_state`).
-- `Navigator.DefaultGenerateInitialRoutes`, `ModalRoute.WithName`; reusing a disposed route asserts (`routes.dart`).
-- Decorations print as in Flutter, `BoxDecoration(color: …)` (`decoration.dart`).
 - Breaking: `AdaptiveTextSelectionToolbar.Editable` takes `clipboardStatus`; `Selectable` on the Cupertino one.
-- `CupertinoDebug.DebugCheckHasCupertinoLocalizations`, `Builder` on the Cupertino routes (`debug`, `route`).
-- `PaintingDebug.DebugNetworkImageHttpClientProvider` (`painting/debug.dart`).
-- macOS host shows `PlatformMenuBar` in the system menu bar (`FlutterMenuPlugin.mm`).
-- Android host: preferred orientations, system UI modes and overlays, UI change callback (`PlatformPlugin.java`).
 - Breaking: `EditableText.StrutStyle` is non-null and returns the effective strut (`editable_text.dart`).
 - Breaking: `AnimatedTheme` is an `ImplicitlyAnimatedWidget`; its first frame keeps the old theme (`theme.dart`).
-- Fixed: text fields update the IME when the controller or `readOnly` changes (`editable_text.dart`).
-- Fixed: a focused text field stays alive when it scrolls out of a lazy list (`editable_text.dart`).
-- Fixed: spell-check configuration follows Flutter; added `NativeSpellCheckServiceDefined`.
-- Fixed: selection boxes match SkParagraph for every `BoxHeightStyle` on Android and iOS.
-- Fixed: input decoration affixes and icons merge into the field's semantics; affix text uses its style.
-- Fixed: removing an `OverlayEntry` after its `Overlay` was unmounted no longer fails (`overlay.dart`).
-- Fixed: the `SetSelection` semantics action accepts untyped base/extent maps (`semantics.dart`).
-- `GestureBinding.HandlePointerEvent(PointerEvent)` (`gestures/binding.dart`).
 - Breaking: about 200 C#-only helpers are no longer public in `Plumix` and `Plumix.Material`.
 - Breaking: `EdgeInsetsGeometry`/`BorderRadiusGeometry.DirectionalOnly` are now `Directional`, as in Flutter.
 - Breaking: `CustomPainter`, `ShapeBorder`, `BoxBorder` and `BoxPainter` paint on a `Canvas`, not a `PaintingContext`.
 - Breaking: `TextInputActionType` is `TextInputAction`; `BlendMode` members use Dart names (`SrcOver`, `DstIn`…).
 - Breaking: `Container.PaddingInsets` is `Padding`; `BoxDecoration.BoxShadows` is `BoxShadow`.
 - Breaking: `CustomSingleChildLayout.LayoutDelegate` is `Delegate`; every `TruncatingDivide` is `TruncateDivide`.
-- `BottomAppBarTheme` separate values, `CopyWith`, `Lerp`; `TabBarTheme.Lerp`; `AdaptiveTextSelectionToolbar.Selectable`.
 - Breaking: `BottomAppBar` re-ported 1:1: `PhysicalShape` with a clipper, full `SafeArea`, needs a `Scaffold`.
 - Breaking: `ToggleableState`/`ToggleablePainter` follow Flutter's `ToggleableStateMixin` (`toggleable.dart`).
 - Breaking: `RadioBuilder` is non-generic and gets `ToggleableState`; `RawRadioState` is internal.
 - Breaking: `CheckboxThemeData.Shape` is `OutlinedBorder`; `Checkbox` and `Switch` need a `Material` ancestor.
-- Fixed: checkbox border animation, disabled `Switch` thumb color, Cupertino switch drag thresholds.
-- Fixed: text selection and spell check toolbars follow Flutter (`text_selection_toolbar.dart`).
 - Breaking: `TextSelectionToolbarTextButton.Alignment` is `AlignmentGeometry`.
-- Fixed: `CupertinoSheet` drag handle color and radius animation (`sheet.dart`).
-- Fixed: `SearchAnchor.Bar` no longer dims a disabled bar twice; search state follows Flutter.
 - Breaking: `DropdownMenu.AlignmentOffset` is nullable; `DropdownMenuState` is internal.
 - Breaking: chip `Side` is `WidgetStateBorderSide`, `Shape` is `OutlinedBorder`; chips need a `Material` ancestor.
 - Breaking: `RawChip.CanTapBody`/`CanDelete` are removed; chip layout and animations follow Flutter (`chip.dart`).
-- Fixed: a visible `Tooltip` follows theme changes (`tooltip.dart`).
 - Breaking: `StandardFabLocation` offset members are public; `FabMiniOffsetAdjustment`.
 - Breaking: the `BottomSheetTheme` widget is removed; use `ThemeData.BottomSheetTheme` (`bottom_sheet.dart`).
 - Breaking: `BottomSheet.OnDragStart` is `BottomSheetDragStartHandler`; `EnterDuration`/`ExitDuration` are internal.
-- Fixed: `ExpansionPanelList` checks are debug asserts, as in Flutter (`expansion_panel.dart`).
 - Breaking: `RefreshIndicator` uses `RefreshCallback`/`ScrollNotificationPredicate`; no `Refresh` status report.
-- Fixed: `ReorderableListView` checks for an `Overlay` (`reorderable_list.dart`).
-- Fixed: `SegmentedButton` `StyleFrom`, overlay order, borders and semantics follow Flutter.
-- Classes that Flutter leaves open for extension are no longer `sealed` in all three libraries.
 - Breaking: Cupertino, `WidgetsApp`, `RawScrollbar` and `ScrollbarPainter` argument checks are Dart's asserts.
 - Breaking: `CupertinoLocalizations.TabSemanticsLabel` checks its arguments with asserts (debug only).
 - Breaking: `CupertinoUserInterfaceLevel.Of` throws Dart's `FlutterError` when there is no ancestor.
 - Breaking: `CupertinoScrollbar` radius, `radiusWhileDragging` and their defaults are `Radius`, as in Dart.
-- Fixed: `CupertinoSliverRefreshControl` no longer swallows an error of the refresh task.
-- Fixed: `CupertinoAdaptiveTextSelectionToolbar` accepts null children and button items (an empty toolbar).
-- Fixed: `CupertinoPopupSurface` uses the light matrix without a theme brightness and an unbounded blur.
-- Fixed: `CupertinoTabView` reports an unknown route with Dart's `FlutterError`.
-- Fixed: `RouteSettings.ToString()` and `Page.ToString()` match Dart's.
-- Fixed: Cupertino theme, text theme, switch and interface level list their properties in diagnostics.
-- `PaintingContext.PushClipRRect`, `PushClipRSuperellipse` and `PushClipPath` are virtual, as in Dart.
 - Breaking: `MediaQuery.WithNoTextScaling` takes `child` and `key` without a context, as in Dart.
 - Breaking: `Router`, `RouterConfig` and Material localization argument checks are Dart's asserts (debug only).
 - Breaking: Material controls throw debug-only `AssertionError`/`FlutterError` like Dart, not `ArgumentException`.
 - Breaking: `SnackBar.CreateAnimationController` requires a `vsync`; its duration constants are internal.
 - Breaking: `new BorderSide()` is a black side of width 1, as in Dart; every argument is optional.
-- Fixed: `TabBarView` warps, child keys, page rounding and user physics follow Dart.
-- Fixed: `TabController.IndexIsChanging` no longer sticks when a listener changes the index.
-- Fixed: `TabBar` drag start behavior, state-aware mouse cursor, M2 indicator color and indicator repaint.
-- Fixed: `TabPageSelector` asserts its arguments and no longer clamps its color lerp.
-- Fixed: `SnackBarAction` passes its colors as `WidgetStateColor`, so custom states resolve.
-- Fixed: semantics nodes with explicit roles never merge (a dialog and its label stay separate nodes).
-- Fixed: a disabled `ListTile` reports its enabled state to accessibility services.
-- Fixed: `ListTile` resolves its mouse cursor per state and reports oversized leading/trailing like Dart.
-- Fixed: `Expansible` keeps its body between frames, honors the reverse curve and clips from the center.
-- Fixed: `ExpansionTile` icon color comes from the tile theme; Android accessibility focus block added.
-- Fixed: image provider errors are reported once, silently, after listeners attach.
-- Fixed: `Dismissible` and selectable list children stay alive after a move in the tree.
-- `ToString` of theme data, `AnimationStyle` and other diagnosticable records prints like Dart.
 - Breaking: `Scrollbar`, `CupertinoScrollbar` and `ScrollbarThemeData` take the radius as `Radius`.
 - Breaking: `IconButton.StyleFrom` takes `shape` as `OutlinedBorder`.
 - Breaking: `MaterialBanner.CreateAnimationController` requires a `vsync`.
-- Fixed: code awaiting a route or dialog result resumes after the pop is complete, not in the middle of it.
-- Fixed: `Form.onWillPop` that awaits a dialog can dismiss the page.
-- Fixed: `FlexibleSpaceBar` in a fixed `AppBar` no longer enlarges its title by 1.5.
-- Fixed: shrink-wrapped scroll views split their semantics into scrolling and pinned panes.
-- Fixed: `LicensePage` reports license loading errors and shows them without a stack trace.
-- Fixed: `PaginatedDataTable` accepts an infinite `dataRowMaxHeight`.
-- Fixed: button `StyleFrom` results with equal arguments compare equal.
-- Fixed: pressed elevation of `FilledButton` and `ElevatedButton`; `MaterialButton` default text color.
-- Fixed: `MaterialApp` and `CupertinoApp` keep their state when the debug grid is toggled.
-- Fixed: the high contrast light theme falls back as in Flutter; `Typography` debug labels.
-- Fixed: unknown routes throw `FlutterError` with Flutter's text.
 - Breaking: state restoration misuse checks are debug-only `FlutterError`/`AssertionError`, as in Dart.
 - Breaking: `OverlayWidgetBuilder` is gone, `OverlayEntry` takes a `WidgetBuilder` and can be subclassed.
 - Breaking: `RenderStack.GetIntrinsicDimension` has a new signature and is public, as is `LayoutPositionedChild`.
 - Breaking: `RenderAnimatedSize` is public and owns its animation controller, as in Flutter.
 - Breaking: core contract checks that threw `ArgumentException`/`InvalidOperationException` are debug asserts.
 - Breaking: `RawTooltip` needs an `Overlay` ancestor, as in Flutter.
-- Fixed: `SliverMainAxisGroup` keeps `SliverEnsureSemantics` children in semantics, reports offstage children.
-- Fixed: `SliverCrossAxisGroup` throws Flutter's debug error when it runs out of cross-axis extent.
-- Fixed: `ModalBarrier` dismisses on a tap by any pointer button and adds no extra tap semantics.
-- Fixed: `StretchEffect` stretches from the correct edge in right-to-left horizontal scrollables.
-- Fixed: `Dismissible` honors `TickerMode` and reports a dismissed widget that stays in the tree.
-- Fixed: `AutomaticKeepAliveClientMixin` asks for keep-alive again on every build, as after a reparent.
-- Fixed: `Draggable` uses multi-drag recognizers: touch slop, long-press haptics, several pointers, velocity.
-- Fixed: `Overlay` lays out positioned entries without clamping them, has intrinsics and baselines.
-- Fixed: `Overlay.Of` stops at a `LookupBoundary`; inserting an entry twice throws Flutter's error.
-- Fixed: `Positioned` works in `OverlayPortal.WithLayoutBuilder`; hit tests and transforms include its offset.
-- Fixed: overlay entries keep their state when moved to another `Overlay`; routes are disposed after unmounting.
-- Fixed: semantics dumps list the overlay child under a childless `OverlayPortal`.
-- Fixed: `Actions.Invoke` without a mapping throws only in debug; `Actions` notifies only when its map changes.
-- Fixed: `FlutterAction` is diagnosticable, reports listener errors, asserts on mutually recursive overrides.
-- Fixed: `RawAutocomplete` follows Flutter's focus, shortcut and dismiss handling.
-- Fixed: `RawTooltip` follows Flutter's trigger, hover and dismiss rules, also for mouse taps and long presses.
-- Fixed: a text field that a lazy list keeps alive still loses focus on a tap outside of it.
-- Fixed: `AnimatedSize` has a dry layout and baseline and honors `TickerMode`.
-- Fixed: `Wrap` reports intrinsic sizes, dry layout and baselines and asserts on a missing text direction.
-- Fixed: `GlobalObjectKey` compares numbers, booleans and enums by value.
-- Fixed: `AnimatedList`/`AnimatedGrid` do not rebuild on every tick; a removed new item keeps its duration.
-- Fixed: `AnimatedSwitcher` does not duplicate a keyed child that comes back during its exit animation.
-- Fixed: equal `ImageFilter` matrices compare equal; `ImageFilter` has Flutter's `ToString`.
-- Fixed: text editing deltas keep the selection's affinity and direction.
-- Fixed: a predictive back event with an unknown swipe edge throws instead of counting as a left swipe.
-- Fixed: `LinearBorder` and `Placeholder` paint the same paths as Flutter.
-- Fixed: `Border`, `BorderDirectional` and `BoxBorder.Lerp` report Flutter's debug errors.
-- Fixed: `RoundedSuperellipseBorder`'s morph to a circle has Flutter's equality and `ToString`.
-- Fixed: fixed-extent sliver lists no longer mark their children's size as used by the parent.
-- `KeepAliveNotification` takes any `IListenable`; using a handle twice or after disposal is a debug error.
-- `RenderViewport.UseTwoPaneSemantics`/`ExcludeFromScrolling` and the sliver padding edges are public.
-- `StarBorder` and `MemoryImage` can be subclassed; `Tween` lerps the alignment classes.
+- Breaking: the date pickers' current year keeps the themed `TodayBorder` colour (`date_picker`).
+- Breaking: `TooltipThemeData` `CopyWith`/`Lerp` carry every field (`tooltip_theme.dart`).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks
