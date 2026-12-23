@@ -113,7 +113,7 @@ public class FrictionSimulation : Simulation
 
     public override string ToString()
     {
-        return $"FrictionSimulation(cₓ: {_drag:F1}, x₀: {_x:F1}, dx₀: {_v:F1})";
+        return FormattableString.Invariant($"FrictionSimulation(cₓ: {_drag:F1}, x₀: {_x:F1}, dx₀: {_v:F1})");
     }
 
     private static double DragFor(
@@ -175,6 +175,6 @@ public class BoundedFrictionSimulation : FrictionSimulation
 
     public override string ToString()
     {
-        return $"BoundedFrictionSimulation(x: {_minX:F1}..{_maxX:F1})";
+        return FormattableString.Invariant($"BoundedFrictionSimulation(x: {_minX:F1}..{_maxX:F1})");
     }
 }

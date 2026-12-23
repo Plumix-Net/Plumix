@@ -89,7 +89,7 @@ public class ImageInfo : IDisposable
         }
     }
 
-    public override string ToString() => $"{DebugLabel ?? Image.ToString()} @ {Scale:0.0}x";
+    public override string ToString() => FormattableString.Invariant($"{DebugLabel ?? Image.ToString()} @ {Scale:0.0}x");
 }
 
 public class ImageStream : IDiagnosticable

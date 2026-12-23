@@ -15,6 +15,11 @@ internal static class DartImageData
         "iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAASElEQVR42u3PMQ0AMAgAsGFjL/4tYQU08JLWQSN/9TsgRERE"
         + "REREREREREREREREREREREREREREREREREREREREREREREQ2BgNuaUcSjuqqAAAAAElFTkSuQmCC");
 
+    /// <summary><c>kAnimatedGif</c>: three frames of one pixel.</summary>
+    public static byte[] AnimatedGif => Convert.FromBase64String(
+        "R0lGODlhAQABAKEDAAAA//8AAAD/AP///yH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgD/ACwAAAAAAQABAAACAkwBACH5BAAKAP8A"
+        + "LAAAAAABAAEAAAICVAEAIfkEAAoA/wAsAAAAAAEAAQAAAgJEAQA7");
+
     /// <summary>A 50x100 png.</summary>
     public static byte[] BluePortraitPng => Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAADIAAABkCAYAAADE6GNbAAAABHNCSVQICAgIfAhkiAAAAIxJREFUeJztzwENwDAMwLB+/Dn3"

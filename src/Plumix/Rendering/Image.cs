@@ -46,13 +46,11 @@ public class RenderImage : RenderBox
         bool isAntiAlias = false,
         FilterQuality filterQuality = FilterQuality.Medium)
     {
-        ValidateDimension(width, nameof(width));
-        ValidateDimension(height, nameof(height));
         _image = image;
         DebugImageLabel = debugImageLabel;
         _width = width;
         _height = height;
-        _scale = MemoryImage.ValidateScale(scale);
+        _scale = scale;
         _color = color;
         _opacity = opacity;
         _colorBlendMode = colorBlendMode;
@@ -77,7 +75,16 @@ public class RenderImage : RenderBox
                 return;
             }
 
+            // If we get a clone of our image, it's the same underlying native data -
+            // dispose of the new clone and return early.
+            if (value is not null && _image is not null && value.IsCloneOf(_image))
+            {
+                value.Dispose();
+                return;
+            }
+
             bool sizeChanged = _image?.Width != value?.Width || _image?.Height != value?.Height;
+            _image?.Dispose();
             _image = value;
             MarkNeedsPaint();
             if (sizeChanged && (!_width.HasValue || !_height.HasValue))
@@ -94,7 +101,6 @@ public class RenderImage : RenderBox
         get => _width;
         set
         {
-            ValidateDimension(value, nameof(value));
             if (_width == value)
             {
                 return;
@@ -110,7 +116,6 @@ public class RenderImage : RenderBox
         get => _height;
         set
         {
-            ValidateDimension(value, nameof(value));
             if (_height == value)
             {
                 return;
@@ -126,13 +131,12 @@ public class RenderImage : RenderBox
         get => _scale;
         set
         {
-            double validated = MemoryImage.ValidateScale(value);
-            if (_scale.Equals(validated))
+            if (_scale.Equals(value))
             {
                 return;
             }
 
-            _scale = validated;
+            _scale = value;
             MarkNeedsLayout();
         }
     }
@@ -172,8 +176,6 @@ public class RenderImage : RenderBox
             {
                 _opacity?.AddListener(HandleOpacityChanged);
             }
-
-            MarkNeedsPaint();
         }
     }
 
@@ -413,12 +415,11 @@ public class RenderImage : RenderBox
             new Size(_image.Width / _scale, _image.Height / _scale));
     }
 
-    private static void ValidateDimension(double? value, string parameterName)
+    public override void Dispose()
     {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Image dimensions must be finite and non-negative.");
-        }
+        _image?.Dispose();
+        _image = null;
+        base.Dispose();
     }
 
     private void Resolve()

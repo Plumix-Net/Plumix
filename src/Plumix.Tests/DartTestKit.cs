@@ -27,6 +27,34 @@ internal static partial class DartTestKit
         return result;
     }
 
+    /// <inheritdoc cref="RunAsync(FrameworkDartTester, Action)"/>
+    public static T RunAsync<T>(this FrameworkDartTester tester, Func<Task<T>> callback)
+    {
+        Task<T> task = callback();
+        EventLoopPump.SpinUntil(() =>
+        {
+            tester.RunAsync();
+            return task.IsCompleted;
+        });
+        return task.GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc cref="DartImageData.AnimatedGif"/>
+    public static byte[] KAnimatedGif => DartImageData.AnimatedGif;
+
+    /// <inheritdoc cref="DartImageData.TransparentImage"/>
+    public static byte[] KTransparentImage => DartImageData.TransparentImage;
+
+    /// <inheritdoc cref="DartImageData.BlueSquarePng"/>
+    public static byte[] KBlueSquarePng => DartImageData.BlueSquarePng;
+
+    /// <inheritdoc cref="TestImageData.BlueRectPng"/>
+    public static byte[] KBlueRectPng => TestImageData.BlueRectPng;
+
+    /// <summary>flutter_test's <c>createTestImage</c>; <paramref name="cache"/> has nothing to speed up here.</summary>
+    public static RasterImage CreateTestImage(int width = 1, int height = 1, bool cache = true) =>
+        DartTestImageProvider.CreateTestImage(width, height);
+
     /// <summary>rendering_tester.dart's <c>TestClipPaintingContext</c>: records the clip, paints nothing.</summary>
     public sealed class TestClipPaintingContext() : PaintingContext(new OffsetLayer(), default)
     {

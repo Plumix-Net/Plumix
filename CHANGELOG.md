@@ -11,6 +11,11 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `RenderObject.Paint` is virtual and paints nothing by default, not abstract (`object.dart`).
 - Breaking: `PageController`, `ScrollController.Position`, `ListView` misuse is a debug assert, as in Dart.
 - Fixed: a `ScrollAction` on a primary controller with several positions explains itself (`scrollable_helpers.dart`).
+- Fixed: `Image` shows the error over a placeholder in debug, follows the invert-colors feature (`image.dart`).
+- Breaking: `RawImage` and `RenderImage` own a clone of the image and dispose it; no size/scale checks (`image.dart`).
+- Breaking: a missing asset throws `FlutterError` naming the key, not `FileNotFoundException` (`asset_bundle.dart`).
+- Added: `RasterImage.DebugGetOpenHandleStackTraces` (`painting.dart`).
+- Fixed: `ToString` of images, simulations and dates does not follow the current culture.
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

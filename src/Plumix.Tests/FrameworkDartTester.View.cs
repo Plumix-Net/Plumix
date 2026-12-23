@@ -227,6 +227,9 @@ internal sealed class FrameworkDartTestBinding
     /// <summary>Dart's <c>binding.hasScheduledFrame</c>.</summary>
     public bool HasScheduledFrame => SchedulerBinding.Instance.HasScheduledFrame;
 
+    /// <summary>Dart's <c>binding.scheduleFrame()</c>.</summary>
+    public void ScheduleFrame() => SchedulerBinding.Instance.ScheduleFrame();
+
     /// <summary>Dart's <c>binding.defaultBinaryMessenger</c>.</summary>
     public BinaryMessenger DefaultBinaryMessenger => ServicesBinding.Instance.DefaultBinaryMessenger;
 

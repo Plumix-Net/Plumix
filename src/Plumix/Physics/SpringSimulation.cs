@@ -70,7 +70,8 @@ public class SpringDescription
 
     public override string ToString()
     {
-        return $"SpringDescription(mass: {Mass:F1}, stiffness: {Stiffness:F1}, damping: {Damping:F1})";
+        return FormattableString.Invariant(
+            $"SpringDescription(mass: {Mass:F1}, stiffness: {Stiffness:F1}, damping: {Damping:F1})");
     }
 }
 
@@ -128,7 +129,7 @@ public class SpringSimulation : Simulation
                && PhysicsUtils.NearZero(_solution.DX(time), Tolerance.Velocity);
     }
 
-    public override string ToString() => $"SpringSimulation(end: {EndPosition:F1}, {Type})";
+    public override string ToString() => FormattableString.Invariant($"SpringSimulation(end: {EndPosition:F1}, {Type})");
 }
 
 /// <summary>

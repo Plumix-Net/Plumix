@@ -330,7 +330,7 @@ public class PlatformAssetBundle : CachingAssetBundle
     public override Task<Stream> LoadAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Open(ResolveUri(key)));
+        return Task.FromResult(Open(key));
     }
 
     // Embedded resources are already in memory: hand the bytes over without a continuation, so a
@@ -340,7 +340,7 @@ public class PlatformAssetBundle : CachingAssetBundle
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using Stream stream = Open(ResolveUri(key));
+        using Stream stream = Open(key);
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return Task.FromResult<ReadOnlyMemory<byte>>(buffer.ToArray());
@@ -367,7 +367,22 @@ public class PlatformAssetBundle : CachingAssetBundle
     }
 
     // Assets a package embeds as manifest resources resolve without a host; the rest are the host's.
-    private Stream Open(Uri uri) => EmbeddedAssets.TryOpen(uri, BaseUri) ?? ImageBackend.Assets.Open(uri, BaseUri);
+    private Stream Open(string key)
+    {
+        Uri uri = ResolveUri(key);
+        try
+        {
+            return EmbeddedAssets.TryOpen(uri, BaseUri) ?? ImageBackend.Assets.Open(uri, BaseUri);
+        }
+        catch (FileNotFoundException)
+        {
+            throw new Foundation.FlutterError(
+            [
+                new Foundation.ErrorSummary($"Unable to load asset: \"{key}\"."),
+                new Foundation.ErrorDescription("The asset does not exist or has empty data."),
+            ]);
+        }
+    }
 
     private Uri ResolveUri(string key)
     {
@@ -662,7 +677,7 @@ public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 
     public override bool Equals(object? obj) => Equals(obj as MemoryImage);
     public override int GetHashCode() => HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Bytes), Scale);
-    public override string ToString() => $"MemoryImage({Bytes.Length} bytes, scale: {Scale:0.0})";
+    public override string ToString() => FormattableString.Invariant($"MemoryImage({Bytes.Length} bytes, scale: {Scale:0.0})");
 
     internal static async Task<Codec> DecodeCodecAsync(byte[] bytes, ImageDecoderCallback decode)
     {

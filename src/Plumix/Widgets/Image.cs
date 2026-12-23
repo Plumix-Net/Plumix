@@ -49,8 +49,6 @@ public class Image : StatefulWidget
         FilterQuality filterQuality = FilterQuality.Medium,
         Key? key = null) : base(key)
     {
-        ValidateDimension(width, nameof(width));
-        ValidateDimension(height, nameof(height));
         ImageProvider = image ?? throw new ArgumentNullException(nameof(image));
         FrameBuilder = frameBuilder;
         LoadingBuilder = loadingBuilder;
@@ -118,7 +116,7 @@ public class Image : StatefulWidget
         FilterQuality filterQuality = FilterQuality.Medium,
         Key? key = null)
     {
-        ValidateCacheDimensions(cacheWidth, cacheHeight);
+        DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         return new Image(
             image: ResizeImage.ResizeIfNeeded(
                 cacheWidth,
@@ -169,7 +167,7 @@ public class Image : StatefulWidget
         FilterQuality filterQuality = FilterQuality.Medium,
         Key? key = null)
     {
-        ValidateCacheDimensions(cacheWidth, cacheHeight);
+        DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         return new Image(
             image: ResizeImage.ResizeIfNeeded(cacheWidth, cacheHeight, new FileImage(filePath, scale)),
             frameBuilder: frameBuilder,
@@ -218,7 +216,7 @@ public class Image : StatefulWidget
         FilterQuality filterQuality = FilterQuality.Medium,
         Key? key = null)
     {
-        ValidateCacheDimensions(cacheWidth, cacheHeight);
+        DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         ImageProvider provider = scale.HasValue
             ? new ExactAssetImage(name, scale.Value, bundle, package)
             : new AssetImage(name, bundle, package);
@@ -268,7 +266,7 @@ public class Image : StatefulWidget
         FilterQuality filterQuality = FilterQuality.Medium,
         Key? key = null)
     {
-        ValidateCacheDimensions(cacheWidth, cacheHeight);
+        DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         return new Image(
             image: ResizeImage.ResizeIfNeeded(cacheWidth, cacheHeight, new MemoryImage(bytes, scale)),
             frameBuilder: frameBuilder,
@@ -293,55 +291,57 @@ public class Image : StatefulWidget
 
     public override State CreateState() => new ImageState();
 
-    private static void ValidateCacheDimensions(int? cacheWidth, int? cacheHeight)
+    private static void DebugCheckCacheDimensions(int? cacheWidth, int? cacheHeight)
     {
-        if (cacheWidth is <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cacheWidth));
-        }
-
-        if (cacheHeight is <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cacheHeight));
-        }
+        DebugAssertions.Assert(cacheWidth is null or > 0, "cacheWidth == null || cacheWidth > 0");
+        DebugAssertions.Assert(cacheHeight is null or > 0, "cacheHeight == null || cacheHeight > 0");
     }
 
-    private static void ValidateDimension(double? value, string parameterName)
-    {
-        if (value.HasValue && (!double.IsFinite(value.Value) || value.Value < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Image dimensions must be finite and non-negative.");
-        }
-    }
-
-    private sealed class ImageState : State<Image>
+    private sealed class ImageState : State<Image>, WidgetsBindingObserver
     {
         private ImageStream? _imageStream;
-        private ImageStreamListener? _imageStreamListener;
         private ImageInfo? _imageInfo;
         private ImageChunkEvent? _loadingProgress;
-        private Exception? _lastException;
-        private System.Diagnostics.StackTrace? _lastStack;
+        private bool _isListeningToStream;
+        private bool _invertColors;
         private int? _frameNumber;
         private bool _wasSynchronouslyLoaded;
-        private bool _isListeningToStream;
-        private bool _isPaused;
-        private ImageStreamCompleterHandle? _completerHandle;
         private DisposableBuildContext<State<Image>>? _scrollAwareContext;
+        private Exception? _lastException;
+        private System.Diagnostics.StackTrace? _lastStack;
+        private ImageStreamCompleterHandle? _completerHandle;
+        private ImageStreamListener? _imageStreamListener;
 
-        private Image CurrentWidget => (Image)StateWidget;
+        /// True when animations are disabled and the image should not update, such as when
+        /// `TickerMode` is disabled or `MediaQueryData.DisableAnimations` is true.
+        private bool _isPaused;
 
         public override void InitState()
         {
             base.InitState();
+            WidgetsBinding.Instance.AddObserver(this);
             _scrollAwareContext = new DisposableBuildContext<State<Image>>(this);
+        }
+
+        public override void Dispose()
+        {
+            DebugAssertions.Assert(_imageStream is not null);
+            WidgetsBinding.Instance.RemoveObserver(this);
+            StopListeningToStream();
+            _completerHandle?.Dispose();
+            _scrollAwareContext!.Dispose();
+            ReplaceImage(info: null);
+            base.Dispose();
         }
 
         public override void DidChangeDependencies()
         {
+            UpdateInvertColors();
             ResolveImage();
+
             _isPaused = !TickerMode.Of(Context) || (MediaQuery.MaybeDisableAnimationsOf(Context) ?? false);
-            if (_isPaused && _frameNumber.HasValue)
+
+            if (_isPaused && _frameNumber is not null)
             {
                 StopListeningToStream(keepStreamAlive: true);
             }
@@ -349,125 +349,93 @@ public class Image : StatefulWidget
             {
                 ListenToStream();
             }
+
+            base.DidChangeDependencies();
         }
 
         public override void DidUpdateWidget(Image oldWidget)
         {
-            var oldImage = (Image)oldWidget;
-            if (_isListeningToStream
-                && (CurrentWidget.LoadingBuilder is null) != (oldImage.LoadingBuilder is null))
+            base.DidUpdateWidget(oldWidget);
+            if (_isListeningToStream && (Widget.LoadingBuilder is null) != (oldWidget.LoadingBuilder is null))
             {
                 ImageStreamListener oldListener = GetListener();
-                _imageStreamListener = null;
-                _imageStream!.AddListener(GetListener());
+                _imageStream!.AddListener(GetListener(recreateListener: true));
                 _imageStream.RemoveListener(oldListener);
             }
 
-            if (!Equals(CurrentWidget.ImageProvider, oldImage.ImageProvider))
+            if (!Equals(Widget.ImageProvider, oldWidget.ImageProvider))
             {
                 ResolveImage();
                 ListenToStream();
             }
         }
 
+        public void DidChangeAccessibilityFeatures()
+        {
+            SetState(UpdateInvertColors);
+        }
+
         public override void Reassemble()
         {
-            ResolveImage();
+            ResolveImage(); // in case the image cache was flushed
+            base.Reassemble();
         }
 
-        public override Widget Build(BuildContext context)
+        private void UpdateInvertColors()
         {
-            if (_lastException is not null && CurrentWidget.ErrorBuilder is not null)
-            {
-                return CurrentWidget.ErrorBuilder(context, _lastException, _lastStack);
-            }
-
-            Widget result = new RawImage(
-                image: _imageInfo?.Image,
-                debugImageLabel: _imageInfo?.DebugLabel,
-                width: CurrentWidget.Width,
-                height: CurrentWidget.Height,
-                scale: _imageInfo?.Scale ?? 1.0,
-                color: CurrentWidget.Color,
-                opacity: CurrentWidget.Opacity,
-                colorBlendMode: CurrentWidget.ColorBlendMode,
-                fit: CurrentWidget.Fit,
-                alignment: CurrentWidget.Alignment,
-                repeat: CurrentWidget.Repeat,
-                centerSlice: CurrentWidget.CenterSlice,
-                matchTextDirection: CurrentWidget.MatchTextDirection,
-                invertColors: MediaQuery.MaybeInvertColorsOf(context) ?? false,
-                isAntiAlias: CurrentWidget.IsAntiAlias,
-                filterQuality: CurrentWidget.FilterQuality);
-
-            if (!CurrentWidget.ExcludeFromSemantics)
-            {
-                result = new Semantics(
-                    child: result,
-                    label: CurrentWidget.SemanticLabel ?? string.Empty,
-                    image: true,
-                    container: CurrentWidget.SemanticLabel is not null);
-            }
-
-            if (CurrentWidget.FrameBuilder is not null)
-            {
-                result = CurrentWidget.FrameBuilder(
-                    context,
-                    result,
-                    _frameNumber,
-                    _wasSynchronouslyLoaded);
-            }
-
-            if (CurrentWidget.LoadingBuilder is not null)
-            {
-                result = CurrentWidget.LoadingBuilder(context, result, _loadingProgress);
-            }
-
-            return result;
-        }
-
-        public override void Dispose()
-        {
-            StopListeningToStream();
-            _completerHandle?.Dispose();
-            _completerHandle = null;
-            _scrollAwareContext!.Dispose();
-            ReplaceImage(null);
-
-            base.Dispose();
+            _invertColors = MediaQuery.MaybeInvertColorsOf(Context)
+                ?? SemanticsBinding.Instance.AccessibilityFeatures.InvertColors;
         }
 
         private void ResolveImage()
         {
-            var configuration = ImageConfigurationUtils.CreateLocalImageConfiguration(
+            var provider = new ScrollAwareImageProvider(_scrollAwareContext!, Widget.ImageProvider);
+            ImageStream newStream = provider.Resolve(ImageConfigurationUtils.CreateLocalImageConfiguration(
                 Context,
-                CurrentWidget.Width.HasValue && CurrentWidget.Height.HasValue
-                    ? new Size(CurrentWidget.Width.Value, CurrentWidget.Height.Value)
-                    : null);
-            var provider = new ScrollAwareImageProvider(_scrollAwareContext!, CurrentWidget.ImageProvider);
-            UpdateSourceStream(provider.Resolve(configuration));
+                size: Widget is { Width: { } width, Height: { } height } ? new Size(width, height) : null));
+            UpdateSourceStream(newStream);
         }
 
-        private ImageStreamListener GetListener()
+        private ImageStreamListener GetListener(bool recreateListener = false)
         {
-            return _imageStreamListener ??= new ImageStreamListener(
-                OnImage: HandleImageFrame,
-                OnChunk: CurrentWidget.LoadingBuilder is null ? null : HandleImageChunk,
-                OnError: CurrentWidget.ErrorBuilder is null ? null : HandleImageError,
-                // Only suppress error reporting when errorBuilder is provided.
-                ReportErrors: CurrentWidget.ErrorBuilder is null);
+            if (_imageStreamListener is null || recreateListener)
+            {
+                _lastException = null;
+                _lastStack = null;
+                _imageStreamListener = new ImageStreamListener(
+                    HandleImageFrame,
+                    OnChunk: Widget.LoadingBuilder is null ? null : HandleImageChunk,
+                    OnError: Widget.ErrorBuilder is not null || Constants.KDebugMode ? HandleImageError : null,
+                    // Only suppress error reporting when errorBuilder is provided.
+                    ReportErrors: Widget.ErrorBuilder is null);
+            }
+
+            return _imageStreamListener;
+        }
+
+        private void HandleImageError(Exception error, System.Diagnostics.StackTrace? stackTrace)
+        {
+            SetState(() =>
+            {
+                _lastException = error;
+                _lastStack = stackTrace;
+            });
+            if (Constants.KDebugMode && Widget.ErrorBuilder is null)
+            {
+                throw error; // Ensures the error message is printed to the console.
+            }
         }
 
         private void HandleImageFrame(ImageInfo imageInfo, bool synchronousCall)
         {
             SetState(() =>
             {
-                ReplaceImage(imageInfo);
+                ReplaceImage(info: imageInfo);
                 _loadingProgress = null;
                 _lastException = null;
                 _lastStack = null;
-                _frameNumber = _frameNumber.HasValue ? _frameNumber.Value + 1 : 0;
-                _wasSynchronouslyLoaded |= synchronousCall;
+                _frameNumber = _frameNumber is null ? 0 : _frameNumber + 1;
+                _wasSynchronouslyLoaded = _wasSynchronouslyLoaded | synchronousCall;
             });
             if (_isPaused)
             {
@@ -477,6 +445,7 @@ public class Image : StatefulWidget
 
         private void HandleImageChunk(ImageChunkEvent @event)
         {
+            DebugAssertions.Assert(Widget.LoadingBuilder is not null);
             SetState(() =>
             {
                 _loadingProgress = @event;
@@ -485,25 +454,21 @@ public class Image : StatefulWidget
             });
         }
 
-        private void HandleImageError(Exception exception, System.Diagnostics.StackTrace? stackTrace)
-        {
-            SetState(() =>
-            {
-                _lastException = exception;
-                _lastStack = stackTrace;
-            });
-        }
-
         private void ReplaceImage(ImageInfo? info)
         {
-            ImageInfo? oldImage = _imageInfo;
-            _imageInfo = info;
-            if (oldImage is not null)
+            ImageInfo? oldImageInfo = _imageInfo;
+            if (oldImageInfo is not null)
             {
-                SchedulerBinding.Instance.AddPostFrameCallback(_ => oldImage.Dispose());
+                SchedulerBinding.Instance.AddPostFrameCallback(
+                    _ => oldImageInfo.Dispose(),
+                    debugLabel: "Image.disposeOldInfo");
             }
+
+            _imageInfo = info;
         }
 
+        // Updates _imageStream to newStream, and moves the stream listener registration from the old
+        // stream to the new stream (if a listener was registered).
         private void UpdateSourceStream(ImageStream newStream)
         {
             if (Equals(_imageStream?.Key, newStream.Key))
@@ -516,18 +481,19 @@ public class Image : StatefulWidget
                 _imageStream!.RemoveListener(GetListener());
             }
 
-            if (!CurrentWidget.GaplessPlayback)
+            if (!Widget.GaplessPlayback)
             {
-                ReplaceImage(null);
+                SetState(() => ReplaceImage(info: null));
             }
 
-            _loadingProgress = null;
-            _lastException = null;
-            _lastStack = null;
-            _frameNumber = null;
-            _wasSynchronouslyLoaded = false;
+            SetState(() =>
+            {
+                _loadingProgress = null;
+                _frameNumber = null;
+                _wasSynchronouslyLoaded = false;
+            });
+
             _imageStream = newStream;
-            _imageStreamListener = null;
             if (_isListeningToStream)
             {
                 _imageStream.AddListener(GetListener());
@@ -547,6 +513,12 @@ public class Image : StatefulWidget
             _completerHandle = null;
         }
 
+        /// Stops listening to the image stream, if this state object has attached a listener.
+        ///
+        /// If the listener from this state is the last listener on the stream, the stream will be
+        /// disposed. To keep the stream alive, set `keepStreamAlive` to true, which creates an
+        /// `ImageStreamCompleterHandle` to keep the completer alive and is compatible with the
+        /// `TickerMode` being off.
         private void StopListeningToStream(bool keepStreamAlive = false)
         {
             if (!_isListeningToStream)
@@ -559,13 +531,107 @@ public class Image : StatefulWidget
                 _completerHandle = _imageStream.Completer.KeepAlive();
             }
 
-            if (_imageStream?.Completer is not null && CurrentWidget.ErrorBuilder is not null)
+            // It's almost time to remove the last listener, which triggers the disposal. But before
+            // that, add an ephemeral listener to potentially suppress errors: an app that provides an
+            // errorBuilder expects the widget to never report errors through FlutterError, and a stream
+            // that fails after the disposal has no listener left to suppress them. The ephemeral
+            // listener does not hinder the disposal (https://github.com/flutter/flutter/issues/97077).
+            if (_imageStream!.Completer is not null && Widget.ErrorBuilder is not null)
             {
-                _imageStream.Completer.AddEphemeralErrorListener((_, _) => { });
+                _imageStream.Completer.AddEphemeralErrorListener((_, _) =>
+                {
+                    // Intentionally blank.
+                });
             }
 
-            _imageStream!.RemoveListener(GetListener());
+            _imageStream.RemoveListener(GetListener());
             _isListeningToStream = false;
+        }
+
+        private static Widget DebugBuildErrorWidget(Exception error)
+        {
+            return new Stack(
+                alignment: Rendering.Alignment.Center,
+                children:
+                [
+                    Positioned.Fill(child: new Placeholder(color: new Color(0xCF8D021F))),
+                    new Padding(
+                        insets: EdgeInsets.All(4.0),
+                        child: new FittedBox(
+                            child: new Text(
+                                error.ToString(),
+                                textAlign: TextAlign.Center,
+                                textDirection: TextDirection.Ltr,
+                                style: new TextStyle(Shadows: [new Shadow(blurRadius: 1.0)])))),
+                ]);
+        }
+
+        public override Widget Build(BuildContext context)
+        {
+            if (_lastException is not null)
+            {
+                if (Widget.ErrorBuilder is not null)
+                {
+                    return Widget.ErrorBuilder(context, _lastException, _lastStack);
+                }
+
+                if (Constants.KDebugMode)
+                {
+                    return DebugBuildErrorWidget(_lastException);
+                }
+            }
+
+            Widget result = new RawImage(
+                // Do not clone the image, because RawImage is a stateless wrapper. The image will be
+                // disposed by this state object when it is not needed anymore, such as when it is
+                // unmounted or when the image stream pushes a new image.
+                image: _imageInfo?.Image,
+                debugImageLabel: _imageInfo?.DebugLabel,
+                width: Widget.Width,
+                height: Widget.Height,
+                scale: _imageInfo?.Scale ?? 1.0,
+                color: Widget.Color,
+                opacity: Widget.Opacity,
+                colorBlendMode: Widget.ColorBlendMode,
+                fit: Widget.Fit,
+                alignment: Widget.Alignment,
+                repeat: Widget.Repeat,
+                centerSlice: Widget.CenterSlice,
+                matchTextDirection: Widget.MatchTextDirection,
+                invertColors: _invertColors,
+                isAntiAlias: Widget.IsAntiAlias,
+                filterQuality: Widget.FilterQuality);
+
+            if (!Widget.ExcludeFromSemantics)
+            {
+                result = new Semantics(
+                    container: Widget.SemanticLabel is not null,
+                    image: true,
+                    label: Widget.SemanticLabel ?? string.Empty,
+                    child: result);
+            }
+
+            if (Widget.FrameBuilder is not null)
+            {
+                result = Widget.FrameBuilder(context, result, _frameNumber, _wasSynchronouslyLoaded);
+            }
+
+            if (Widget.LoadingBuilder is not null)
+            {
+                result = Widget.LoadingBuilder(context, result, _loadingProgress);
+            }
+
+            return result;
+        }
+
+        public override void DebugFillProperties(DiagnosticPropertiesBuilder description)
+        {
+            base.DebugFillProperties(description);
+            description.Add(new DiagnosticsProperty<ImageStream>("stream", _imageStream));
+            description.Add(new DiagnosticsProperty<ImageInfo>("pixels", _imageInfo));
+            description.Add(new DiagnosticsProperty<ImageChunkEvent>("loadingProgress", _loadingProgress));
+            description.Add(new DiagnosticsProperty<int?>("frameNumber", _frameNumber));
+            description.Add(new DiagnosticsProperty<bool>("wasSynchronouslyLoaded", _wasSynchronouslyLoaded));
         }
     }
 
@@ -622,7 +688,7 @@ public class RawImage : LeafRenderObjectWidget
         DebugImageLabel = debugImageLabel;
         Width = width;
         Height = height;
-        Scale = MemoryImage.ValidateScale(scale);
+        Scale = scale;
         Color = color;
         Opacity = opacity;
         ColorBlendMode = colorBlendMode;
@@ -655,8 +721,12 @@ public class RawImage : LeafRenderObjectWidget
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
+        DebugAssertions.Assert(
+            (!MatchTextDirection && !Alignment.IsDirectional)
+            || WidgetsDebug.DebugCheckHasDirectionality(context));
+        DebugCheckImage();
         return new RenderImage(
-            image: Image,
+            image: Image?.Clone(),
             debugImageLabel: DebugImageLabel,
             width: Width,
             height: Height,
@@ -675,10 +745,15 @@ public class RawImage : LeafRenderObjectWidget
             filterQuality: FilterQuality);
     }
 
+    private void DebugCheckImage() => DebugAssertions.Assert(
+        Image?.DebugGetOpenHandleStackTraces() is not { Count: 0 },
+        "Creator of a RawImage disposed of the image when the RawImage still needed it.");
+
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
+        DebugCheckImage();
         var image = (RenderImage)renderObject;
-        image.Image = Image;
+        image.Image = Image?.Clone();
         image.DebugImageLabel = DebugImageLabel;
         image.Width = Width;
         image.Height = Height;
@@ -695,6 +770,12 @@ public class RawImage : LeafRenderObjectWidget
         image.InvertColors = InvertColors;
         image.IsAntiAlias = IsAntiAlias;
         image.FilterQuality = FilterQuality;
+    }
+
+    public override void DidUnmountRenderObject(RenderObject renderObject)
+    {
+        // Have the render object dispose its image handle.
+        ((RenderImage)renderObject).Image = null;
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
