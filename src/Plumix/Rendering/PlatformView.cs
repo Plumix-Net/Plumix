@@ -136,7 +136,7 @@ public class RenderAndroidView : PlatformViewRenderBox
         set
         {
             var controller = (AndroidViewController)value;
-            Debug.Assert(!_isDisposed);
+            DebugAssertions.Assert(!_isDisposed);
             if (ReferenceEquals(_viewController, controller))
             {
                 return;
@@ -174,7 +174,7 @@ public class RenderAndroidView : PlatformViewRenderBox
 
     private void OnPlatformViewCreated(int id)
     {
-        Debug.Assert(!_isDisposed);
+        DebugAssertions.Assert(!_isDisposed);
         MarkNeedsSemanticsUpdate();
     }
 
@@ -496,7 +496,7 @@ public class RenderUiKitView : RenderDarwinPlatformView<UiKitViewController>, IN
     public override void UpdateGestureRecognizers(
         IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizers)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             PlatformViewFactories.FactoriesTypeSet(gestureRecognizers).Count == gestureRecognizers.Count,
             PlatformViewFactories.DuplicateFactoriesMessage);
         if (PlatformViewFactories.FactoryTypesSetEquals(
@@ -762,7 +762,7 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
         PlatformViewHitTestBehavior hitTestBehavior,
         IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizers)
     {
-        Debug.Assert(controller.ViewId > -1);
+        DebugAssertions.Assert(controller.ViewId > -1);
         _controller = controller;
         HitTestBehavior = hitTestBehavior;
         UpdateGestureRecognizers(gestureRecognizers);
@@ -774,7 +774,7 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
         get => _controller;
         set
         {
-            Debug.Assert(value.ViewId > -1);
+            DebugAssertions.Assert(value.ViewId > -1);
 
             if (ReferenceEquals(_controller, value))
             {
@@ -854,7 +854,7 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
         IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizers,
         Func<PointerEvent, Task> handlePointerEvent)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             PlatformViewFactories.FactoriesTypeSet(gestureRecognizers).Count == gestureRecognizers.Count,
             PlatformViewFactories.DuplicateFactoriesMessage);
         if (PlatformViewFactories.FactoryTypesSetEquals(

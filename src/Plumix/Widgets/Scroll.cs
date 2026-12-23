@@ -588,7 +588,6 @@ public class ScrollController : ChangeNotifier
 
     public ScrollController(
         double initialScrollOffset = 0.0,
-        ScrollPhysics? physics = null,
         bool keepScrollOffset = true,
         string? debugLabel = null,
         Action<ScrollPosition>? onAttach = null,
@@ -604,7 +603,6 @@ public class ScrollController : ChangeNotifier
         DebugLabel = debugLabel;
         OnAttach = onAttach;
         OnDetach = onDetach;
-        Physics = physics ?? new ClampingScrollPhysics();
     }
 
     /// <summary>The initial value to use for <see cref="Offset"/>.</summary>
@@ -622,20 +620,27 @@ public class ScrollController : ChangeNotifier
     /// <summary>Called when a <see cref="ScrollPosition"/> is detached from the scroll controller.</summary>
     public Action<ScrollPosition>? OnDetach { get; }
 
-    public ScrollPhysics Physics { get; }
-
     public bool HasClients => _positions.Count > 0;
 
     public IReadOnlyList<ScrollPosition> Positions => _positions;
 
-    public double Offset => _positions.Count == 0 ? InitialScrollOffset : _positions[0].Pixels;
+    /// <summary>
+    /// The current scroll offset of the scrollable widget. Requires the controller to be controlling exactly
+    /// one scrollable widget.
+    /// </summary>
+    public double Offset => Position.Pixels;
 
     internal ScrollPosition? PrimaryPosition => _positions.Count == 0 ? null : _positions[0];
 
-    public ScrollPosition Position => _positions.Count == 1
-        ? _positions[0]
-        : throw new InvalidOperationException(
-            $"ScrollController.Position requires exactly one attached ScrollPosition; found {_positions.Count}.");
+    public ScrollPosition Position
+    {
+        get
+        {
+            DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
+            DebugAssertions.Assert(_positions.Count == 1, "ScrollController attached to multiple scroll views.");
+            return _positions.Single();
+        }
+    }
 
     /// <summary>
     /// Creates a <see cref="ScrollPosition"/> for use by a <see cref="Scrollable"/> widget.
@@ -668,11 +673,7 @@ public class ScrollController : ChangeNotifier
     /// <summary>Register the given position with this controller.</summary>
     public virtual void Attach(ScrollPosition position)
     {
-        if (_positions.Contains(position))
-        {
-            return;
-        }
-
+        DebugAssertions.Assert(!_positions.Contains(position));
         _positions.Add(position);
         position.AddListener(NotifyListeners);
         OnAttach?.Invoke(position);
@@ -681,11 +682,7 @@ public class ScrollController : ChangeNotifier
     /// <summary>Unregister the given position with this controller.</summary>
     public virtual void Detach(ScrollPosition position)
     {
-        if (!_positions.Contains(position))
-        {
-            return;
-        }
-
+        DebugAssertions.Assert(_positions.Contains(position));
         OnDetach?.Invoke(position);
         position.RemoveListener(NotifyListeners);
         _positions.Remove(position);
@@ -693,7 +690,8 @@ public class ScrollController : ChangeNotifier
 
     public void JumpTo(double value)
     {
-        foreach (var position in _positions.ToArray())
+        DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
+        foreach (ScrollPosition position in _positions.ToArray())
         {
             position.JumpTo(value);
         }
@@ -703,8 +701,9 @@ public class ScrollController : ChangeNotifier
     /// Animates the position from its current value to the given value. The returned task completes when the
     /// animation ends, whether it completed successfully or whether it was interrupted prematurely.
     /// </summary>
-    public Task AnimateTo(double offset, TimeSpan duration, Curve? curve = null)
+    public Task AnimateTo(double offset, TimeSpan duration, Curve curve)
     {
+        DebugAssertions.Assert(_positions.Count != 0, "ScrollController not attached to any scroll views.");
         ScrollPosition[] positions = _positions.ToArray();
         return Task.WhenAll(positions.Select(position => position.AnimateTo(offset, duration, curve)));
     }
@@ -716,7 +715,6 @@ public class ScrollController : ChangeNotifier
             position.RemoveListener(NotifyListeners);
         }
 
-        _positions.Clear();
         base.Dispose();
     }
 
@@ -897,7 +895,8 @@ public class SliverIgnorePointer : SingleChildRenderObjectWidget
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", Ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>("ignoringSemantics", IgnoringSemantics, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "ignoringSemantics", IgnoringSemantics, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -1090,7 +1089,7 @@ public class KeepAlive : ParentDataWidget<IKeepAliveParentData>
 
     public override void ApplyParentData(RenderObject renderObject)
     {
-        Debug.Assert(renderObject.parentData is IKeepAliveParentData);
+        DebugAssertions.Assert(renderObject.parentData is IKeepAliveParentData);
         var parentData = (IKeepAliveParentData)renderObject.parentData!;
         if (parentData.KeepAlive == Value)
         {
@@ -1154,7 +1153,7 @@ public abstract class SliverMultiBoxAdaptorWidget : SliverWithKeepAliveWidget
         double leadingScrollOffset,
         double trailingScrollOffset)
     {
-        Debug.Assert(lastIndex >= firstIndex);
+        DebugAssertions.Assert(lastIndex >= firstIndex);
         return Delegate.EstimateMaxScrollOffset(
             firstIndex,
             lastIndex,
@@ -1302,13 +1301,13 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public void DidStartLayout()
     {
-        Debug.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(DebugAssertChildListLocked());
     }
 
     /// <inheritdoc />
     public void DidFinishLayout()
     {
-        Debug.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(DebugAssertChildListLocked());
         int firstIndex = _childElements.Count == 0 ? 0 : _childElements.Keys.First();
         int lastIndex = _childElements.Count == 0 ? 0 : _childElements.Keys.Last();
         TypedWidget.Delegate.DidFinishLayout(firstIndex, lastIndex);
@@ -1317,7 +1316,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public bool DebugAssertChildListLocked()
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         return true;
     }
 
@@ -1347,7 +1346,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
         base.PerformRebuild();
         _currentBeforeChild = null;
         bool childrenUpdated = false;
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         try
         {
             var newChildren = new SortedDictionary<int, Element?>();
@@ -1485,7 +1484,7 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
 
     public override void VisitChildren(Action<Element> visitor)
     {
-        Debug.Assert(_childElements.Values.All(static child => child is not null));
+        DebugAssertions.Assert(_childElements.Values.All(static child => child is not null));
         foreach (Element child in _childElements.Values.Select(static child => child!).ToArray())
         {
             visitor(child);
@@ -1531,13 +1530,13 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     /// <inheritdoc />
     public void CreateChild(int index, RenderBox? after)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
         Owner!.BuildScope(
             this,
             () =>
             {
                 bool insertFirst = after is null;
-                Debug.Assert(insertFirst || _childElements[index - 1] is not null);
+                DebugAssertions.Assert(insertFirst || _childElements[index - 1] is not null);
                 _currentBeforeChild = insertFirst ? null : (RenderBox?)_childElements[index - 1]!.RenderObject;
                 Element? newChild;
                 try
@@ -1567,18 +1566,18 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
     public void RemoveChild(RenderBox child)
     {
         int index = TypedRenderObject.IndexOf(child);
-        Debug.Assert(_currentlyUpdatingChildIndex is null);
-        Debug.Assert(index >= 0);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is null);
+        DebugAssertions.Assert(index >= 0);
         Owner!.BuildScope(
             this,
             () =>
             {
-                Debug.Assert(_childElements.ContainsKey(index));
+                DebugAssertions.Assert(_childElements.ContainsKey(index));
                 try
                 {
                     _currentlyUpdatingChildIndex = index;
                     Element? result = UpdateChild(_childElements[index], null, index);
-                    Debug.Assert(result is null);
+                    DebugAssertions.Assert(result is null);
                 }
                 finally
                 {
@@ -1586,14 +1585,14 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
                 }
 
                 _childElements.Remove(index);
-                Debug.Assert(!_childElements.ContainsKey(index));
+                DebugAssertions.Assert(!_childElements.ContainsKey(index));
             });
     }
 
     /// <inheritdoc />
     public virtual void DidAdoptChild(RenderBox child)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is not null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is not null);
         var childParentData = (SliverMultiBoxAdaptorParentData)child.parentData!;
         childParentData.Index = _currentlyUpdatingChildIndex;
     }
@@ -1606,20 +1605,20 @@ internal class SliverMultiBoxAdaptorElement : RenderObjectElement, IRenderSliver
 
     public override void InsertRenderObjectChild(RenderObject child, object? slot)
     {
-        Debug.Assert(Equals(_currentlyUpdatingChildIndex, slot));
+        DebugAssertions.Assert(Equals(_currentlyUpdatingChildIndex, slot));
         TypedRenderObject.Insert((RenderBox)child, _currentBeforeChild);
-        Debug.Assert(Equals(slot, ((SliverMultiBoxAdaptorParentData)child.parentData!).Index));
+        DebugAssertions.Assert(Equals(slot, ((SliverMultiBoxAdaptorParentData)child.parentData!).Index));
     }
 
     public override void MoveRenderObjectChild(RenderObject child, object? oldSlot, object? newSlot)
     {
-        Debug.Assert(Equals(_currentlyUpdatingChildIndex, newSlot));
+        DebugAssertions.Assert(Equals(_currentlyUpdatingChildIndex, newSlot));
         TypedRenderObject.Move((RenderBox)child, _currentBeforeChild);
     }
 
     public override void RemoveRenderObjectChild(RenderObject child, object? slot)
     {
-        Debug.Assert(_currentlyUpdatingChildIndex is not null);
+        DebugAssertions.Assert(_currentlyUpdatingChildIndex is not null);
         TypedRenderObject.Remove((RenderBox)child);
     }
 }

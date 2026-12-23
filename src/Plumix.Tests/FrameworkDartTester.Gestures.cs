@@ -2,6 +2,7 @@ using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
+using Xunit;
 using Xunit.Sdk;
 
 // C#-only test infrastructure: the gesture half of flutter_test's `WidgetController`
@@ -39,7 +40,7 @@ internal sealed partial class FrameworkDartTester
     public bool HasRunningAnimations => SchedulerBinding.Instance.TransientCallbackCount > 0;
 
     /// <summary>Dart's <c>tester.layers</c>: every layer of the layer tree, depth first.</summary>
-    public IEnumerable<Layer> Layers
+    public List<Layer> Layers
     {
         get
         {
@@ -55,7 +56,7 @@ internal sealed partial class FrameworkDartTester
                 }
             }
 
-            return Walk(RenderView.DebugLayer!);
+            return [.. Walk(RenderView.DebugLayer!)];
         }
     }
 
@@ -449,15 +450,28 @@ internal sealed partial class FrameworkDartTester
 /// </summary>
 internal sealed class TestPointer
 {
-    private readonly FrameworkDartTester _tester;
+    private readonly DateTime _origin;
+    private readonly int _viewId;
     private Offset? _pan;
 
     public TestPointer(FrameworkDartTester tester, int pointer = 1, PointerDeviceKind kind = PointerDeviceKind.Touch)
+        : this(pointer, kind)
     {
-        _tester = tester;
+        _origin = FrameworkDartTester.EventTimeOrigin;
+        _viewId = tester.View.ViewId;
+    }
+
+    /// <summary>A pointer whose events go to recognizers directly, with time stamps from zero as in Dart.</summary>
+    public TestPointer(
+        int pointer = 1,
+        PointerDeviceKind kind = PointerDeviceKind.Touch,
+        int? device = null,
+        PointerButtons buttons = PointerButtons.Primary)
+    {
         Pointer = pointer;
         Kind = kind;
-        Device = kind == PointerDeviceKind.Mouse ? 1 : 0;
+        Device = device ?? (kind == PointerDeviceKind.Mouse ? 1 : 0);
+        Buttons = buttons;
     }
 
     public int Pointer { get; }
@@ -466,8 +480,97 @@ internal sealed class TestPointer
 
     public int Device { get; }
 
+    public PointerButtons Buttons { get; private set; }
+
+    public bool IsDown { get; private set; }
+
     /// <summary>The last location the pointer was given.</summary>
     public Offset? Location { get; private set; }
+
+    /// <summary>Dart's <c>TestPointer.setDownInfo</c>: takes the state from an event made elsewhere.</summary>
+    public bool SetDownInfo(PointerEvent @event, Offset newLocation, PointerButtons? buttons = null)
+    {
+        Location = newLocation;
+        Buttons = buttons ?? Buttons;
+        switch (@event)
+        {
+            case PointerDownEvent:
+                Assert.False(IsDown);
+                IsDown = true;
+                break;
+            case PointerUpEvent or PointerCancelEvent:
+                Assert.True(IsDown);
+                IsDown = false;
+                break;
+        }
+
+        return IsDown;
+    }
+
+    /// <summary>Dart's <c>TestPointer.down</c>.</summary>
+    public PointerDownEvent Down(Offset newLocation, TimeSpan timeStamp = default, PointerButtons? buttons = null)
+    {
+        Assert.False(IsDown);
+        Assert.Null(_pan);
+        IsDown = true;
+        Location = newLocation;
+        Buttons = buttons ?? Buttons;
+        return new PointerDownEvent(
+            pointer: Pointer,
+            kind: Kind,
+            position: newLocation,
+            buttons: Buttons,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _viewId,
+            device: Device);
+    }
+
+    /// <summary>Dart's <c>TestPointer.move</c>.</summary>
+    public PointerMoveEvent Move(Offset newLocation, TimeSpan timeStamp = default, PointerButtons? buttons = null)
+    {
+        Assert.True(IsDown, "Move events can only be generated when the pointer is down.");
+        Assert.Null(_pan);
+        var delta = (Offset)(newLocation - Location!.Value);
+        Location = newLocation;
+        Buttons = buttons ?? Buttons;
+        return new PointerMoveEvent(
+            pointer: Pointer,
+            kind: Kind,
+            position: newLocation,
+            buttons: Buttons,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _viewId,
+            device: Device,
+            delta: delta);
+    }
+
+    /// <summary>Dart's <c>TestPointer.up</c>.</summary>
+    public PointerUpEvent Up(TimeSpan timeStamp = default)
+    {
+        Assert.True(IsDown);
+        IsDown = false;
+        return new PointerUpEvent(
+            pointer: Pointer,
+            kind: Kind,
+            position: Location!.Value,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _viewId,
+            device: Device);
+    }
+
+    /// <summary>Dart's <c>TestPointer.cancel</c>.</summary>
+    public PointerCancelEvent Cancel(TimeSpan timeStamp = default)
+    {
+        Assert.True(IsDown);
+        IsDown = false;
+        return new PointerCancelEvent(
+            pointer: Pointer,
+            kind: Kind,
+            position: Location!.Value,
+            timestampUtc: Stamp(timeStamp),
+            viewId: _viewId,
+            device: Device);
+    }
 
     /// <summary>Dart's <c>TestPointer.hover</c>.</summary>
     public PointerHoverEvent Hover(Offset newLocation, TimeSpan timeStamp = default)
@@ -480,7 +583,7 @@ internal sealed class TestPointer
             position: newLocation,
             delta: delta,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -493,7 +596,7 @@ internal sealed class TestPointer
             position: location,
             scrollDelta: new Offset(scrollDelta.Dx, scrollDelta.Dy),
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -505,7 +608,7 @@ internal sealed class TestPointer
             kind: Kind,
             position: Location ?? default,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -517,7 +620,7 @@ internal sealed class TestPointer
             kind: Kind,
             position: location,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -530,7 +633,7 @@ internal sealed class TestPointer
             position: location,
             scale: scale,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -543,7 +646,7 @@ internal sealed class TestPointer
             pointer: Pointer,
             position: location,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -566,7 +669,7 @@ internal sealed class TestPointer
             panDelta: new Offset(pan.Dx - previousPan.Dx, pan.Dy - previousPan.Dy),
             scale: scale,
             rotation: rotation,
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
@@ -578,11 +681,11 @@ internal sealed class TestPointer
             pointer: Pointer,
             position: Location ?? default,
             timestampUtc: Stamp(timeStamp),
-            viewId: _tester.View.ViewId,
+            viewId: _viewId,
             device: Device);
     }
 
-    private static DateTime Stamp(TimeSpan timeStamp) => FrameworkDartTester.EventTimeOrigin + timeStamp;
+    private DateTime Stamp(TimeSpan timeStamp) => _origin + timeStamp;
 }
 
 /// <summary>
@@ -599,9 +702,8 @@ internal sealed class TestGesture
     private Offset? _pan;
 
     /// <remarks>
-    /// Every gesture gets its own device unless <paramref name="device"/> names one. Dart puts all mouse
-    /// gestures on device 1, so a test that moves the mouse with several gestures passes 1 here; such a gesture
-    /// does not add its device on the first move either.
+    /// A mouse is device 1 and every other pointer device 0, as Dart's <c>TestPointer</c> defaults them. A gesture
+    /// whose <paramref name="device"/> is given does not add its device on the first move.
     /// </remarks>
     public TestGesture(
         FrameworkDartTester tester,
@@ -614,7 +716,7 @@ internal sealed class TestGesture
         Pointer = pointer;
         _kind = kind;
         _buttons = buttons;
-        Device = device ?? pointer;
+        Device = device ?? (kind == PointerDeviceKind.Mouse ? 1 : 0);
         _isAdded = device is not null;
     }
 

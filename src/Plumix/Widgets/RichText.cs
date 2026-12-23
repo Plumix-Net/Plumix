@@ -122,28 +122,27 @@ public class RichText : MultiChildRenderObjectWidget
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        var paragraph = new RenderParagraph(Text)
-        {
-            TextAlign = TextAlign,
-            TextDirection = TextDirection ?? Directionality.Of(context),
-            SoftWrap = SoftWrap,
-            Overflow = Overflow,
-            TextScaler = TextScaler,
-            MaxLines = MaxLines,
-            Locale = ResolveLocale(context),
-            StrutStyle = StrutStyle,
-            TextWidthBasis = TextWidthBasis,
-            TextHeightBehavior = TextHeightBehavior,
-            SelectionColor = SelectionColor,
-            Registrar = SelectionRegistrar,
-            DevicePixelRatio = GetDevicePixelRatio(context),
-        };
-
-        return paragraph;
+        DebugAssertions.Assert(TextDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(context));
+        return new RenderParagraph(
+            Text,
+            textAlign: TextAlign,
+            textDirection: TextDirection ?? Directionality.Of(context),
+            softWrap: SoftWrap,
+            overflow: Overflow,
+            textScaler: TextScaler,
+            maxLines: MaxLines,
+            strutStyle: StrutStyle,
+            textWidthBasis: TextWidthBasis,
+            textHeightBehavior: TextHeightBehavior,
+            locale: ResolveLocale(context),
+            registrar: SelectionRegistrar,
+            selectionColor: SelectionColor,
+            devicePixelRatio: GetDevicePixelRatio(context));
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
+        DebugAssertions.Assert(TextDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(context));
         var paragraph = (RenderParagraph)renderObject;
         paragraph.Text = Text;
         paragraph.TextAlign = TextAlign;

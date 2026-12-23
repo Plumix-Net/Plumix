@@ -231,8 +231,8 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     public virtual void Absorb(ScrollPosition other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        Debug.Assert(ReferenceEquals(other.Context, Context));
-        Debug.Assert(_pixels == null);
+        DebugAssertions.Assert(ReferenceEquals(other.Context, Context));
+        DebugAssertions.Assert(_pixels == null);
         if (other.HasContentDimensions)
         {
             _minScrollExtent = other.MinScrollExtent;
@@ -249,8 +249,8 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
             _viewportDimension = other.ViewportDimension;
         }
 
-        Debug.Assert(_activity == null);
-        Debug.Assert(other._activity != null);
+        DebugAssertions.Assert(_activity == null);
+        DebugAssertions.Assert(other._activity != null);
         _activity = other._activity;
         other._activity = null;
         if (other.GetType() != GetType())
@@ -272,15 +272,15 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </returns>
     public virtual double SetPixels(double newPixels)
     {
-        Debug.Assert(HasPixels);
-        Debug.Assert(
+        DebugAssertions.Assert(HasPixels);
+        DebugAssertions.Assert(
             SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks,
             "A scrollable's position should not change during the build, layout, and paint phases, "
             + "otherwise the rendering will be confused.");
         if (newPixels != Pixels)
         {
             double overscroll = ApplyBoundaryConditions(newPixels);
-            Debug.Assert(
+            DebugAssertions.Assert(
                 Math.Abs(overscroll) <= Math.Abs(newPixels - Pixels),
                 $"{GetType().Name}.ApplyBoundaryConditions returned invalid overscroll value.");
             double oldPixels = Pixels;
@@ -345,7 +345,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     protected void ForcePixels(double value)
     {
-        Debug.Assert(HasPixels);
+        DebugAssertions.Assert(HasPixels);
         _impliedVelocity = value - Pixels;
         _pixels = value;
         NotifyListeners();
@@ -402,7 +402,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     protected virtual void SaveOffset()
     {
-        Debug.Assert(HasPixels);
+        DebugAssertions.Assert(HasPixels);
         Context.SaveOffset(Pixels);
     }
 
@@ -413,7 +413,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     protected virtual double ApplyBoundaryConditions(double value)
     {
         double result = Physics.ApplyBoundaryConditions(this, value);
-        Debug.Assert(
+        DebugAssertions.Assert(
             Math.Abs(result) <= Math.Abs(value - Pixels),
             $"{Physics.GetType().Name}.ApplyBoundaryConditions returned invalid overscroll value. "
             + "The applyBoundaryConditions method is only supposed to reduce the possible range of "
@@ -439,7 +439,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// <summary>Whether the metrics that a <see cref="ScrollMetricsNotification"/> reports moved.</summary>
     private bool IsMetricsChanged()
     {
-        Debug.Assert(HaveDimensions);
+        DebugAssertions.Assert(HaveDimensions);
         IScrollMetrics currentMetrics = CopyWith();
         return _lastMetrics == null
                || !(currentMetrics.ExtentBefore == _lastMetrics.ExtentBefore
@@ -451,7 +451,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// <inheritdoc />
     public override bool ApplyContentDimensions(double minScrollExtent, double maxScrollExtent)
     {
-        Debug.Assert(HaveDimensions == (_lastMetrics != null));
+        DebugAssertions.Assert(HaveDimensions == (_lastMetrics != null));
         if (!NearEqual(_minScrollExtent, minScrollExtent, Tolerance.DefaultTolerance.Distance)
             || !NearEqual(_maxScrollExtent, maxScrollExtent, Tolerance.DefaultTolerance.Distance)
             || _didChangeViewportDimensionOrReceiveCorrection
@@ -478,14 +478,14 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
             _haveDimensions = true;
         }
 
-        Debug.Assert(HaveDimensions);
+        DebugAssertions.Assert(HaveDimensions);
         if (_pendingDimensions)
         {
             ApplyNewDimensions();
             _pendingDimensions = false;
         }
 
-        Debug.Assert(
+        DebugAssertions.Assert(
             !_didChangeViewportDimensionOrReceiveCorrection,
             "Use CorrectForNewDimensions() (and return true) to change the scroll offset during "
             + "ApplyContentDimensions().");
@@ -536,8 +536,8 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     protected virtual void ApplyNewDimensions()
     {
-        Debug.Assert(HasPixels);
-        Debug.Assert(_pendingDimensions);
+        DebugAssertions.Assert(HasPixels);
+        DebugAssertions.Assert(_pendingDimensions);
         Activity.ApplyNewDimensions();
         UpdateSemanticActions(); // will potentially request a semantics update.
     }
@@ -626,7 +626,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
         RenderObject? targetRenderObject = null)
     {
         ArgumentNullException.ThrowIfNull(target);
-        Debug.Assert(target.Attached);
+        DebugAssertions.Assert(target.Attached);
         IRenderAbstractViewport? viewport = RenderAbstractViewport.MaybeOf(target);
         if (viewport is null)
         {
@@ -828,7 +828,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     public void DidOverscrollBy(double value)
     {
-        Debug.Assert(Activity.IsScrolling);
+        DebugAssertions.Assert(Activity.IsScrolling);
         if (Context.NotificationContext is { } context)
         {
             Activity.DispatchOverscrollNotification(CopyWith(), context, value);
@@ -852,8 +852,8 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     public void DidUpdateScrollMetrics()
     {
-        Debug.Assert(SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks);
-        Debug.Assert(_haveScheduledUpdateNotification);
+        DebugAssertions.Assert(SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks);
+        DebugAssertions.Assert(_haveScheduledUpdateNotification);
         _haveScheduledUpdateNotification = false;
         if (Context.NotificationContext is { } context)
         {
@@ -866,7 +866,7 @@ public abstract class ScrollPosition : ViewportOffset, IScrollMetrics
     /// </summary>
     public virtual bool RecommendDeferredLoading(BuildContext context)
     {
-        Debug.Assert(CurrentActivity != null);
+        DebugAssertions.Assert(CurrentActivity != null);
         return Physics.RecommendDeferredLoading(
             Activity.Velocity + _impliedVelocity,
             CopyWith(),

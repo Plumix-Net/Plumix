@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -184,10 +185,10 @@ public sealed class DirectionalPositionedTableCellTests
         Assert.Equal(0, ((TableCellParentData)third.parentData!).offset.Dx);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Table_RequiresTextBaselineForDefaultBaselineAlignment()
     {
-        Assert.Throws<ArgumentException>(() => new Table(
+        Assert.Throws<AssertionError>(() => new Table(
             children: [],
             defaultVerticalAlignment: TableCellVerticalAlignment.Baseline));
     }

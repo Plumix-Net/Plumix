@@ -1226,7 +1226,7 @@ public sealed class SliderDartParityTestsB : IDisposable
         tester.AllElements().Select(element => element.FindRenderObject()).OfType<RenderSlider>().First();
 
     private static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     // Dart's `nearEqual` (physics/utils.dart).
     private static bool NearEqual(double a, double b, double epsilon) =>

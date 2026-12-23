@@ -636,7 +636,7 @@ public class TextSelectionOverlay : IDisposable
             return;
         }
 
-        Debug.Assert(Context.Mounted);
+        DebugAssertions.Assert(Context.Mounted);
         SelectionOverlay.ShowToolbar(context: Context, contextMenuBuilder: ContextMenuBuilder);
     }
 
@@ -645,7 +645,7 @@ public class TextSelectionOverlay : IDisposable
     public void ShowSpellCheckSuggestionsToolbar(WidgetBuilder spellCheckSuggestionsToolbarBuilder)
     {
         UpdateSelectionOverlay();
-        Debug.Assert(Context.Mounted);
+        DebugAssertions.Assert(Context.Mounted);
         SelectionOverlay.ShowSpellCheckSuggestionsToolbar(
             context: Context,
             builder: spellCheckSuggestionsToolbarBuilder);
@@ -869,7 +869,7 @@ public class TextSelectionOverlay : IDisposable
     private double? GetHandleDy(double dragDy, double handleDy)
     {
         double preferredLineHeight = RenderObject.PreferredLineHeight;
-        Debug.Assert(
+        DebugAssertions.Assert(
             double.IsFinite(preferredLineHeight),
             "Preferred line height is expected to always be finite.");
         if (preferredLineHeight <= 0.0 || !double.IsFinite(dragDy) || !double.IsFinite(handleDy))
@@ -911,7 +911,7 @@ public class TextSelectionOverlay : IDisposable
         if (IsApplePlatform)
         {
             // On Apple platforms, dragging the base handle makes it the extent.
-            Debug.Assert(_dragStartSelection is not null);
+            DebugAssertions.Assert(_dragStartSelection is not null);
             TextSelection dragStartSelection = _dragStartSelection!.Value;
             if (dragStartSelection.IsCollapsed)
             {
@@ -1016,7 +1016,7 @@ public class TextSelectionOverlay : IDisposable
         if (IsApplePlatform)
         {
             // On Apple platforms, dragging the base handle makes it the extent.
-            Debug.Assert(_dragStartSelection is not null);
+            DebugAssertions.Assert(_dragStartSelection is not null);
             TextSelection dragStartSelection = _dragStartSelection!.Value;
             if (dragStartSelection.IsCollapsed)
             {
@@ -1205,7 +1205,7 @@ public class SelectionOverlay : IDisposable
         Offset? toolbarLocation = null,
         TextMagnifierConfiguration? magnifierConfiguration = null)
     {
-        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         Context = context;
         DebugRequiredFor = debugRequiredFor;
         _startHandleType = startHandleType;
@@ -1369,7 +1369,7 @@ public class SelectionOverlay : IDisposable
 
     private void HandleStartHandleDragStart(DragStartDetails details)
     {
-        Debug.Assert(!_isDraggingStartHandle);
+        DebugAssertions.Assert(!_isDraggingStartHandle);
         // Calling OnStartHandleDragStart in Dart's SelectableRegion can hide the handles, but the
         // entry is only removed in the next frame. Skip gestures that arrive in between.
         if (_handles is null)
@@ -1484,7 +1484,7 @@ public class SelectionOverlay : IDisposable
 
     private void HandleEndHandleDragStart(DragStartDetails details)
     {
-        Debug.Assert(!_isDraggingEndHandle);
+        DebugAssertions.Assert(!_isDraggingEndHandle);
         // See HandleStartHandleDragStart.
         if (_handles is null)
         {

@@ -239,7 +239,7 @@ public sealed record ButtonStyle(
             IconColor: LerpColor(a?.IconColor, b?.IconColor, t),
             IconSize: LerpDouble(a?.IconSize, b?.IconSize, t),
             IconAlignment: t < 0.5 ? a?.IconAlignment : b?.IconAlignment,
-            Side: WidgetStateBorderSideLerp.Lerp(a?.Side, b?.Side, t),
+            Side: WidgetStateBorderSide.Lerp(a?.Side, b?.Side, t),
             Shape: WidgetStateProperty<OutlinedBorder?>.Lerp(
                 a?.Shape,
                 b?.Shape,
@@ -440,58 +440,5 @@ public sealed record ButtonStyle(
         double t)
     {
         return WidgetStateProperty<Size?>.Lerp(a, b, t, MaterialThemeLerp.Size);
-    }
-}
-
-/// <summary>
-/// Dart parity: `WidgetStateBorderSide.lerp` and its private `_LerpSides` resolver
-/// (`flutter/packages/flutter/lib/src/widgets/widget_state.dart`). A side that resolves to null on
-/// one end is synthesized as a zero-width, zero-alpha side of the other end's color, so a border
-/// fades in or out instead of snapping.
-/// </summary>
-internal static class WidgetStateBorderSideLerp
-{
-    public static WidgetStateProperty<BorderSide?>? Lerp(
-        WidgetStateProperty<BorderSide?>? a,
-        WidgetStateProperty<BorderSide?>? b,
-        double t)
-    {
-        if (a is null && b is null)
-        {
-            return null;
-        }
-
-        if (ReferenceEquals(a, b))
-        {
-            return a;
-        }
-
-        return WidgetStateProperty<BorderSide?>.ResolveWith(states =>
-        {
-            BorderSide? resolvedA = a?.Resolve(states);
-            BorderSide? resolvedB = b?.Resolve(states);
-            if (!resolvedA.HasValue && !resolvedB.HasValue)
-            {
-                return null;
-            }
-
-            if (!resolvedA.HasValue)
-            {
-                return BorderSide.Lerp(Faded(resolvedB!.Value), resolvedB.Value, t);
-            }
-
-            if (!resolvedB.HasValue)
-            {
-                return BorderSide.Lerp(resolvedA.Value, Faded(resolvedA.Value), t);
-            }
-
-            return BorderSide.Lerp(resolvedA.Value, resolvedB.Value, t);
-        });
-    }
-
-    private static BorderSide Faded(BorderSide side)
-    {
-        Color color = side.Color;
-        return new BorderSide(Color.FromARGB(0, color.Red, color.Green, color.Blue), 0.0);
     }
 }

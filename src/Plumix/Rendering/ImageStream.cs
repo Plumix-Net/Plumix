@@ -55,11 +55,6 @@ public class ImageInfo : IDisposable
     /// <summary>Takes ownership of <paramref name="image"/>: disposing the info disposes the handle.</summary>
     public ImageInfo(RasterImage image, double scale = 1.0, string? debugLabel = null)
     {
-        if (!double.IsFinite(scale) || scale <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(scale), "Image scale must be finite and positive.");
-        }
-
         Image = image ?? throw new ArgumentNullException(nameof(image));
         Scale = scale;
         DebugLabel = debugLabel;
@@ -71,7 +66,7 @@ public class ImageInfo : IDisposable
     public string? DebugLabel { get; }
     public long SizeBytes => checked((long)Image.Width * Image.Height * 4L);
 
-    public ImageInfo Clone() => new(Image.Clone(), Scale, DebugLabel);
+    public virtual ImageInfo Clone() => new(Image.Clone(), Scale, DebugLabel);
 
     public bool IsCloneOf(ImageInfo other)
     {
@@ -80,7 +75,7 @@ public class ImageInfo : IDisposable
                && string.Equals(DebugLabel, other.DebugLabel, StringComparison.Ordinal);
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
@@ -89,7 +84,18 @@ public class ImageInfo : IDisposable
         }
     }
 
-    public override string ToString() => $"{DebugLabel ?? Image.ToString()} @ {Scale:0.0}x";
+    public override string ToString() =>
+        $"{(DebugLabel is null ? string.Empty : $"{DebugLabel} ")}{Image} @ "
+        + $"{FoundationDebug.DebugFormatDouble(Scale)}x";
+
+    public override int GetHashCode() => HashCode.Combine(Image, Scale, DebugLabel);
+
+    public override bool Equals(object? obj) =>
+        obj is ImageInfo other
+        && other.GetType() == GetType()
+        && Equals(other.Image, Image)
+        && other.Scale.Equals(Scale)
+        && other.DebugLabel == DebugLabel;
 }
 
 public class ImageStream : IDiagnosticable
@@ -102,11 +108,7 @@ public class ImageStream : IDiagnosticable
 
     public void SetCompleter(ImageStreamCompleter value)
     {
-        if (_completer is not null)
-        {
-            throw new InvalidOperationException("An ImageStream completer can only be assigned once.");
-        }
-
+        DebugAssertions.Assert(_completer is null, "The stream has a completer already.");
         _completer = value ?? throw new ArgumentNullException(nameof(value));
         if (_listeners is null)
         {
@@ -196,7 +198,7 @@ public class ImageStreamCompleterHandle : IDisposable
     }
 }
 
-public abstract class ImageStreamCompleter
+public abstract class ImageStreamCompleter : IDiagnosticable
 {
     private readonly List<ImageStreamListener> _listeners = [];
     private readonly List<ImageErrorListener> _ephemeralErrorListeners = [];
@@ -437,9 +439,14 @@ public abstract class ImageStreamCompleter
     {
         if (_disposed)
         {
-            throw new ObjectDisposedException(
-                GetType().Name,
-                "An ImageStreamCompleter is disposed after its last listener and keep-alive handle are removed.");
+            throw new InvalidOperationException(
+                "Stream has been disposed.\n"
+                + "An ImageStream is considered disposed once at least one listener has "
+                + "been added and subsequently all listeners have been removed and no "
+                + "handles are outstanding from the keepAlive method.\n"
+                + "To resolve this error, maintain at least one listener on the stream, "
+                + "or create an ImageStreamCompleterHandle from the keepAlive "
+                + "method, or create a new stream for the image.");
         }
     }
 
@@ -459,6 +466,9 @@ public abstract class ImageStreamCompleter
                        + (_ephemeralErrorListeners.Count == 1 ? string.Empty : "s")));
         properties.Add(new FlagProperty("disposed", value: _disposed, ifTrue: "<disposed>"));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class OneFrameImageStreamCompleter : ImageStreamCompleter

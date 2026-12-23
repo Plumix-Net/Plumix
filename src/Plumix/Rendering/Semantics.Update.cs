@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Plumix.Foundation;
 using Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/semantics/semantics.dart
@@ -78,7 +79,7 @@ public class SemanticsUpdateBuilder
     {
         ArgumentNullException.ThrowIfNull(node);
         bool isFirstUpdateForNode = _seenNodeIds.Add(node.Id);
-        Debug.Assert(isFirstUpdateForNode, $"Node {node.Id} was added to one semantics update twice.");
+        DebugAssertions.Assert(isFirstUpdateForNode, $"Node {node.Id} was added to one semantics update twice.");
         _nodes.Add(node);
     }
 
@@ -102,7 +103,28 @@ public partial class SemanticsNode
         ArgumentNullException.ThrowIfNull(semanticsEvent);
         if (Attached)
         {
-            SemanticsService.SendEvent(semanticsEvent with { NodeId = Id });
+            _ = SendAsync(semanticsEvent with { NodeId = Id });
+        }
+    }
+
+    private async Task SendAsync(SemanticsEvent semanticsEvent)
+    {
+        try
+        {
+            await SemanticsService.SendNodeEvent(semanticsEvent);
+        }
+        catch (Exception error)
+        {
+            FlutterError.ReportError(new FlutterErrorDetails(
+                exception: error,
+                stack: error.StackTrace,
+                library: "semantics library",
+                context: new ErrorDescription("while sending accessibility event"),
+                informationCollector: () =>
+                [
+                    new DiagnosticsProperty<SemanticsEvent>("event", semanticsEvent),
+                    new DiagnosticsProperty<SemanticsNode>("node", this),
+                ]));
         }
     }
 
@@ -112,7 +134,7 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._addToUpdate</c>.</remarks>
     internal void AddToUpdate(SemanticsUpdateBuilder builder, HashSet<int> customSemanticsActionIdsUpdate)
     {
-        Debug.Assert(_dirty);
+        DebugAssertions.Assert(_dirty);
         SemanticsData data = GetSemanticsData();
         DebugSemanticsRoleChecks.CheckSemanticsData(this);
 

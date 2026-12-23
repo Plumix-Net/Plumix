@@ -162,12 +162,12 @@ public sealed class UpstreamDelta347Tests : IDisposable
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ImageIcon_UseOriginalColorsDropsTheTintAndRejectsAnExplicitColor()
     {
         var provider = new TestImageProvider("icon");
         Assert.False(new ImageIcon(provider).UseOriginalColors);
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(
             () => new ImageIcon(provider, color: Green, useOriginalColors: true));
 
         var owner = TestBuildOwner.Create();
@@ -273,7 +273,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
     [Fact]
     public void RichText_PassesTheAmbientDevicePixelRatioToTheParagraph()
     {
-        var paragraph = new RenderParagraph(new TextSpan("hi"));
+        var paragraph = new RenderParagraph(new TextSpan("hi"), textDirection: TextDirection.Ltr);
         Assert.Equal(1.0, paragraph.DevicePixelRatio);
 
         paragraph.DevicePixelRatio = 3.0;
@@ -328,7 +328,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) =>
             ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key) =>
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) =>
             new OneFrameImageStreamCompleter(
                 Task.FromResult(new ImageInfo(AvaloniaImages.Wrap(new FakeImage(new Size(10, 10))), debugLabel: key)));
     }

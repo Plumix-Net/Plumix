@@ -83,13 +83,13 @@ public class MethodChannel
     }
 
     /// <summary>The logical channel on which communication happens, not <c>null</c>.</summary>
-    public string Name { get; }
+    public virtual string Name { get; }
 
     /// <summary>The message codec used by this channel, not <c>null</c>.</summary>
-    public MethodCodec Codec { get; }
+    public virtual MethodCodec Codec { get; }
 
     /// <summary>The messenger which sends the bytes for this channel.</summary>
-    public BinaryMessenger BinaryMessenger => PlatformChannelProfiling.Wrap(
+    public virtual BinaryMessenger BinaryMessenger => PlatformChannelProfiling.Wrap(
         this, _binaryMessenger ?? ServicesBinding.Instance.DefaultBinaryMessenger, Codec);
 
     /// <summary>Invokes a <paramref name="method"/> on this channel with the specified
@@ -102,7 +102,7 @@ public class MethodChannel
     }
 
     /// <summary>An <see cref="InvokeMethod{T}"/> that returns a list of <typeparamref name="T"/>.</summary>
-    public async Task<List<T>?> InvokeListMethod<T>(string method, object? arguments = null)
+    public virtual async Task<List<T>?> InvokeListMethod<T>(string method, object? arguments = null)
     {
         object? result = await InvokeMethod<object>(method, arguments);
         if (result is null)
@@ -121,7 +121,7 @@ public class MethodChannel
 
     /// <summary>An <see cref="InvokeMethod{T}"/> that returns a map of
     /// <typeparamref name="TKey"/>/<typeparamref name="TValue"/>.</summary>
-    public async Task<Dictionary<TKey, TValue>?> InvokeMapMethod<TKey, TValue>(
+    public virtual async Task<Dictionary<TKey, TValue>?> InvokeMapMethod<TKey, TValue>(
         string method,
         object? arguments = null)
         where TKey : notnull
@@ -148,7 +148,7 @@ public class MethodChannel
     /// <see cref="MissingPluginException"/> produces an empty reply; any other exception produces an
     /// <c>error</c> envelope carrying its message.
     /// </remarks>
-    public void SetMethodCallHandler(Func<MethodCall, Task<object?>>? handler)
+    public virtual void SetMethodCallHandler(Func<MethodCall, Task<object?>>? handler)
     {
         BinaryMessenger.SetMessageHandler(
             Name,

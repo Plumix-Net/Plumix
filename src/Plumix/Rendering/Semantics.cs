@@ -26,7 +26,13 @@ public abstract record SemanticsSortKey(string? Name) : IComparable<SemanticsSor
             "Semantics sort keys can only be compared to other sort keys of the same type.");
 
         // Defer to the subclass implementation for ordering only if the names are identical (or both null).
-        return Name == other.Name ? DoCompare(other) : string.CompareOrdinal(Name, other.Name);
+        if (Name == other.Name)
+        {
+            return DoCompare(other);
+        }
+
+        // Keys that don't have a name are sorted together and come before those with a name.
+        return Math.Sign(string.CompareOrdinal(Name, other.Name));
     }
 
     /// <summary>
@@ -90,7 +96,7 @@ public record OrdinalSortKey : SemanticsSortKey
     protected override void DebugDescribeProperties(List<string> properties)
     {
         base.DebugDescribeProperties(properties);
-        properties.Add($"order: {DoubleProperty.FormatDouble(Order)}");
+        properties.Add($"order: {FoundationDebug.DebugFormatDouble(Order)}");
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -366,10 +372,7 @@ public class CustomSemanticsAction
     /// <summary>Creates an action the platform announces with <paramref name="label"/>.</summary>
     public CustomSemanticsAction(string label)
     {
-        if (string.IsNullOrWhiteSpace(label))
-        {
-            throw new ArgumentException("A custom semantics action label cannot be empty.", nameof(label));
-        }
+        DebugAssertions.Assert(label.Length != 0, "A custom semantics action label cannot be empty.");
 
         Label = label;
         Hint = null;
@@ -378,10 +381,7 @@ public class CustomSemanticsAction
 
     private CustomSemanticsAction(string hint, SemanticsActions action)
     {
-        if (string.IsNullOrWhiteSpace(hint))
-        {
-            throw new ArgumentException("A custom semantics action hint cannot be empty.", nameof(hint));
-        }
+        DebugAssertions.Assert(hint.Length != 0, "A custom semantics action hint cannot be empty.");
 
         Label = null;
         Hint = hint;
@@ -479,7 +479,7 @@ public delegate ChildSemanticsConfigurationsResult ChildSemanticsConfigurationsD
 
 public class ChildSemanticsConfigurationsResult
 {
-    public ChildSemanticsConfigurationsResult(
+    internal ChildSemanticsConfigurationsResult(
         List<SemanticsConfiguration> mergeUp,
         List<List<SemanticsConfiguration>> siblingMergeGroups)
     {
@@ -513,6 +513,18 @@ public class ChildSemanticsConfigurationsResultBuilder
     /// Builds a [ChildSemanticsConfigurationsResult] that contains the annotations.
     public ChildSemanticsConfigurationsResult Build()
     {
+        if (Constants.KDebugMode)
+        {
+            HashSet<SemanticsConfiguration> seenConfigs = new(ReferenceEqualityComparer.Instance);
+            foreach (SemanticsConfiguration config in _mergeUp.Concat(_siblingMergeGroups.SelectMany(group => group)))
+            {
+                DebugAssertions.Assert(
+                    seenConfigs.Add(config),
+                    "Duplicated SemanticsConfigurations. This can happen if the same SemanticsConfiguration was "
+                    + "marked twice in markAsMergeUp and/or markAsSiblingMergeGroup");
+            }
+        }
+
         return new ChildSemanticsConfigurationsResult([.. _mergeUp], [.. _siblingMergeGroups]);
     }
 }
@@ -740,10 +752,7 @@ public class SemanticsConfiguration
         get => _headingLevel;
         set
         {
-            if (value < 0 || value > 6)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value), "Heading level must be between 0 and 6");
-            }
+            DebugAssertions.Assert(value >= 0 && value <= 6, "Heading level must be between 0 and 6");
 
             if (_headingLevel == value)
             {
@@ -1161,13 +1170,11 @@ public class SemanticsConfiguration
         set => SetFlag(SemanticsFlags.IsLiveRegion, value);
     }
 
-    /// <summary>Whether the node is selected, or <c>null</c> when it has no selected state.</summary>
-    /// <remarks>Flutter's <c>SemanticsConfiguration.isSelected</c>, a tri-state <c>bool?</c>.</remarks>
-    public bool? IsSelected
+    /// <summary>Whether the node is selected; setting it gives the node a selected state.</summary>
+    /// <remarks>Flutter's <c>SemanticsConfiguration.isSelected</c>.</remarks>
+    public bool IsSelected
     {
-        get => Flags.HasFlag(SemanticsFlags.HasSelectedState)
-            ? Flags.HasFlag(SemanticsFlags.IsSelected)
-            : null;
+        get => Flags.HasFlag(SemanticsFlags.IsSelected);
         set => SetTristate(SemanticsFlags.HasSelectedState, SemanticsFlags.IsSelected, value);
     }
 
@@ -1429,10 +1436,9 @@ public class SemanticsConfiguration
     /// <remarks>Flutter's <c>SemanticsConfiguration._addAction</c>.</remarks>
     internal void AddActionHandler(SemanticsActions action, SemanticsActionHandler handler)
     {
-        if (action == SemanticsActions.None)
-        {
-            throw new ArgumentException("Action handler cannot be registered for SemanticsActions.None.");
-        }
+        DebugAssertions.Assert(
+            action != SemanticsActions.None,
+            "Action handler cannot be registered for SemanticsActions.None.");
 
         ArgumentNullException.ThrowIfNull(handler);
         _actionHandlers ??= [];
@@ -1986,7 +1992,8 @@ public class SemanticsConfiguration
         _customActionHandlers = handlers.Count == 0 ? null : handlers;
     }
 
-    internal SemanticsConfiguration Clone()
+    /// <summary>Returns an exact copy of this configuration.</summary>
+    public SemanticsConfiguration Copy()
     {
         var clone = new SemanticsConfiguration
         {
@@ -2055,7 +2062,7 @@ public class SemanticsConfiguration
             _traversalChildIdentifier = _traversalChildIdentifier,
 
             // Dart's `copy()` drops both locales; nothing reads them off a copy there, and Plumix's
-            // `Clone` is the writable copy `UpdateConfig` hands out, so it keeps them.
+            // `Copy` is the writable copy `UpdateConfig` hands out, so it keeps them.
             _localeForSubtree = _localeForSubtree,
             Locale = Locale
         };
@@ -2405,7 +2412,10 @@ public partial class SemanticsNode
 
     private static int _lastIdentifier;
 
-    private readonly List<SemanticsNode> _children = [];
+    private IReadOnlyList<SemanticsNode> _children = [];
+
+    // A snapshot of the children passed to `ReplaceChildren`, for detecting list mutations in debug mode.
+    private List<SemanticsNode> _debugPreviousSnapshot = [];
     private readonly Dictionary<SemanticsActions, SemanticsActionHandler> _actionHandlers = [];
     private readonly Dictionary<CustomSemanticsAction, Action> _customActionHandlers = [];
 
@@ -2477,7 +2487,7 @@ public partial class SemanticsNode
         get => _rect;
         set
         {
-            Debug.Assert(
+            DebugAssertions.Assert(
                 double.IsFinite(value.Left) && double.IsFinite(value.Top)
                 && double.IsFinite(value.Width) && double.IsFinite(value.Height),
                 $"{this} (with {Owner}) tried to set a non-finite rect.");
@@ -2739,7 +2749,11 @@ public partial class SemanticsNode
 
     /// The tags the render objects between this node and its parent node attached to it, through
     /// their configurations' `AddTagForChildren`.
-    public IReadOnlyCollection<SemanticsTag>? Tags => _tags;
+    public IReadOnlyCollection<SemanticsTag>? Tags
+    {
+        get => _tags;
+        set => _tags = value is null ? null : [.. value];
+    }
 
     /// Whether this node carries `tag`.
     public bool IsTagged(SemanticsTag tag) => _tags is not null && _tags.Contains(tag);
@@ -2845,8 +2859,8 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._replaceChildren</c>.</remarks>
     internal void ReplaceChildren(IReadOnlyList<SemanticsNode> newChildren)
     {
-        Debug.Assert(!newChildren.Any(child => ReferenceEquals(child, this)));
-        Debug.Assert(
+        DebugAssertions.Assert(!newChildren.Any(child => ReferenceEquals(child, this)));
+        DebugAssertions.Assert(
             newChildren.Distinct().Count() == newChildren.Count,
             "A SemanticsNode cannot appear twice in one child list.");
 
@@ -2886,13 +2900,19 @@ public partial class SemanticsNode
 
             // The tree is rebuilt bottom-up, so a child may still be parented to its old node.
             child.Parent?.DropChild(child);
-            Debug.Assert(!child.Attached);
+            DebugAssertions.Assert(!child.Attached);
             AdoptChild(child);
             sawChange = true;
         }
 
-        if (!sawChange && _children.Count == newChildren.Count)
+        // Wait until the new children are adopted so IsMergedIntoParent becomes up-to-date.
+        DebugCheckChildrenMutation(newChildren);
+
+        if (!sawChange)
         {
+            DebugAssertions.Assert(newChildren.Count == _children.Count);
+
+            // Did the order change?
             for (int i = 0; i < _children.Count; i++)
             {
                 if (_children[i].Id != newChildren[i].Id)
@@ -2903,12 +2923,71 @@ public partial class SemanticsNode
             }
         }
 
-        _children.Clear();
-        _children.AddRange(newChildren);
+        _children = newChildren;
         if (sawChange)
         {
             MarkDirty();
         }
+    }
+
+    [Conditional("DEBUG")]
+    private void DebugCheckChildrenMutation(IReadOnlyList<SemanticsNode> newChildren)
+    {
+        if (ReferenceEquals(newChildren, _children))
+        {
+            var mutationErrors = new List<DiagnosticsNode>();
+            if (newChildren.Count != _debugPreviousSnapshot.Count)
+            {
+                mutationErrors.Add(new ErrorDescription(
+                    $"The list's length has changed from {_debugPreviousSnapshot.Count} to {newChildren.Count}."));
+            }
+            else
+            {
+                for (int i = 0; i < newChildren.Count; i++)
+                {
+                    if (ReferenceEquals(newChildren[i], _debugPreviousSnapshot[i]))
+                    {
+                        continue;
+                    }
+
+                    if (mutationErrors.Count > 0)
+                    {
+                        mutationErrors.Add(new ErrorSpacer());
+                    }
+
+                    mutationErrors.Add(new ErrorDescription($"Child node at position {i} was replaced:"));
+                    mutationErrors.Add(_debugPreviousSnapshot[i].ToDiagnosticsNode(
+                        name: "Previous child",
+                        style: DiagnosticsTreeStyle.SingleLine));
+                    mutationErrors.Add(newChildren[i].ToDiagnosticsNode(
+                        name: "New child",
+                        style: DiagnosticsTreeStyle.SingleLine));
+                }
+            }
+
+            if (mutationErrors.Count > 0)
+            {
+                throw new FlutterError([
+                    new ErrorSummary(
+                        "Failed to replace child semantics nodes because the list of `SemanticsNode`s was mutated."),
+                    new ErrorHint(
+                        "Instead of mutating the existing list, create a new list containing the desired "
+                        + "`SemanticsNode`s."),
+                    new ErrorDescription("Error details:"),
+                    .. mutationErrors,
+                ]);
+            }
+        }
+
+        _debugPreviousSnapshot = [.. newChildren];
+
+        SemanticsNode ancestor = this;
+        while (ancestor.Parent is { } parent)
+        {
+            ancestor = parent;
+        }
+
+        DebugAssertions.Assert(!newChildren.Any(child => ReferenceEquals(child, ancestor)));
     }
 
     /// <summary>

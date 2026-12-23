@@ -106,12 +106,31 @@ internal sealed class RawIndexedStack : Stack
 
     public override Element CreateElement() => new IndexedStackElement(this);
 
+    private bool DebugCheckHasDirectionality(BuildContext context)
+    {
+        if (Alignment.IsDirectional && TextDirection is null)
+        {
+            DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(
+                context,
+                why: "to resolve the 'alignment' argument",
+                hint: Alignment == AlignmentDirectional.TopStart
+                    ? "The default value for 'alignment' is AlignmentDirectional.topStart, which requires a text "
+                      + "direction."
+                    : null,
+                alternative: "Instead of providing a Directionality widget, another solution would be passing a "
+                             + "non-directional 'alignment', or an explicit 'textDirection', to the "
+                             + $"{Diagnostics.DescribeType(GetType())}."));
+        }
+
+        return true;
+    }
+
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        TextDirection? textDirection = ResolveTextDirection(context);
+        DebugAssertions.Assert(DebugCheckHasDirectionality(context));
         return new RenderIndexedStack(
             alignment: Alignment,
-            textDirection: textDirection,
+            textDirection: TextDirection ?? Directionality.MaybeOf(context),
             fit: Fit,
             clipBehavior: ClipBehavior,
             index: Index);
@@ -119,24 +138,13 @@ internal sealed class RawIndexedStack : Stack
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
+        DebugAssertions.Assert(DebugCheckHasDirectionality(context));
         var stack = (RenderIndexedStack)renderObject;
         stack.Index = Index;
         stack.Fit = Fit;
         stack.ClipBehavior = ClipBehavior;
         stack.Alignment = Alignment;
-        stack.TextDirection = ResolveTextDirection(context);
-    }
-
-    private TextDirection? ResolveTextDirection(BuildContext context)
-    {
-        TextDirection? textDirection = TextDirection ?? Directionality.MaybeOf(context);
-        if (Constants.KDebugMode && Alignment.RequiresTextDirection && textDirection is null)
-        {
-            throw new AssertionError(
-                "IndexedStack requires a Directionality ancestor when its alignment is directional.");
-        }
-
-        return textDirection;
+        stack.TextDirection = TextDirection ?? Directionality.MaybeOf(context);
     }
 }
 

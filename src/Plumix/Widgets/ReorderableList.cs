@@ -402,6 +402,7 @@ public class SliverReorderableListState : State<SliverReorderableList>
 
     public override Widget Build(BuildContext context)
     {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         var widget = CurrentWidget;
         var childDelegate = new SliverChildBuilderDelegate(
             BuildItem,

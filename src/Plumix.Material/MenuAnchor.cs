@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.Rendering;
@@ -518,7 +517,7 @@ internal sealed class MenuAnchorScope : InheritedWidget
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
         var oldScope = (MenuAnchorScope)oldWidget;
-        Debug.Assert(ReferenceEquals(oldScope.State, State), "The state of a MenuAnchor should not change.");
+        DebugAssertions.Assert(ReferenceEquals(oldScope.State, State), "The state of a MenuAnchor should not change.");
         return oldScope.AnimationStatus != AnimationStatus;
     }
 }
@@ -1878,7 +1877,7 @@ public class MenuBar : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
-        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         return new MenuBarAnchor(
             controller: Controller,
             clipBehavior: ClipBehavior,
@@ -2158,7 +2157,7 @@ internal sealed class SubmenuButtonState : State<SubmenuButton>
     public override void DidChangeDependencies()
     {
         base.DidChangeDependencies();
-        Debug.Assert(DebugValidateHoverOpenDelay());
+        DebugAssertions.Assert(DebugValidateHoverOpenDelay());
     }
 
     public override void Dispose()
@@ -2173,7 +2172,7 @@ internal sealed class SubmenuButtonState : State<SubmenuButton>
     public override void DidUpdateWidget(SubmenuButton oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        Debug.Assert(DebugValidateHoverOpenDelay());
+        DebugAssertions.Assert(DebugValidateHoverOpenDelay());
         if (!ReferenceEquals(Widget.FocusNode, oldWidget.FocusNode))
         {
             if (oldWidget.FocusNode is null)

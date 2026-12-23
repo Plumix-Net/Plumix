@@ -101,7 +101,7 @@ public class ViewConfiguration : IEquatable<ViewConfiguration>
 
     /// <inheritdoc />
     public override string ToString()
-        => $"{LogicalConstraints} at {DoubleProperty.FormatDouble(DevicePixelRatio)}x";
+        => $"{LogicalConstraints} at {FoundationDebug.DebugFormatDouble(DevicePixelRatio)}x";
 }
 
 /// <summary>A callback <see cref="RenderView.DebugAddPaintCallback"/> registers; runs after the view painted.</summary>
@@ -185,7 +185,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
                 ReplaceRootLayer(UpdateMatricesAndCreateNewRootLayer());
             }
 
-            Debug.Assert(_rootTransform is not null);
+            DebugAssertions.Assert(_rootTransform is not null);
             MarkNeedsLayout();
         }
     }
@@ -250,6 +250,9 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -283,17 +286,17 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
 
         ScheduleInitialLayout();
         ScheduleInitialPaint(UpdateMatricesAndCreateNewRootLayer());
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
     }
 
     /// <summary>Flutter's <c>RenderView._updateMatricesAndCreateNewRootLayer</c>.</summary>
     private TransformLayer UpdateMatricesAndCreateNewRootLayer()
     {
-        Debug.Assert(HasConfiguration);
+        DebugAssertions.Assert(HasConfiguration);
         _rootTransform = Configuration.ToMatrix();
         var rootLayer = new TransformLayer(transform: _rootTransform);
         rootLayer.Attach(this);
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         return rootLayer;
     }
 
@@ -313,14 +316,14 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     protected override void DebugAssertDoesMeetConstraints()
     {
-        Debug.Assert(false);
+        DebugAssertions.Assert(false);
     }
 
     /// <inheritdoc />
     /// <remarks>Flutter's <c>RenderView.performResize</c>, which is never called.</remarks>
     protected override void PerformResize()
     {
-        Debug.Assert(false);
+        DebugAssertions.Assert(false);
     }
 
     /// <inheritdoc />
@@ -331,13 +334,13 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     protected override void PerformLayout()
     {
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         BoxConstraints constraints = Constraints;
         bool sizedByChild = !constraints.IsTight;
         _child?.Layout(constraints, parentUsesSize: sizedByChild);
         _size = sizedByChild && _child is not null ? _child.Size : constraints.Smallest;
-        Debug.Assert(double.IsFinite(_size.Width) && double.IsFinite(_size.Height));
-        Debug.Assert(constraints.IsSatisfiedBy(_size));
+        DebugAssertions.Assert(double.IsFinite(_size.Width) && double.IsFinite(_size.Height));
+        DebugAssertions.Assert(constraints.IsSatisfiedBy(_size));
     }
 
     /// <summary>
@@ -387,7 +390,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// </remarks>
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        Debug.Assert(_rootTransform is not null);
+        DebugAssertions.Assert(_rootTransform is not null);
         transform.Multiply(_rootTransform!);
         base.ApplyPaintTransform(child, transform);
     }
@@ -402,7 +405,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// disposes it. A view that has not painted its first frame yet has no root layer and is skipped,
     /// where Dart's <c>layer!</c> would throw.
     /// </remarks>
-    public void CompositeFrame()
+    public virtual void CompositeFrame()
     {
         if (!Constants.KReleaseMode)
         {
@@ -428,7 +431,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
                 UpdateSystemChrome();
             }
 
-            Debug.Assert(Configuration.LogicalConstraints.IsSatisfiedBy(Size));
+            DebugAssertions.Assert(Configuration.LogicalConstraints.IsSatisfiedBy(Size));
             FlutterView.Render(scene, size: Configuration.ToPhysicalSize(Size));
             scene.Dispose();
             if (Constants.KDebugMode
@@ -556,7 +559,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     {
         get
         {
-            Debug.Assert(_rootTransform is not null);
+            DebugAssertions.Assert(_rootTransform is not null);
             return MatrixUtils.TransformRect(_rootTransform!, (Offset.Zero & _size));
         }
     }
@@ -598,6 +601,15 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// <inheritdoc />
     public override List<DiagnosticsNode> DebugDescribeChildren() => DebugDescribeSingleChild(Child);
 
+    /// <summary>Dart's <c>Platform.operatingSystem</c>.</summary>
+    private static string OperatingSystemName =>
+        OperatingSystem.IsAndroid() ? "android"
+        : OperatingSystem.IsIOS() ? "ios"
+        : OperatingSystem.IsMacOS() ? "macos"
+        : OperatingSystem.IsWindows() ? "windows"
+        : OperatingSystem.IsBrowser() ? "Web"
+        : "linux";
+
     /// <inheritdoc />
     /// <remarks>
     /// Flutter's <c>RenderView.debugFillProperties</c>. The call to the base implementation is
@@ -608,7 +620,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
         if (Constants.KDebugMode)
         {
             properties.Add(DiagnosticsNode.Message(
-                $"debug mode enabled - {System.Runtime.InteropServices.RuntimeInformation.OSDescription}"));
+                $"debug mode enabled - {OperatingSystemName}"));
         }
 
         properties.Add(new DiagnosticsProperty<Size?>(
@@ -623,7 +635,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
             "configuration",
             _configuration,
             tooltip: "in logical pixels"));
-        if (Owner?.SemanticsOwner is not null)
+        if (UI.PlatformDispatcher.Instance.SemanticsEnabled)
         {
             properties.Add(DiagnosticsNode.Message("semantics enabled"));
         }

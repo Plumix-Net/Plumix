@@ -86,7 +86,7 @@ public abstract class ScrollActivity : IDisposable
     /// </remarks>
     public virtual void UpdateDelegate(IScrollActivityDelegate value)
     {
-        Debug.Assert(!ReferenceEquals(_delegate, value));
+        DebugAssertions.Assert(!ReferenceEquals(_delegate, value));
         _delegate = value;
     }
 
@@ -328,7 +328,7 @@ public class ScrollDragController : IDrag
     /// <summary>Updates the controller's link to the <see cref="IScrollActivityDelegate"/>.</summary>
     public void UpdateDelegate(IScrollActivityDelegate value)
     {
-        Debug.Assert(!ReferenceEquals(_delegate, value));
+        DebugAssertions.Assert(!ReferenceEquals(_delegate, value));
         _delegate = value;
     }
 
@@ -407,7 +407,7 @@ public class ScrollDragController : IDrag
 
     public void Update(DragUpdateDetails details)
     {
-        Debug.Assert(details.PrimaryDelta != null);
+        DebugAssertions.Assert(details.PrimaryDelta != null);
         LastDetails = details;
         double offset = details.PrimaryDelta!.Value;
         if (offset != 0.0)
@@ -435,7 +435,7 @@ public class ScrollDragController : IDrag
 
     public void End(DragEndDetails details)
     {
-        Debug.Assert(details.PrimaryVelocity != null);
+        DebugAssertions.Assert(details.PrimaryVelocity != null);
         // We negate the velocity here because if the touch is moving downwards,
         // the scroll has to move upwards. It's the same reason that update()
         // above negates the delta before applying it to the scroll offset.
@@ -501,7 +501,7 @@ public class DragScrollActivity : ScrollActivity
     public override void DispatchScrollStartNotification(IScrollMetrics metrics, BuildContext? context)
     {
         object? lastDetails = _controller!.LastDetails;
-        Debug.Assert(lastDetails is DragStartDetails);
+        DebugAssertions.Assert(lastDetails is DragStartDetails);
         new ScrollStartNotification(metrics, dragDetails: (DragStartDetails)lastDetails!, sourceContext: context)
             .Dispatch(context);
     }
@@ -512,7 +512,7 @@ public class DragScrollActivity : ScrollActivity
         double scrollDelta)
     {
         object? lastDetails = _controller!.LastDetails;
-        Debug.Assert(lastDetails is DragUpdateDetails);
+        DebugAssertions.Assert(lastDetails is DragUpdateDetails);
         new ScrollUpdateNotification(
             metrics,
             dragDetails: (DragUpdateDetails)lastDetails!,
@@ -526,7 +526,7 @@ public class DragScrollActivity : ScrollActivity
         double overscroll)
     {
         object? lastDetails = _controller!.LastDetails;
-        Debug.Assert(lastDetails is DragUpdateDetails);
+        DebugAssertions.Assert(lastDetails is DragUpdateDetails);
         new OverscrollNotification(
             metrics,
             overscroll: overscroll,

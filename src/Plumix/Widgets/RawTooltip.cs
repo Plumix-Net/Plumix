@@ -541,7 +541,7 @@ public class RawTooltipState : State<RawTooltip>
             return Widget.Child;
         }
 
-        Debug.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasOverlay(context));
         Widget result = new Semantics(tooltip: Widget.SemanticsTooltip, child: Widget.Child);
 
         // Only check for gestures if tooltip should be visible.

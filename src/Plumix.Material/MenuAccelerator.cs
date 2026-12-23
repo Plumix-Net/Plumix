@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Plumix.Foundation;
@@ -211,7 +210,7 @@ internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>
 
     public override void Dispose()
     {
-        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators || _shortcutRegistryEntry is null);
+        DebugAssertions.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators || _shortcutRegistryEntry is null);
         _displayLabel = string.Empty;
         if (MenuAcceleratorLabel.PlatformSupportsAccelerators)
         {
@@ -257,7 +256,7 @@ internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>
 
     private bool ListenToKeyEvent(KeyEvent keyEvent)
     {
-        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
+        DebugAssertions.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
         SetState(() =>
         {
             _showAccelerators = AltIsPressed();
@@ -270,7 +269,7 @@ internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>
 
     private void UpdateAcceleratorShortcut()
     {
-        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
+        DebugAssertions.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
         _shortcutRegistryEntry?.Dispose();
         _shortcutRegistryEntry = null;
 

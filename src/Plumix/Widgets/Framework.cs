@@ -33,17 +33,6 @@ internal static class FrameworkErrors
 /// C#-only: Dart's <c>assert(condition)</c> for the framework core. Checked in debug builds only, and
 /// failing with an <see cref="AssertionError"/> that carries the optional message.
 /// </summary>
-internal static class DebugAssertions
-{
-    public static void Assert(bool condition, string? message = null)
-    {
-        if (Constants.KDebugMode && !condition)
-        {
-            throw new AssertionError(message);
-        }
-    }
-}
-
 /// <summary>
 /// A key that takes its identity from the object used as its value.
 ///

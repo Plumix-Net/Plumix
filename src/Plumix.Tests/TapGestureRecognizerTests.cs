@@ -74,7 +74,7 @@ public sealed class TapGestureRecognizerTests : IDisposable
     private void Route(PointerEvent @event)
     {
         _binding.PointerRouter.Route(@event);
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
     }
 
     private sealed class PassiveArenaMember : IGestureArenaMember
@@ -405,7 +405,7 @@ public sealed class TapGestureRecognizerTests : IDisposable
             Assert.Empty(events);
 
             entry.Resolve(GestureDisposition.Rejected);
-            _binding.GestureArena.FlushDefaultResolutions();
+            EventLoop.FlushMicrotasks();
             Assert.Equal(["down", "up", "tap"], events);
         }
         finally

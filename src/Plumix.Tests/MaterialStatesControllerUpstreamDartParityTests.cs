@@ -14,7 +14,7 @@ namespace Plumix.Tests;
 // Dart parity source: material_ui/test/material_states_controller_test.dart (material_ui 1.11.1)
 
 [Collection(SchedulerTestCollection.Name)]
-public sealed class WidgetStatesControllerUpstreamDartParityTests : UpstreamDartTestBase
+public sealed class MaterialStatesControllerUpstreamDartParityTests : UpstreamDartTestBase
 {
     [Fact(DisplayName = "WidgetStatesController constructor")]
     public void WidgetStatesControllerConstructor()

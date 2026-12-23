@@ -128,6 +128,9 @@ public class RenderSliverOverlapAbsorber : RenderSliver, IRenderObjectSingleChil
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;

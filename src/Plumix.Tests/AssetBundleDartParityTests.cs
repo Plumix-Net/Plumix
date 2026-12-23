@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text;
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
+using Plumix.UI;
 using Xunit;
 
 namespace Plumix.Tests;
@@ -108,6 +110,26 @@ public sealed class AssetBundleDartParityTests
         Assert.Contains("Unable to load asset: \"other\".", error.ToString());
         Assert.StartsWith("NetworkAssetBundle#", bundle.ToString());
         Assert.EndsWith($"({uri})", bundle.ToString());
+    }
+
+    [Fact(DisplayName = "AssetImage.obtainKey succeeds with ImageConfiguration.empty")]
+    public async Task AssetImageObtainKeySucceedsWithImageConfigurationEmpty()
+    {
+        // This is a regression test for https://github.com/flutter/flutter/issues/12392
+        var assetImage = new AssetImage("one", bundle: new TestAssetBundle());
+        AssetBundleImageKey key = await assetImage.ObtainKey(ImageConfiguration.Empty);
+        Assert.Equal("one", key.Name);
+        Assert.Equal(1.0, key.Scale);
+    }
+
+    [DebugOnlyFact(DisplayName = "Throws expected exceptions when loading not exists asset")]
+    public async Task ThrowsExpectedExceptionsWhenLoadingNotExistsAsset()
+    {
+        FlutterError error = await Assert.ThrowsAsync<FlutterError>(
+            () => ServicesBinding.Instance.RootBundle.LoadAsync("not-exists"));
+        Assert.Equal(
+            "Unable to load asset: \"not-exists\".\nThe asset does not exist or has empty data.",
+            error.Message);
     }
 
     private static int FreePort()

@@ -10,12 +10,12 @@ public sealed class AsyncBuilderTests : IDisposable
     public AsyncBuilderTests()
     {
         SchedulerBinding.ResetForTests();
-        FutureBuilder<int>.DebugRethrowError = false;
+        FutureBuilder.DebugRethrowError = false;
     }
 
     public void Dispose()
     {
-        FutureBuilder<int>.DebugRethrowError = false;
+        FutureBuilder.DebugRethrowError = false;
         SchedulerBinding.ResetForTests();
     }
 

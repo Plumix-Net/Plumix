@@ -945,7 +945,8 @@ public sealed class DecorationImageDartParityTests : IDisposable
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
         protected override ImageStreamCompleter LoadImage(
-            string key) => new SynchronousCompleter(new ImageInfo(AvaloniaImages.Wrap(_image)));
+            string key,
+            ImageDecoderCallback decode) => new SynchronousCompleter(new ImageInfo(AvaloniaImages.Wrap(_image)));
 
         public override string ToString() => "SynchronousTestImageProvider()";
     }
@@ -957,7 +958,8 @@ public sealed class DecorationImageDartParityTests : IDisposable
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
         protected override ImageStreamCompleter LoadImage(
-            string key) => new SynchronousCompleter(new ImageInfo(AvaloniaImages.Wrap(image)));
+            string key,
+            ImageDecoderCallback decode) => new SynchronousCompleter(new ImageInfo(AvaloniaImages.Wrap(image)));
     }
 
     private sealed class SynchronousErrorTestImageProvider(string message) : ImageProvider<string>
@@ -966,7 +968,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
 
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key)
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode)
         {
             var completer = new ManualImageStreamCompleter();
             completer.ReportError(new InvalidOperationException(message));
@@ -980,7 +982,7 @@ public sealed class DecorationImageDartParityTests : IDisposable
 
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key) => completer;
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) => completer;
     }
 
     private sealed class SynchronousCompleter : ImageStreamCompleter

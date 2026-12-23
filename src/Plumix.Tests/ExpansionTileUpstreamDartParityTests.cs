@@ -1793,6 +1793,9 @@ public sealed class ExpansionTileUpstreamDartParityTests : UpstreamDartTestBase
     [Fact(DisplayName = "Semantics tests for android platform ExpansionTile supports being embedded in a WidgetSpan")]
     public void SemanticsTestsForAndroidPlatformExpansionTileSupportsBeingEmbeddedInAWidgetSpan()
     {
+        // material_ui's tests run without debugCheckIntrinsicSizes; with it Flutter asserts here as well, because
+        // the dry layout of the tile is infinitely wide.
+        RenderingDebug.CheckIntrinsicSizes = false;
         using IDisposable variant = TargetPlatformVariant.Override(TargetPlatform.Android);
         using FrameworkDartTester tester = CreateTester();
         tester.PumpWidget(new MaterialApp(

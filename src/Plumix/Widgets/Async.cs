@@ -67,6 +67,13 @@ public class AsyncSnapshot<T> : IEquatable<AsyncSnapshot<T>>
 
             if (Error is not null)
             {
+                // Dart's `Error.throwWithStackTrace(error!, stackTrace!)`.
+                if (Error.StackTrace is null && !string.IsNullOrEmpty(StackTrace))
+                {
+                    ExceptionDispatchInfo.SetRemoteStackTrace(Error, StackTrace);
+                    ExceptionDispatchInfo.Capture(Error).Throw();
+                }
+
                 _errorDispatchInfo?.Throw();
                 ExceptionDispatchInfo.Capture(Error).Throw();
             }
@@ -133,7 +140,11 @@ public class AsyncSnapshot<T> : IEquatable<AsyncSnapshot<T>>
 
     public override string ToString()
     {
-        return $"{nameof(AsyncSnapshot<T>)}({ConnectionState}, {Data}, {Error}, {StackTrace})";
+        string type = Diagnostics.ObjectRuntimeType(this, "AsyncSnapshot");
+        string state = $"ConnectionState.{Diagnostics.EnumName(ConnectionState)}";
+        object data = _hasData ? Data! : "null";
+        return FormattableString.Invariant(
+            $"{type}({state}, {data}, {Error?.ToString() ?? "null"}, {StackTrace ?? "null"})");
     }
 }
 
@@ -354,6 +365,16 @@ public class StreamBuilder<T> : StreamBuilderBase<T, AsyncSnapshot<T>>
     }
 }
 
+/// <summary>Dart's static member of the generic <c>FutureBuilder</c>, shared by every instantiation.</summary>
+public static class FutureBuilder
+{
+    /// <summary>
+    /// Whether the latest error received by the asynchronous computation should be rethrown or swallowed.
+    /// Useful for debugging purposes.
+    /// </summary>
+    public static bool DebugRethrowError { get; set; }
+}
+
 public class FutureBuilder<T> : StatefulWidget
 {
     private readonly bool _hasInitialData;
@@ -378,8 +399,6 @@ public class FutureBuilder<T> : StatefulWidget
         Builder = builder ?? throw new ArgumentNullException(nameof(builder));
         _hasInitialData = true;
     }
-
-    public static bool DebugRethrowError { get; set; }
 
     public Task<T>? Future { get; }
 
@@ -481,13 +500,12 @@ public class FutureBuilder<T> : StatefulWidget
         {
             EventLoop.ScheduleMicrotask(() =>
             {
-                if (!Mounted || !ReferenceEquals(_activeCallbackIdentity, callbackIdentity))
+                if (ReferenceEquals(_activeCallbackIdentity, callbackIdentity))
                 {
-                    return;
+                    SetState(() => _snapshot = snapshot);
                 }
 
-                SetState(() => _snapshot = snapshot);
-                if (error is not null && DebugRethrowError)
+                if (error is not null && Constants.KDebugMode && FutureBuilder.DebugRethrowError)
                 {
                     _ = Task.FromException(error);
                 }

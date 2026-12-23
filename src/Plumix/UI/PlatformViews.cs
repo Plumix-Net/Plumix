@@ -47,7 +47,7 @@ public class PlatformViewsRegistry
         // We can safely assume that a Flutter application will not require more
         // than MAX_INT32 platform views during its lifetime.
         const int maxInt32 = 0x7FFFFFFF;
-        Debug.Assert(_nextPlatformViewId <= maxInt32);
+        DebugAssertions.Assert(_nextPlatformViewId <= maxInt32);
         return _nextPlatformViewId++;
     }
 }
@@ -119,7 +119,7 @@ public class PlatformViewsService
         IMessageCodec? creationParamsCodec = null,
         Action? onFocus = null)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
 
         var controller = new TextureAndroidViewController(
             viewId: id,
@@ -145,7 +145,7 @@ public class PlatformViewsService
         IMessageCodec? creationParamsCodec = null,
         Action? onFocus = null)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
 
         var controller = new SurfaceAndroidViewController(
             viewId: id,
@@ -225,7 +225,7 @@ public class PlatformViewsService
         IMessageCodec? creationParamsCodec = null,
         Action? onFocus = null)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
 
         string gestureBlockingPolicyValue = gestureBlockingPolicy switch
         {
@@ -270,7 +270,7 @@ public class PlatformViewsService
         IMessageCodec? creationParamsCodec = null,
         Action? onFocus = null)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
 
         // TODO(amirh): pass layoutDirection once the system channel supports it.
         // https://github.com/flutter/flutter/issues/133682
@@ -437,8 +437,8 @@ public class AndroidMotionEvent
         int flags,
         int motionEventId)
     {
-        Debug.Assert(pointerProperties.Count == pointerCount);
-        Debug.Assert(pointerCoords.Count == pointerCount);
+        DebugAssertions.Assert(pointerProperties.Count == pointerCount);
+        DebugAssertions.Assert(pointerCoords.Count == pointerCount);
         DownTime = downTime;
         EventTime = eventTime;
         Action = action;
@@ -794,7 +794,7 @@ public abstract class AndroidViewController : PlatformViewController
         object? creationParams = null,
         IMessageCodec? creationParamsCodec = null)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
         ViewId = viewId;
         ViewType = viewType;
         LayoutDirectionValue = layoutDirection;
@@ -852,8 +852,8 @@ public abstract class AndroidViewController : PlatformViewController
     /// <inheritdoc />
     public override async Task Create(Size? size = null, Offset? position = null)
     {
-        Debug.Assert(State != AndroidPlatformViewState.Disposed, "trying to create a disposed Android view");
-        Debug.Assert(
+        DebugAssertions.Assert(State != AndroidPlatformViewState.Disposed, "trying to create a disposed Android view");
+        DebugAssertions.Assert(
             State == AndroidPlatformViewState.WaitingForSize,
             $"Android view is already sized. View id: {ViewId}");
 
@@ -881,7 +881,9 @@ public abstract class AndroidViewController : PlatformViewController
     /// </remarks>
     public virtual async Task<Size> SetSize(Size size)
     {
-        Debug.Assert(State != AndroidPlatformViewState.Disposed, $"Android view is disposed. View id: {ViewId}");
+        DebugAssertions.Assert(
+            State != AndroidPlatformViewState.Disposed,
+            $"Android view is disposed. View id: {ViewId}");
         if (State == AndroidPlatformViewState.WaitingForSize)
         {
             // Either `create` hasn't been called, or it couldn't run due to missing size information,
@@ -938,21 +940,21 @@ public abstract class AndroidViewController : PlatformViewController
     /// <summary>Adds a callback that will get invoke after the platform view has been created.</summary>
     public virtual void AddOnPlatformViewCreatedListener(PlatformViewCreatedCallback listener)
     {
-        Debug.Assert(State != AndroidPlatformViewState.Disposed);
+        DebugAssertions.Assert(State != AndroidPlatformViewState.Disposed);
         _platformViewCreatedCallbacks.Add(listener);
     }
 
     /// <summary>Removes a callback added with <see cref="AddOnPlatformViewCreatedListener"/>.</summary>
     public virtual void RemoveOnPlatformViewCreatedListener(PlatformViewCreatedCallback listener)
     {
-        Debug.Assert(State != AndroidPlatformViewState.Disposed);
+        DebugAssertions.Assert(State != AndroidPlatformViewState.Disposed);
         _platformViewCreatedCallbacks.Remove(listener);
     }
 
     /// <summary>Sets the layout direction for the Android view.</summary>
     public virtual async Task SetLayoutDirection(TextDirection layoutDirection)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             State != AndroidPlatformViewState.Disposed,
             $"trying to set a layout direction for a disposed Android view. View id: {ViewId}");
 
@@ -1068,7 +1070,7 @@ public class SurfaceAndroidViewController : AndroidViewController
 
     private protected override async Task SendCreateMessage(Size? size, Offset? position = null)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             !size!.Value.IsEmpty,
             $"trying to create {nameof(TextureAndroidViewController)} without setting a valid size.");
 
@@ -1238,7 +1240,7 @@ public class TextureAndroidViewController : AndroidViewController
 
     private protected override async Task SendCreateMessage(Size? size, Offset? position = null)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             !size!.Value.IsEmpty,
             $"trying to create {nameof(TextureAndroidViewController)} without setting a valid size.");
 
@@ -1384,10 +1386,10 @@ internal sealed class TextureAndroidViewControllerInternals : AndroidViewControl
 
     internal override async Task<Size> SetSize(Size size, int viewId, AndroidPlatformViewState viewState)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             viewState != AndroidPlatformViewState.WaitingForSize,
             $"Android view must have an initial size. View id: {viewId}");
-        Debug.Assert(!size.IsEmpty);
+        DebugAssertions.Assert(!size.IsEmpty);
 
         Dictionary<object, object?>? meta = await SystemChannels.PlatformViews.InvokeMapMethod<object, object?>(
             "resize",
@@ -1397,9 +1399,9 @@ internal sealed class TextureAndroidViewControllerInternals : AndroidViewControl
                 ["width"] = size.Width,
                 ["height"] = size.Height,
             });
-        Debug.Assert(meta is not null);
-        Debug.Assert(meta!.ContainsKey("width"));
-        Debug.Assert(meta.ContainsKey("height"));
+        DebugAssertions.Assert(meta is not null);
+        DebugAssertions.Assert(meta!.ContainsKey("width"));
+        DebugAssertions.Assert(meta.ContainsKey("height"));
         return new Size((double)meta["width"]!, (double)meta["height"]!);
     }
 
@@ -1526,7 +1528,7 @@ public abstract class DarwinPlatformViewController
     /// <summary>Sets the layout direction for the iOS UIView.</summary>
     public virtual Task SetLayoutDirection(TextDirection layoutDirection)
     {
-        Debug.Assert(
+        DebugAssertions.Assert(
             !_debugDisposed,
             $"trying to set a layout direction for a disposed iOS UIView. View id: {Id}");
 

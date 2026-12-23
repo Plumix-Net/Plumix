@@ -26,7 +26,15 @@ public class HitTestEntry(IHitTestTarget target)
     /// transformed from the global coordinate space of the screen to the local coordinate space of
     /// <see cref="Target"/>. Dart's `HitTestEntry.transform`, filled in by <see cref="HitTestResult.Add"/>.
     /// </summary>
-    public Matrix4? Transform { get; internal set; }
+    public virtual Matrix4? Transform => _transform;
+
+    private Matrix4? _transform;
+
+    internal void SetTransform(Matrix4 transform)
+    {
+        DebugAssertions.Assert(_transform is null);
+        _transform = transform;
+    }
 
     public override string ToString() => $"{Diagnostics.DescribeIdentity(this)}({Target})";
 }
@@ -98,12 +106,7 @@ public class HitTestResult
     /// <summary>Adds an entry to the path, stamping it with the transform currently on the stack.</summary>
     public void Add(HitTestEntry entry)
     {
-        if (entry.Transform is not null)
-        {
-            throw new InvalidOperationException("A HitTestEntry can only be added to one HitTestResult.");
-        }
-
-        entry.Transform = LastTransform;
+        entry.SetTransform(LastTransform);
         _path.Add(entry);
     }
 

@@ -1581,7 +1581,7 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test cursor when disabled
         tester.PumpWidget(new Directionality(
@@ -1597,7 +1597,7 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Grab,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor
         tester.PumpWidget(new Directionality(
@@ -1608,7 +1608,7 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor when disabled
         tester.PumpWidget(new Directionality(
@@ -1619,7 +1619,7 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "ElevatedButton in SelectionArea changes mouse cursor when hovered")]
@@ -1641,7 +1641,7 @@ public sealed class ElevatedButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Click,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName = "Ink Response shape matches Material shape")]

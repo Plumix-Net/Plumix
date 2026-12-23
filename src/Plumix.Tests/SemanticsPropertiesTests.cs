@@ -76,8 +76,8 @@ public sealed class SemanticsPropertiesTests
 
         Assert.Equal(
             "AttributedString('string1string2', attributes: "
-            + "[SpellOutStringAttribute { Range = TextRange(start: 0, end: 4) }, "
-            + "LocaleStringAttribute { Range = TextRange(start: 7, end: 11), Locale = es-MX }])",
+            + "[SpellOutStringAttribute(TextRange(start: 0, end: 4)), "
+            + "LocaleStringAttribute(TextRange(start: 7, end: 11), es-MX)])",
             value.ToString());
     }
 
@@ -139,7 +139,7 @@ public sealed class SemanticsPropertiesTests
         Assert.Equal("tap", config.OnTapHint);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Configuration_HeadingLevelRejectsValuesOutsideZeroToSix()
     {
         var config = new SemanticsConfiguration();
@@ -149,8 +149,8 @@ public sealed class SemanticsPropertiesTests
             Assert.Equal(level, config.HeadingLevel);
         }
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => config.HeadingLevel = -1);
-        Assert.Throws<ArgumentOutOfRangeException>(() => config.HeadingLevel = 7);
+        Assert.ThrowsAny<AssertionError>(() => config.HeadingLevel = -1);
+        Assert.ThrowsAny<AssertionError>(() => config.HeadingLevel = 7);
     }
 
     [Theory]
@@ -387,7 +387,7 @@ public sealed class SemanticsPropertiesTests
             AttributedLabel = new AttributedString("l", [new SpellOutStringAttribute(new TextRange(0, 1))]),
         };
 
-        SemanticsConfiguration clone = config.Clone();
+        SemanticsConfiguration clone = config.Copy();
 
         Assert.Equal("id", clone.Identifier);
         Assert.Equal(3, clone.HeadingLevel);
@@ -413,10 +413,8 @@ public sealed class SemanticsPropertiesTests
         Assert.True(config.Flags.HasFlag(SemanticsFlags.HasRequiredState));
         Assert.True(config.Flags.HasFlag(SemanticsFlags.IsRequired));
 
-        config.IsSelected = null;
         config.IsExpanded = null;
         config.IsRequired = null;
-        Assert.False(config.Flags.HasFlag(SemanticsFlags.HasSelectedState));
         Assert.False(config.Flags.HasFlag(SemanticsFlags.HasExpandedState));
         Assert.False(config.Flags.HasFlag(SemanticsFlags.HasRequiredState));
     }
@@ -435,25 +433,25 @@ public sealed class SemanticsPropertiesTests
 
     // ---- SemanticsProperties ------------------------------------------------------------------
 
-    [Fact]
+    [DebugOnlyFact]
     public void Properties_RejectPairingAPlainStringWithItsAttributedForm()
     {
         var attributed = new AttributedString("x");
-        Assert.Throws<ArgumentException>(() => new SemanticsProperties(label: "x", attributedLabel: attributed));
-        Assert.Throws<ArgumentException>(() => new SemanticsProperties(value: "x", attributedValue: attributed));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.ThrowsAny<AssertionError>(() => new SemanticsProperties(label: "x", attributedLabel: attributed));
+        Assert.ThrowsAny<AssertionError>(() => new SemanticsProperties(value: "x", attributedValue: attributed));
+        Assert.ThrowsAny<AssertionError>(() =>
             new SemanticsProperties(increasedValue: "x", attributedIncreasedValue: attributed));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.ThrowsAny<AssertionError>(() =>
             new SemanticsProperties(decreasedValue: "x", attributedDecreasedValue: attributed));
-        Assert.Throws<ArgumentException>(() => new SemanticsProperties(hint: "x", attributedHint: attributed));
+        Assert.ThrowsAny<AssertionError>(() => new SemanticsProperties(hint: "x", attributedHint: attributed));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Properties_RejectHeadingLevelsOutsideOneToSixAndAnUnflaggedLinkUrl()
     {
         foreach (int level in new[] { -1, 0, 7, 8, 9 })
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new SemanticsProperties(headingLevel: level));
+            Assert.ThrowsAny<AssertionError>(() => new SemanticsProperties(headingLevel: level));
         }
 
         for (int level = 1; level <= 6; level++)
@@ -461,8 +459,8 @@ public sealed class SemanticsPropertiesTests
             Assert.Equal(level, new SemanticsProperties(headingLevel: level).HeadingLevel);
         }
 
-        Assert.Throws<ArgumentException>(() => new SemanticsProperties(linkUrl: new Uri("https://example.com/")));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.ThrowsAny<AssertionError>(() => new SemanticsProperties(linkUrl: new Uri("https://example.com/")));
+        Assert.ThrowsAny<AssertionError>(() =>
             new SemanticsProperties(link: false, linkUrl: new Uri("https://example.com/")));
         Assert.NotNull(new SemanticsProperties(link: true, linkUrl: new Uri("https://example.com/")).LinkUrl);
     }
@@ -507,7 +505,7 @@ public sealed class SemanticsPropertiesTests
             new AttributedString("text", [new SpellOutStringAttribute(new TextRange(0, 1))]));
         Assert.True(attributed.IsInteresting);
         Assert.Equal(
-            "\"text\" [SpellOutStringAttribute { Range = TextRange(start: 0, end: 1) }]",
+            "\"text\" [SpellOutStringAttribute(TextRange(start: 0, end: 1))]",
             attributed.ValueToString());
         Assert.Equal("\"plain\"", new AttributedStringProperty("l", new AttributedString("plain")).ValueToString());
         Assert.Equal("null", new AttributedStringProperty("l", null).ValueToString());

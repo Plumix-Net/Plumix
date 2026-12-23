@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 using Plumix.Widgets;
 
@@ -60,7 +61,7 @@ internal sealed partial class FrameworkDartTester
         PhysicalKeyboardKey? physicalKey = null)
     {
         LogicalKeyboardKey logicalKey = KeySynonym(key);
-        bool handled = FocusManager.Instance.HandleKeyEvent(new KeyDownEvent(
+        bool handled = DispatchKeyEvent(new KeyDownEvent(
             physicalKey ?? KeySim.PhysicalFor(logicalKey),
             logicalKey,
             character: character ?? KeyLabelCharacter(key)));
@@ -80,7 +81,7 @@ internal sealed partial class FrameworkDartTester
         PhysicalKeyboardKey? physicalKey = null)
     {
         LogicalKeyboardKey logicalKey = KeySynonym(key);
-        bool handled = FocusManager.Instance.HandleKeyEvent(new KeyRepeatEvent(
+        bool handled = DispatchKeyEvent(new KeyRepeatEvent(
             physicalKey ?? KeySim.PhysicalFor(logicalKey),
             logicalKey,
             character: character ?? KeyLabelCharacter(key)));
@@ -88,11 +89,29 @@ internal sealed partial class FrameworkDartTester
         return handled;
     }
 
+    /// <summary>Reports a handler's exception, as Dart's <c>KeyEventManager._dispatchKeyMessage</c> does.</summary>
+    private static bool DispatchKeyEvent(KeyEvent @event)
+    {
+        try
+        {
+            return FocusManager.Instance.HandleKeyEvent(@event);
+        }
+        catch (Exception exception)
+        {
+            FlutterError.ReportError(new FlutterErrorDetails(
+                exception: exception,
+                stack: exception.StackTrace,
+                library: "services library",
+                context: new ErrorDescription("while processing the key message handler")));
+            return false;
+        }
+    }
+
     /// <summary>Dart's <c>tester.sendKeyUpEvent(key)</c>.</summary>
     public bool SendKeyUpEvent(LogicalKeyboardKey key, PhysicalKeyboardKey? physicalKey = null)
     {
         LogicalKeyboardKey logicalKey = KeySynonym(key);
-        bool handled = FocusManager.Instance.HandleKeyEvent(new KeyUpEvent(
+        bool handled = DispatchKeyEvent(new KeyUpEvent(
             physicalKey ?? KeySim.PhysicalFor(logicalKey),
             logicalKey));
         EventLoop.FlushMicrotasks();

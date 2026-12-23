@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -128,14 +129,14 @@ public sealed class HitTestResultTests
         Assert.Throws<InvalidOperationException>(() => result.PublicPushTransform(perspective));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Add_RejectsAnEntryThatAlreadyCarriesATransform()
     {
         var result = new TestHitTestResult();
         var entry = new HitTestEntry(new DummyHitTestTarget());
         result.Add(entry);
 
-        Assert.Throws<InvalidOperationException>(() => new TestHitTestResult().Add(entry));
+        Assert.Throws<AssertionError>(() => new TestHitTestResult().Add(entry));
     }
 
     [Fact]

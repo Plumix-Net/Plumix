@@ -492,6 +492,8 @@ internal sealed class RenderSegmentedButton<T> : RenderBox,
         return false;
     }
 
+    public void Add(RenderBox child) => _children.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
     public void RemoveAll() => _children.RemoveAll();
     public RenderBox? ChildBefore(RenderBox child) => _children.ChildBefore(child);
@@ -505,6 +507,9 @@ internal sealed class RenderSegmentedButton<T> : RenderBox,
     public void Insert(RenderBox child, RenderBox? after = null) => _children.Insert(child, after);
     public void Move(RenderBox child, RenderBox? after = null) => _children.Move(child, after);
     public void Remove(RenderBox child) => _children.Remove(child);
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);
     void IRenderObjectContainer.Move(RenderObject child, RenderObject? after) =>

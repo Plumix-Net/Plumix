@@ -1942,7 +1942,7 @@ public sealed class SelectableTextGesturesDartParityTests : SelectableTextDartTe
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Theory(DisplayName = "The handles show after pressing Select All")]

@@ -682,7 +682,7 @@ public class SliverMultiBoxAdaptorParentData : SliverLogicalParentData,
 
     public SliverMultiBoxAdaptorParentData()
     {
-        _containerMixin = new ContainerParentDataMixin<RenderBox>(this);
+        _containerMixin = new ContainerParentDataMixin<RenderBox>();
     }
 
     /// <summary>
@@ -705,6 +705,13 @@ public class SliverMultiBoxAdaptorParentData : SliverLogicalParentData,
     {
         get => _containerMixin.nextSibling;
         set => _containerMixin.nextSibling = value;
+    }
+
+    /// <inheritdoc />
+    public override void Detach()
+    {
+        _containerMixin.Detach();
+        base.Detach();
     }
 
     /// <inheritdoc />
@@ -826,7 +833,7 @@ public abstract class RenderSliver : RenderObject
 
     /// <summary>The layout constraints most recently supplied by the parent.</summary>
     /// <remarks>Flutter's <c>RenderSliver.constraints</c>.</remarks>
-    public new SliverConstraints Constraints => (SliverConstraints)base.Constraints;
+    public new virtual SliverConstraints Constraints => (SliverConstraints)base.Constraints;
 
     /// <summary>The amount of space this sliver occupies.</summary>
     /// <remarks>
@@ -834,13 +841,13 @@ public abstract class RenderSliver : RenderObject
     /// from <see cref="RenderObject.PerformResize"/> when <see cref="RenderObject.SizedByParent"/> is
     /// true and from <see cref="RenderObject.PerformLayout"/> otherwise.
     /// </remarks>
-    public SliverGeometry? Geometry
+    public virtual SliverGeometry? Geometry
     {
         get => _geometry;
         protected set
         {
-            Debug.Assert(!(DebugDoingThisResize && DebugDoingThisLayout));
-            Debug.Assert(SizedByParent || !DebugDoingThisResize);
+            DebugAssertions.Assert(!(DebugDoingThisResize && DebugDoingThisLayout));
+            DebugAssertions.Assert(SizedByParent || !DebugDoingThisResize);
             if (Constants.KDebugMode)
             {
                 DebugCheckGeometrySetterPhase();
@@ -858,12 +865,12 @@ public abstract class RenderSliver : RenderObject
             return;
         }
 
-        Debug.Assert(!DebugDoingThisResize);
+        DebugAssertions.Assert(!DebugDoingThisResize);
         DiagnosticsNode violation;
         DiagnosticsNode? hint = null;
         if (DebugDoingThisLayout)
         {
-            Debug.Assert(SizedByParent);
+            DebugAssertions.Assert(SizedByParent);
             violation = new ErrorDescription(
                 "It appears that the geometry setter was called from performLayout().");
         }
@@ -958,7 +965,7 @@ public abstract class RenderSliver : RenderObject
     /// </remarks>
     protected override void PerformResize()
     {
-        Debug.Assert(false, "RenderSliver.PerformResize must not be called.");
+        DebugAssertions.Assert(false, "RenderSliver.PerformResize must not be called.");
     }
 
     /// <summary>
@@ -1025,7 +1032,7 @@ public abstract class RenderSliver : RenderObject
     /// <remarks>Flutter's <c>RenderSliver.calculatePaintOffset</c>.</remarks>
     public double CalculatePaintOffset(SliverConstraints constraints, double from, double to)
     {
-        Debug.Assert(from <= to);
+        DebugAssertions.Assert(from <= to);
         double a = constraints.ScrollOffset;
         double b = constraints.ScrollOffset + constraints.RemainingPaintExtent;
         return Math.Clamp(
@@ -1041,7 +1048,7 @@ public abstract class RenderSliver : RenderObject
     /// <remarks>Flutter's <c>RenderSliver.calculateCacheOffset</c>.</remarks>
     public double CalculateCacheOffset(SliverConstraints constraints, double from, double to)
     {
-        Debug.Assert(from <= to);
+        DebugAssertions.Assert(from <= to);
         double a = constraints.ScrollOffset + constraints.CacheOrigin;
         double b = constraints.ScrollOffset + constraints.RemainingCacheExtent;
         return Math.Clamp(
@@ -1086,7 +1093,7 @@ public abstract class RenderSliver : RenderObject
     /// </remarks>
     public virtual double? ChildScrollOffset(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return 0.0;
     }
 
@@ -1115,8 +1122,8 @@ public abstract class RenderSliver : RenderObject
     /// </remarks>
     protected internal Size GetAbsoluteSizeRelativeToOrigin()
     {
-        Debug.Assert(Geometry is not null);
-        Debug.Assert(!DebugNeedsLayout);
+        DebugAssertions.Assert(Geometry is not null);
+        DebugAssertions.Assert(!DebugNeedsLayout);
         return ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
             Constraints.AxisDirection,
             Constraints.GrowthDirection) switch
@@ -1134,8 +1141,8 @@ public abstract class RenderSliver : RenderObject
     /// <remarks>Flutter's <c>RenderSliver.getAbsoluteSize</c>.</remarks>
     protected internal Size GetAbsoluteSize()
     {
-        Debug.Assert(Geometry is not null);
-        Debug.Assert(!DebugNeedsLayout);
+        DebugAssertions.Assert(Geometry is not null);
+        DebugAssertions.Assert(!DebugNeedsLayout);
         return Constraints.AxisDirection switch
         {
             AxisDirection.Up or AxisDirection.Down => new Size(
@@ -1150,7 +1157,7 @@ public abstract class RenderSliver : RenderObject
     /// Flutter's <c>RenderSliver.getMaxPaintRect</c>. The rect is in this sliver's local coordinate
     /// system, whose origin is the <c>offset</c> passed to <see cref="RenderObject.Paint"/>.
     /// </remarks>
-    protected Rect GetMaxPaintRect()
+    protected virtual Rect GetMaxPaintRect()
     {
         if (Geometry is null || ReferenceEquals(Geometry, SliverGeometry.Zero))
         {
@@ -1266,7 +1273,7 @@ public abstract class RenderSliver : RenderObject
             return;
         }
 
-        Debug.Assert(p0.Dx == p1.Dx || p0.Dy == p1.Dy, "The arrow must be axis-aligned.");
+        DebugAssertions.Assert(p0.Dx == p1.Dx || p0.Dy == p1.Dy, "The arrow must be axis-aligned.");
         Offset delta = p1 - p0;
         double d = Math.Sqrt((delta.Dx * delta.Dx) + (delta.Dy * delta.Dy)) * 0.2;
         double dx1;
@@ -1455,6 +1462,9 @@ public abstract class RenderProxySliver : RenderSliver, IRenderObjectSingleChild
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -1485,7 +1495,7 @@ public abstract class RenderProxySliver : RenderSliver, IRenderObjectSingleChild
 
     public override double ChildMainAxisPosition(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child, _child));
+        DebugAssertions.Assert(ReferenceEquals(child, _child));
         return 0.0;
     }
 
@@ -1957,7 +1967,7 @@ public class RenderSliverOpacity : RenderProxySliver
                 return;
             }
 
-            Debug.Assert(NeedsCompositing);
+            DebugAssertions.Assert(NeedsCompositing);
             Layer = context.PushOpacity(
                 offset,
                 _alpha,
@@ -2029,11 +2039,8 @@ public class RenderSliverAnimatedOpacity : RenderProxySliver
         base.Paint(ctx, offset);
     }
 
-    protected override OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer) =>
+    public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer) =>
         _animatedOpacity.UpdateCompositedLayer(oldLayer);
-
-    protected override void UpdateCompositedLayer(OffsetLayer layer) =>
-        _animatedOpacity.UpdateCompositedLayer(layer);
 
     protected override void OnAttach()
     {
@@ -2104,6 +2111,9 @@ public abstract class RenderSliverSingleBoxAdapter : RenderSliver, IRenderObject
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -2154,7 +2164,7 @@ public abstract class RenderSliverSingleBoxAdapter : RenderSliver, IRenderObject
         double mainAxisPosition,
         double crossAxisPosition)
     {
-        Debug.Assert(Geometry!.HitTestExtent > 0.0);
+        DebugAssertions.Assert(Geometry!.HitTestExtent > 0.0);
         if (Child != null)
         {
             return this.HitTestBoxChild(
@@ -2174,7 +2184,7 @@ public abstract class RenderSliverSingleBoxAdapter : RenderSliver, IRenderObject
 
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        Debug.Assert(ReferenceEquals(child, Child));
+        DebugAssertions.Assert(ReferenceEquals(child, Child));
         ((SliverPhysicalParentData)child.parentData!).ApplyPaintTransform(transform);
     }
 
@@ -2218,8 +2228,8 @@ public class RenderSliverToBoxAdapter : RenderSliverSingleBoxAdapter
         double paintedChildSize = CalculatePaintOffset(constraints, from: 0.0, to: childExtent);
         double cacheExtent = CalculateCacheOffset(constraints, from: 0.0, to: childExtent);
 
-        Debug.Assert(double.IsFinite(paintedChildSize));
-        Debug.Assert(paintedChildSize >= 0.0);
+        DebugAssertions.Assert(double.IsFinite(paintedChildSize));
+        DebugAssertions.Assert(paintedChildSize >= 0.0);
         Geometry = new SliverGeometry(
             ScrollExtent: childExtent,
             PaintExtent: paintedChildSize,
@@ -2269,6 +2279,9 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
         }
     }
 
+    bool IRenderObjectSingleChildContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     RenderObject? IRenderObjectSingleChildContainer.Child
     {
         get => Child;
@@ -2285,7 +2298,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
     {
         get
         {
-            Debug.Assert(ResolvedPadding != null);
+            DebugAssertions.Assert(ResolvedPadding != null);
             EdgeInsets resolvedPadding = ResolvedPadding!.Value;
             return ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
                 Constraints.AxisDirection,
@@ -2305,7 +2318,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
     {
         get
         {
-            Debug.Assert(ResolvedPadding != null);
+            DebugAssertions.Assert(ResolvedPadding != null);
             EdgeInsets resolvedPadding = ResolvedPadding!.Value;
             return ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
                 Constraints.AxisDirection,
@@ -2325,7 +2338,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
     {
         get
         {
-            Debug.Assert(ResolvedPadding != null);
+            DebugAssertions.Assert(ResolvedPadding != null);
             EdgeInsets resolvedPadding = ResolvedPadding!.Value;
             return Constraints.Axis == Axis.Horizontal
                 ? resolvedPadding.Left + resolvedPadding.Right
@@ -2339,7 +2352,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
     {
         get
         {
-            Debug.Assert(ResolvedPadding != null);
+            DebugAssertions.Assert(ResolvedPadding != null);
             EdgeInsets resolvedPadding = ResolvedPadding!.Value;
             return Constraints.Axis == Axis.Horizontal
                 ? resolvedPadding.Top + resolvedPadding.Bottom
@@ -2369,7 +2382,7 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
         double PaintOffset(double from, double to) => CalculatePaintOffset(constraints, from, to);
         double CacheOffset(double from, double to) => CalculateCacheOffset(constraints, from, to);
 
-        Debug.Assert(ResolvedPadding != null);
+        DebugAssertions.Assert(ResolvedPadding != null);
         EdgeInsets resolvedPadding = ResolvedPadding!.Value;
         double beforePadding = BeforePadding;
         double afterPadding = AfterPadding;
@@ -2463,10 +2476,10 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
             Axis.Horizontal => new Offset(calculatedOffset, resolvedPadding.Top),
             _ => new Offset(resolvedPadding.Left, calculatedOffset),
         };
-        Debug.Assert(beforePadding == BeforePadding);
-        Debug.Assert(afterPadding == AfterPadding);
-        Debug.Assert(mainAxisPadding == MainAxisPadding);
-        Debug.Assert(crossAxisPadding == CrossAxisPadding);
+        DebugAssertions.Assert(beforePadding == BeforePadding);
+        DebugAssertions.Assert(afterPadding == AfterPadding);
+        DebugAssertions.Assert(mainAxisPadding == MainAxisPadding);
+        DebugAssertions.Assert(crossAxisPadding == CrossAxisPadding);
     }
 
     protected override bool HitTestChildren(
@@ -2491,26 +2504,26 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
 
     public override double ChildMainAxisPosition(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child, _child));
+        DebugAssertions.Assert(ReferenceEquals(child, _child));
         return CalculatePaintOffset(Constraints, from: 0.0, to: BeforePadding);
     }
 
     public override double ChildCrossAxisPosition(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child, _child));
-        Debug.Assert(ResolvedPadding != null);
+        DebugAssertions.Assert(ReferenceEquals(child, _child));
+        DebugAssertions.Assert(ResolvedPadding != null);
         return Constraints.Axis == Axis.Horizontal ? ResolvedPadding!.Value.Top : ResolvedPadding!.Value.Left;
     }
 
     public override double? ChildScrollOffset(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return BeforePadding;
     }
 
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        Debug.Assert(ReferenceEquals(child, _child));
+        DebugAssertions.Assert(ReferenceEquals(child, _child));
         ((SliverPhysicalParentData)child.parentData!).ApplyPaintTransform(transform);
     }
 
@@ -2541,10 +2554,10 @@ public abstract class RenderSliverEdgeInsetsPadding : RenderSliver, IRenderObjec
             Size childSize = _child.GetAbsoluteSize();
             var childParentData = (SliverPhysicalParentData)_child.parentData!;
             Rect inner = offset + childParentData.PaintOffset & childSize;
-            Debug.Assert(inner.Top >= outerRect.Top);
-            Debug.Assert(inner.Left >= outerRect.Left);
-            Debug.Assert(inner.Right <= outerRect.Right);
-            Debug.Assert(inner.Bottom <= outerRect.Bottom);
+            DebugAssertions.Assert(inner.Top >= outerRect.Top);
+            DebugAssertions.Assert(inner.Left >= outerRect.Left);
+            DebugAssertions.Assert(inner.Right <= outerRect.Right);
+            DebugAssertions.Assert(inner.Bottom <= outerRect.Bottom);
             innerRect = inner;
         }
 
@@ -2571,7 +2584,7 @@ public class RenderSliverPadding : RenderSliverEdgeInsetsPadding
         RenderSliver? child = null,
         TextDirection? textDirection = null)
     {
-        Debug.Assert(padding.IsNonNegative);
+        DebugAssertions.Assert(padding.IsNonNegative);
         _padding = padding;
         _textDirection = textDirection;
         Child = child;
@@ -2588,7 +2601,7 @@ public class RenderSliverPadding : RenderSliverEdgeInsetsPadding
         }
 
         _resolvedPadding = _padding.Resolve(_textDirection);
-        Debug.Assert(((EdgeInsetsGeometry)_resolvedPadding.Value).IsNonNegative);
+        DebugAssertions.Assert(((EdgeInsetsGeometry)_resolvedPadding.Value).IsNonNegative);
     }
 
     private void MarkNeedsResolution()
@@ -2603,7 +2616,7 @@ public class RenderSliverPadding : RenderSliverEdgeInsetsPadding
         get => _padding;
         set
         {
-            Debug.Assert(value.IsNonNegative);
+            DebugAssertions.Assert(value.IsNonNegative);
             if (_padding == value)
             {
                 return;
@@ -2641,7 +2654,8 @@ public class RenderSliverPadding : RenderSliverEdgeInsetsPadding
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry>("padding", Padding));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -2697,8 +2711,8 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
             }
 
             _debugChildIntegrityEnabled = value;
-            Debug.Assert(DebugVerifyChildOrder());
-            Debug.Assert(!_debugChildIntegrityEnabled || _debugDanglingKeepAlives.Count == 0);
+            DebugAssertions.Assert(DebugVerifyChildOrder());
+            DebugAssertions.Assert(!_debugChildIntegrityEnabled || _debugDanglingKeepAlives.Count == 0);
         }
     }
 
@@ -2725,11 +2739,11 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
 
     public void Insert(RenderBox child, RenderBox? after = null)
     {
-        Debug.Assert(!_keepAliveBucket.ContainsValue(child));
+        DebugAssertions.Assert(!_keepAliveBucket.ContainsValue(child));
         SetupParentData(child);
         _container.Insert(child, after);
-        Debug.Assert(FirstChild is not null);
-        Debug.Assert(DebugVerifyChildOrder());
+        DebugAssertions.Assert(FirstChild is not null);
+        DebugAssertions.Assert(DebugVerifyChildOrder());
     }
 
     public void Move(RenderBox child, RenderBox? after = null)
@@ -2781,7 +2795,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
             return;
         }
 
-        Debug.Assert(_keepAliveBucket[childParentData.Index!.Value] == child);
+        DebugAssertions.Assert(_keepAliveBucket[childParentData.Index!.Value] == child);
         if (Constants.KDebugMode)
         {
             _debugDanglingKeepAlives.Remove(child);
@@ -2790,6 +2804,9 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
         _keepAliveBucket.Remove(childParentData.Index!.Value);
         DropChild(child);
     }
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
@@ -2815,6 +2832,8 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
     {
         return _container.ChildBefore(child);
     }
+
+    public void Add(RenderBox child) => _container.Add(child);
 
     public void AddAll(List<RenderBox>? children)
     {
@@ -2984,7 +3003,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
     public int IndexOf(RenderBox child)
     {
         var childParentData = (SliverMultiBoxAdaptorParentData)child.parentData!;
-        Debug.Assert(childParentData.Index is not null);
+        DebugAssertions.Assert(childParentData.Index is not null);
         return childParentData.Index!.Value;
     }
 
@@ -3023,7 +3042,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
         {
             int index = IndexOf(child);
             child = ChildAfter(child);
-            Debug.Assert(child is null || IndexOf(child) > index);
+            DebugAssertions.Assert(child is null || IndexOf(child) > index);
         }
 
         return true;
@@ -3040,13 +3059,13 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
             return true;
         }
 
-        Debug.Assert(FirstChild is not null);
+        DebugAssertions.Assert(FirstChild is not null);
         int index = IndexOf(FirstChild!);
         RenderBox? child = ChildAfter(FirstChild!);
         while (child is not null)
         {
             index += 1;
-            Debug.Assert(IndexOf(child) == index);
+            DebugAssertions.Assert(IndexOf(child) == index);
             child = ChildAfter(child);
         }
 
@@ -3055,13 +3074,13 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
 
     protected bool AddInitialChild(int index = 0, double layoutOffset = 0)
     {
-        Debug.Assert(DebugAssertChildListLocked());
-        Debug.Assert(FirstChild is null);
+        DebugAssertions.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(FirstChild is null);
         CreateOrObtainChild(index, after: null);
         if (FirstChild is not null)
         {
-            Debug.Assert(ReferenceEquals(FirstChild, LastChild));
-            Debug.Assert(IndexOf(FirstChild) == index);
+            DebugAssertions.Assert(ReferenceEquals(FirstChild, LastChild));
+            DebugAssertions.Assert(IndexOf(FirstChild) == index);
             var firstChildParentData = (SliverMultiBoxAdaptorParentData)FirstChild.parentData!;
             firstChildParentData.LayoutOffset = layoutOffset;
             return true;
@@ -3073,7 +3092,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
 
     protected RenderBox? InsertAndLayoutLeadingChild(BoxConstraints childConstraints, bool parentUsesSize = false)
     {
-        Debug.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(DebugAssertChildListLocked());
         int index = IndexOf(FirstChild!) - 1;
         CreateOrObtainChild(index, after: null);
         if (FirstChild is not null && IndexOf(FirstChild) == index)
@@ -3091,8 +3110,8 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
         RenderBox? after,
         bool parentUsesSize = false)
     {
-        Debug.Assert(DebugAssertChildListLocked());
-        Debug.Assert(after is not null);
+        DebugAssertions.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(after is not null);
         int index = IndexOf(after!) + 1;
         CreateOrObtainChild(index, after);
         RenderBox? child = ChildAfter(after!);
@@ -3164,8 +3183,8 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
 
     protected void CollectGarbage(int leadingGarbage, int trailingGarbage)
     {
-        Debug.Assert(DebugAssertChildListLocked());
-        Debug.Assert(ChildCount >= leadingGarbage + trailingGarbage);
+        DebugAssertions.Assert(DebugAssertChildListLocked());
+        DebugAssertions.Assert(ChildCount >= leadingGarbage + trailingGarbage);
         Action<SliverConstraints> body =
             _ =>
             {
@@ -3201,7 +3220,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
                         Constraints);
                 }
 
-                Debug.Assert(_keepAliveBucket.Values.All(static child =>
+                DebugAssertions.Assert(_keepAliveBucket.Values.All(static child =>
                     ((SliverMultiBoxAdaptorParentData)child.parentData!).KeepAlive));
             };
         body(Constraints);
@@ -3226,7 +3245,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
                 {
                     _keepAliveBucket.Remove(index);
                     var parentData = (SliverMultiBoxAdaptorParentData)keptAliveChild.parentData!;
-                    Debug.Assert(parentData.KeptAlive);
+                    DebugAssertions.Assert(parentData.KeptAlive);
 
                     // A kept-alive child is still adopted by this sliver, so it has to be dropped
                     // before it can be inserted back into the child list; `DropChild` clears the
@@ -3262,7 +3281,7 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
         var childParentData = (SliverMultiBoxAdaptorParentData)child.parentData!;
         if (childParentData.KeepAlive)
         {
-            Debug.Assert(!childParentData.KeptAlive);
+            DebugAssertions.Assert(!childParentData.KeptAlive);
             Remove(child);
             _keepAliveBucket[childParentData.Index!.Value] = child;
 
@@ -3274,9 +3293,9 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
             return;
         }
 
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         _childManager.RemoveChild(child);
-        Debug.Assert(child.Parent is null);
+        DebugAssertions.Assert(child.Parent is null);
     }
 
     /// <inheritdoc />

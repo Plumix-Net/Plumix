@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Plumix.Foundation;
 using Plumix.UI;
 
@@ -940,7 +939,7 @@ public class ShortcutRegistry : ChangeNotifier
     {
         get
         {
-            Debug.Assert(DebugAssertNotDisposed(this));
+            DebugAssertions.Assert(DebugAssertNotDisposed(this));
             var combined = new Dictionary<ShortcutActivator, Intent>();
             foreach ((_, IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts) in _registeredShortcuts)
             {
@@ -957,11 +956,11 @@ public class ShortcutRegistry : ChangeNotifier
     /// <summary>Adds all the given shortcut bindings to this registry and returns an entry to manage them.</summary>
     public ShortcutRegistryEntry AddAll(IReadOnlyDictionary<ShortcutActivator, Intent> value)
     {
-        Debug.Assert(DebugAssertNotDisposed(this));
+        DebugAssertions.Assert(DebugAssertNotDisposed(this));
         DebugAssertions.Assert(value.Count > 0, "Cannot register an empty map of shortcuts");
         var entry = new ShortcutRegistryEntry(this);
         _registeredShortcuts.Add(new(entry, value));
-        Debug.Assert(DebugCheckForDuplicates());
+        DebugAssertions.Assert(DebugCheckForDuplicates());
         NotifyListenersNextFrame();
         return entry;
     }
@@ -1015,8 +1014,8 @@ public class ShortcutRegistry : ChangeNotifier
     // Replaces all the shortcuts associated with the given entry from this registry.
     internal void ReplaceAll(ShortcutRegistryEntry entry, IReadOnlyDictionary<ShortcutActivator, Intent> value)
     {
-        Debug.Assert(DebugAssertNotDisposed(this));
-        Debug.Assert(DebugCheckEntryIsValid(entry));
+        DebugAssertions.Assert(DebugAssertNotDisposed(this));
+        DebugAssertions.Assert(DebugCheckEntryIsValid(entry));
         int index = IndexOf(entry);
         if (index < 0)
         {
@@ -1027,14 +1026,14 @@ public class ShortcutRegistry : ChangeNotifier
             _registeredShortcuts[index] = new(entry, value);
         }
 
-        Debug.Assert(DebugCheckForDuplicates());
+        DebugAssertions.Assert(DebugCheckForDuplicates());
         NotifyListenersNextFrame();
     }
 
     // Removes all the shortcuts associated with the given entry from this registry.
     internal void DisposeEntry(ShortcutRegistryEntry entry)
     {
-        Debug.Assert(DebugCheckEntryIsValid(entry));
+        DebugAssertions.Assert(DebugCheckEntryIsValid(entry));
         int index = IndexOf(entry);
         if (index >= 0)
         {

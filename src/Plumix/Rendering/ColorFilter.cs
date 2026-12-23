@@ -46,6 +46,26 @@ public enum BlendMode
 
 public abstract record ColorFilter
 {
+    /// <summary>
+    /// Dart's <c>ColorFilter.saturation</c>: a filter that applies the given saturation to the RGB channels.
+    /// </summary>
+    public static ColorFilter Saturation(double saturation)
+    {
+        const double rLuminance = 0.2126;
+        const double gLuminance = 0.7152;
+        const double bLuminance = 0.0722;
+        double invSat = 1 - saturation;
+        double r = invSat * rLuminance;
+        double g = invSat * gLuminance;
+        double b = invSat * bLuminance;
+
+        return new Matrix(
+            r + saturation, g, b, 0, 0,
+            r, g + saturation, b, 0, 0,
+            r, g, b + saturation, 0, 0,
+            0, 0, 0, 1, 0);
+    }
+
     public sealed record Matrix : ColorFilter
     {
         public Matrix(IReadOnlyList<double> values)

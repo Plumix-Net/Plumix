@@ -233,7 +233,7 @@ public class WidgetStatePropertyAll<T> : WidgetStateProperty<T>
 
     /// <summary>Dart's <c>WidgetStatePropertyAll.toString</c>.</summary>
     public override string ToString() => Value is double number
-        ? $"WidgetStatePropertyAll({DoubleProperty.FormatDouble(number)})"
+        ? $"WidgetStatePropertyAll({FoundationDebug.DebugFormatDouble(number)})"
         : $"WidgetStatePropertyAll({Diagnostics.DescribeValue(Value)})";
 }
 

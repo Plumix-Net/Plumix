@@ -92,7 +92,7 @@ public sealed class ScaleGestureRecognizerTests : IDisposable
     private void Route(PointerEvent @event)
     {
         _binding.PointerRouter.Route(@event);
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
     }
 
     private static void AssertPoint(Offset expected, Offset? actual)

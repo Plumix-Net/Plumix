@@ -92,7 +92,7 @@ public class RenderPointerListener : RenderProxyBoxWithHitTestBehavior
     /// <inheritdoc />
     public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
-        Debug.Assert(DebugHandleEvent(@event, entry));
+        DebugAssertions.Assert(DebugHandleEvent(@event, entry));
         switch (@event)
         {
             case PointerDownEvent downEvent:
@@ -194,7 +194,7 @@ public class RenderMouseRegion : RenderProxyBoxWithHitTestBehavior, IMouseTracke
     /// <inheritdoc />
     public override void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
-        Debug.Assert(DebugHandleEvent(@event, entry));
+        DebugAssertions.Assert(DebugHandleEvent(@event, entry));
         if (@event is PointerHoverEvent hoverEvent)
         {
             OnHover?.Invoke(hoverEvent);

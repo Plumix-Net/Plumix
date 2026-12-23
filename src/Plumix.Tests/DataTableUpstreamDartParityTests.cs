@@ -1600,14 +1600,14 @@ public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Copy,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("B")));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Forbidden,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DataRow cursor resolves WidgetStateMouseCursor correctly")]
@@ -1652,14 +1652,14 @@ public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Forbidden,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("Data 3")));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Copy,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DataRow cursor doesn't update checkbox cursor")]
@@ -1686,7 +1686,7 @@ public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
         // Test that the checkbox cursor is not changed.
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("Data")));
         tester.Pump();
@@ -1694,7 +1694,7 @@ public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
         // Test that cursor is updated for the row.
         Assert.Equal(
             SystemMouseCursors.Copy,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     // This is a regression test for https://github.com/flutter/flutter/issues/114470.

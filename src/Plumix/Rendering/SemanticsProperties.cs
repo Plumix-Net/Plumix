@@ -43,17 +43,13 @@ public class SemanticsHintOverrides : DiagnosticableTree, IEquatable<SemanticsHi
 {
     public SemanticsHintOverrides(string? onTapHint = null, string? onLongPressHint = null)
     {
-        if (onTapHint is not null && onTapHint.Length == 0)
-        {
-            throw new ArgumentException("A tap hint override cannot be the empty string.", nameof(onTapHint));
-        }
+        DebugAssertions.Assert(
+            !(onTapHint is not null && onTapHint.Length == 0),
+            "A tap hint override cannot be the empty string.");
 
-        if (onLongPressHint is not null && onLongPressHint.Length == 0)
-        {
-            throw new ArgumentException(
-                "A long-press hint override cannot be the empty string.",
-                nameof(onLongPressHint));
-        }
+        DebugAssertions.Assert(
+            !(onLongPressHint is not null && onLongPressHint.Length == 0),
+            "A long-press hint override cannot be the empty string.");
 
         OnTapHint = onTapHint;
         OnLongPressHint = onLongPressHint;
@@ -187,44 +183,31 @@ public class SemanticsProperties : DiagnosticableTree
         string? maxValue = null,
         string? minValue = null)
     {
-        if (label is not null && attributedLabel is not null)
-        {
-            throw new ArgumentException("Only one of label or attributedLabel should be provided", nameof(label));
-        }
+        DebugAssertions.Assert(
+            !(label is not null && attributedLabel is not null),
+            "Only one of label or attributedLabel should be provided");
 
-        if (value is not null && attributedValue is not null)
-        {
-            throw new ArgumentException("Only one of value or attributedValue should be provided", nameof(value));
-        }
+        DebugAssertions.Assert(
+            !(value is not null && attributedValue is not null),
+            "Only one of value or attributedValue should be provided");
 
-        if (increasedValue is not null && attributedIncreasedValue is not null)
-        {
-            throw new ArgumentException(
-                "Only one of increasedValue or attributedIncreasedValue should be provided",
-                nameof(increasedValue));
-        }
+        DebugAssertions.Assert(
+            !(increasedValue is not null && attributedIncreasedValue is not null),
+            "Only one of increasedValue or attributedIncreasedValue should be provided");
 
-        if (decreasedValue is not null && attributedDecreasedValue is not null)
-        {
-            throw new ArgumentException(
-                "Only one of decreasedValue or attributedDecreasedValue should be provided",
-                nameof(decreasedValue));
-        }
+        DebugAssertions.Assert(
+            !(decreasedValue is not null && attributedDecreasedValue is not null),
+            "Only one of decreasedValue or attributedDecreasedValue should be provided");
 
-        if (hint is not null && attributedHint is not null)
-        {
-            throw new ArgumentException("Only one of hint or attributedHint should be provided", nameof(hint));
-        }
+        DebugAssertions.Assert(
+            !(hint is not null && attributedHint is not null),
+            "Only one of hint or attributedHint should be provided");
 
-        if (headingLevel is not null && (headingLevel <= 0 || headingLevel > 6))
-        {
-            throw new ArgumentOutOfRangeException(nameof(headingLevel), "Heading level must be between 1 and 6");
-        }
+        DebugAssertions.Assert(
+            !(headingLevel is not null && (headingLevel <= 0 || headingLevel > 6)),
+            "Heading level must be between 1 and 6");
 
-        if (linkUrl is not null && link != true)
-        {
-            throw new ArgumentException("If linkUrl is set then link must be true", nameof(linkUrl));
-        }
+        DebugAssertions.Assert(!(linkUrl is not null && link != true), "If linkUrl is set then link must be true");
 
         Enabled = enabled;
         Checked = @checked;

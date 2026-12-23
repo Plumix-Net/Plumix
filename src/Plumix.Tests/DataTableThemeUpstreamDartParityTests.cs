@@ -168,14 +168,14 @@ public sealed class DataTableThemeUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Grab,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("Data")));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Forbidden,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName = "DataTable is themeable - separate test for deprecated dataRowHeight")]
@@ -300,14 +300,14 @@ public sealed class DataTableThemeUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             headingCellCursor.Resolve(new HashSet<WidgetState>()),
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("Data")));
         tester.Pump();
 
         Assert.Equal(
             dataRowCursor.Resolve(new HashSet<WidgetState>()),
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName =
@@ -439,14 +439,14 @@ public sealed class DataTableThemeUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             localHeadingCellCursor.Resolve(new HashSet<WidgetState>()),
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.Text("Data")));
         tester.Pump();
 
         Assert.Equal(
             localDataRowCursor.Resolve(new HashSet<WidgetState>()),
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName =

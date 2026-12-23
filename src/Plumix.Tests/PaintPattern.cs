@@ -206,9 +206,13 @@ internal sealed class PaintPattern
         double? radius = null,
         Color? color = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawCircle",
         call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (x is { } ex && call.Center!.Value.Dx != ex ? $"x {call.Center!.Value.Dx} != {ex}" : null)
                 ?? (y is { } ey && call.Center!.Value.Dy != ey ? $"y {call.Center!.Value.Dy} != {ey}" : null)
                 ?? (radius is { } er && call.Radius != er ? $"radius {call.Radius} != {er}" : null));
@@ -240,17 +244,26 @@ internal sealed class PaintPattern
         IEnumerable<Offset>? includes = null,
         IEnumerable<Offset>? excludes = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawPath",
-        call => Check(call, color, style, strokeWidth) ?? CheckPath(call.Path, includes, excludes));
+        call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
+                ?? CheckPath(call.Path, includes, excludes));
 
     public PaintPattern Line(
         Offset? p1 = null,
         Offset? p2 = null,
         Color? color = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawLine",
         call => Check(call, color, null, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (p1 is { } start && call.Offset != start ? $"p1 {call.Offset} != {start}" : null)
                 ?? (p2 is { } end && call.EndOffset != end ? $"p2 {call.EndOffset} != {end}" : null));
 
@@ -346,6 +359,38 @@ internal sealed class PaintPattern
             }
 
             return (index, "none of the painted methods satisfied the \"something\" step");
+        }));
+        return this;
+    }
+
+    /// <summary>
+    /// mock_canvas.dart's <c>..saveRestore()</c>: skips calls to the next save, then to its matching restore.
+    /// </summary>
+    public PaintPattern SaveRestore()
+    {
+        _steps.Add(new Step("saveRestore", null, (calls, index) =>
+        {
+            while (index < calls.Count && calls[index].Method != "save")
+            {
+                index++;
+            }
+
+            int depth = 0;
+            while (index < calls.Count)
+            {
+                string method = calls[index].Method;
+                index++;
+                if (method == "save")
+                {
+                    depth++;
+                }
+                else if (method == "restore" && --depth == 0)
+                {
+                    return (index, null);
+                }
+            }
+
+            return (index, "the next save had no matching restore");
         }));
         return this;
     }
@@ -538,6 +583,29 @@ internal static class PaintAssert
         paint(context.Canvas);
         Paints(context.Calls, pattern);
     }
+
+    /// <summary><c>expect((PaintingContext context, Offset offset) => ..., paints..)</c>.</summary>
+    public static void Paints(Action<PaintingContext, Offset> paint, PaintPattern pattern)
+    {
+        var context = new TestRecordingPaintingContext();
+        paint(context, default);
+        Paints(context.Calls, pattern);
+    }
+
+    /// <summary><c>expect((PaintingContext context, Offset offset) => ..., isNot(paints..))</c>.</summary>
+    public static void DoesNotPaint(Action<PaintingContext, Offset> paint, PaintPattern pattern)
+    {
+        var context = new TestRecordingPaintingContext();
+        paint(context, default);
+        Assert.False(pattern.Matches(context.Calls), "the paint pattern unexpectedly matched");
+    }
+
+    /// <summary><c>expect(path, isPathThat(includes: ..., excludes: ...))</c>.</summary>
+    public static void PathThat(
+        Plumix.UI.Path? path,
+        IEnumerable<Offset>? includes = null,
+        IEnumerable<Offset>? excludes = null) =>
+        Assert.Null(PaintPattern.CheckPath(path, includes ?? [], excludes ?? []));
 
     /// <summary><c>expect((Canvas canvas) => ..., paintsAssertion)</c>.</summary>
     public static void PaintsAssertion(Action<Canvas> paint) =>

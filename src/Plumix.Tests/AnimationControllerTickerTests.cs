@@ -55,7 +55,10 @@ public sealed class AnimationControllerTickerTests : IDisposable
         Assert.True(ticker.IsTicking);
         Assert.True(ticker.IsActive);
         Assert.Equal(0, tickCount);
-        Assert.Throws<InvalidOperationException>(() => ticker.Start());
+        if (Constants.KDebugMode)
+        {
+            Assert.Throws<FlutterError>(() => ticker.Start());
+        }
 
         Tick(0.01);
         Assert.Equal(1, tickCount);

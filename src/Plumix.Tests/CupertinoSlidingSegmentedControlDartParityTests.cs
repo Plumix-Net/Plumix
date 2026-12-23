@@ -912,12 +912,12 @@ public sealed class CupertinoSlidingSegmentedControlDartParityTests
             tester.PumpAndSettle();
             Assert.Equal(
                 SystemMouseCursors.Basic,
-                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
             gesture.MoveTo(tester.GetCenter(Find.Text("A")));
             tester.PumpAndSettle();
             Assert.Equal(
                 isWeb ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         }
         finally
         {

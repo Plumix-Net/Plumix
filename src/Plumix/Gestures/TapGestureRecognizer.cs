@@ -295,7 +295,9 @@ public abstract class BaseTapGestureRecognizer : PrimaryPointerGestureRecognizer
         properties.Add(new DiagnosticsProperty<Offset?>(
             "finalPosition", _up?.Position, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<Offset?>(
-            "finalLocalPosition", _up?.LocalPosition, defaultValue: _up?.Position));
+            "finalLocalPosition",
+            _up?.LocalPosition,
+            defaultValue: _up?.Position ?? (object)DiagnosticsDefaults.NullValue));
         properties.Add(new IntProperty("button", (int?)_down?.Buttons, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new FlagProperty("sentTapDown", value: _sentTapDown, ifTrue: "sent tap down"));
     }

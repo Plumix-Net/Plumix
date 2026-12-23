@@ -186,7 +186,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
 
     protected RenderObject()
     {
-        Widgets.DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("rendering", "RenderObject", this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("rendering", "RenderObject", this));
         _semantics = new RenderObjectSemantics(this);
     }
 
@@ -275,7 +275,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// Only call this method from overrides of [redepthChildren].
     protected void RedepthChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Owner, Owner));
+        DebugAssertions.Assert(ReferenceEquals(child.Owner, Owner));
         if (child.Depth <= Depth)
         {
             child.Depth = Depth + 1;
@@ -308,13 +308,13 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public virtual void AdoptChild(RenderObject child)
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(child.Parent is null);
+        DebugAssertions.Assert(child.Parent is null);
         if (Constants.KDebugMode)
         {
             for (RenderObject? node = this; node is not null; node = node.Parent)
             {
                 // Indicates we are about to create a cycle.
-                Debug.Assert(!ReferenceEquals(node, child));
+                DebugAssertions.Assert(!ReferenceEquals(node, child));
             }
         }
 
@@ -335,9 +335,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public void DropChild(RenderObject child)
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(ReferenceEquals(child.Parent, this));
-        Debug.Assert(child.Attached == Attached);
-        Debug.Assert(child.parentData is not null);
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(child.parentData is not null);
         if (!ReferenceEquals(child.Parent, this))
         {
             return;
@@ -427,7 +427,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
 
         // Dart recurses from each child-holding mixin's `attach` override. C# centralizes the same
         // parent-first walk through `VisitChildren`, but preserves Dart's strict attachment assertions.
-        VisitChildren(child => child.Attach(owner));
+        VisitChildrenForAttachment(child => child.Attach(owner));
 
         // A Dart `attach` override runs its own work after `super.attach(owner)`, which has already
         // attached the children; `OnAttach` is that work.
@@ -452,11 +452,17 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         // re-attached in the same frame) keeps its SemanticsNode and id. `ClearSemantics` is only for
         // the semantics owner going away.
         Owner = null;
-        Debug.Assert(Parent is null || Attached == Parent.Attached);
+        DebugAssertions.Assert(Parent is null || Attached == Parent.Attached);
 
         // The mirror of the recursion in `Attach`; Dart spells it out per child-holding mixin.
-        VisitChildren(static child => child.Detach());
+        VisitChildrenForAttachment(static child => child.Detach());
     }
+
+    /// <summary>
+    /// Visits the children that <see cref="Attach"/> and <see cref="Detach"/> recurse into: the visited ones, unless
+    /// the Dart class spells out another set.
+    /// </summary>
+    internal virtual void VisitChildrenForAttachment(Action<RenderObject> visitor) => VisitChildren(visitor);
 
     /// <summary>Releases resources owned by this render object.</summary>
     /// <remarks>Overrides must call <c>base.Dispose()</c> last.</remarks>
@@ -467,7 +473,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
             throw new AssertionError("RenderObject.Dispose() called more than once.");
         }
 
-        Widgets.DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
+        DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchDisposed(this));
         Owner?.ForgetPaintFor(this);
         _layerHandle.Layer = null;
         _debugDisposed = true;
@@ -541,11 +547,13 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
             FlutterTimeline.StartSync(Diagnostics.DescribeType(GetType()), arguments: debugTimelineArguments);
         }
 
-        Debug.Assert(!DebugDoingThisResize);
-        Debug.Assert(!DebugDoingThisLayout);
-        Debug.Assert(!_debugMutationsLocked);
-        Debug.Assert(!DebugDoingThisLayoutWithCallback);
-        constraints.DebugAssertIsValid(isAppliedConstraint: true);
+        DebugAssertions.Assert(!DebugDoingThisResize);
+        DebugAssertions.Assert(!DebugDoingThisLayout);
+        DebugAssertions.Assert(!_debugMutationsLocked);
+        DebugAssertions.Assert(!DebugDoingThisLayoutWithCallback);
+        constraints.DebugAssertIsValid(
+            isAppliedConstraint: true,
+            informationCollector: DescribeInvalidConstraintsSource);
 
         // Dart recomputes the boundary flag before the early-out, so that a repeat layout with the
         // same constraints but a different `parentUsesSize` still lands on the right boundary.
@@ -629,6 +637,43 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         }
     }
 
+    /// <summary>The <c>informationCollector</c> closure of Dart's <c>layout</c>.</summary>
+    private IEnumerable<DiagnosticsNode> DescribeInvalidConstraintsSource()
+    {
+        System.Diagnostics.StackFrame[] stack = new StackTrace(fNeedFileInfo: true).GetFrames();
+        int? targetFrame = null;
+        for (int i = 0; i < stack.Length; i += 1)
+        {
+            if (DiagnosticMethodInfo.Create(stack[i]) is { Name: nameof(Layout) })
+            {
+                targetFrame = i + 1;
+            }
+            else if (targetFrame is not null)
+            {
+                break;
+            }
+        }
+
+        if (targetFrame is not { } index || index >= stack.Length)
+        {
+            return [];
+        }
+
+        DiagnosticMethodInfo? method = DiagnosticMethodInfo.Create(stack[index]);
+        string typeName = method?.DeclaringTypeName ?? "<unknown>";
+        typeName = typeName[(typeName.LastIndexOfAny(['.', '+']) + 1)..];
+        string problemFunction = $"{typeName}.{method?.Name} "
+            + $"({stack[index].GetFileName() ?? method?.DeclaringAssemblyName}:{stack[index].GetFileLineNumber()})";
+        return
+        [
+            new ErrorDescription(
+                $"These invalid constraints were provided to {Diagnostics.DescribeType(GetType())}'s layout() "
+                + "function by the following function, which probably computed the "
+                + "invalid constraints in question:\n"
+                + $"  {problemFunction}"),
+        ];
+    }
+
     /// <summary>
     /// Relayouts this render object under the constraints it was last given, without going through
     /// the resize step.
@@ -639,11 +684,11 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     internal void LayoutWithoutResize()
     {
-        Debug.Assert(_needsLayout);
-        Debug.Assert(_isRelayoutBoundary == true || this is IRenderObjectWithLayoutCallback);
-        Debug.Assert(!_debugMutationsLocked);
-        Debug.Assert(!DebugDoingThisLayoutWithCallback);
-        Debug.Assert(_debugCanParentUseSize is not null);
+        DebugAssertions.Assert(_needsLayout);
+        DebugAssertions.Assert(_isRelayoutBoundary == true || this is IRenderObjectWithLayoutCallback);
+        DebugAssertions.Assert(!_debugMutationsLocked);
+        DebugAssertions.Assert(!DebugDoingThisLayoutWithCallback);
+        DebugAssertions.Assert(_debugCanParentUseSize is not null);
 
         _debugMutationsLocked = true;
         DebugDoingThisLayout = true;
@@ -679,10 +724,10 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public void ScheduleInitialLayout()
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(Attached);
-        Debug.Assert(Parent is null);
-        Debug.Assert(!Owner!.DebugDoingLayout);
-        Debug.Assert(_isRelayoutBoundary is null);
+        DebugAssertions.Assert(Attached);
+        DebugAssertions.Assert(Parent is null);
+        DebugAssertions.Assert(!Owner!.DebugDoingLayout);
+        DebugAssertions.Assert(_isRelayoutBoundary is null);
 
         _isRelayoutBoundary = true;
         _debugCanParentUseSize = false;
@@ -749,9 +794,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         where TConstraints : IConstraints
     {
         ArgumentNullException.ThrowIfNull(callback);
-        Debug.Assert(_debugMutationsLocked);
-        Debug.Assert(DebugDoingThisLayout);
-        Debug.Assert(!DebugDoingThisLayoutWithCallback);
+        DebugAssertions.Assert(_debugMutationsLocked);
+        DebugAssertions.Assert(DebugDoingThisLayout);
+        DebugAssertions.Assert(!DebugDoingThisLayoutWithCallback);
 
         _debugMutationsLocked = false;
         DebugDoingThisLayoutWithCallback = true;
@@ -802,8 +847,8 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     protected void RunLayoutCallback()
     {
-        Debug.Assert(this is IRenderObjectWithLayoutCallback);
-        Debug.Assert(DebugDoingThisLayout);
+        DebugAssertions.Assert(this is IRenderObjectWithLayoutCallback);
+        DebugAssertions.Assert(DebugDoingThisLayout);
         InvokeLayoutCallback<IConstraints>(
             _ => ((IRenderObjectWithLayoutCallback)this).LayoutCallback(),
             Constraints);
@@ -817,10 +862,10 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// <remarks>Flutter's <c>RenderObjectWithLayoutCallbackMixin.scheduleLayoutCallback</c>.</remarks>
     internal void ScheduleLayoutCallback()
     {
-        Debug.Assert(this is IRenderObjectWithLayoutCallback);
+        DebugAssertions.Assert(this is IRenderObjectWithLayoutCallback);
         if (_needsLayoutCallbackRebuild)
         {
-            Debug.Assert(NeedsLayout);
+            DebugAssertions.Assert(NeedsLayout);
             return;
         }
 
@@ -858,7 +903,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         DebugAssertCanPerformMutations();
         if (_needsLayout)
         {
-            Debug.Assert(DebugRelayoutBoundaryAlreadyMarkedNeedsLayout());
+            DebugAssertions.Assert(DebugRelayoutBoundaryAlreadyMarkedNeedsLayout());
             return;
         }
 
@@ -925,7 +970,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     {
         DebugAssertCanPerformMutations();
         _needsLayout = true;
-        Debug.Assert(Parent is not null);
+        DebugAssertions.Assert(Parent is not null);
         RenderObject parent = Parent!;
         if (!DebugDoingThisLayoutWithCallback)
         {
@@ -933,10 +978,10 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         }
         else
         {
-            Debug.Assert(parent.DebugDoingThisLayout);
+            DebugAssertions.Assert(parent.DebugDoingThisLayout);
         }
 
-        Debug.Assert(ReferenceEquals(parent, Parent));
+        DebugAssertions.Assert(ReferenceEquals(parent, Parent));
     }
 
     public void MarkNeedsCompositingBitsUpdate()
@@ -968,7 +1013,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public virtual void MarkNeedsSemanticsUpdate()
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(!Attached || Owner?.DebugDoingSemantics != true);
+        DebugAssertions.Assert(!Attached || Owner?.DebugDoingSemantics != true);
         if (!Attached || Owner?.HasSemanticsOwner != true)
         {
             return;
@@ -1071,9 +1116,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public virtual void ScheduleInitialSemantics()
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(Attached);
-        Debug.Assert(Parent is null);
-        Debug.Assert(Owner?.DebugDoingSemantics != true);
+        DebugAssertions.Assert(Attached);
+        DebugAssertions.Assert(Parent is null);
+        DebugAssertions.Assert(Owner?.DebugDoingSemantics != true);
         Owner?.RequestSemanticsUpdateFor(this);
         Owner?.RequestSemanticsGeometryUpdateFor(this);
         Owner?.RequestVisualUpdate();
@@ -1208,13 +1253,13 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public void ScheduleInitialPaint(ContainerLayer rootLayer)
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(rootLayer.Attached);
-        Debug.Assert(Attached);
-        Debug.Assert(Parent is null);
-        Debug.Assert(!Owner!.DebugDoingPaint);
-        Debug.Assert(IsRepaintBoundary);
-        Debug.Assert(_layer is null);
-        Debug.Assert(_needsPaint);
+        DebugAssertions.Assert(rootLayer.Attached);
+        DebugAssertions.Assert(Attached);
+        DebugAssertions.Assert(Parent is null);
+        DebugAssertions.Assert(!Owner!.DebugDoingPaint);
+        DebugAssertions.Assert(IsRepaintBoundary);
+        DebugAssertions.Assert(_layer is null);
+        DebugAssertions.Assert(_needsPaint);
         _layer = rootLayer;
         if (rootLayer is OffsetLayer offsetLayer)
         {
@@ -1229,12 +1274,12 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public void ReplaceRootLayer(OffsetLayer rootLayer)
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(rootLayer.Attached);
-        Debug.Assert(Attached);
-        Debug.Assert(Parent is null);
-        Debug.Assert(!Owner!.DebugDoingPaint);
-        Debug.Assert(IsRepaintBoundary);
-        Debug.Assert(_layer is not null);
+        DebugAssertions.Assert(rootLayer.Attached);
+        DebugAssertions.Assert(Attached);
+        DebugAssertions.Assert(Parent is null);
+        DebugAssertions.Assert(!Owner!.DebugDoingPaint);
+        DebugAssertions.Assert(IsRepaintBoundary);
+        DebugAssertions.Assert(_layer is not null);
         _layer!.Detach();
         _layer = rootLayer;
         Owner.RootLayer = rootLayer;
@@ -1244,7 +1289,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public virtual void MarkNeedsPaint()
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(Owner is null || !Owner.DebugDoingPaint);
+        DebugAssertions.Assert(Owner is null || !Owner.DebugDoingPaint);
         if (_needsPaint)
         {
             return;
@@ -1259,7 +1304,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
                 Assertions.DebugPrintStack(label: $"MarkNeedsPaint() called for {this}");
             }
 
-            Debug.Assert(_layerHandle.Layer is OffsetLayer);
+            DebugAssertions.Assert(_layerHandle.Layer is OffsetLayer);
             if (Owner is { } owner)
             {
                 owner.RequestPaintFor(this);
@@ -1286,7 +1331,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     public void MarkNeedsCompositedLayerUpdate()
     {
         EnsureNotDisposedMutation();
-        Debug.Assert(Owner is null || !Owner.DebugDoingPaint);
+        DebugAssertions.Assert(Owner is null || !Owner.DebugDoingPaint);
         if (_needsCompositedLayerUpdate || _needsPaint)
         {
             return;
@@ -1298,7 +1343,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         {
             // If we always have our own layer, we can just repaint ourselves without involving any
             // other nodes.
-            Debug.Assert(_layerHandle.Layer is not null);
+            DebugAssertions.Assert(_layerHandle.Layer is not null);
             if (Owner is { } owner)
             {
                 owner.RequestPaintFor(this);
@@ -1317,73 +1362,29 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     {
     }
 
-    protected virtual OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer)
+    /// <summary>Updates the composited layer owned by this render object.</summary>
+    /// <remarks>
+    /// Flutter's <c>RenderObject.updateCompositedLayer</c>, called by the framework when
+    /// <see cref="IsRepaintBoundary"/> is true. If <paramref name="oldLayer"/> is null, this must return a new
+    /// <see cref="OffsetLayer"/> (or subtype thereof); otherwise it must reuse that instance. The framework
+    /// disposes the layer and manages its <see cref="OffsetLayer.Offset"/>, which this must not touch. Call
+    /// <see cref="MarkNeedsCompositedLayerUpdate"/> to run it again without repainting the children.
+    /// </remarks>
+    public virtual OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer)
     {
+        DebugAssertions.Assert(IsRepaintBoundary);
         return oldLayer ?? new OffsetLayer();
     }
 
-    protected virtual void UpdateCompositedLayer(OffsetLayer layer)
-    {
-    }
-
-    internal OffsetLayer EnsureCompositedLayer()
-    {
-        var oldLayer = _layer as OffsetLayer;
-        var layer = CreateCompositedLayer(oldLayer);
-
-        if (!ReferenceEquals(oldLayer, layer))
-        {
-            oldLayer?.Parent?.Remove(oldLayer);
-            _layer = layer;
-            _needsCompositedLayerUpdate = true;
-        }
-
-        return layer;
-    }
-
-    internal void UpdateCompositedLayerProperties()
-    {
-        if (!_needsCompositedLayerUpdate)
-        {
-            return;
-        }
-
-        if (IsRepaintBoundary && _layer is OffsetLayer layer)
-        {
-            UpdateCompositedLayer(layer);
-        }
-
-        _needsCompositedLayerUpdate = false;
-    }
-
-    /// <summary>
-    /// Creates or reuses this repaint boundary's <see cref="OffsetLayer"/> and re-applies its
-    /// properties, clearing the pending-update flag.
-    /// </summary>
-    /// <remarks>
-    /// Flutter's <c>RenderObject.updateCompositedLayer(oldLayer:)</c>, which a repaint boundary runs on
-    /// every repaint. C# splits the single Dart method into <see cref="CreateCompositedLayer"/> (which
-    /// must reuse <c>oldLayer</c>) and <see cref="UpdateCompositedLayer"/> (which mutates it), because a
-    /// C# override cannot both construct and configure through one covariant return.
-    /// </remarks>
-    internal OffsetLayer UpdateCompositedLayerForRepaint()
-    {
-        Debug.Assert(IsRepaintBoundary);
-        OffsetLayer layer = EnsureCompositedLayer();
-        UpdateCompositedLayer(layer);
-        _needsCompositedLayerUpdate = false;
-        return layer;
-    }
-
-
+    internal void ClearNeedsCompositedLayerUpdate() => _needsCompositedLayerUpdate = false;
 
     internal void HandleSkippedPaintingOnDetachedLayer()
     {
-        Debug.Assert(Attached);
-        Debug.Assert(IsRepaintBoundary);
-        Debug.Assert(_needsPaint || _needsCompositedLayerUpdate);
-        Debug.Assert(_layerHandle.Layer is not null);
-        Debug.Assert(_layerHandle.Layer?.Attached != true);
+        DebugAssertions.Assert(Attached);
+        DebugAssertions.Assert(IsRepaintBoundary);
+        DebugAssertions.Assert(_needsPaint || _needsCompositedLayerUpdate);
+        DebugAssertions.Assert(_layerHandle.Layer is not null);
+        DebugAssertions.Assert(_layerHandle.Layer?.Attached != true);
 
         RenderObject? node = Parent;
         while (node != null)
@@ -1444,7 +1445,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     public virtual void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
     }
 
     /// <summary>Whether this render object paints <paramref name="child"/> at all.</summary>
@@ -1454,7 +1455,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     public virtual bool PaintsChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return true;
     }
 
@@ -1534,7 +1535,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// </remarks>
     public Matrix4 GetTransformTo(RenderObject? target = null)
     {
-        Debug.Assert(Attached);
+        DebugAssertions.Assert(Attached);
         RenderObject from = this;
         RenderObject to = target
                           ?? Owner?.Root
@@ -1563,7 +1564,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
                 RenderObject? toParent = to.Parent;
                 if (toParent is null)
                 {
-                    Debug.Assert(target is not null);
+                    DebugAssertions.Assert(target is not null);
                     throw new FlutterError($"{target} and {this} are not in the same render tree.");
                 }
 
@@ -1634,7 +1635,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     /// <summary>
     /// Paint this render object into the given context at the given offset.
     /// </summary>
-    public abstract void Paint(PaintingContext ctx, Offset offset);
+    public virtual void Paint(PaintingContext ctx, Offset offset)
+    {
+    }
 
     public virtual void HandleEvent(PointerEvent @event, HitTestEntry entry)
     {
@@ -1722,7 +1725,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         _debugDoingThisPaint = true;
         RenderObject? debugLastActivePaint = _debugActivePaint;
         _debugActivePaint = this;
-        Debug.Assert(!IsRepaintBoundary || _layerHandle.Layer is not null);
+        DebugAssertions.Assert(!IsRepaintBoundary || _layerHandle.Layer is not null);
 
         _needsPaint = false;
         _needsCompositedLayerUpdate = false;
@@ -1731,8 +1734,8 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         try
         {
             Paint(context, offset);
-            Debug.Assert(!_needsLayout); // check that the paint() method didn't mark us dirty again
-            Debug.Assert(!_needsPaint); // check that the paint() method didn't mark us dirty again
+            DebugAssertions.Assert(!_needsLayout); // check that the paint() method didn't mark us dirty again
+            DebugAssertions.Assert(!_needsPaint); // check that the paint() method didn't mark us dirty again
         }
         catch (Exception exception)
         {
@@ -1823,15 +1826,32 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         }
 
         (RenderObject Root, bool MutationAllowed)? closest = DebugClosestMutationRoot();
-        if (closest?.MutationAllowed != false)
+        if (closest is { MutationAllowed: true })
         {
             return;
         }
 
-        RenderObject? activeLayoutRoot = closest.Value.Root;
+        // If there is no mutation root, this subtree is likely being mutated by a different subtree
+        // which is not allowed.
+        RenderObject? activeLayoutRoot = closest?.Root;
         RenderObject debugActiveLayout = DebugActiveLayout!;
         string culpritMethodName = debugActiveLayout.DebugDoingThisLayout ? "performLayout" : "performResize";
         string culpritFullMethodName = $"{debugActiveLayout.GetType().Name}.{culpritMethodName}";
+
+        if (activeLayoutRoot is null)
+        {
+            throw new FlutterError([
+                new ErrorSummary($"A {GetType().Name} was mutated in {culpritFullMethodName}."),
+                new ErrorDescription(
+                    "The RenderObject was mutated when none of its ancestors is actively performing layout."),
+                new DiagnosticsProperty<RenderObject>(
+                    "The RenderObject being mutated was", this, style: DiagnosticsTreeStyle.ErrorProperty),
+                new DiagnosticsProperty<RenderObject>(
+                    $"The RenderObject that was mutating the said {GetType().Name} was",
+                    debugActiveLayout,
+                    style: DiagnosticsTreeStyle.ErrorProperty),
+            ]);
+        }
 
         if (ReferenceEquals(activeLayoutRoot, this))
         {

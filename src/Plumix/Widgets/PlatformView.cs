@@ -42,7 +42,7 @@ public class AndroidView : StatefulWidget
         Key? key = null)
         : base(key)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
         ViewType = viewType;
         OnPlatformViewCreated = onPlatformViewCreated;
         HitTestBehavior = hitTestBehavior;
@@ -115,7 +115,7 @@ public abstract class DarwinView : StatefulWidget
         Key? key = null)
         : base(key)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
         ViewType = viewType;
         OnPlatformViewCreated = onPlatformViewCreated;
         HitTestBehavior = hitTestBehavior;
@@ -187,7 +187,7 @@ public class UiKitView : DarwinView
             gestureRecognizers,
             key)
     {
-        Debug.Assert(creationParams is null || creationParamsCodec is not null);
+        DebugAssertions.Assert(creationParams is null || creationParamsCodec is not null);
         GestureBlockingPolicy = gestureBlockingPolicy;
     }
 
@@ -357,7 +357,7 @@ internal sealed class AndroidViewState : State<AndroidView>
 
     private TextDirection FindLayoutDirection()
     {
-        Debug.Assert(Widget.LayoutDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(Context));
+        DebugAssertions.Assert(Widget.LayoutDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(Context));
         return Widget.LayoutDirection ?? Directionality.Of(Context);
     }
 
@@ -501,7 +501,7 @@ internal abstract class DarwinViewState<TPlatformView, TController, TRender, TVi
 
     private TextDirection FindLayoutDirection()
     {
-        Debug.Assert(Widget.LayoutDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(Context));
+        DebugAssertions.Assert(Widget.LayoutDirection is not null || WidgetsDebug.DebugCheckHasDirectionality(Context));
         return Widget.LayoutDirection ?? Directionality.Of(Context);
     }
 

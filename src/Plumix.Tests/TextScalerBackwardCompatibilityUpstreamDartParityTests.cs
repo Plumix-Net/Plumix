@@ -162,7 +162,8 @@ public sealed class TextScalerBackwardCompatibilityUpstreamDartParityTests
     public void RenderParagraph()
     {
         var renderObject = new RenderParagraph(
-            new TextSpan(text: "test", style: new TextStyle(Height: 1.0, FontSize: 10.0)));
+            new TextSpan(text: "test", style: new TextStyle(Height: 1.0, FontSize: 10.0)),
+            TextDirection.Ltr);
         Assert.Equal(1.0, renderObject.TextScaleFactor);
 
         renderObject.TextScaleFactor = 3.0;

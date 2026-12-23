@@ -43,7 +43,50 @@ public abstract class WidgetStateBorderSide : IWidgetStateProperty<BorderSide?>
         return new FixedBorderSide(side);
     }
 
-    public static WidgetStateBorderSide? Lerp(
+    /// <summary>Linearly interpolates between two state properties of <see cref="BorderSide"/>.</summary>
+    public static WidgetStateProperty<BorderSide?>? Lerp(
+        WidgetStateProperty<BorderSide?>? a,
+        WidgetStateProperty<BorderSide?>? b,
+        double t)
+    {
+        // Avoid creating a resolver for a common case.
+        if (a is null && b is null)
+        {
+            return null;
+        }
+
+        if (ReferenceEquals(a, b))
+        {
+            return a;
+        }
+
+        return WidgetStateProperty<BorderSide?>.ResolveWith(
+            states => LerpResolved(a?.Resolve(states), b?.Resolve(states), t));
+    }
+
+    // Dart's `_LerpSides.resolve`: a missing side is a zero-width, transparent side of the other's color.
+    private static BorderSide? LerpResolved(BorderSide? a, BorderSide? b, double t)
+    {
+        if (a is null && b is null)
+        {
+            return null;
+        }
+
+        if (a is null)
+        {
+            return BorderSide.Lerp(new BorderSide(b!.Value.Color.WithAlpha(0), 0.0), b.Value, t);
+        }
+
+        return b is null
+            ? BorderSide.Lerp(a.Value, new BorderSide(a.Value.Color.WithAlpha(0), 0.0), t)
+            : BorderSide.Lerp(a.Value, b.Value, t);
+    }
+
+    /// <summary>
+    /// The <c>_lerpSides</c> of Material's checkbox, chip and radio themes: a resolver is lerped as the side
+    /// it gives for no state.
+    /// </summary>
+    internal static WidgetStateBorderSide? LerpSides(
         WidgetStateBorderSide? a,
         WidgetStateBorderSide? b,
         double t)

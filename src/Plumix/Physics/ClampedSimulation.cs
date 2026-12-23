@@ -54,7 +54,9 @@ public class ClampedSimulation : Simulation
 
     public override string ToString()
     {
-        return $"ClampedSimulation(simulation: {InnerSimulation}, "
-               + $"x: {XMin:F1}..{XMax:F1}, dx: {DXMin:F1}..{DXMax:F1})";
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"ClampedSimulation(simulation: {InnerSimulation}, "
+            + $"x: {XMin:F1}..{XMax:F1}, dx: {DXMin:F1}..{DXMax:F1})");
     }
 }

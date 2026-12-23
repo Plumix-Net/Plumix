@@ -395,7 +395,7 @@ public sealed class MaterialButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor
         tester.PumpWidget(new Directionality(
@@ -406,7 +406,7 @@ public sealed class MaterialButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor when disabled
         tester.PumpWidget(new Directionality(
@@ -417,7 +417,7 @@ public sealed class MaterialButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     // This test is very similar to the '...explicit splashColor and highlightColor' test

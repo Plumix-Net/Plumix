@@ -92,7 +92,10 @@ public class ErrorWidget : LeafRenderObjectWidget
     {
         try
         {
-            return exception?.ToString() ?? "Error";
+            // A CLR exception's ToString carries the stack trace, which Dart's never does.
+            return exception is Exception error and not AssertionError
+                ? FlutterErrorDetails.DescribeException(error)
+                : exception?.ToString() ?? "null";
         }
         catch (Exception)
         {

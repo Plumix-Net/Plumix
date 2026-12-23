@@ -1,3 +1,5 @@
+using Plumix.Foundation;
+
 // Dart parity source: flutter/packages/flutter/lib/src/physics/tolerance.dart
 
 namespace Plumix.Physics;
@@ -31,6 +33,7 @@ public class Tolerance
 
     public override string ToString()
     {
-        return $"Tolerance(distance: ±{Distance}, time: ±{Time}, velocity: ±{Velocity})";
+        return $"Tolerance(distance: ±{Diagnostics.DescribeValue(Distance)}, "
+            + $"time: ±{Diagnostics.DescribeValue(Time)}, velocity: ±{Diagnostics.DescribeValue(Velocity)})";
     }
 }

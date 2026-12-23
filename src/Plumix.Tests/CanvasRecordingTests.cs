@@ -342,7 +342,7 @@ public sealed class CanvasRecordingTests
             (_, _) => { });
 
         Assert.NotNull(layer);
-        Assert.Equal(Rect.FromLTWH(4, 5, 10, 10), layer!.ClipPath.GetBounds());
+        Assert.Equal(Rect.FromLTWH(4, 5, 10, 10), layer!.ClipPath!.GetBounds());
 
         // The caller's path is not mutated.
         Assert.Equal(Rect.FromLTWH(0, 0, 10, 10), path.GetBounds());
@@ -361,7 +361,7 @@ public sealed class CanvasRecordingTests
             (_, _) => { });
 
         Assert.NotNull(layer);
-        Assert.Equal(Rect.FromLTWH(2, 3, 10, 10), layer!.ClipRSuperellipse.Rect);
+        Assert.Equal(Rect.FromLTWH(2, 3, 10, 10), layer!.ClipRSuperellipse!.Value.Rect);
     }
 
     [Theory]

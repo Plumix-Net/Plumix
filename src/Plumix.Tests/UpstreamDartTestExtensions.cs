@@ -25,6 +25,9 @@ internal static class UpstreamDartTestExtensions
         task.GetAwaiter().GetResult();
     }
 
+    /// <summary>Dart's <c>await future</c> for a value task.</summary>
+    public static T Await<T>(ValueTask<T> task) => Await(task.AsTask());
+
     /// <inheritdoc cref="Await(Task)"/>
     public static T Await<T>(Task<T> task)
     {

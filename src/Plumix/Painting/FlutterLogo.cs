@@ -176,7 +176,8 @@ public sealed record FlutterLogoDecoration : Decoration
         if (InTransition)
         {
             properties.Add(DiagnosticsNode.Message(
-                $"transition {DoubleProperty.FormatDouble(_position)}:{DoubleProperty.FormatDouble(_opacity)}"));
+                $"transition {FoundationDebug.DebugFormatDouble(_position)}:"
+                + FoundationDebug.DebugFormatDouble(_opacity)));
         }
     }
 }

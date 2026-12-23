@@ -1,3 +1,4 @@
+using Plumix.Gestures;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -132,6 +133,13 @@ internal sealed class TestFlutterView
         set => Update(() => _view.UpdateMetrics(systemGestureInsets: value));
     }
 
+    /// <summary>Dart's <c>gestureSettings</c>, in logical pixels as the framework's view reports them.</summary>
+    public DeviceGestureSettings? GestureSettings
+    {
+        get => _view.GestureSettings;
+        set => Update(() => _view.UpdateMetrics(gestureSettings: value));
+    }
+
     /// <summary>Forwards <see cref="FlutterView.RenderRequested"/>.</summary>
     public event Action<Scene, Size?>? RenderRequested
     {
@@ -227,6 +235,12 @@ internal sealed class FrameworkDartTestBinding
     /// <summary>Dart's <c>binding.hasScheduledFrame</c>.</summary>
     public bool HasScheduledFrame => SchedulerBinding.Instance.HasScheduledFrame;
 
+    /// <summary>Dart's <c>binding.transientCallbackCount</c>.</summary>
+    public int TransientCallbackCount => SchedulerBinding.Instance.TransientCallbackCount;
+
+    /// <summary>Dart's <c>binding.scheduleFrame()</c>.</summary>
+    public void ScheduleFrame() => SchedulerBinding.Instance.ScheduleFrame();
+
     /// <summary>Dart's <c>binding.defaultBinaryMessenger</c>.</summary>
     public BinaryMessenger DefaultBinaryMessenger => ServicesBinding.Instance.DefaultBinaryMessenger;
 
@@ -277,8 +291,8 @@ internal static class FakeViewPadding
 }
 
 /// <summary>multi_view_testing.dart's <c>FakeView</c>: a second view that looks like another one.</summary>
-internal static class FakeView
+internal sealed class FakeView(FlutterView view, int viewId = 100)
+    : FlutterView(view.PhysicalSize, view.DevicePixelRatio, viewId)
 {
-    public static FlutterView Create(TestFlutterView view, int viewId = 100) =>
-        new(view.PhysicalSize, view.DevicePixelRatio, viewId);
+    public static FlutterView Create(TestFlutterView view, int viewId = 100) => new FakeView(view, viewId);
 }

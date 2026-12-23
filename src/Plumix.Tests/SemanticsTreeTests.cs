@@ -97,7 +97,7 @@ public sealed class SemanticsTreeTests
 
         parent.Absorb(child);
         Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.HitTestBehavior);
-        Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.Clone().HitTestBehavior);
+        Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.Copy().HitTestBehavior);
 
         // A defer child never overwrites a behavior the parent already declares.
         var transparent = new SemanticsConfiguration
@@ -256,8 +256,8 @@ public sealed class SemanticsTreeTests
             new RenderFlex(
                 children:
                 [
-                    new RenderParagraph(new TextSpan("One")),
-                    new RenderParagraph(new TextSpan("Two")),
+                    new RenderParagraph(new TextSpan("One"), textDirection: TextDirection.Ltr),
+                    new RenderParagraph(new TextSpan("Two"), textDirection: TextDirection.Ltr),
                 ],
                 direction: Axis.Horizontal,
                 textDirection: TextDirection.Ltr));
@@ -358,7 +358,8 @@ public sealed class SemanticsTreeTests
     [Fact]
     public void ExcludeSemantics_RemovesSubtreeFromSemanticsTree()
     {
-        var excluded = new ExcludeSemanticsRenderBox(new RenderParagraph(new TextSpan("Hidden")));
+        var excluded = new ExcludeSemanticsRenderBox(new RenderParagraph(new TextSpan("Hidden"),
+            textDirection: TextDirection.Ltr));
         var renderView = new RenderView(new FlutterView(new Size(800, 600)))
         {
             Child = excluded
@@ -1608,7 +1609,7 @@ public sealed class SemanticsTreeTests
         Assert.True(configuration.TagsChildrenWith(tag));
         Assert.False(configuration.TagsChildrenWith(sameName));
         Assert.Equal("SemanticsTag(group)", tag.ToString());
-        Assert.True(configuration.Clone().TagsChildrenWith(tag));
+        Assert.True(configuration.Copy().TagsChildrenWith(tag));
 
         // Tags belong to the render object that declared them, so absorbing a child never adopts the
         // child's tags.

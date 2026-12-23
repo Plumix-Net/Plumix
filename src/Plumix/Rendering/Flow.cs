@@ -122,6 +122,8 @@ public class RenderFlow : RenderBox,
     public RenderBox? LastChild => _container.LastChild;
     public int ChildCount => _container.ChildCount;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();
@@ -162,13 +164,8 @@ public class RenderFlow : RenderBox,
         for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
         {
             _randomAccessChildren.Add(child);
-            BoxConstraints childConstraints = _delegate.GetConstraintsForChild(index, Constraints);
-            if (!childConstraints.IsNormalized)
-            {
-                throw new InvalidOperationException("FlowDelegate returned non-normalized child constraints.");
-            }
-
-            child.Layout(childConstraints, parentUsesSize: true);
+            BoxConstraints innerConstraints = _delegate.GetConstraintsForChild(index, Constraints);
+            child.Layout(innerConstraints, parentUsesSize: true);
             var parentData = (FlowParentData)child.parentData!;
             parentData.offset = default;
             index += 1;
@@ -187,6 +184,7 @@ public class RenderFlow : RenderBox,
 
     private Size GetSize(BoxConstraints constraints)
     {
+        DebugAssertions.Assert(constraints.DebugAssertIsValid());
         return constraints.Constrain(_delegate.GetSize(constraints));
     }
 
@@ -211,26 +209,14 @@ public class RenderFlow : RenderBox,
 
     public void PaintChild(int index, Matrix4? transform = null, double opacity = 1.0)
     {
-        if (index < 0 || index >= _randomAccessChildren.Count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        if (!double.IsFinite(opacity) || opacity < 0.0 || opacity > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(opacity));
-        }
-
-        if (_paintingContext is null || !_paintingOffset.HasValue)
-        {
-            throw new InvalidOperationException("Flow children can only be painted from FlowDelegate.PaintChildren.");
-        }
-
         RenderBox child = _randomAccessChildren[index];
         var parentData = (FlowParentData)child.parentData!;
-        if (parentData.Transform is not null)
+        if (Constants.KDebugMode && parentData.Transform is not null)
         {
-            throw new InvalidOperationException("A FlowDelegate cannot paint the same child more than once.");
+            throw new FlutterError(
+                "Cannot call paintChild twice for the same child.\n"
+                + $"The flow delegate of type {_delegate.GetType().Name} attempted to "
+                + $"paint child {index} multiple times, which is not permitted.");
         }
 
         Matrix4 childTransform = transform ?? Matrix4.Identity();
@@ -246,15 +232,15 @@ public class RenderFlow : RenderBox,
             context.PaintChild(child, painterOffset);
         }
 
-        Offset paintOffset = _paintingOffset.Value;
+        Offset paintOffset = _paintingOffset!.Value;
         if (opacity == 1.0)
         {
-            _paintingContext.PushTransform(NeedsCompositing, paintOffset, childTransform, Painter);
+            _paintingContext!.PushTransform(NeedsCompositing, paintOffset, childTransform, Painter);
             return;
         }
 
-        int alpha = (int)Math.Round(Math.Clamp(opacity, 0.0, 1.0) * 255.0);
-        _paintingContext.PushOpacity(
+        int alpha = Color.GetAlphaFromOpacity(opacity);
+        _paintingContext!.PushOpacity(
             paintOffset,
             alpha,
             (context, opacityOffset) =>
@@ -282,13 +268,6 @@ public class RenderFlow : RenderBox,
                 _paintingContext = null;
                 _paintingOffset = null;
             }
-        }
-
-        if (ClipBehavior == Clip.None)
-        {
-            _clipRectLayer.Layer = null;
-            PaintWithDelegate(context, offset);
-            return;
         }
 
         _clipRectLayer.Layer = context.PushClipRect(
@@ -376,6 +355,9 @@ public class RenderFlow : RenderBox,
     {
         return _container.DefaultHitTestChildren(result, position);
     }
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {

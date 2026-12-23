@@ -276,6 +276,9 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
         _container.Remove(child);
     }
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
         Insert((RenderSliver)child, (RenderSliver?)after);
@@ -342,28 +345,59 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
         return children;
     }
 
-    protected override double ComputeMinIntrinsicWidth(double height) => ThrowIntrinsicsUnsupported();
-
-    protected override double ComputeMaxIntrinsicWidth(double height) => ThrowIntrinsicsUnsupported();
-
-    protected override double ComputeMinIntrinsicHeight(double width) => ThrowIntrinsicsUnsupported();
-
-    protected override double ComputeMaxIntrinsicHeight(double width) => ThrowIntrinsicsUnsupported();
-
-    /// <remarks>Flutter's <c>debugThrowIfNotCheckingIntrinsics</c>.</remarks>
-    private double ThrowIntrinsicsUnsupported()
+    /// <summary>
+    /// Throws an exception saying that the object does not support returning intrinsic dimensions if, in debug
+    /// mode, we are not in the <see cref="RenderObject.DebugCheckingIntrinsics"/> mode.
+    /// </summary>
+    /// <remarks>
+    /// Flutter's <c>RenderViewportBase.debugThrowIfNotCheckingIntrinsics</c>. This is used by
+    /// <see cref="RenderViewportBase{T}"/> and its subclasses, because viewports do not generally support
+    /// returning intrinsic dimensions.
+    /// </remarks>
+    protected virtual bool DebugThrowIfNotCheckingIntrinsics()
     {
-        throw new InvalidOperationException(
-            $"{GetType().Name} does not support returning intrinsic dimensions. Calculating the "
-            + "intrinsic dimensions would require instantiating every child of the viewport, which "
-            + $"defeats the point of viewports being lazy. {IntrinsicsHint}");
+        if (Constants.KDebugMode && !DebugCheckingIntrinsics)
+        {
+            DebugAssertions.Assert(this is not RenderShrinkWrappingViewport); // it has its own message
+            throw new FlutterError(
+            [
+                new ErrorSummary($"{GetType().Name} does not support returning intrinsic dimensions."),
+                new ErrorDescription(
+                    "Calculating the intrinsic dimensions would require instantiating every child of "
+                    + "the viewport, which defeats the point of viewports being lazy."),
+                new ErrorHint(
+                    "If you are merely trying to shrink-wrap the viewport in the main axis direction, "
+                    + "consider a RenderShrinkWrappingViewport render object (ShrinkWrappingViewport widget), "
+                    + "which achieves that effect without implementing the intrinsic dimension API."),
+            ]);
+        }
+
+        return true;
     }
 
-    /// <summary>The closing hint of the intrinsics error message.</summary>
-    protected virtual string IntrinsicsHint =>
-        "If you are merely trying to shrink-wrap the viewport in the main axis direction, consider a "
-        + "RenderShrinkWrappingViewport render object (ShrinkWrappingViewport widget), which achieves "
-        + "that effect without implementing the intrinsic dimension API.";
+    protected override double ComputeMinIntrinsicWidth(double height)
+    {
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
+        return 0.0;
+    }
+
+    protected override double ComputeMaxIntrinsicWidth(double height)
+    {
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
+        return 0.0;
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width)
+    {
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
+        return 0.0;
+    }
+
+    protected override double ComputeMaxIntrinsicHeight(double width)
+    {
+        DebugAssertions.Assert(DebugThrowIfNotCheckingIntrinsics());
+        return 0.0;
+    }
 
     /// <summary>
     /// Lays out a contiguous run of slivers, starting with <paramref name="child"/> and walking with
@@ -1064,76 +1098,12 @@ public class RenderViewport : RenderViewportBase<SliverPhysicalContainerParentDa
     /// <remarks>Flutter's <c>RenderViewport.computeDryLayout</c>.</remarks>
     protected override Size ComputeDryLayout(BoxConstraints constraints)
     {
-        if (Constants.KDebugMode)
-        {
-            DebugCheckHasBoundedAxis(Axis, constraints);
-        }
-
+        DebugAssertions.Assert(RenderingDebug.CheckHasBoundedAxis(Axis, constraints));
         return constraints.Biggest;
-    }
-
-    /// <summary>
-    /// Ports Flutter's <c>debugCheckHasBoundedAxis</c> from <c>rendering/debug.dart</c>: a viewport
-    /// expands in the scroll direction, so it may not be given unbounded space on either axis.
-    /// </summary>
-    private static void DebugCheckHasBoundedAxis(Axis axis, BoxConstraints constraints)
-    {
-        if (constraints.HasBoundedHeight && constraints.HasBoundedWidth)
-        {
-            return;
-        }
-
-        if (axis == Axis.Vertical)
-        {
-            if (!constraints.HasBoundedHeight)
-            {
-                throw new AssertionError(
-                    "Vertical viewport was given unbounded height. Viewports expand in the scrolling "
-                    + "direction to fill their container. In this case, a vertical viewport was given "
-                    + "an unlimited amount of vertical space in which to expand. This situation "
-                    + "typically happens when a scrollable widget is nested inside another scrollable "
-                    + "widget.");
-            }
-
-            if (!constraints.HasBoundedWidth)
-            {
-                throw new AssertionError(
-                    "Vertical viewport was given unbounded width. Viewports expand in the cross axis "
-                    + "to fill their container and constrain their children to match their extent in "
-                    + "the cross axis. In this case, a vertical viewport was given an unlimited amount "
-                    + "of horizontal space in which to expand.");
-            }
-
-            return;
-        }
-
-        if (!constraints.HasBoundedWidth)
-        {
-            throw new AssertionError(
-                "Horizontal viewport was given unbounded width. Viewports expand in the scrolling "
-                + "direction to fill their container. In this case, a horizontal viewport was given "
-                + "an unlimited amount of horizontal space in which to expand. This situation "
-                + "typically happens when a scrollable widget is nested inside another scrollable "
-                + "widget.");
-        }
-
-        if (!constraints.HasBoundedHeight)
-        {
-            throw new AssertionError(
-                "Horizontal viewport was given unbounded height. Viewports expand in the cross axis "
-                + "to fill their container and constrain their children to match their extent in the "
-                + "cross axis. In this case, a horizontal viewport was given an unlimited amount of "
-                + "vertical space in which to expand.");
-        }
     }
 
     protected override void PerformLayout()
     {
-        if (Constants.KDebugMode)
-        {
-            RenderingDebug.CheckHasBoundedAxis(Axis, Constraints);
-        }
-
         switch (Axis)
         {
             case Axis.Vertical:
@@ -1179,6 +1149,28 @@ public class RenderViewport : RenderViewportBase<SliverPhysicalContainerParentDa
             count += 1;
         }
         while (count < maxLayoutCycles);
+
+        if (Constants.KDebugMode && count >= maxLayoutCycles)
+        {
+            DebugAssertions.Assert(count != 1);
+            throw new FlutterError(
+                "A RenderViewport exceeded its maximum number of layout cycles.\n"
+                + "RenderViewport render objects, during layout, can retry if either their "
+                + "slivers or their ViewportOffset decide that the offset should be corrected "
+                + "to take into account information collected during that layout.\n"
+                + $"In the case of this RenderViewport object, however, this happened {count} "
+                + "times and still there was no consensus on the scroll offset. This usually "
+                + "indicates a bug. Specifically, it means that one of the following three "
+                + "problems is being experienced by the RenderViewport object:\n"
+                + " * One of the RenderSliver children or the ViewportOffset have a bug such"
+                + " that they always think that they need to correct the offset regardless.\n"
+                + " * Some combination of the RenderSliver children and the ViewportOffset"
+                + " have a bad interaction such that one applies a correction then another"
+                + " applies a reverse correction, leading to an infinite loop of corrections.\n"
+                + " * There is a pathological case that would eventually resolve, but it is"
+                + " so complicated that it cannot be resolved in any reasonable number of"
+                + " layout passes.");
+        }
     }
 
     /// <remarks>Flutter's <c>RenderViewport._attemptLayout</c>.</remarks>
@@ -1420,17 +1412,33 @@ public class RenderShrinkWrappingViewport : RenderViewportBase<SliverLogicalCont
     protected override bool HasVisualOverflow => _hasVisualOverflow;
 
     /// <inheritdoc />
-    protected override string IntrinsicsHint =>
-        "If you are merely trying to shrink-wrap the viewport in the main axis direction, you should "
-        + "be able to achieve that effect by just giving the viewport loose constraints, without "
-        + "needing to measure its intrinsic dimensions.";
+    protected override bool DebugThrowIfNotCheckingIntrinsics()
+    {
+        if (Constants.KDebugMode && !DebugCheckingIntrinsics)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary($"{GetType().Name} does not support returning intrinsic dimensions."),
+                new ErrorDescription(
+                    "Calculating the intrinsic dimensions would require instantiating every child of "
+                    + "the viewport, which defeats the point of viewports being lazy."),
+                new ErrorHint(
+                    "If you are merely trying to shrink-wrap the viewport in the main axis direction, "
+                    + "you should be able to achieve that effect by just giving the viewport loose "
+                    + "constraints, without needing to measure its intrinsic dimensions."),
+            ]);
+        }
+
+        return true;
+    }
 
     protected override void PerformLayout()
     {
         BoxConstraints constraints = Constraints;
         if (FirstChild is null)
         {
-            CheckHasBoundedCrossAxis(constraints);
+            // Shrinkwrapping viewport only requires the cross axis to be bounded.
+            DebugAssertions.Assert(DebugCheckHasBoundedCrossAxis());
             Size = Axis == Axis.Vertical
                 ? new Size(constraints.MaxWidth, constraints.MinHeight)
                 : new Size(constraints.MinWidth, constraints.MaxHeight);
@@ -1442,7 +1450,8 @@ public class RenderShrinkWrappingViewport : RenderViewportBase<SliverLogicalCont
             return;
         }
 
-        CheckHasBoundedCrossAxis(constraints);
+        // Shrinkwrapping viewport only requires the cross axis to be bounded.
+        DebugAssertions.Assert(DebugCheckHasBoundedCrossAxis());
 
         double mainAxisExtent;
         double crossAxisExtent;
@@ -1484,30 +1493,33 @@ public class RenderShrinkWrappingViewport : RenderViewportBase<SliverLogicalCont
             : new Size(constraints.ConstrainWidth(effectiveExtent), constraints.ConstrainHeight(crossAxisExtent));
     }
 
-    private void CheckHasBoundedCrossAxis(BoxConstraints constraints)
+    /// <remarks>Flutter's <c>RenderShrinkWrappingViewport._debugCheckHasBoundedCrossAxis</c>.</remarks>
+    private bool DebugCheckHasBoundedCrossAxis()
     {
-        if (Axis == Axis.Vertical)
+        if (Constants.KDebugMode)
         {
-            if (!constraints.HasBoundedWidth)
+            if (Axis == Axis.Vertical && !Constraints.HasBoundedWidth)
             {
-                throw new InvalidOperationException(
-                    "Vertical viewport was given unbounded width. Viewports expand in the cross axis "
-                    + "to fill their container and constrain their children to match their extent in "
-                    + "the cross axis. In this case, a vertical shrinkwrapping viewport was given an "
+                throw new FlutterError(
+                    "Vertical viewport was given unbounded width.\n"
+                    + "Viewports expand in the cross axis to fill their container and "
+                    + "constrain their children to match their extent in the cross axis. "
+                    + "In this case, a vertical shrinkwrapping viewport was given an "
                     + "unlimited amount of horizontal space in which to expand.");
             }
 
-            return;
+            if (Axis == Axis.Horizontal && !Constraints.HasBoundedHeight)
+            {
+                throw new FlutterError(
+                    "Horizontal viewport was given unbounded height.\n"
+                    + "Viewports expand in the cross axis to fill their container and "
+                    + "constrain their children to match their extent in the cross axis. "
+                    + "In this case, a horizontal shrinkwrapping viewport was given an "
+                    + "unlimited amount of vertical space in which to expand.");
+            }
         }
 
-        if (!constraints.HasBoundedHeight)
-        {
-            throw new InvalidOperationException(
-                "Horizontal viewport was given unbounded height. Viewports expand in the cross axis "
-                + "to fill their container and constrain their children to match their extent in the "
-                + "cross axis. In this case, a horizontal shrinkwrapping viewport was given an "
-                + "unlimited amount of vertical space in which to expand.");
-        }
+        return true;
     }
 
     /// <remarks>Flutter's <c>RenderShrinkWrappingViewport._attemptLayout</c>.</remarks>
@@ -1601,7 +1613,7 @@ public class RenderShrinkWrappingViewport : RenderViewportBase<SliverLogicalCont
 
     public override double ComputeChildMainAxisPosition(RenderSliver child, double parentMainAxisPosition)
     {
-        Debug.Assert(HasSize);
+        DebugAssertions.Assert(HasSize);
         double layoutOffset = ((SliverLogicalParentData)child.parentData!).LayoutOffset!.Value;
         return ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
             child.Constraints.AxisDirection,

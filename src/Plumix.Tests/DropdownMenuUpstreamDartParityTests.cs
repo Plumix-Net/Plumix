@@ -1922,7 +1922,7 @@ public sealed class DropdownMenuUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(tester.GetCenter(textFieldFinder));
         Assert.Equal(
             SystemMouseCursors.Click,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "If enabled is false, the mouse cursor should be deferred when hovered")]
@@ -1951,7 +1951,7 @@ public sealed class DropdownMenuUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(tester.GetCenter(textFieldFinder));
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         // Remove the pointer.
         gesture.RemovePointer();
@@ -1969,7 +1969,7 @@ public sealed class DropdownMenuUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(tester.GetCenter(textFieldFinder));
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         // Remove the pointer.
         gesture.RemovePointer();
@@ -1987,7 +1987,7 @@ public sealed class DropdownMenuUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(tester.GetCenter(textFieldFinder));
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [Fact(DisplayName = "Semantics does not include hint when input is not empty")]
@@ -3625,7 +3625,7 @@ public sealed class DropdownMenuUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(tester.GetCenter(Find.ByType<TextField>()));
         Assert.Equal(
             SystemMouseCursors.Click,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     // Regression test for https://github.com/flutter/flutter/issues/174609.

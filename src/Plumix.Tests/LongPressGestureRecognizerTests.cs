@@ -60,7 +60,7 @@ public sealed class LongPressGestureRecognizerTests : IDisposable
     private void Route(PointerEvent @event)
     {
         _binding.PointerRouter.Route(@event);
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
     }
 
     private LongPressGestureRecognizer Primary(List<string> log, TimeSpan? duration = null)

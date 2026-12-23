@@ -532,7 +532,7 @@ public sealed class ProxyBoxParityTests
 
         var childParentData = Assert.IsType<BoxParentData>(child.parentData);
         Assert.Equal(new Offset(30, 10), childParentData.offset);
-        Assert.False(box.IsOverflowing);
+        Assert.DoesNotContain("OVERFLOWING", box.ToStringShort());
     }
 
     [Fact]
@@ -578,7 +578,7 @@ public sealed class ProxyBoxParityTests
         box.Layout(BoxConstraints.Tight(new Size(40, 20)));
 
         Assert.Equal(new Size(40, 20), box.Size);
-        Assert.True(box.IsOverflowing);
+        Assert.Contains("OVERFLOWING", box.ToStringShort());
         Assert.Contains("OVERFLOWING", box.ToStringShort(), StringComparison.Ordinal);
     }
 

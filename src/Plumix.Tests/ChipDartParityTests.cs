@@ -1420,7 +1420,7 @@ public sealed class ChipDartParityTests : IDisposable
             Pump(new Center(child: new Chip(mouseCursor: cursor, label: new Text("Chip"))));
             TestGesture gesture = HoverAt(_tester.GetCenter(Find.Text("Chip")));
             _tester.Pump();
-            MouseCursor? active = RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            MouseCursor? active = RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
             gesture.RemovePointer();
             return active;
         }

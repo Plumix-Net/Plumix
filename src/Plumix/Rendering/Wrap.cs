@@ -142,6 +142,8 @@ public class RenderWrap : RenderBox,
     public RenderBox? LastChild => _container.LastChild;
     public int ChildCount => _container.ChildCount;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();
@@ -326,7 +328,7 @@ public class RenderWrap : RenderBox,
     protected override void PerformLayout()
     {
         BoxConstraints constraints = Constraints;
-        Debug.Assert(DebugHasNecessaryDirections());
+        DebugAssertions.Assert(DebugHasNecessaryDirections());
         if (FirstChild is null)
         {
             Size = constraints.Smallest;
@@ -487,6 +489,9 @@ public class RenderWrap : RenderBox,
     {
         return _container.DefaultHitTestChildren(result, position);
     }
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {

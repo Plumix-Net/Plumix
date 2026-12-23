@@ -439,7 +439,7 @@ public sealed class PopupMenuUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "CheckedPopupMenuItem changes mouse cursor when hovered")]
@@ -467,7 +467,7 @@ public sealed class PopupMenuUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         // Test default cursor
         tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Align(
@@ -480,7 +480,7 @@ public sealed class PopupMenuUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         // Test default cursor when disabled
         tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Align(
@@ -497,7 +497,7 @@ public sealed class PopupMenuUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [Fact(DisplayName = "Vertically long PopupMenu does not overlap with the status bar and bottom notch")]

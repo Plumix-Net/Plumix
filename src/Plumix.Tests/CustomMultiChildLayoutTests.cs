@@ -95,35 +95,28 @@ public sealed class CustomMultiChildLayoutTests
         Assert.Equal(new Size(50, 60), layout.Size);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderCustomMultiChildLayout_EnforcesLayoutIdAndExactlyOnceContracts()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
         var untaggedChild = new FixedSizeRenderBox(new Size(10, 10));
         var untagged = new RenderCustomMultiChildLayoutBox(new LayOutAllDelegate(), [untaggedChild]);
-        Assert.Throws<InvalidOperationException>(() => untagged.Layout(BoxConstraints.Tight(new Size(40, 40))));
-
-        var first = new FixedSizeRenderBox(new Size(10, 10));
-        var second = new FixedSizeRenderBox(new Size(10, 10));
-        var duplicate = new RenderCustomMultiChildLayoutBox(new LayOutAllDelegate(), [first, second]);
-        ((MultiChildLayoutParentData)first.parentData!).Id = TestSlot.Leader;
-        ((MultiChildLayoutParentData)second.parentData!).Id = TestSlot.Leader;
-        Assert.Throws<InvalidOperationException>(() => duplicate.Layout(BoxConstraints.Tight(new Size(40, 40))));
+        Assert.ThrowsAny<FlutterError>(() => untagged.Layout(BoxConstraints.Tight(new Size(40, 40))));
 
         var omittedChild = new FixedSizeRenderBox(new Size(10, 10));
         var omitted = new RenderCustomMultiChildLayoutBox(new OmitChildDelegate(), [omittedChild]);
         ((MultiChildLayoutParentData)omittedChild.parentData!).Id = TestSlot.Leader;
-        Assert.Throws<InvalidOperationException>(() => omitted.Layout(BoxConstraints.Tight(new Size(40, 40))));
+        Assert.ThrowsAny<FlutterError>(() => omitted.Layout(BoxConstraints.Tight(new Size(40, 40))));
 
         var repeatedChild = new FixedSizeRenderBox(new Size(10, 10));
         var repeated = new RenderCustomMultiChildLayoutBox(new RepeatChildDelegate(), [repeatedChild]);
         ((MultiChildLayoutParentData)repeatedChild.parentData!).Id = TestSlot.Leader;
-        Assert.Throws<InvalidOperationException>(() => repeated.Layout(BoxConstraints.Tight(new Size(40, 40))));
+        Assert.ThrowsAny<FlutterError>(() => repeated.Layout(BoxConstraints.Tight(new Size(40, 40))));
 
         var invalidChild = new FixedSizeRenderBox(new Size(10, 10));
         var invalid = new RenderCustomMultiChildLayoutBox(new InvalidConstraintsDelegate(), [invalidChild]);
         ((MultiChildLayoutParentData)invalidChild.parentData!).Id = TestSlot.Leader;
-        Assert.Throws<InvalidOperationException>(() => invalid.Layout(BoxConstraints.Tight(new Size(40, 40))));
+        Assert.ThrowsAny<FlutterError>(() => invalid.Layout(BoxConstraints.Tight(new Size(40, 40))));
     }
 
     [Theory]

@@ -2300,7 +2300,6 @@ public class StatefulElement : ComponentElement
         base.Unmount();
         State state = State;
         state.Dispose();
-        state.DisposeTickerProvider();
         state.DebugAssertDisposedCalledSuper();
         state.DetachElement();
         _state = null;

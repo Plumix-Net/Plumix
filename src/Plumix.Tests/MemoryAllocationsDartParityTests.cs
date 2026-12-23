@@ -348,7 +348,7 @@ public sealed class MemoryAllocationsDartParityTests
     {
         AssertCreateAndDispose(
             MemoryEvents(
-                () => new SemanticsOwner { OnSemanticsUpdate = _ => { } }.Dispose(),
+                () => new SemanticsOwner(onSemanticsUpdate: _ => { }).Dispose(),
                 typeof(SemanticsOwner)),
             "package:flutter/semantics.dart",
             "SemanticsOwner");

@@ -857,6 +857,8 @@ internal sealed class RenderSegmentedControl<T> : RenderBox,
 
     public RenderBox? LastChild => _children.LastChild;
 
+    public void Add(RenderBox child) => _children.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
 
     public void RemoveAll() => _children.RemoveAll();
@@ -885,6 +887,9 @@ internal sealed class RenderSegmentedControl<T> : RenderBox,
     public void Move(RenderBox child, RenderBox? after = null) => _children.Move(child, after);
 
     public void Remove(RenderBox child) => _children.Remove(child);
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);

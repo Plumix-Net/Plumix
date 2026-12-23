@@ -158,9 +158,18 @@ public class ScrollBehavior
 
     public virtual Widget BuildScrollbar(BuildContext context, Widget child, ScrollableDetails details)
     {
-        return GetPlatform(context) is TargetPlatform.Linux or TargetPlatform.MacOS or TargetPlatform.Windows
-            ? new RawScrollbar(child: child, controller: details.Controller)
-            : child;
+        // When modifying this function, consider modifying the implementation in
+        // the Material and Cupertino subclasses as well.
+        switch (GetPlatform(context))
+        {
+            case TargetPlatform.Linux:
+            case TargetPlatform.MacOS:
+            case TargetPlatform.Windows:
+                DebugAssertions.Assert(details.Controller != null, "details.controller != null");
+                return new RawScrollbar(controller: details.Controller, child: child);
+            default:
+                return child;
+        }
     }
 
     public virtual Widget BuildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details)

@@ -462,7 +462,7 @@ public static class SystemChrome
         _pendingStyle = style;
         EventLoop.ScheduleMicrotask(() =>
         {
-            Debug.Assert(_pendingStyle is not null);
+            DebugAssertions.Assert(_pendingStyle is not null);
             if (_pendingStyle != _latestStyle)
             {
                 Task<object?> invocation = SystemChannels.Platform.InvokeMethod<object>(

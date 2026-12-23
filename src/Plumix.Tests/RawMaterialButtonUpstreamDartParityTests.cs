@@ -535,7 +535,7 @@ public sealed class RawMaterialButtonUpstreamDartParityTests : UpstreamDartTestB
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor
         tester.PumpWidget(new Directionality(
@@ -546,7 +546,7 @@ public sealed class RawMaterialButtonUpstreamDartParityTests : UpstreamDartTestB
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor when disabled
         tester.PumpWidget(new Directionality(
@@ -557,7 +557,7 @@ public sealed class RawMaterialButtonUpstreamDartParityTests : UpstreamDartTestB
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName = "RawMaterialButton does not crash at zero area")]

@@ -42,7 +42,7 @@ public abstract class ContainerBoxParentData<TChild> : BoxParentData, IContainer
 
     protected ContainerBoxParentData()
     {
-        _mixin1 = new ContainerParentDataMixin<TChild>(this);
+        _mixin1 = new ContainerParentDataMixin<TChild>();
     }
 
     public TChild? previousSibling
@@ -55,6 +55,13 @@ public abstract class ContainerBoxParentData<TChild> : BoxParentData, IContainer
     {
         get => _mixin1.nextSibling;
         set => _mixin1.nextSibling = value;
+    }
+
+    /// <inheritdoc />
+    public override void Detach()
+    {
+        _mixin1.Detach();
+        base.Detach();
     }
 }
 

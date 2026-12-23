@@ -37,11 +37,11 @@ public static class ImageConfigurationUtils
     {
         return new ImageConfiguration(
             Bundle: DefaultAssetBundle.Of(context),
-            DevicePixelRatio: MediaQuery.MaybeOf(context)?.DevicePixelRatio,
-            Locale: System.Globalization.CultureInfo.CurrentUICulture,
+            DevicePixelRatio: MediaQuery.MaybeDevicePixelRatioOf(context) ?? 1.0,
+            Locale: Localizations.MaybeLocaleOf(context),
             TextDirection: Directionality.MaybeOf(context),
             Size: size,
-            Platform: ResolvePlatform());
+            Platform: PlatformDefaults.TargetPlatform);
     }
 
     /// <summary>
@@ -96,15 +96,5 @@ public static class ImageConfigurationUtils
             });
         stream.AddListener(listener);
         return completer.Task;
-    }
-
-    private static ImageTargetPlatform ResolvePlatform()
-    {
-        if (OperatingSystem.IsIOS()) return ImageTargetPlatform.IOS;
-        if (OperatingSystem.IsMacOS()) return ImageTargetPlatform.MacOS;
-        if (OperatingSystem.IsAndroid()) return ImageTargetPlatform.Android;
-        if (OperatingSystem.IsWindows()) return ImageTargetPlatform.Windows;
-        if (OperatingSystem.IsLinux()) return ImageTargetPlatform.Linux;
-        return ImageTargetPlatform.Android;
     }
 }

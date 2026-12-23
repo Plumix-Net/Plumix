@@ -177,7 +177,7 @@ public class TwoDimensionalScrollableState : State<TwoDimensionalScrollable>
     {
         get
         {
-            Debug.Assert(_verticalOuterScrollableKey.CurrentState != null);
+            DebugAssertions.Assert(_verticalOuterScrollableKey.CurrentState != null);
             return _verticalOuterScrollableKey.CurrentState!;
         }
     }
@@ -187,7 +187,7 @@ public class TwoDimensionalScrollableState : State<TwoDimensionalScrollable>
     {
         get
         {
-            Debug.Assert(_horizontalInnerScrollableKey.CurrentState != null);
+            DebugAssertions.Assert(_horizontalInnerScrollableKey.CurrentState != null);
             return _horizontalInnerScrollableKey.CurrentState!;
         }
     }
@@ -218,14 +218,14 @@ public class TwoDimensionalScrollableState : State<TwoDimensionalScrollable>
         {
             if (previous.VerticalDetails.Controller is null)
             {
-                Debug.Assert(_verticalFallbackController != null);
-                Debug.Assert(current.VerticalDetails.Controller != null);
+                DebugAssertions.Assert(_verticalFallbackController != null);
+                DebugAssertions.Assert(current.VerticalDetails.Controller != null);
                 _verticalFallbackController!.Dispose();
                 _verticalFallbackController = null;
             }
             else if (current.VerticalDetails.Controller is null)
             {
-                Debug.Assert(_verticalFallbackController is null);
+                DebugAssertions.Assert(_verticalFallbackController is null);
                 _verticalFallbackController = new ScrollController();
             }
         }
@@ -234,14 +234,14 @@ public class TwoDimensionalScrollableState : State<TwoDimensionalScrollable>
         {
             if (previous.HorizontalDetails.Controller is null)
             {
-                Debug.Assert(_horizontalFallbackController != null);
-                Debug.Assert(current.HorizontalDetails.Controller != null);
+                DebugAssertions.Assert(_horizontalFallbackController != null);
+                DebugAssertions.Assert(current.HorizontalDetails.Controller != null);
                 _horizontalFallbackController!.Dispose();
                 _horizontalFallbackController = null;
             }
             else if (current.HorizontalDetails.Controller is null)
             {
-                Debug.Assert(_horizontalFallbackController is null);
+                DebugAssertions.Assert(_horizontalFallbackController is null);
                 _horizontalFallbackController = new ScrollController();
             }
         }
@@ -334,7 +334,7 @@ internal sealed class VerticalOuterDimension : Scrollable
             viewportBuilder: viewportBuilder,
             key: key)
     {
-        Debug.Assert(axisDirection is AxisDirection.Up or AxisDirection.Down);
+        DebugAssertions.Assert(axisDirection is AxisDirection.Up or AxisDirection.Down);
         DiagonalDragBehavior = diagonalDragBehavior;
         HorizontalKey = horizontalKey;
     }
@@ -376,7 +376,7 @@ internal sealed class VerticalOuterDimensionState : ScrollableState
 
     private void EvaluateLockedAxis(Offset offset)
     {
-        Debug.Assert(_lastDragOffset != null);
+        DebugAssertions.Assert(_lastDragOffset != null);
         Offset last = _lastDragOffset!.Value;
         double deltaX = last.Dx - offset.Dx;
         double deltaY = last.Dy - offset.Dy;
@@ -608,7 +608,7 @@ internal sealed class HorizontalInnerDimension : Scrollable
             viewportBuilder: viewportBuilder,
             key: key)
     {
-        Debug.Assert(axisDirection is AxisDirection.Left or AxisDirection.Right);
+        DebugAssertions.Assert(axisDirection is AxisDirection.Left or AxisDirection.Right);
         VerticalOuterKey = verticalOuterKey;
         DiagonalDragBehavior = diagonalDragBehavior;
     }
@@ -633,7 +633,7 @@ internal sealed class HorizontalInnerDimensionState : ScrollableState
     public override void DidChangeDependencies()
     {
         _verticalScrollable = Scrollable.Of(Context);
-        Debug.Assert(ScrollDirectionUtils.AxisDirectionToAxis(_verticalScrollable.AxisDirection)
+        DebugAssertions.Assert(ScrollDirectionUtils.AxisDirectionToAxis(_verticalScrollable.AxisDirection)
                      == Axis.Vertical);
         base.DidChangeDependencies();
     }

@@ -3357,7 +3357,7 @@ public sealed class DraggableDartParityTests
 
         Assert.Equal(
             SystemMouseCursors.Grabbing,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.Up();
     }
 

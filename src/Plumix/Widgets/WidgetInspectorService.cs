@@ -240,7 +240,7 @@ public abstract partial class WidgetInspectorService
             name,
             async parameters =>
             {
-                Debug.Assert(parameters.ContainsKey("objectGroup"));
+                DebugAssertions.Assert(parameters.ContainsKey("objectGroup"));
                 return new Dictionary<string, object?>
                 {
                     ["result"] = await callback(
@@ -270,7 +270,7 @@ public abstract partial class WidgetInspectorService
 
                 // Verify that the only arguments other than perhaps 'isolateId' are
                 // arguments we have already handled.
-                Debug.Assert(index == parameters.Count
+                DebugAssertions.Assert(index == parameters.Count
                     || (index == parameters.Count - 1 && parameters.ContainsKey("isolateId")));
                 return new Dictionary<string, object?> { ["result"] = await callback(args).ConfigureAwait(true) };
             },
@@ -371,7 +371,7 @@ public abstract partial class WidgetInspectorService
             FlutterError.PresentError = ReportStructuredError;
         }
 
-        Debug.Assert(!_debugServiceExtensionsRegistered);
+        DebugAssertions.Assert(!_debugServiceExtensionsRegistered);
         if (Constants.KDebugMode)
         {
             _debugServiceExtensionsRegistered = true;
@@ -421,7 +421,7 @@ public abstract partial class WidgetInspectorService
                     _trackRebuildDirtyWidgets = value;
                     if (value)
                     {
-                        Debug.Assert(WidgetsDebug.DebugOnRebuildDirtyWidget is null);
+                        DebugAssertions.Assert(WidgetsDebug.DebugOnRebuildDirtyWidget is null);
                         WidgetsDebug.DebugOnRebuildDirtyWidget = OnRebuildWidget;
                         // Trigger a rebuild so there are baseline stats for rebuilds
                         // performed by the app.
@@ -452,7 +452,7 @@ public abstract partial class WidgetInspectorService
                     _trackRepaintWidgets = value;
                     if (value)
                     {
-                        Debug.Assert(RenderingDebug.OnProfilePaint is null);
+                        DebugAssertions.Assert(RenderingDebug.OnProfilePaint is null);
                         RenderingDebug.OnProfilePaint = OnPaint;
                         // Trigger an immediate paint so the user has some baseline painting
                         // stats to view.
@@ -582,7 +582,7 @@ public abstract partial class WidgetInspectorService
             WidgetInspectorServiceExtensions.GetDetailsSubtree.DartName(),
             parameters =>
             {
-                Debug.Assert(parameters.ContainsKey("objectGroup"));
+                DebugAssertions.Assert(parameters.ContainsKey("objectGroup"));
                 string? subtreeDepth = parameters.GetValueOrDefault("subtreeDepth");
                 return Task.FromResult(new Dictionary<string, object?>
                 {
@@ -610,9 +610,9 @@ public abstract partial class WidgetInspectorService
             WidgetInspectorServiceExtensions.Screenshot.DartName(),
             async parameters =>
             {
-                Debug.Assert(parameters.ContainsKey("id"));
-                Debug.Assert(parameters.ContainsKey("width"));
-                Debug.Assert(parameters.ContainsKey("height"));
+                DebugAssertions.Assert(parameters.ContainsKey("id"));
+                DebugAssertions.Assert(parameters.ContainsKey("width"));
+                DebugAssertions.Assert(parameters.ContainsKey("height"));
 
                 RasterImage? image = await Screenshot(
                     ToObject(parameters.GetValueOrDefault("id")),
@@ -710,7 +710,7 @@ public abstract partial class WidgetInspectorService
     private void DecrementReferenceCount(InspectorReferenceData reference)
     {
         reference.Count -= 1;
-        Debug.Assert(reference.Count >= 0);
+        DebugAssertions.Assert(reference.Count >= 0);
         if (reference.Count == 0)
         {
             object? value = reference.Value;
@@ -1013,15 +1013,15 @@ public abstract partial class WidgetInspectorService
     /// reference.</summary>
     public string DevToolsInspectorUri(string inspectorRef)
     {
-        Debug.Assert(FoundationDebug.ActiveDevToolsServerAddress is not null);
-        Debug.Assert(FoundationDebug.ConnectedVmServiceUri is not null);
+        DebugAssertions.Assert(FoundationDebug.ActiveDevToolsServerAddress is not null);
+        DebugAssertions.Assert(FoundationDebug.ConnectedVmServiceUri is not null);
 
         string uriString = FoundationDebug.ActiveDevToolsServerAddress!
             + "?uri=" + Uri.EscapeDataString(FoundationDebug.ConnectedVmServiceUri!)
             + "&inspectorRef=" + Uri.EscapeDataString(inspectorRef);
         int startQueryParamIndex = uriString.IndexOf('?', StringComparison.Ordinal);
         // The query parameter is lifted to after the DevTools page fragment.
-        Debug.Assert(startQueryParamIndex != -1);
+        DebugAssertions.Assert(startQueryParamIndex != -1);
         return uriString[..startQueryParamIndex] + "/#/inspector" + uriString[startQueryParamIndex..];
     }
 
@@ -1567,7 +1567,7 @@ public abstract partial class WidgetInspectorService
         if (renderObject.DebugNeedsLayout)
         {
             PipelineOwner owner = renderObject.Owner!;
-            Debug.Assert(!owner.DebugDoingLayout);
+            DebugAssertions.Assert(!owner.DebugDoingLayout);
             owner.FlushLayout();
             owner.FlushCompositingBits();
             owner.FlushPaint();

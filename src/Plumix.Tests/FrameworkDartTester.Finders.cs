@@ -457,6 +457,10 @@ internal static partial class Find
     public static Finder ByType(Type type, bool skipOffstage = true) =>
         new MatchFinder(element => element.Widget.GetType() == type, $"type \"{type.Name}\"", skipOffstage);
 
+    /// <summary>Dart's <c>find.byElementType(type)</c>: exact element type.</summary>
+    public static Finder ByElementType(Type type, bool skipOffstage = true) =>
+        new MatchFinder(element => element.GetType() == type, $"element \"{type.Name}\"", skipOffstage);
+
     /// <summary>Dart's <c>find.bySubtype&lt;T&gt;()</c>.</summary>
     public static Finder BySubtype<T>(bool skipOffstage = true) where T : Widget =>
         new MatchFinder(element => element.Widget is T, $"type \"{typeof(T).Name}\" or subtype", skipOffstage);

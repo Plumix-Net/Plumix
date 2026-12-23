@@ -430,7 +430,8 @@ public sealed class BoxDecorationDartParityTests
     {
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult("image");
 
-        protected override ImageStreamCompleter LoadImage(string key) => new SynchronousImageCompleter(image, key);
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) =>
+            new SynchronousImageCompleter(image, key);
     }
 
     private sealed class SynchronousImageCompleter : ImageStreamCompleter

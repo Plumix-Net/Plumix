@@ -315,7 +315,7 @@ public sealed class StackTests
         contextRoot.Attach(owner);
         owner.BuildScope(contextRoot, () => contextRoot.Mount(parent: null, newSlot: null));
         owner.PumpFrame();
-        Assert.Throws<AssertionError>(() => directional.CreateRenderObject(contextRoot));
+        Assert.Throws<FlutterError>(() => directional.CreateRenderObject(contextRoot));
         contextRoot.UnmountRoot();
     }
 

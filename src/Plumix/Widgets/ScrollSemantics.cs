@@ -23,7 +23,7 @@ internal sealed class ScrollSemantics : SingleChildRenderObjectWidget
         Widget? child = null,
         Key? key = null) : base(child, key)
     {
-        Debug.Assert(semanticChildCount is null or >= 0);
+        DebugAssertions.Assert(semanticChildCount is null or >= 0);
         Position = position;
         AllowImplicitScrolling = allowImplicitScrolling;
         Axis = axis;
@@ -190,7 +190,7 @@ internal sealed class RenderScrollSemantics : RenderProxyBox
         var included = new List<SemanticsNode>();
         foreach (SemanticsNode child in children)
         {
-            Debug.Assert(child.IsTagged(RenderViewport.UseTwoPaneSemantics));
+            DebugAssertions.Assert(child.IsTagged(RenderViewport.UseTwoPaneSemantics));
             if (child.IsTagged(RenderViewport.ExcludeFromScrolling))
             {
                 excluded.Add(child);

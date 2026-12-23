@@ -182,6 +182,13 @@ public abstract class ScrollView : StatelessWidget
         AxisDirection axisDirection,
         IReadOnlyList<Widget> slivers)
     {
+        DebugAssertions.Assert(
+            axisDirection is AxisDirection.Left or AxisDirection.Right
+            || WidgetsDebug.DebugCheckHasDirectionality(
+                context,
+                why: "to determine the cross-axis direction of the scroll view",
+                hint: "Vertical scroll views create Viewport widgets that try to determine their cross axis "
+                      + "direction from the ambient Directionality."));
 #pragma warning disable CS0618 // The deprecated cacheExtent still feeds the modern ScrollCacheExtent.
         ScrollCacheExtent? effectiveScrollCacheExtent = ScrollCacheExtent
                                                         ?? (CacheExtent is { } pixels
@@ -277,7 +284,7 @@ public abstract class ScrollView : StatelessWidget
             "controller",
             Controller,
             showName: false,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new FlagProperty(
             "primary",
             value: Primary,
@@ -287,7 +294,7 @@ public abstract class ScrollView : StatelessWidget
             "physics",
             Physics,
             showName: false,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new FlagProperty(
             "shrinkWrap",
             value: ShrinkWrap,
@@ -296,7 +303,7 @@ public abstract class ScrollView : StatelessWidget
         properties.Add(new DiagnosticsProperty<ScrollCacheExtent>(
             "scrollCacheExtent",
             ScrollCacheExtent,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -447,7 +454,8 @@ public abstract class BoxScrollView : ScrollView
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>("padding", Padding, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -494,13 +502,14 @@ public class ListView : BoxScrollView
             hitTestBehavior: hitTestBehavior,
             key: key)
     {
-        if (!((itemExtent is null && prototypeItem is null)
-              || (itemExtent is null && itemExtentBuilder is null)
-              || (prototypeItem is null && itemExtentBuilder is null)))
-        {
-            throw new ArgumentException(
-                "You can only pass one of itemExtent, prototypeItem and itemExtentBuilder.");
-        }
+        DebugAssertions.Assert(
+            (itemExtent is null
+            && prototypeItem is null)
+            || (itemExtent is null
+            && itemExtentBuilder is null)
+            || (prototypeItem is null
+            && itemExtentBuilder is null),
+            "You can only pass one of itemExtent, prototypeItem and itemExtentBuilder.");
 
         ItemExtent = itemExtent;
         ItemExtentBuilder = itemExtentBuilder;
@@ -798,7 +807,7 @@ public class ListView : BoxScrollView
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DoubleProperty("itemExtent", ItemExtent, defaultValue: null));
+        properties.Add(new DoubleProperty("itemExtent", ItemExtent, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     /// <remarks>Flutter's <c>ListView._computeActualChildCount</c>.</remarks>

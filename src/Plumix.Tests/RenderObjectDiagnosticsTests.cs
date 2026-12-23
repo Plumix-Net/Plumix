@@ -385,7 +385,7 @@ public sealed class RenderObjectDiagnosticsTests
         Assert.Equal(
             "crossAxisOffset=4.0; index=null; layoutOffset=None",
             new SliverGridParentData { CrossAxisOffset = 4 }.ToString());
-        Assert.Equal("offset=Offset(0.0, 0.0); id=", new MultiChildLayoutParentData().ToString());
+        Assert.Equal("offset=Offset(0.0, 0.0); id=null", new MultiChildLayoutParentData().ToString());
     }
 
     // ---------- Layer tree ----------

@@ -51,7 +51,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
             GoIdle();
         }
 
-        Debug.Assert(CurrentActivity != null);
+        DebugAssertions.Assert(CurrentActivity != null);
     }
 
     /// <inheritdoc />
@@ -60,7 +60,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
     /// <inheritdoc />
     public override double SetPixels(double newPixels)
     {
-        Debug.Assert(Activity.IsScrolling);
+        DebugAssertions.Assert(Activity.IsScrolling);
         return base.SetPixels(newPixels);
     }
 
@@ -76,7 +76,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
 
         Activity.UpdateDelegate(this);
         _userScrollDirection = typedOther._userScrollDirection;
-        Debug.Assert(_currentDrag == null);
+        DebugAssertions.Assert(_currentDrag == null);
         if (typedOther._currentDrag != null)
         {
             _currentDrag = typedOther._currentDrag;
@@ -101,7 +101,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
             return;
         }
 
-        Debug.Assert(ReferenceEquals(newActivity.Delegate, this));
+        DebugAssertions.Assert(ReferenceEquals(newActivity.Delegate, this));
         base.BeginActivity(newActivity);
         _currentDrag?.Dispose();
         _currentDrag = null;
@@ -134,7 +134,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
     /// </remarks>
     public virtual void GoBallistic(double velocity)
     {
-        Debug.Assert(HasPixels);
+        DebugAssertions.Assert(HasPixels);
         Simulation? simulation = Physics.CreateBallisticSimulation(this, velocity);
         if (simulation != null)
         {
@@ -268,7 +268,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
             carriedVelocity: Physics.CarriedMomentum(_heldPreviousVelocity),
             motionStartDistanceThreshold: Physics.DragStartDistanceMotionThreshold);
         BeginActivity(new DragScrollActivity(this, drag));
-        Debug.Assert(_currentDrag == null);
+        DebugAssertions.Assert(_currentDrag == null);
         _currentDrag = drag;
         return drag;
     }
@@ -287,7 +287,7 @@ public class ScrollPositionWithSingleContext : ScrollPosition, IScrollActivityDe
         description.Add(Context.GetType().Name);
         description.Add(Physics.ToString() ?? string.Empty);
         description.Add(CurrentActivity?.ToString() ?? "null");
-        description.Add(UserScrollDirection.ToString());
+        description.Add($"ScrollDirection.{Diagnostics.EnumName(UserScrollDirection)}");
     }
 
     /// <remarks>Flutter's <c>nearEqual</c>.</remarks>

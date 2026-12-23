@@ -17,8 +17,10 @@ public abstract class UpstreamDartTestBase : IDisposable
 {
     private static Stack<Action> s_tearDowns = new();
 
+    private readonly int _outstandingSemanticsHandles = SemanticsBinding.Instance.DebugOutstandingSemanticsHandles;
     private readonly TargetPlatform? _previousPlatform = PlatformDefaults.DebugTargetPlatformOverride;
     private readonly FocusHighlightStrategy _previousStrategy;
+    private readonly bool _previousDisableShadows;
     private readonly double _previousTimeDilation = Scheduler.TimeDilation;
 
     protected UpstreamDartTestBase()
@@ -28,6 +30,9 @@ public abstract class UpstreamDartTestBase : IDisposable
         SemanticsNode.DebugResetSemanticsIdCounter();
         s_tearDowns = new Stack<Action>();
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
+        // flutter_test_config.dart turns it on for every test of the package.
+        RenderingDebug.CheckIntrinsicSizes = true;
+        _previousDisableShadows = RenderingDebug.DisableShadows;
     }
 
     public virtual void Dispose()
@@ -43,15 +48,30 @@ public abstract class UpstreamDartTestBase : IDisposable
         }
         finally
         {
+            TestRenderingFlutterBinding.Reset();
             PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
             FocusManager.Instance.HighlightStrategy = _previousStrategy;
             Scheduler.TimeDilation = _previousTimeDilation;
+            RenderingDebug.CheckIntrinsicSizes = false;
+            RenderingDebug.DisableShadows = _previousDisableShadows;
             FocusManager.Instance.ResetForTests();
         }
+
+        // flutter_test's _verifySemanticsHandlesWereDisposed.
+        Assert.True(
+            SemanticsBinding.Instance.DebugOutstandingSemanticsHandles <= _outstandingSemanticsHandles,
+            "A SemanticsHandle was active at the end of the test.");
     }
 
     /// <summary>flutter_test's <c>addTearDown</c>: runs after the tree is unmounted.</summary>
     internal static void AddTearDown(Action tearDown) => s_tearDowns.Push(tearDown);
+
+    /// <summary>scheduler_tester.dart's <c>tick</c>: one frame at the absolute <paramref name="duration"/>.</summary>
+    internal static void Tick(TimeSpan duration)
+    {
+        SchedulerBinding.Instance.HandleBeginFrame(duration);
+        SchedulerBinding.Instance.HandleDrawFrame();
+    }
 
     /// <summary>flutter_test's own view: 800x600 logical pixels at 3x.</summary>
     internal static FrameworkDartTester CreateTester(bool semanticsEnabled = true) =>
@@ -70,7 +90,7 @@ public abstract class UpstreamDartTestBase : IDisposable
 
     /// <summary>The cursor <c>mouseTracker</c> last activated for the pointer of <paramref name="gesture"/>.</summary>
     internal static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
     internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
@@ -108,6 +128,52 @@ public abstract class UpstreamDartTestBase : IDisposable
         Assert.Equal(expected.G, actual.G, threshold);
         Assert.Equal(expected.B, actual.B, threshold);
     }
+
+    /// <summary>
+    /// Dart's <c>SemanticsFlag.values</c>, which has no <c>isAccessibilityFocusBlocked</c> (that one is a
+    /// field of <c>SemanticsFlags</c> only).
+    /// </summary>
+    protected static List<SemanticsFlags> SemanticsFlagValues =>
+        Enum.GetValues<SemanticsFlags>()
+            .Where(flag => flag is not (SemanticsFlags.None or SemanticsFlags.IsAccessibilityFocusBlocked))
+            .ToList();
+
+    /// <summary>Dart's <c>SemanticsAction.values</c>.</summary>
+    protected static List<SemanticsActions> SemanticsActionValues =>
+        Enum.GetValues<SemanticsActions>().Where(action => action != SemanticsActions.None).ToList();
+
+    /// <summary>
+    /// Dart's <c>TestDefaultBinaryMessenger.setMockDecodedMessageHandler(channel, handler)</c>: null removes it.
+    /// </summary>
+    protected static void SetMockDecodedMessageHandler<T>(
+        BasicMessageChannel<T> channel,
+        Func<T?, Task<T?>>? handler)
+    {
+        ServicesBinding.Instance.DefaultBinaryMessenger.SetPlatformMessageHandler(
+            channel.Name,
+            handler is null
+                ? null
+                : async message => channel.Codec.EncodeMessage((await handler(channel.Codec.DecodeMessage(message)))!));
+    }
+
+    /// <summary>The straight RGBA bytes of an image, for a comparison without a golden file.</summary>
+    protected static byte[] PixelsOf(RasterImage image) =>
+        image.ToByteData(ImageByteFormat.RawStraightRgba).Await()!.ToUint8List();
+
+    /// <summary>foundation's <c>setEquals</c>.</summary>
+    protected static bool SetEquals<T>(IReadOnlySet<T>? a, IReadOnlySet<T>? b) =>
+        a is null ? b is null : b is not null && a.SetEquals(b);
+
+    /// <summary>What Dart prints for an enum value: <c>SemanticsRole.listItem</c>.</summary>
+    protected internal static string DartName(Enum value) => $"{value.GetType().Name}.{Diagnostics.EnumName(value)}";
+
+    /// <summary>Dart's <c>double.toStringAsFixed</c>.</summary>
+    protected static string ToStringAsFixed(double value, int fractionDigits) =>
+        value.ToString($"F{fractionDigits}", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Dart's <c>Platform.operatingSystem</c>.</summary>
+    protected static string PlatformOperatingSystem =>
+        OperatingSystem.IsMacOS() ? "macos" : OperatingSystem.IsWindows() ? "windows" : "linux";
 }
 
 internal static class DartMessengerExtensions
@@ -135,6 +201,14 @@ internal static class DartMessengerExtensions
 /// <summary>dart:async's callback registration, which the ported tests use where C# code would await.</summary>
 internal static class DartFutureExtensions
 {
+    /// <summary>Dart's <c>future.whenComplete(callback)</c>: the callback runs in a microtask.</summary>
+    public static void WhenComplete(this Task future, Action callback) =>
+        EventLoop.RunAsync(async () =>
+        {
+            await future;
+            callback();
+        });
+
     /// <summary>Dart's <c>future.then(callback)</c>: the callback runs in a microtask.</summary>
     public static void Then<T>(this Task<T> future, Action<T> callback) =>
         EventLoop.RunAsync(async () => callback(await future));

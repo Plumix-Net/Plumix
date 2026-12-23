@@ -41,3 +41,17 @@ public class Factory<T> : IFactory<T>
     /// <inheritdoc />
     public override string ToString() => $"Factory(type: {Type.Name})";
 }
+
+/// <summary>The top-level functions of Dart's <c>foundation/basic_types.dart</c>.</summary>
+public static class FoundationBasicTypes
+{
+    /// <summary>Linearly interpolates between two durations.</summary>
+    /// <remarks>Dart's <c>lerpDuration</c>; the result is rounded to whole microseconds.</remarks>
+    public static TimeSpan LerpDuration(TimeSpan a, TimeSpan b, double t)
+    {
+        double start = a.Ticks / TimeSpan.TicksPerMicrosecond;
+        double end = b.Ticks / TimeSpan.TicksPerMicrosecond;
+        double microseconds = Math.Round(start + (end - start) * t, MidpointRounding.AwayFromZero);
+        return TimeSpan.FromTicks((long)microseconds * TimeSpan.TicksPerMicrosecond);
+    }
+}

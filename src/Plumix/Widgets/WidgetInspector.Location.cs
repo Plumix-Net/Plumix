@@ -176,7 +176,7 @@ public static class WidgetInspectorDebug
     /// </remarks>
     private static IEnumerable<DiagnosticsNode> ParseDiagnosticsNode(DiagnosticsNode node, ErrorSummary? errorSummary)
     {
-        Debug.Assert(IsDebugCreator(node));
+        DebugAssertions.Assert(IsDebugCreator(node));
         try
         {
             var debugCreator = (DebugCreator)node.Value!;

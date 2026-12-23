@@ -85,12 +85,6 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     internal IReadOnlyList<RouteEntry> HistoryEntries => _history;
 
-    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
-    {
-        base.DebugFillProperties(properties);
-        DebugFillTickers(properties);
-    }
-
     public override void InitState()
     {
         base.InitState();

@@ -18,15 +18,7 @@ public abstract record TextScaler
 
     /// Creates a proportional [TextScaler] that scales the incoming font size by
     /// multiplying it with the given `textScaleFactor`.
-    public static TextScaler Linear(double textScaleFactor)
-    {
-        if (textScaleFactor < 0 || double.IsNaN(textScaleFactor) || double.IsInfinity(textScaleFactor))
-        {
-            throw new ArgumentOutOfRangeException(nameof(textScaleFactor));
-        }
-
-        return textScaleFactor == 1.0 ? NoScaling : new LinearTextScaler(textScaleFactor);
-    }
+    public static TextScaler Linear(double textScaleFactor) => new LinearTextScaler(textScaleFactor);
 
     /// Computes the scaled font size (in logical pixels) with the given unscaled
     /// `fontSize` (in logical pixels).
@@ -45,58 +37,105 @@ public abstract record TextScaler
 
     /// Returns a [TextScaler] that restricts the scaled font size to within the
     /// range `[minScaleFactor * fontSize, maxScaleFactor * fontSize]`.
-    public TextScaler Clamp(double minScaleFactor = 0, double maxScaleFactor = double.PositiveInfinity)
+    public virtual TextScaler Clamp(double minScaleFactor = 0, double maxScaleFactor = double.PositiveInfinity)
     {
-        if (double.IsNaN(maxScaleFactor) || maxScaleFactor < minScaleFactor)
+        DebugCheckClamp(minScaleFactor, maxScaleFactor);
+        if (minScaleFactor == 0 && double.IsPositiveInfinity(maxScaleFactor))
         {
-            throw new ArgumentOutOfRangeException(nameof(maxScaleFactor));
-        }
-
-        if (!double.IsFinite(minScaleFactor) || minScaleFactor < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(minScaleFactor));
+            return this;
         }
 
         return minScaleFactor == maxScaleFactor
             ? Linear(minScaleFactor)
             : new ClampedTextScaler(this, minScaleFactor, maxScaleFactor);
     }
+
+    private protected static void DebugCheckClamp(double minScaleFactor, double maxScaleFactor)
+    {
+        DebugAssertions.Assert(maxScaleFactor >= minScaleFactor, "maxScaleFactor >= minScaleFactor");
+        DebugAssertions.Assert(!double.IsNaN(maxScaleFactor), "!maxScaleFactor.isNaN");
+        DebugAssertions.Assert(double.IsFinite(minScaleFactor), "minScaleFactor.isFinite");
+        DebugAssertions.Assert(minScaleFactor >= 0, "minScaleFactor >= 0");
+    }
+
+    private protected static void DebugCheckFontSize(double fontSize)
+    {
+        DebugAssertions.Assert(fontSize >= 0, "fontSize >= 0");
+        DebugAssertions.Assert(double.IsFinite(fontSize), "fontSize.isFinite");
+    }
 }
 
 /// A [TextScaler] that clamps the scaled font size of an inner scaler.
-internal sealed record ClampedTextScaler(TextScaler Inner, double MinScale, double MaxScale) : TextScaler
+internal sealed record ClampedTextScaler : TextScaler
 {
-    public override double Scale(double fontSize) => Math.Clamp(
-        Inner.Scale(fontSize),
-        fontSize * MinScale,
-        fontSize * MaxScale);
+    public ClampedTextScaler(TextScaler scaler, double minScale, double maxScale)
+    {
+        DebugAssertions.Assert(maxScale > minScale, "maxScale > minScale");
+        Scaler = scaler;
+        MinScale = minScale;
+        MaxScale = maxScale;
+    }
 
-    public override double TextScaleFactor => Math.Clamp(Inner.TextScaleFactor, MinScale, MaxScale);
+    public TextScaler Scaler { get; }
+
+    public double MinScale { get; }
+
+    public double MaxScale { get; }
+
+    public override double TextScaleFactor => Math.Clamp(Scaler.TextScaleFactor, MinScale, MaxScale);
+
+    public override double Scale(double fontSize)
+    {
+        DebugCheckFontSize(fontSize);
+        // An unbounded scale of an empty font is not a number.
+        double upper = double.IsPositiveInfinity(MaxScale) ? double.PositiveInfinity : MaxScale * fontSize;
+        return Math.Clamp(Scaler.Scale(fontSize), MinScale * fontSize, upper);
+    }
+
+    public override TextScaler Clamp(double minScaleFactor = 0, double maxScaleFactor = double.PositiveInfinity)
+    {
+        DebugCheckClamp(minScaleFactor, maxScaleFactor);
+        double newMinScale = Math.Max(MinScale, minScaleFactor);
+        double newMaxScale = Math.Min(MaxScale, maxScaleFactor);
+        return newMaxScale <= newMinScale
+            // Ranges don't overlap or collapse to a single point.
+            ? Linear(Math.Clamp(MinScale, minScaleFactor, maxScaleFactor))
+            : new ClampedTextScaler(Scaler, newMinScale, newMaxScale);
+    }
 
     /// <inheritdoc/>
     public override string ToString() =>
-        $"{Inner} clamped [{DescribeDouble(MinScale)}, {DescribeDouble(MaxScale)}]";
+        $"{Scaler} clamped [{DescribeDouble(MinScale)}, {DescribeDouble(MaxScale)}]";
 }
 
 /// A [TextScaler] that scales the incoming font size by a constant factor.
-internal sealed record LinearTextScaler(double TextScaleFactorValue) : TextScaler
+internal sealed record LinearTextScaler : TextScaler
 {
-    public override double Scale(double fontSize)
+    public LinearTextScaler(double textScaleFactor)
     {
-        if (double.IsNaN(fontSize) || double.IsInfinity(fontSize) || fontSize < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(fontSize));
-        }
-
-        return fontSize * TextScaleFactorValue;
+        DebugAssertions.Assert(textScaleFactor >= 0, "textScaleFactor >= 0");
+        TextScaleFactor = textScaleFactor;
     }
 
-    public override double TextScaleFactor => TextScaleFactorValue;
+    public override double TextScaleFactor { get; }
+
+    public override double Scale(double fontSize)
+    {
+        DebugCheckFontSize(fontSize);
+        return fontSize * TextScaleFactor;
+    }
+
+    public override TextScaler Clamp(double minScaleFactor = 0, double maxScaleFactor = double.PositiveInfinity)
+    {
+        DebugCheckClamp(minScaleFactor, maxScaleFactor);
+        double newScaleFactor = Math.Clamp(TextScaleFactor, minScaleFactor, maxScaleFactor);
+        return newScaleFactor == TextScaleFactor ? this : new LinearTextScaler(newScaleFactor);
+    }
 
     /// <inheritdoc/>
-    public override string ToString() => TextScaleFactorValue == 1.0
+    public override string ToString() => TextScaleFactor == 1.0
         ? "no scaling"
-        : $"linear ({DescribeDouble(TextScaleFactorValue)}x)";
+        : $"linear ({DescribeDouble(TextScaleFactor)}x)";
 }
 
 /// Constants shared by the text stack.

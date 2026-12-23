@@ -51,8 +51,8 @@ public class StackParentData : ContainerBoxParentData<RenderBox>
             ? stackSize.Height - Bottom.Value - Top.Value
             : Height;
 
-        Debug.Assert(!width.HasValue || !double.IsNaN(width.Value));
-        Debug.Assert(!height.HasValue || !double.IsNaN(height.Value));
+        DebugAssertions.Assert(!width.HasValue || !double.IsNaN(width.Value));
+        DebugAssertions.Assert(!height.HasValue || !double.IsNaN(height.Value));
         return BoxConstraints.TightFor(
             width: width.HasValue ? Math.Max(0.0, width.Value) : null,
             height: height.HasValue ? Math.Max(0.0, height.Value) : null);
@@ -64,32 +64,32 @@ public class StackParentData : ContainerBoxParentData<RenderBox>
         var values = new List<string>();
         if (Top is not null)
         {
-            values.Add($"top={DoubleProperty.FormatDouble(Top)}");
+            values.Add($"top={FoundationDebug.DebugFormatDouble(Top)}");
         }
 
         if (Right is not null)
         {
-            values.Add($"right={DoubleProperty.FormatDouble(Right)}");
+            values.Add($"right={FoundationDebug.DebugFormatDouble(Right)}");
         }
 
         if (Bottom is not null)
         {
-            values.Add($"bottom={DoubleProperty.FormatDouble(Bottom)}");
+            values.Add($"bottom={FoundationDebug.DebugFormatDouble(Bottom)}");
         }
 
         if (Left is not null)
         {
-            values.Add($"left={DoubleProperty.FormatDouble(Left)}");
+            values.Add($"left={FoundationDebug.DebugFormatDouble(Left)}");
         }
 
         if (Width is not null)
         {
-            values.Add($"width={DoubleProperty.FormatDouble(Width)}");
+            values.Add($"width={FoundationDebug.DebugFormatDouble(Width)}");
         }
 
         if (Height is not null)
         {
-            values.Add($"height={DoubleProperty.FormatDouble(Height)}");
+            values.Add($"height={FoundationDebug.DebugFormatDouble(Height)}");
         }
 
         if (values.Count == 0)
@@ -203,6 +203,8 @@ public class RenderStack : RenderBox,
     public int ChildCount => _container.ChildCount;
     public RenderBox? FirstChild => _container.FirstChild;
     public RenderBox? LastChild => _container.LastChild;
+
+    public void Add(RenderBox child) => _container.Add(child);
 
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
     public void RemoveAll() => _container.RemoveAll();
@@ -466,6 +468,9 @@ public class RenderStack : RenderBox,
     public void Move(RenderBox child, RenderBox? after = null) => _container.Move(child, after);
     public void Remove(RenderBox child) => _container.Remove(child);
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderBox)child, after as RenderBox);
 
@@ -479,7 +484,8 @@ public class RenderStack : RenderBox,
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<StackFit>("fit", Fit));
         properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.HardEdge));
     }

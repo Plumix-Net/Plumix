@@ -16,7 +16,7 @@ namespace Plumix;
 /// </remarks>
 public abstract class CompoundAnimation<T> : Animation<T>
 {
-    private readonly List<Action> _listeners = [];
+    private readonly HashedObserverList<Action> _listeners = new();
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
     private AnimationStatus? _lastStatus;
     private T? _lastValue;
@@ -83,7 +83,7 @@ public abstract class CompoundAnimation<T> : Animation<T>
 
     private void DidUnregisterListener()
     {
-        if (!_listening || _listeners.Count > 0 || _statusListeners.Count > 0)
+        if (!_listening || _listeners.IsNotEmpty || _statusListeners.Count > 0)
         {
             return;
         }
@@ -105,10 +105,7 @@ public abstract class CompoundAnimation<T> : Animation<T>
         }
 
         _lastStatus = current;
-        foreach (var listener in _statusListeners.ToArray())
-        {
-            listener(current);
-        }
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, current, this);
     }
 
     private void MaybeNotifyListeners()
@@ -121,10 +118,7 @@ public abstract class CompoundAnimation<T> : Animation<T>
 
         _lastValue = current;
         _hasLastValue = true;
-        foreach (var listener in _listeners.ToArray())
-        {
-            listener();
-        }
+        AnimationListenerHelpers.NotifyListeners(_listeners, this);
     }
 
     public override string ToString()
@@ -170,7 +164,7 @@ public class AnimationMean : CompoundAnimation<double>
 /// </summary>
 public class TrainHoppingAnimation : Animation<double>, IDisposable
 {
-    private readonly List<Action> _listeners = [];
+    private readonly HashedObserverList<Action> _listeners = new();
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
     private Animation<double>? _currentTrain;
     private Animation<double>? _nextTrain;
@@ -284,10 +278,7 @@ public class TrainHoppingAnimation : Animation<double>, IDisposable
             return;
         }
 
-        foreach (var listener in _statusListeners.ToArray())
-        {
-            listener(status);
-        }
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, status, this);
 
         _lastStatus = status;
     }
@@ -316,10 +307,7 @@ public class TrainHoppingAnimation : Animation<double>, IDisposable
         double newValue = Value;
         if (newValue != _lastValue)
         {
-            foreach (var listener in _listeners.ToArray())
-            {
-                listener();
-            }
+            AnimationListenerHelpers.NotifyListeners(_listeners, this);
 
             _lastValue = newValue;
         }

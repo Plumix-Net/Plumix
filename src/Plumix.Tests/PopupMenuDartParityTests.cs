@@ -790,7 +790,7 @@ public sealed class PopupMenuDartParityTests
             TestGesture gesture = tester.CreateGesture(PointerDeviceKind.Mouse);
             gesture.AddPointer(new Offset(10, 10));
             tester.Pump();
-            return RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            return RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         }
 
         Assert.Equal(SystemMouseCursors.Text, Hover(SystemMouseCursors.Text, enabled: true));

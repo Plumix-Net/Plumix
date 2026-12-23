@@ -153,7 +153,7 @@ public sealed class SelectionSubsystemTests
     public void RenderParagraph_RegistersOneFragmentAndUnregistersWhenTextBecomesEmpty()
     {
         var registrar = new RecordingRegistrar();
-        var paragraph = new RenderParagraph(new TextSpan("1234567"))
+        var paragraph = new RenderParagraph(new TextSpan("1234567"), textDirection: TextDirection.Ltr)
         {
             Registrar = registrar,
         };
@@ -174,8 +174,8 @@ public sealed class SelectionSubsystemTests
                 new TextSpan("before"),
                 new WidgetSpan(new SizedBox(width: 10, height: 10)),
                 new TextSpan("after"),
-            ]),
-            [new RenderParagraph(new TextSpan("b"))])
+            ]), textDirection: TextDirection.Ltr,
+            children: [new RenderParagraph(new TextSpan("b"), textDirection: TextDirection.Ltr)])
         {
             Registrar = registrar,
         };
@@ -196,7 +196,7 @@ public sealed class SelectionSubsystemTests
     public void SelectableFragment_SelectAllAndClearDriveGeometryAndContent()
     {
         var registrar = new RecordingRegistrar();
-        var paragraph = new RenderParagraph(new TextSpan("hello"))
+        var paragraph = new RenderParagraph(new TextSpan("hello"), textDirection: TextDirection.Ltr)
         {
             Registrar = registrar,
         };
@@ -234,7 +234,8 @@ public sealed class SelectionSubsystemTests
         int expectedExtent)
     {
         var registrar = new RecordingRegistrar();
-        var paragraph = new RenderParagraph(new TextSpan("how are you\nI am fine\nThank you"))
+        var paragraph = new RenderParagraph(new TextSpan("how are you\nI am fine\nThank you"),
+            textDirection: TextDirection.Ltr)
         {
             Registrar = registrar,
         };
@@ -253,7 +254,8 @@ public sealed class SelectionSubsystemTests
     public void SelectableFragment_GranularExtensionWithoutSelectionStartsAtTheEdges()
     {
         var registrar = new RecordingRegistrar();
-        var paragraph = new RenderParagraph(new TextSpan("how are you\nI am fine\nThank you"))
+        var paragraph = new RenderParagraph(new TextSpan("how are you\nI am fine\nThank you"),
+            textDirection: TextDirection.Ltr)
         {
             Registrar = registrar,
         };
@@ -276,7 +278,7 @@ public sealed class SelectionSubsystemTests
     public void SelectableFragment_ReportsHandleTypesAndFlipsThemWhenReversed()
     {
         var registrar = new RecordingRegistrar();
-        var paragraph = new RenderParagraph(new TextSpan("hello"))
+        var paragraph = new RenderParagraph(new TextSpan("hello"), textDirection: TextDirection.Ltr)
         {
             Registrar = registrar,
         };

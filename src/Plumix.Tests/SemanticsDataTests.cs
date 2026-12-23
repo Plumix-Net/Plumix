@@ -486,7 +486,7 @@ public sealed class SemanticsDataTests
         Assert.True(configuration.IsCompatibleWith(same));
 
         // `Clone` keeps both locales, and `Absorb` never adopts the child's.
-        Assert.Equal(new Locale("AB", "CD"), configuration.Clone().LocaleForSubtree);
+        Assert.Equal(new Locale("AB", "CD"), configuration.Copy().LocaleForSubtree);
         configuration.Absorb(new SemanticsConfiguration { LocaleForSubtree = new Locale("ZZ") });
         Assert.Equal(new Locale("AB", "CD"), configuration.LocaleForSubtree);
     }
@@ -496,7 +496,7 @@ public sealed class SemanticsDataTests
     {
         var configuration = new SemanticsConfiguration { Locale = new Locale("fo") };
         Assert.False(configuration.HasBeenAnnotated);
-        Assert.Equal(new Locale("fo"), configuration.Clone().Locale);
+        Assert.Equal(new Locale("fo"), configuration.Copy().Locale);
     }
 
     [Fact]

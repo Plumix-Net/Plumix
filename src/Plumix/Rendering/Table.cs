@@ -63,6 +63,8 @@ public abstract record TableColumnWidth
     ///
     /// Return null if the column should not be flexible.
     public virtual double? Flex(IReadOnlyList<RenderBox> cells) => null;
+
+    public override string ToString() => "TableColumnWidth";
 }
 
 /// Sizes the column according to the intrinsic dimensions of all the
@@ -109,6 +111,9 @@ public sealed record IntrinsicColumnWidth : TableColumnWidth
     }
 
     public override double? Flex(IReadOnlyList<RenderBox> cells) => FlexFactor;
+
+    public override string ToString() =>
+        $"IntrinsicColumnWidth(flex: {(FlexFactor is { } flex ? FoundationDebug.DebugFormatDouble(flex) : "null")})";
 }
 
 /// Sizes the column to a specific number of pixels.
@@ -119,6 +124,8 @@ public sealed record FixedColumnWidth(double Value) : TableColumnWidth
     public override double MinIntrinsicWidth(IReadOnlyList<RenderBox> cells, double containerWidth) => Value;
 
     public override double MaxIntrinsicWidth(IReadOnlyList<RenderBox> cells, double containerWidth) => Value;
+
+    public override string ToString() => $"FixedColumnWidth({FoundationDebug.DebugFormatDouble(Value)})";
 }
 
 /// Sizes the column to a fraction of the table's constraints' maxWidth.
@@ -131,6 +138,8 @@ public sealed record FractionColumnWidth(double Value) : TableColumnWidth
 
     public override double MaxIntrinsicWidth(IReadOnlyList<RenderBox> cells, double containerWidth) =>
         double.IsFinite(containerWidth) ? Value * containerWidth : 0.0;
+
+    public override string ToString() => $"FractionColumnWidth({DartFormat.Number(Value)})";
 }
 
 /// Sizes the column by taking a part of the remaining space once all
@@ -147,6 +156,8 @@ public sealed record FlexColumnWidth(double Value = 1.0) : TableColumnWidth
     public override double MaxIntrinsicWidth(IReadOnlyList<RenderBox> cells, double containerWidth) => 0.0;
 
     public override double? Flex(IReadOnlyList<RenderBox> cells) => Value;
+
+    public override string ToString() => $"FlexColumnWidth({FoundationDebug.DebugFormatDouble(Value)})";
 }
 
 /// Sizes the column such that it is the size that is the maximum of
@@ -177,6 +188,8 @@ public sealed record MaxColumnWidth(TableColumnWidth A, TableColumnWidth B) : Ta
         double? bFlex = B.Flex(cells);
         return bFlex is null ? aFlex : Math.Max(aFlex.Value, bFlex.Value);
     }
+
+    public override string ToString() => $"MaxColumnWidth({A}, {B})";
 }
 
 /// Sizes the column such that it is the size that is the minimum of
@@ -207,6 +220,8 @@ public sealed record MinColumnWidth(TableColumnWidth A, TableColumnWidth B) : Ta
         double? bFlex = B.Flex(cells);
         return bFlex is null ? aFlex : Math.Min(aFlex.Value, bFlex.Value);
     }
+
+    public override string ToString() => $"MinColumnWidth({A}, {B})";
 }
 
 /// Vertical alignment options for cells in [RenderTable] objects.
@@ -1410,11 +1425,11 @@ public class RenderTable : RenderBox
         properties.Add(new MessageProperty("table size", $"{Columns}\u00D7{Rows}"));
         properties.Add(new IterableProperty<string>(
             "column offsets",
-            _columnLefts?.Select(value => DoubleProperty.FormatDouble(value)),
+            _columnLefts?.Select(value => FoundationDebug.DebugFormatDouble(value)),
             ifNull: "unknown"));
         properties.Add(new IterableProperty<string>(
             "row offsets",
-            _rowTops.Select(value => DoubleProperty.FormatDouble(value)),
+            _rowTops.Select(value => FoundationDebug.DebugFormatDouble(value)),
             ifNull: "unknown"));
     }
 

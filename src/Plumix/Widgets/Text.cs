@@ -703,8 +703,8 @@ public class Text : StatelessWidget
 
                     if (!Equals(Selectables[index].Value, existingGeometry) && !foundStart)
                     {
-                        Debug.Assert(Selectables[index].BoundingBoxes.Count > 0);
-                        Debug.Assert(Selectables[index].Value.SelectionRects.Count > 0);
+                        DebugAssertions.Assert(Selectables[index].BoundingBoxes.Count > 0);
+                        DebugAssertions.Assert(Selectables[index].Value.SelectionRects.Count > 0);
                         bool selectionAtStartOfSelectable = RectOverlaps(
                             Selectables[index].BoundingBoxes[0],
                             Selectables[index].Value.SelectionRects[0]);
@@ -761,7 +761,7 @@ public class Text : StatelessWidget
                 return SelectionResult.End;
             }
 
-            Debug.Assert(lastSelectionResult is null);
+            DebugAssertions.Assert(lastSelectionResult is null);
             return SelectionResult.End;
         }
 
@@ -780,11 +780,12 @@ public class Text : StatelessWidget
         {
             if (isEnd)
             {
-                Debug.Assert(CurrentSelectionEndIndex < Selectables.Count && CurrentSelectionEndIndex >= 0);
+                DebugAssertions.Assert(CurrentSelectionEndIndex < Selectables.Count && CurrentSelectionEndIndex >= 0);
             }
             else
             {
-                Debug.Assert(CurrentSelectionStartIndex < Selectables.Count && CurrentSelectionStartIndex >= 0);
+                DebugAssertions.Assert(
+                    CurrentSelectionStartIndex < Selectables.Count && CurrentSelectionStartIndex >= 0);
             }
 
             SelectionResult? finalResult = null;
@@ -1022,7 +1023,7 @@ public class Text : StatelessWidget
                 }
             }
 
-            Debug.Assert(
+            DebugAssertions.Assert(
                 foundStart,
                 "The start of the selection has not been found despite this selection delegate having an "
                 + "existing currentSelectionStartIndex and currentSelectionEndIndex.");

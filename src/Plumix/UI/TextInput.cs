@@ -447,6 +447,14 @@ public static class TextInput
         SystemChannels.TextInput.SetMethodCallHandler(LoudlyHandleTextInputInvocation);
     }
 
+    // The services binding's call: SystemChannels resolves a binding that is still being constructed.
+    internal static void EnsureInitialized(BinaryMessenger messenger)
+    {
+        _initialized = true;
+        new MethodChannel(SystemChannels.TextInput.Name, SystemChannels.TextInput.Codec, messenger)
+            .SetMethodCallHandler(LoudlyHandleTextInputInvocation);
+    }
+
     internal static void Show() => Fan(control => control.Show());
 
     internal static void Hide() => Fan(control => control.Hide());

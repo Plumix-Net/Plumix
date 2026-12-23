@@ -2441,6 +2441,7 @@ public partial class EditableText : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
             _lineHeightScaleFactor = MediaQuery.MaybeLineHeightScaleFactorOverrideOf(context);
             _letterSpacing = MediaQuery.MaybeLetterSpacingOverrideOf(context);
             _wordSpacing = MediaQuery.MaybeWordSpacingOverrideOf(context);

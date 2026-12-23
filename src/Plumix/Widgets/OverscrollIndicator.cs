@@ -781,13 +781,13 @@ internal sealed class GlowController : ChangeNotifier
         double radius = size.Width * 1.5;
         double height = Math.Min(size.Height, size.Width * WidthToHeightFactor);
         double scaleY = GlowSize * baseGlowScale;
-        var clipRect = Rect.FromLTWH(0.0, 0.0, size.Width, height);
+        var rect = Rect.FromLTWH(0.0, 0.0, size.Width, height);
         var center = new Offset(size.Width / 2.0 * (0.5 + _displacement), height - radius);
         var paint = new Paint { Color = Color.WithOpacity(GlowOpacity) };
         canvas.Save();
         canvas.Translate(0.0, PaintOffset + PaintOffsetScrollPixels);
         canvas.Scale(1.0, scaleY);
-        canvas.ClipRect(clipRect, doAntiAlias: false);
+        canvas.ClipRect(rect);
         canvas.DrawCircle(center, radius, paint);
         canvas.Restore();
     }
@@ -882,10 +882,12 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
     public override string ToString() =>
         $"_GlowingOverscrollIndicatorPainter({LeadingController}, {TrailingController})";
 
+    private const double PiOver2 = Math.PI / 2.0;
+
     public override void Paint(Canvas canvas, Size size)
     {
-        PaintSide(canvas, size, LeadingController, leading: true);
-        PaintSide(canvas, size, TrailingController, leading: false);
+        PaintSide(canvas, size, LeadingController, AxisDirection, GrowthDirection.Reverse);
+        PaintSide(canvas, size, TrailingController, AxisDirection, GrowthDirection.Forward);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)
@@ -895,83 +897,45 @@ internal sealed class GlowingOverscrollIndicatorPainter : CustomPainter
                || !ReferenceEquals(oldPainter.TrailingController, TrailingController);
     }
 
-    private void PaintSide(
+    private static void PaintSide(
         Canvas canvas,
         Size size,
         GlowController? controller,
-        bool leading)
+        AxisDirection axisDirection,
+        GrowthDirection growthDirection)
     {
         if (controller == null)
         {
             return;
         }
 
-        AxisDirection edge = ResolveEdge(AxisDirection, leading);
-        if (edge == AxisDirection.Up)
+        switch (ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(axisDirection, growthDirection))
         {
-            controller.Paint(canvas, size);
-            return;
+            case AxisDirection.Up:
+                controller.Paint(canvas, size);
+                break;
+            case AxisDirection.Down:
+                canvas.Save();
+                canvas.Translate(0.0, size.Height);
+                canvas.Scale(1.0, -1.0);
+                controller.Paint(canvas, size);
+                canvas.Restore();
+                break;
+            case AxisDirection.Left:
+                canvas.Save();
+                canvas.Rotate(PiOver2);
+                canvas.Scale(1.0, -1.0);
+                controller.Paint(canvas, new Size(size.Height, size.Width));
+                canvas.Restore();
+                break;
+            case AxisDirection.Right:
+                canvas.Save();
+                canvas.Translate(size.Width, 0.0);
+                canvas.Rotate(PiOver2);
+                controller.Paint(canvas, new Size(size.Height, size.Width));
+                canvas.Restore();
+                break;
         }
-
-        PaintTransformed(canvas, EdgeTransform(edge, size), controller, EdgeSize(edge, size));
-    }
-
-    /// <summary>The canvas transform that rotates the up-edge glow onto <paramref name="edge"/>.</summary>
-    internal static Matrix4 EdgeTransform(AxisDirection edge, Size size)
-    {
-        return edge switch
-        {
-            AxisDirection.Up => Matrix4.Identity(),
-            AxisDirection.Down => new Matrix4(
-                1.0, 0.0, 0.0, 0.0,
-                0.0, -1.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                0.0, size.Height, 0.0, 1.0),
-            AxisDirection.Left => new Matrix4(
-                0.0, 1.0, 0.0, 0.0,
-                1.0, 0.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                0.0, 0.0, 0.0, 1.0),
-            AxisDirection.Right => new Matrix4(
-                0.0, 1.0, 0.0, 0.0,
-                -1.0, 0.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                size.Width, 0.0, 0.0, 1.0),
-            _ => throw new ArgumentOutOfRangeException(nameof(edge), edge, null),
-        };
-    }
-
-    /// <summary>The size the glow is painted with once rotated onto <paramref name="edge"/>.</summary>
-    internal static Size EdgeSize(AxisDirection edge, Size size)
-    {
-        return edge is AxisDirection.Left or AxisDirection.Right
-            ? new Size(size.Height, size.Width)
-            : size;
-    }
-
-    /// <remarks>Dart brackets each edge with <c>canvas.save()</c>/<c>canvas.restore()</c>.</remarks>
-    private static void PaintTransformed(
-        Canvas canvas,
-        Matrix4 transform,
-        GlowController controller,
-        Size size)
-    {
-        canvas.Save();
-        canvas.Transform(transform);
-        controller.Paint(canvas, size);
-        canvas.Restore();
-    }
-
-    private static AxisDirection ResolveEdge(AxisDirection direction, bool leading)
-    {
-        return direction switch
-        {
-            AxisDirection.Down => leading ? AxisDirection.Up : AxisDirection.Down,
-            AxisDirection.Up => leading ? AxisDirection.Down : AxisDirection.Up,
-            AxisDirection.Right => leading ? AxisDirection.Left : AxisDirection.Right,
-            AxisDirection.Left => leading ? AxisDirection.Right : AxisDirection.Left,
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null),
-        };
     }
 }
 

@@ -185,7 +185,7 @@ public sealed class CupertinoSliderDartParityTests : IDisposable
         TestGesture gesture = _tester.CreateGesture(PointerDeviceKind.Mouse);
         gesture.AddPointer(new Offset(10, 10));
         _tester.PumpAndSettle();
-        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         Assert.Equal(SystemMouseCursors.Basic, Active());
         gesture.MoveTo(_tester.GetTopLeft(FindSlider()) + new Offset(15, 0));
         _tester.PumpAndSettle();

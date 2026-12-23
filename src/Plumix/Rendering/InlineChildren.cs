@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.UI;
 
@@ -6,14 +7,16 @@ using Plumix.UI;
 namespace Plumix.Rendering;
 
 /// Parent data used by [RenderParagraph] to position its inline children.
-public class TextParentData : ContainerBoxParentData<RenderBox>
+public class TextParentData : ParentData, IContainerParentDataMixin<RenderBox>
 {
+    private readonly ContainerParentDataMixin<RenderBox> _container = new();
+
     /// The offset at which to paint the child in the parent's coordinate system.
     ///
-    /// A `null` value indicates this child is not currently laid out, typically
-    /// because it was truncated away by an ellipsis. Such a child is skipped when
-    /// painting, hit testing and building semantics.
-    public Offset? InlineOffset { get; internal set; }
+    /// A `null` value indicates this inline widget is not laid out. For instance,
+    /// when the inline widget has never been laid out, or the inline widget is
+    /// ellipsized away.
+    public Offset? Offset { get; internal set; }
 
     /// The [PlaceholderSpan] associated with this render child.
     ///
@@ -21,16 +24,30 @@ public class TextParentData : ContainerBoxParentData<RenderBox>
     /// null when `PerformLayout` is called.
     public PlaceholderSpan? Span { get; set; }
 
-    /// Clears the state a detached child must not retain.
-    internal void DetachInline()
+    public RenderBox? previousSibling
+    {
+        get => _container.previousSibling;
+        set => _container.previousSibling = value;
+    }
+
+    public RenderBox? nextSibling
+    {
+        get => _container.nextSibling;
+        set => _container.nextSibling = value;
+    }
+
+    /// <inheritdoc />
+    public override void Detach()
     {
         Span = null;
-        InlineOffset = null;
+        Offset = null;
+        _container.Detach();
+        base.Detach();
     }
 
     public override string ToString()
     {
-        return $"widget: {Span}, {(InlineOffset is null ? "not laid out" : $"offset: {InlineOffset}")}";
+        return $"widget: {Span?.ToString() ?? "null"}, {(Offset is null ? "not laid out" : $"offset: {Offset}")}";
     }
 }
 
@@ -117,24 +134,39 @@ public static class RenderInlineChildrenContainerDefaults
     ///
     /// Children that have no corresponding box, because they were truncated away,
     /// get a null offset.
-    public static void PositionInlineChildren(IReadOnlyList<RenderBox> children, IReadOnlyList<Rect> boxes)
+    public static void PositionInlineChildren(
+        RenderBox parent,
+        IReadOnlyList<RenderBox> children,
+        IReadOnlyList<TextBox> boxes)
     {
         if (boxes.Count > children.Count)
         {
-            throw new InvalidOperationException(
-                "Invalid number of boxes provided to PositionInlineChildren. The number of boxes "
-                + $"({boxes.Count}) exceeds the number of child render objects ({children.Count}).");
+            if (Constants.KDebugMode)
+            {
+                throw new FlutterError(
+                [
+                    new ErrorSummary("Invalid number of boxes provided to positionInlineChildren."),
+                    new ErrorDescription(
+                        $"The number of boxes ({boxes.Count}) exceeds the number of child render objects "
+                        + $"({children.Count}). Each box corresponds to a child, but there are not enough children "
+                        + "to position all boxes."),
+                    new ErrorHint(
+                        "This error typically occurs when a custom InlineSpan implementation returns a list of boxes "
+                        + "that is longer than the number of inline children. Ensure that the number of boxes returned "
+                        + "by `computeLineMetrics` or similar methods does not exceed the number of children."),
+                    new DiagnosticsProperty<RenderObject>(
+                        "The RenderParagraph receiving the boxes",
+                        parent,
+                        style: DiagnosticsTreeStyle.ErrorProperty),
+                ]);
+            }
         }
 
-        int index = 0;
-        for (; index < boxes.Count; index += 1)
+        for (int index = 0; index < children.Count; index += 1)
         {
-            RequireParentData(children[index]).InlineOffset = boxes[index].TopLeft;
-        }
-
-        for (; index < children.Count; index += 1)
-        {
-            RequireParentData(children[index]).InlineOffset = null;
+            RequireParentData(children[index]).Offset = index < boxes.Count
+                ? new Offset(boxes[index].Left, boxes[index].Top)
+                : null;
         }
     }
 
@@ -147,7 +179,7 @@ public static class RenderInlineChildrenContainerDefaults
     {
         foreach (RenderBox child in children)
         {
-            Offset? childOffset = RequireParentData(child).InlineOffset;
+            Offset? childOffset = RequireParentData(child).Offset;
             if (childOffset is null)
             {
                 return;
@@ -166,7 +198,7 @@ public static class RenderInlineChildrenContainerDefaults
     {
         foreach (RenderBox child in children)
         {
-            Offset? childOffset = RequireParentData(child).InlineOffset;
+            Offset? childOffset = RequireParentData(child).Offset;
             if (childOffset is null)
             {
                 return false;
@@ -192,7 +224,7 @@ public static class RenderInlineChildrenContainerDefaults
     /// Dart's `RenderInlineChildrenContainerDefaults.defaultApplyPaintTransform`.
     public static void DefaultApplyPaintTransform(RenderBox child, Matrix4 transform)
     {
-        Offset? offset = RequireParentData(child).InlineOffset;
+        Offset? offset = RequireParentData(child).Offset;
         if (offset is null)
         {
             transform.SetZero();
@@ -205,7 +237,6 @@ public static class RenderInlineChildrenContainerDefaults
 
     private static TextParentData RequireParentData(RenderBox child)
     {
-        return child.parentData as TextParentData
-               ?? throw new InvalidOperationException("An inline paragraph child requires TextParentData.");
+        return (TextParentData)child.parentData!;
     }
 }

@@ -46,13 +46,6 @@ internal static class UpstreamDartMatchers
     public static void NotNear(double expected, double actual, double epsilon) =>
         Assert.True(Math.Abs(actual - expected) > epsilon, $"{actual} is within {epsilon} of {expected}");
 
-    /// <summary>Dart's <c>future.whenComplete(callback)</c>.</summary>
-    public static void WhenComplete(this Task future, Action callback) => EventLoop.RunAsync(async () =>
-    {
-        await future;
-        callback();
-    });
-
     /// <summary>Dart's <c>future.then(callback)</c> on a <c>Future&lt;void&gt;</c>.</summary>
     public static void Then(this Task future, Action callback) => future.WhenComplete(callback);
 

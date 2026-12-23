@@ -147,7 +147,7 @@ public class RenderOffstage : RenderProxyBox
 
     protected override void PerformResize()
     {
-        Debug.Assert(Offstage);
+        DebugAssertions.Assert(Offstage);
         base.PerformResize();
     }
 
@@ -171,7 +171,7 @@ public class RenderOffstage : RenderProxyBox
     /// <inheritdoc />
     public override bool PaintsChild(RenderObject child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
         return !Offstage;
     }
 

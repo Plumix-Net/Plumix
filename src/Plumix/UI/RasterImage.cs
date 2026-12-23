@@ -17,6 +17,7 @@ namespace Plumix.UI;
 public sealed class RasterImage : IDisposable
 {
     private readonly SharedPixels _pixels;
+    private readonly System.Diagnostics.StackTrace? _debugStack;
     private int _disposed;
 
     /// <summary>
@@ -32,6 +33,11 @@ public sealed class RasterImage : IDisposable
     private RasterImage(SharedPixels pixels)
     {
         _pixels = pixels;
+        if (Constants.KDebugMode)
+        {
+            _debugStack = new System.Diagnostics.StackTrace();
+            _pixels.DebugAddHandle(this);
+        }
     }
 
     /// <summary>The backend image the pixels live in.</summary>
@@ -56,6 +62,7 @@ public sealed class RasterImage : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
+            _pixels.DebugRemoveHandle(this);
             _pixels.Release();
         }
     }
@@ -78,6 +85,13 @@ public sealed class RasterImage : IDisposable
     /// <summary>Whether <paramref name="other"/> is a handle to the same pixels as this one.</summary>
     public bool IsCloneOf(RasterImage other) => ReferenceEquals(other._pixels, _pixels);
 
+    /// <summary>
+    /// In debug builds, the stack traces of where each open handle to the pixels was created, in creation
+    /// order; null otherwise.
+    /// </summary>
+    public IReadOnlyList<string>? DebugGetOpenHandleStackTraces() =>
+        Constants.KDebugMode ? _pixels.DebugHandles().ConvertAll(handle => handle._debugStack!.ToString()) : null;
+
     /// <summary>Converts the image to a byte array in the given format.</summary>
     public Task<ByteData?> ToByteData(ImageByteFormat format = ImageByteFormat.RawRgba) =>
         ImageByteData.ToByteData(this, format);
@@ -86,6 +100,7 @@ public sealed class RasterImage : IDisposable
 
     private sealed class SharedPixels(object native, int width, int height, Size logicalSize)
     {
+        private readonly List<RasterImage> _debugHandles = [];
         private int _references = 1;
 
         public object Native { get; } = native;
@@ -95,6 +110,30 @@ public sealed class RasterImage : IDisposable
         public int Height { get; } = height;
 
         public Size LogicalSize { get; } = logicalSize;
+
+        public void DebugAddHandle(RasterImage handle)
+        {
+            lock (_debugHandles)
+            {
+                _debugHandles.Add(handle);
+            }
+        }
+
+        public void DebugRemoveHandle(RasterImage handle)
+        {
+            lock (_debugHandles)
+            {
+                _debugHandles.Remove(handle);
+            }
+        }
+
+        public List<RasterImage> DebugHandles()
+        {
+            lock (_debugHandles)
+            {
+                return [.. _debugHandles];
+            }
+        }
 
         public void AddReference()
         {

@@ -202,12 +202,12 @@ public sealed class BottomNavigationBarThemeUpstreamDartParityTests : UpstreamDa
         tester.PumpAndSettle();
         Assert.Equal(
             SystemMouseCursors.Grab,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
         gesture.MoveTo(unselectedBarItem);
         tester.PumpAndSettle();
         Assert.Equal(
             SystemMouseCursors.Move,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "BottomNavigationBar properties are taken over the theme values")]
@@ -307,7 +307,7 @@ public sealed class BottomNavigationBarThemeUpstreamDartParityTests : UpstreamDa
         tester.PumpAndSettle();
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [Fact(DisplayName = "BottomNavigationBarTheme can be used to hide all labels")]

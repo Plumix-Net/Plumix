@@ -660,11 +660,6 @@ public abstract class NumProperty<T> : DiagnosticsProperty<T?>
 /// </summary>
 public class DoubleProperty : NumProperty<double>
 {
-    /// If specified, paints a fixed number of digits after the decimal point.
-    ///
-    /// Dart's `debugDoublePrecision` global.
-    public static int? DebugDoublePrecision { get; set; }
-
     /// Create a diagnostics property for `double` values.
     public DoubleProperty(
         string name,
@@ -725,26 +720,8 @@ public class DoubleProperty : NumProperty<double>
         return new DoubleProperty(name, computeValue, ifNull, showName, unit, tooltip, defaultValue, level);
     }
 
-    /// Formats a double to have standard formatting.
-    ///
-    /// Dart's `debugFormatDouble`.
-    public static string FormatDouble(double? value)
-    {
-        if (value is null)
-        {
-            return "null";
-        }
-
-        if (DebugDoublePrecision is int precision)
-        {
-            return value.Value.ToString($"G{precision}", CultureInfo.InvariantCulture);
-        }
-
-        return value.Value.ToString("F1", CultureInfo.InvariantCulture);
-    }
-
     /// <inheritdoc />
-    public override string NumberToString() => FormatDouble(TypedValue);
+    public override string NumberToString() => FoundationDebug.DebugFormatDouble(TypedValue);
 }
 
 /// <summary>
@@ -1015,7 +992,7 @@ public class IterableProperty<T> : DiagnosticsProperty<IEnumerable<T>>
 
         List<string> formatted = items
             .Select(v => typeof(T) == typeof(double) && v is double d
-                ? DoubleProperty.FormatDouble(d)
+                ? FoundationDebug.DebugFormatDouble(d)
                 : Diagnostics.DescribeValue(v))
             .ToList();
 

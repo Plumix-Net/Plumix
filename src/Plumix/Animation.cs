@@ -247,7 +247,7 @@ public class AlwaysStoppedAnimation<T> : Animation<T>
 
 public class ProxyAnimation : Animation<double>
 {
-    private readonly List<Action> _listeners = [];
+    private readonly HashedObserverList<Action> _listeners = new();
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
     private Animation<double>? _parent;
     private AnimationStatus _status = AnimationStatus.Dismissed;
@@ -334,7 +334,7 @@ public class ProxyAnimation : Animation<double>
         }
     }
 
-    private bool IsListening => _listeners.Count > 0 || _statusListeners.Count > 0;
+    private bool IsListening => _listeners.IsNotEmpty || _statusListeners.Count > 0;
 
     private void StartListening()
     {
@@ -371,18 +371,12 @@ public class ProxyAnimation : Animation<double>
 
     private void NotifyListeners()
     {
-        foreach (var listener in _listeners.ToArray())
-        {
-            listener();
-        }
+        AnimationListenerHelpers.NotifyListeners(_listeners, this);
     }
 
     private void NotifyStatusListeners(AnimationStatus status)
     {
-        foreach (var listener in _statusListeners.ToArray())
-        {
-            listener(status);
-        }
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, status, this);
     }
 }
 
@@ -447,10 +441,7 @@ public class ReverseAnimation : Animation<double>
     private void HandleStatusChanged(AnimationStatus status)
     {
         AnimationStatus reversedStatus = ReverseStatus(status);
-        foreach (var listener in _statusListeners.ToArray())
-        {
-            listener(reversedStatus);
-        }
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, reversedStatus, this);
     }
 }
 
@@ -561,7 +552,7 @@ internal sealed class MappedDoubleAnimation : Animation<double>, IDisposable
 {
     private readonly Animation<double> _parent;
     private readonly Func<double, double> _transform;
-    private readonly List<Action> _listeners = [];
+    private readonly HashedObserverList<Action> _listeners = new();
     private readonly List<Action<AnimationStatus>> _statusListeners = [];
     private bool _disposed;
 
@@ -621,18 +612,12 @@ internal sealed class MappedDoubleAnimation : Animation<double>, IDisposable
 
     private void NotifyListeners()
     {
-        foreach (var listener in _listeners.ToArray())
-        {
-            listener();
-        }
+        AnimationListenerHelpers.NotifyListeners(_listeners, this);
     }
 
     private void NotifyStatusListeners(AnimationStatus status)
     {
-        foreach (var listener in _statusListeners.ToArray())
-        {
-            listener(status);
-        }
+        AnimationListenerHelpers.NotifyStatusListeners(_statusListeners, status, this);
     }
 }
 

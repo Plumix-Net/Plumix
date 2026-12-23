@@ -227,9 +227,11 @@ internal sealed class SemanticsTester : IDisposable
         bool ignoreRect = false,
         bool ignoreTransform = false,
         bool ignoreId = false,
-        DebugSemanticsDumpOrder childOrder = DebugSemanticsDumpOrder.TraversalOrder)
+        DebugSemanticsDumpOrder childOrder = DebugSemanticsDumpOrder.TraversalOrder,
+        bool ignoreTraversalIdentifier = true)
     {
-        string? failure = expected.Match(RootNode, "root", ignoreRect, ignoreTransform, ignoreId, childOrder);
+        string? failure = expected.Match(
+            RootNode, "root", ignoreRect, ignoreTransform, ignoreId, childOrder, ignoreTraversalIdentifier);
         if (failure is not null)
         {
             throw new XunitException($"{failure}\n{Dump}");
@@ -259,7 +261,9 @@ internal sealed class SemanticsTester : IDisposable
         string? minValue = null,
         string? maxValue = null,
         SemanticsInputType? inputType = null,
-        AttributedString? attributedValue = null)
+        AttributedString? attributedValue = null,
+        AttributedString? attributedLabel = null,
+        AttributedString? attributedHint = null)
     {
         var result = new List<SemanticsNode>();
         void Visit(SemanticsNode node)
@@ -282,7 +286,9 @@ internal sealed class SemanticsTester : IDisposable
                 && (minValue is null || data.MinValue == minValue)
                 && (maxValue is null || data.MaxValue == maxValue)
                 && (inputType is null || data.InputType == inputType)
-                && (attributedValue is null || Equals(data.AttributedValue, attributedValue)))
+                && (attributedValue is null || Equals(data.AttributedValue, attributedValue))
+                && (attributedLabel is null || Equals(data.AttributedLabel, attributedLabel))
+                && (attributedHint is null || Equals(data.AttributedHint, attributedHint)))
             {
                 result.Add(node);
             }
@@ -304,8 +310,13 @@ internal sealed class SemanticsTester : IDisposable
     /// <summary><c>includesNodeWith(...)</c>: whether <see cref="NodesWith"/> finds any node.</summary>
     public bool IncludesNodeWith(
         string? label = null,
+        AttributedString? attributedLabel = null,
         string? value = null,
+        AttributedString? attributedValue = null,
         string? hint = null,
+        AttributedString? attributedHint = null,
+        string? increasedValue = null,
+        string? decreasedValue = null,
         TextDirection? textDirection = null,
         SemanticsActions? actions = null,
         SemanticsFlags? flags = null,
@@ -313,25 +324,49 @@ internal sealed class SemanticsTester : IDisposable
         double? scrollPosition = null,
         double? scrollExtentMax = null,
         double? scrollExtentMin = null,
-        int? currentValueLength = null,
         int? maxValueLength = null,
+        int? currentValueLength = null,
         SemanticsInputType? inputType = null,
-        AttributedString? attributedValue = null) =>
-        NodesWith(label, value, hint, textDirection, actions, flags, tags,
-            scrollPosition, scrollExtentMax, scrollExtentMin, currentValueLength, maxValueLength,
-            inputType: inputType, attributedValue: attributedValue).Count > 0;
+        string? minValue = null,
+        string? maxValue = null) =>
+        NodesWith(
+            label: label, attributedLabel: attributedLabel, value: value, attributedValue: attributedValue,
+            hint: hint, attributedHint: attributedHint, increasedValue: increasedValue,
+            decreasedValue: decreasedValue, textDirection: textDirection, actions: actions, flags: flags, tags: tags,
+            scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax, scrollExtentMin: scrollExtentMin,
+            maxValueLength: maxValueLength, currentValueLength: currentValueLength, inputType: inputType,
+            minValue: minValue, maxValue: maxValue).Count > 0;
 
+    /// <summary><c>expect(semantics, includesNodeWith(...))</c>.</summary>
     public void ExpectIncludesNodeWith(
         string? label = null,
+        AttributedString? attributedLabel = null,
+        string? value = null,
+        AttributedString? attributedValue = null,
+        string? hint = null,
+        AttributedString? attributedHint = null,
+        string? increasedValue = null,
+        string? decreasedValue = null,
+        TextDirection? textDirection = null,
         SemanticsActions? actions = null,
         SemanticsFlags? flags = null,
+        IReadOnlySet<SemanticsTag>? tags = null,
         double? scrollPosition = null,
         double? scrollExtentMax = null,
         double? scrollExtentMin = null,
-        string? value = null)
+        int? maxValueLength = null,
+        int? currentValueLength = null,
+        SemanticsInputType? inputType = null,
+        string? minValue = null,
+        string? maxValue = null)
     {
-        if (!IncludesNodeWith(label: label, value: value, actions: actions, flags: flags,
-                scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax, scrollExtentMin: scrollExtentMin))
+        if (!IncludesNodeWith(
+                label: label, attributedLabel: attributedLabel, value: value, attributedValue: attributedValue,
+                hint: hint, attributedHint: attributedHint, increasedValue: increasedValue,
+                decreasedValue: decreasedValue, textDirection: textDirection, actions: actions, flags: flags,
+                tags: tags, scrollPosition: scrollPosition, scrollExtentMax: scrollExtentMax,
+                scrollExtentMin: scrollExtentMin, maxValueLength: maxValueLength,
+                currentValueLength: currentValueLength, inputType: inputType, minValue: minValue, maxValue: maxValue))
         {
             throw new XunitException($"No matching semantics node.\n{Dump}");
         }

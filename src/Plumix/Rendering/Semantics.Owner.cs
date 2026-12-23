@@ -23,14 +23,16 @@ public partial class SemanticsOwner
     /// Flutter's <c>SemanticsOwner</c> constructor; <c>onSemanticsUpdate</c> is the settable
     /// <see cref="OnSemanticsUpdate"/>.
     /// </remarks>
-    public SemanticsOwner()
+    /// <param name="onSemanticsUpdate">Invoked with every batch of changed nodes, before the listeners.</param>
+    public SemanticsOwner(Action<SemanticsUpdate> onSemanticsUpdate)
     {
+        OnSemanticsUpdate = onSemanticsUpdate;
         DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("semantics", "SemanticsOwner", this));
     }
 
     /// <summary>Invoked with every batch of changed nodes, before listeners are notified.</summary>
     /// <remarks>Flutter's <c>SemanticsOwner.onSemanticsUpdate</c>.</remarks>
-    public Action<SemanticsUpdate>? OnSemanticsUpdate { get; set; }
+    public Action<SemanticsUpdate>? OnSemanticsUpdate { get; internal set; }
 
     /// <summary>The root of the semantics tree, which always carries id <c>0</c>.</summary>
     /// <remarks>Flutter's <c>SemanticsOwner.rootSemanticsNode</c>.</remarks>
@@ -52,8 +54,8 @@ public partial class SemanticsOwner
 
     internal void UnregisterNode(SemanticsNode node)
     {
-        Debug.Assert(_nodes.ContainsKey(node.Id));
-        Debug.Assert(!_detachedNodes.Contains(node));
+        DebugAssertions.Assert(_nodes.ContainsKey(node.Id));
+        DebugAssertions.Assert(!_detachedNodes.Contains(node));
         if (_nodes.TryGetValue(node.Id, out SemanticsNode? registered) && ReferenceEquals(registered, node))
         {
             _nodes.Remove(node.Id);
@@ -125,13 +127,13 @@ public partial class SemanticsOwner
             visitedNodes.AddRange(localDirtyNodes);
             foreach (SemanticsNode node in localDirtyNodes)
             {
-                Debug.Assert(node.IsDirty);
-                Debug.Assert(node.Parent is null
+                DebugAssertions.Assert(node.IsDirty);
+                DebugAssertions.Assert(node.Parent is null
                              || !node.Parent.IsPartOfNodeMerging
                              || node.IsMergedIntoParent);
                 if (node.IsPartOfNodeMerging)
                 {
-                    Debug.Assert(node.MergeAllDescendantsIntoThisNode || node.Parent is not null);
+                    DebugAssertions.Assert(node.MergeAllDescendantsIntoThisNode || node.Parent is not null);
                     if (node.Parent is { } parent && parent.IsPartOfNodeMerging)
                     {
                         // One level per iteration, until the walk reaches the merge root.
@@ -174,7 +176,7 @@ public partial class SemanticsOwner
         SemanticsUpdateBuilder builder = SemanticsBinding.Instance.CreateSemanticsUpdateBuilder();
         foreach (SemanticsNode node in visitedNodes)
         {
-            Debug.Assert(node.Parent?.IsDirty != true);
+            DebugAssertions.Assert(node.Parent?.IsDirty != true);
             if (node.IsDirty && node.Attached)
             {
                 node.AddToUpdate(builder, customSemanticsActionIds);
@@ -218,7 +220,7 @@ public partial class SemanticsOwner
                             node.TraversalParentIdentifier!,
                             out SemanticsNode? existing)
                         || ReferenceEquals(existing, node);
-        Debug.Assert(
+        DebugAssertions.Assert(
             isUnique,
             "The traversalParentIdentifier must be unique. No two semantics nodes can share the "
             + "same traversalParentIdentifier.");
@@ -251,19 +253,32 @@ public partial class SemanticsOwner
             return;
         }
 
-        var message = new System.Text.StringBuilder(
-            "Invisible SemanticsNodes should not be added to the tree.\n"
-            + "The following invisible SemanticsNodes were added to the tree:\n");
-        foreach (SemanticsNode node in invisibleNodes)
-        {
-            message.Append("  #").Append(node.Id);
-            message.Append(node.Parent is { } parent
-                ? $" which was added as a child of #{parent.Id}\n"
-                : " which was added as the root SemanticsNode\n");
-        }
-
-        throw new FlutterError(message.ToString());
+        throw new FlutterError([
+            new ErrorSummary("Invisible SemanticsNodes should not be added to the tree."),
+            new ErrorDescription("The following invisible SemanticsNodes were added to the tree:"),
+            .. invisibleNodes.SelectMany(NodeToMessage),
+            new ErrorHint(
+                "An invisible SemanticsNode is one whose rect is not on screen hence not reachable for users, "
+                + "and its semantic information is not merged into a visible parent."),
+            new ErrorHint(
+                "An invisible SemanticsNode makes the accessibility experience confusing, "
+                + "as it does not provide any visual indication when the user selects it "
+                + "via accessibility technologies."),
+            new ErrorHint(
+                "Consider removing the above invisible SemanticsNodes if they were added by your "
+                + "RenderObject.assembleSemanticsNode implementation, or filing a bug on GitHub:\n"
+                + "  https://github.com/flutter/flutter/issues/new?template=02_bug.yml"),
+        ]);
     }
+
+    private static IReadOnlyList<DiagnosticsNode> NodeToMessage(SemanticsNode invisibleNode) =>
+    [
+        invisibleNode.ToDiagnosticsNode(style: DiagnosticsTreeStyle.ErrorProperty),
+        invisibleNode.Parent?.ToDiagnosticsNode(
+            name: "which was added as a child of",
+            style: DiagnosticsTreeStyle.ErrorProperty)
+        ?? new ErrorDescription("which was added as the root SemanticsNode"),
+    ];
 
     private static bool IsRectEmpty(Rect rect) => rect.Width <= 0.0 || rect.Height <= 0.0;
 

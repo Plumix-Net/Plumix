@@ -61,7 +61,7 @@ public sealed partial class DragGestureRecognizerTests : IDisposable
     private void Route(PointerEvent @event)
     {
         _binding.PointerRouter.Route(@event);
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
     }
 
     private void Begin(GestureRecognizer recognizer, PointerDownEvent down)
@@ -415,7 +415,7 @@ public sealed partial class DragGestureRecognizerTests : IDisposable
             recognizer.AddPointer(down);
             _binding.GestureArena.Add(1, competitor);
             _binding.GestureArena.Close(1);
-            _binding.GestureArena.FlushDefaultResolutions();
+            EventLoop.FlushMicrotasks();
 
             Assert.True(competitor.Accepted);
         }

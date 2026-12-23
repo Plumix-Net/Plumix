@@ -297,13 +297,13 @@ public sealed class BottomNavigationBarDartParityTests
         tester.PumpAndSettle();
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor.
         tester.PumpWidget(Bar(null));
         Assert.Equal(
             SystemMouseCursors.Click,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Theory]

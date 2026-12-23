@@ -16,7 +16,7 @@ public class CustomPaint : SingleChildRenderObjectWidget
         bool willChange = false,
         Key? key = null) : base(child, key)
     {
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             painter is not null || foregroundPainter is not null || (!isComplex && !willChange));
         Painter = painter;
         ForegroundPainter = foregroundPainter;

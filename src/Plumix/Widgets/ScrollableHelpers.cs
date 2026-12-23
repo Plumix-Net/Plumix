@@ -120,18 +120,25 @@ public class ScrollAction : ContextAction<ScrollIntent>
 
     public override object? Invoke(ScrollIntent intent, BuildContext? context)
     {
-        if (context is not { } buildContext)
-        {
-            return null;
-        }
-
-        ScrollableState? state = Scrollable.MaybeOf(buildContext);
+        DebugAssertions.Assert(context is not null, "Cannot scroll without a context.");
+        ScrollableState? state = Scrollable.MaybeOf(context!);
         if (state is null)
         {
-            ScrollController? primary = PrimaryScrollController.MaybeOf(buildContext);
-            if (primary is null || !primary.HasClients)
+            ScrollController primary = PrimaryScrollController.Of(context!);
+            if (Constants.KDebugMode && primary.Positions.Count != 1)
             {
-                return null;
+                throw new FlutterError(
+                [
+                    new ErrorSummary(
+                        "A ScrollAction was invoked with the PrimaryScrollController, but more than one "
+                        + "ScrollPosition is attached."),
+                    new ErrorDescription("Only one ScrollPosition can be manipulated by a ScrollAction at a time."),
+                    new ErrorHint(
+                        "The PrimaryScrollController can be inherited automatically by descendant ScrollViews based "
+                        + "on the TargetPlatform and scroll direction. By default, the PrimaryScrollController is "
+                        + "automatically inherited on mobile platforms for vertical ScrollViews. ScrollView.primary "
+                        + "can also override this behavior."),
+                ]);
             }
 
             state = primary.Position.Context.NotificationContext is { } notificationContext
@@ -143,7 +150,12 @@ public class ScrollAction : ContextAction<ScrollIntent>
             }
         }
 
-        if (state.ResolvedPhysics?.ShouldAcceptUserOffset(state.Position) != true)
+        DebugAssertions.Assert(
+            state.Position.HasPixels,
+            "Scrollable must be laid out before it can be scrolled via a ScrollAction");
+
+        // Don't do anything if the user isn't allowed to scroll.
+        if (state.ResolvedPhysics is { } physics && !physics.ShouldAcceptUserOffset(state.Position))
         {
             return null;
         }
@@ -233,7 +245,7 @@ public class EdgeDraggingAutoScroller
             return;
         }
 
-        Debug.Assert(!_scrolling, "An auto scroll is already in flight.");
+        DebugAssertions.Assert(!_scrolling, "An auto scroll is already in flight.");
         EventLoop.RunAsync(Scroll);
     }
 
@@ -254,7 +266,7 @@ public class EdgeDraggingAutoScroller
             transform,
             Rect.FromLTWH(0, 0, scrollRenderBox.Size.Width, scrollRenderBox.Size.Height));
         Rect transformedDragTarget = MatrixUtils.TransformRect(transform, _dragTargetRelatedToScrollOrigin);
-        Debug.Assert(
+        DebugAssertions.Assert(
             globalRect.Size.Width + Constants.PrecisionErrorTolerance >= transformedDragTarget.Width
             && globalRect.Size.Height + Constants.PrecisionErrorTolerance >= transformedDragTarget.Height,
             "Drag target size is larger than scrollable size, which may cause bouncing");

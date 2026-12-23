@@ -40,10 +40,10 @@ public sealed class MaterialAboutTests : IDisposable
         Assert.Equal(["sample"], entry.Packages);
         Assert.Equal(
         [
-            new LicenseParagraph("Heading line continued line", 0),
-            new LicenseParagraph("indented item continuation", 1),
-            new LicenseParagraph("centered", LicenseParagraph.CenteredIndent),
-        ], entry.Paragraphs);
+            ("Heading line continued line", 0),
+            ("indented item continuation", 1),
+            ("centered", LicenseParagraph.CenteredIndent),
+        ], entry.Paragraphs.Select(paragraph => (paragraph.Text, paragraph.Indent)));
     }
 
     [Fact]

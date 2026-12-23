@@ -51,18 +51,18 @@ public sealed class PageViewTests
                 .ScrollCacheExtent);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageView_AssertsWhenScrollCacheExtentAndImplicitScrollingDisagree()
     {
-        Assert.Throws<ArgumentException>(() => new PageView(
+        Assert.ThrowsAny<AssertionError>(() => new PageView(
             allowImplicitScrolling: true,
             scrollCacheExtent: ScrollCacheExtent.Viewport(0.0)));
-        Assert.Throws<ArgumentException>(() => new PageView(
+        Assert.ThrowsAny<AssertionError>(() => new PageView(
             allowImplicitScrolling: false,
             scrollCacheExtent: ScrollCacheExtent.Viewport(2.0)));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageController_DefaultsMatchFlutter()
     {
         var controller = new PageController();
@@ -72,36 +72,36 @@ public sealed class PageViewTests
         Assert.Equal(1.0, controller.ViewportFraction);
         Assert.True(controller.KeepScrollOffset);
         Assert.False(controller.HasClients);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PageController(viewportFraction: 0.0));
+        Assert.ThrowsAny<AssertionError>(() => new PageController(viewportFraction: 0.0));
         controller.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageController_CannotReadPageWhileUnattached()
     {
         var controller = new PageController();
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => controller.Page);
+        AssertionError error = Assert.ThrowsAny<AssertionError>(() => controller.Page);
         Assert.Equal(
             "PageController.page cannot be accessed before a PageView is built with it.",
             error.Message);
         controller.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageController_AnimateAndJumpAssertWhenNotAttached()
     {
         var controller = new PageController();
         Assert.Equal(
             "PageController is not attached to a PageView.",
-            Assert.Throws<InvalidOperationException>(
+            Assert.ThrowsAny<AssertionError>(
                 () => { _ = controller.AnimateToPage(1, TimeSpan.FromMilliseconds(50)); }).Message);
         Assert.Equal(
             "PageController is not attached to a PageView.",
-            Assert.Throws<InvalidOperationException>(() => controller.JumpToPage(1)).Message);
+            Assert.ThrowsAny<AssertionError>(() => controller.JumpToPage(1)).Message);
         controller.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageController_AssertsWhenMultiplePageViewsShareIt()
     {
         var controller = new PageController();
@@ -114,15 +114,15 @@ public sealed class PageViewTests
 
         Assert.Equal(
             "Multiple PageViews are attached to the same PageController.",
-            Assert.Throws<InvalidOperationException>(() => controller.JumpToPage(1)).Message);
+            Assert.ThrowsAny<AssertionError>(() => controller.JumpToPage(1)).Message);
         Assert.Equal(
             "Multiple PageViews are attached to the same PageController.",
-            Assert.Throws<InvalidOperationException>(
+            Assert.ThrowsAny<AssertionError>(
                 () => { _ = controller.AnimateToPage(1, TimeSpan.FromMilliseconds(50)); }).Message);
         Assert.Equal(
             "The page property cannot be read when multiple PageViews are attached to the same "
             + "PageController.",
-            Assert.Throws<InvalidOperationException>(() => controller.Page).Message);
+            Assert.ThrowsAny<AssertionError>(() => controller.Page).Message);
         controller.Dispose();
     }
 
@@ -528,7 +528,7 @@ public sealed class PageViewTests
         controller.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PageView_SwappingTheControllerHandsControlToTheNewOne()
     {
         var first = new PageController();
@@ -544,14 +544,14 @@ public sealed class PageViewTests
         var second = new PageController();
         harness.Replace(Pages(second, 5));
         harness.Pump(Viewport);
-        Assert.Throws<InvalidOperationException>(() => first.JumpToPage(1));
+        Assert.ThrowsAny<AssertionError>(() => first.JumpToPage(1));
         second.JumpToPage(3);
         harness.Pump(Viewport);
         Assert.Equal(3.0, second.Page);
 
         harness.Replace(Pages(null, 5));
         harness.Pump(Viewport);
-        Assert.Throws<InvalidOperationException>(() => second.JumpToPage(1));
+        Assert.ThrowsAny<AssertionError>(() => second.JumpToPage(1));
         first.Dispose();
         second.Dispose();
     }

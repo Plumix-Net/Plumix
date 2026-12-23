@@ -93,7 +93,7 @@ public class ChangeNotifier : IListenable, IDisposable
         return true;
     }
 
-    protected bool HasListeners => _count > 0;
+    protected virtual bool HasListeners => _count > 0;
 
     protected static void MaybeDispatchObjectCreation(ChangeNotifier @object)
     {
@@ -175,8 +175,8 @@ public class ChangeNotifier : IListenable, IDisposable
         if (Constants.KDebugMode && _notificationCallStackDepth != 0)
         {
             throw new AssertionError(
-                $"The Dispose() method on {this} was called during NotifyListeners(). This is likely to cause "
-                + "errors since it modifies the list of listeners while the list is being used.");
+                $"The \"Dispose()\" method on {this} was called during the call to \"NotifyListeners()\". This is "
+                + "likely to cause errors since it modifies the list of listeners while the list is being used.");
         }
 
         if (Constants.KDebugMode)

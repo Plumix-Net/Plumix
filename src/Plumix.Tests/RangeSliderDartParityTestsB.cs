@@ -1675,7 +1675,7 @@ public sealed class RangeSliderDartParityTestsB : IDisposable
     }
 
     private static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     // `Material.of(tester.element(find.byType(RangeSlider)))`: the nearest `_RenderInkFeatures`.
     private static RenderObject MaterialOf(FrameworkDartTester tester)

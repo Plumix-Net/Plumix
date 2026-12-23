@@ -5287,19 +5287,19 @@ public sealed class SelectableRegionUpstreamDartParityTests
         TestGesture gesture = tester.StartGesture(region1, kind: PointerDeviceKind.Mouse);
         tester.AddTearDown(() => gesture.RemovePointer());
         Assert.Equal(
-            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         gesture.MoveTo(region2);
         Assert.Equal(
-            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         gesture.MoveTo(region3);
         Assert.Equal(SystemMouseCursors.Forbidden, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(
-            gesture.Pointer));
+            gesture.Device));
 
         gesture.MoveTo(region2);
         Assert.Equal(
-            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            SystemMouseCursors.Grab, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [Fact(DisplayName = "selects all text including trailing newline using mouse drag")]

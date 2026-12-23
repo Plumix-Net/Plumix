@@ -4689,14 +4689,14 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         gesture.MoveTo(tester.GetCenter(Find.ByType<SubmenuButton>()));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "MenuItemButton has expected default mouse cursor on hover")]
@@ -4720,7 +4720,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         // Move to MenuItemButton.
         gesture.MoveTo(tester.GetCenter(menuItemFinder));
@@ -4728,7 +4728,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "CheckboxMenuButton has expected default mouse cursor on hover")]
@@ -4750,14 +4750,14 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         gesture.MoveTo(tester.GetCenter(Find.ByType<CheckboxMenuButton>()));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "RadioMenuButton has expected default mouse cursor on hover")]
@@ -4780,14 +4780,14 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
 
         gesture.MoveTo(tester.GetCenter(Find.ByType<RadioMenuButton<int?>>()));
         tester.Pump();
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "MenuItemButton has expected mouse cursor when explicitly configured")]
@@ -4805,7 +4805,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "CheckboxMenuButton has expected mouse cursor when explicitly configured")]
@@ -4824,7 +4824,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "RadioMenuButton has expected mouse cursor when explicitly configured")]
@@ -4844,7 +4844,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [DebugOnlyFact(DisplayName = "SubmenuButton has expected mouse cursor when explicitly configured")]
@@ -4864,7 +4864,7 @@ public sealed class MenuAnchorUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Device));
     }
 
     [Fact(DisplayName = "Animations can be disabled")]

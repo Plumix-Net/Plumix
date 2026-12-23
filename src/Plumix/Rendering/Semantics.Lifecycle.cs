@@ -41,7 +41,7 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._redepthChild</c>.</remarks>
     private void RedepthChild(SemanticsNode child)
     {
-        Debug.Assert(ReferenceEquals(child.Owner, Owner));
+        DebugAssertions.Assert(ReferenceEquals(child.Owner, Owner));
         if (child._depth <= _depth)
         {
             child._depth = _depth + 1;
@@ -61,7 +61,7 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._updateChildMergeFlagRecursively</c>.</remarks>
     private void UpdateChildMergeFlagRecursively(SemanticsNode child)
     {
-        Debug.Assert(ReferenceEquals(child.Owner, Owner));
+        DebugAssertions.Assert(ReferenceEquals(child.Owner, Owner));
         bool childShouldMergeToParent = IsPartOfNodeMerging;
         if (childShouldMergeToParent == child.IsMergedIntoParent)
         {
@@ -88,8 +88,8 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._adoptChild</c>.</remarks>
     private void AdoptChild(SemanticsNode child)
     {
-        Debug.Assert(child.Parent is null);
-        Debug.Assert(DebugIsNotAncestorOf(child), "Adopting this child would create a cycle.");
+        DebugAssertions.Assert(child.Parent is null);
+        DebugAssertions.Assert(DebugIsNotAncestorOf(child), "Adopting this child would create a cycle.");
         child.Parent = this;
         if (Attached)
         {
@@ -103,8 +103,8 @@ public partial class SemanticsNode
     /// <remarks>Flutter's private <c>SemanticsNode._dropChild</c>.</remarks>
     private void DropChild(SemanticsNode child)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, this));
-        Debug.Assert(child.Attached == Attached);
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
+        DebugAssertions.Assert(child.Attached == Attached);
         child.Parent = null;
         if (Attached)
         {
@@ -130,7 +130,7 @@ public partial class SemanticsNode
     /// </remarks>
     internal void Attach(SemanticsOwner owner)
     {
-        Debug.Assert(_owner is null);
+        DebugAssertions.Assert(_owner is null);
         _owner = owner;
         while (owner.ContainsNodeId(Id))
         {
@@ -155,7 +155,7 @@ public partial class SemanticsNode
     /// <remarks>Flutter's <c>SemanticsNode.detach</c>.</remarks>
     internal void Detach()
     {
-        Debug.Assert(_owner is not null);
+        DebugAssertions.Assert(_owner is not null);
         SemanticsOwner owner = _owner!;
         owner.UnregisterNode(this);
         if (_traversalChildIdentifier is { } identifier)
@@ -166,7 +166,7 @@ public partial class SemanticsNode
 
         owner.ForgetTraversalRegistrations(this);
         _owner = null;
-        Debug.Assert(Parent is null || Attached == Parent.Attached);
+        DebugAssertions.Assert(Parent is null || Attached == Parent.Attached);
         foreach (SemanticsNode child in _children)
         {
             if (ReferenceEquals(child.Parent, this))
@@ -190,7 +190,7 @@ public partial class SemanticsNode
         _dirty = true;
         if (Attached)
         {
-            Debug.Assert(!_owner!.DebugIsDetached(this));
+            DebugAssertions.Assert(!_owner!.DebugIsDetached(this));
             _owner!.AddDirtyNode(this);
         }
     }

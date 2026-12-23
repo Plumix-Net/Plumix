@@ -230,7 +230,8 @@ public sealed class TextWidgetTests
     [Fact]
     public void RenderParagraph_UnboundedLayout_DoesNotClampWidthToArbitraryConstant()
     {
-        var paragraph = new RenderParagraph(new TextSpan(new string('W', 400), style: new TextStyle(FontSize: 14)))
+        var paragraph = new RenderParagraph(new TextSpan(new string('W', 400), style: new TextStyle(FontSize: 14)),
+            textDirection: TextDirection.Ltr)
         {
             SoftWrap = true
         };
@@ -249,7 +250,8 @@ public sealed class TextWidgetTests
     [Fact]
     public void RenderParagraph_ReportsARealTextBaseline()
     {
-        var paragraph = new RenderParagraph(new TextSpan("Baseline", style: new TextStyle(FontSize: 20)));
+        var paragraph = new RenderParagraph(new TextSpan("Baseline", style: new TextStyle(FontSize: 20)),
+            textDirection: TextDirection.Ltr);
 
         paragraph.Layout(new BoxConstraints(MaxWidth: 200, MaxHeight: 100));
 

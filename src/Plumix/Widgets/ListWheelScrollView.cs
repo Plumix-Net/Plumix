@@ -989,7 +989,7 @@ public class ListWheelElement : RenderObjectElement, IListWheelChildManager
         owner.BuildScope(this, () =>
         {
             bool insertFirst = after == null;
-            Debug.Assert(insertFirst || _childElements.ContainsKey(index - 1));
+            DebugAssertions.Assert(insertFirst || _childElements.ContainsKey(index - 1));
             _childElements.TryGetValue(index, out Element? current);
             Element? newChild = UpdateChild(current, RetrieveWidget(index), index);
             if (newChild != null)
@@ -1009,11 +1009,11 @@ public class ListWheelElement : RenderObjectElement, IListWheelChildManager
         owner.BuildScope(this, () =>
         {
             int index = TypedRenderObject.IndexOf(child);
-            Debug.Assert(_childElements.ContainsKey(index));
+            DebugAssertions.Assert(_childElements.ContainsKey(index));
             Element? result = UpdateChild(_childElements[index], null, index);
-            Debug.Assert(result == null);
+            DebugAssertions.Assert(result == null);
             _childElements.Remove(index);
-            Debug.Assert(!_childElements.ContainsKey(index));
+            DebugAssertions.Assert(!_childElements.ContainsKey(index));
         });
     }
 
@@ -1053,7 +1053,7 @@ public class ListWheelElement : RenderObjectElement, IListWheelChildManager
 
     public override void RemoveRenderObjectChild(RenderObject child, object? slot)
     {
-        Debug.Assert(ReferenceEquals(child.Parent, TypedRenderObject));
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, TypedRenderObject));
         TypedRenderObject.Remove((RenderBox)child);
     }
 

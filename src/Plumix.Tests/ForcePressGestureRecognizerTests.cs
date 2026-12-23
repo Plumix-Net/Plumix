@@ -76,7 +76,7 @@ public sealed class ForcePressGestureRecognizerTests : IDisposable
     private void Route(PointerEvent @event)
     {
         _binding.PointerRouter.Route(@event);
-        _binding.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
     }
 
     private sealed record Log(List<string> Entries)

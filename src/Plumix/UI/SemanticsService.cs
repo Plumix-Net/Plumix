@@ -113,6 +113,13 @@ public sealed class SemanticsService
         _ = SystemChannels.Accessibility.Send(semanticsEvent.ToMap());
     }
 
+    /// <summary>The channel half of <see cref="SemanticsNode.SendEvent"/>, whose caller reports failures.</summary>
+    internal static async Task SendNodeEvent(SemanticsEvent semanticsEvent)
+    {
+        _semanticsEventRequested?.Invoke(semanticsEvent);
+        await SystemChannels.Accessibility.Send(semanticsEvent.ToMap());
+    }
+
     /// <summary>Sends a semantic announcement of a tooltip.</summary>
     /// <remarks>Currently only honored on Android. The contents of message will be read by TalkBack.</remarks>
     public static async Task Tooltip(string message)

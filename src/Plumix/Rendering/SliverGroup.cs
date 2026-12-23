@@ -87,6 +87,9 @@ public class RenderSliverCrossAxisGroup : RenderSliver,
 
     public RenderSliver? ChildBefore(RenderSliver child) => _container.ChildBefore(child);
 
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
+
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderSliver)child, (RenderSliver?)after);
 
@@ -297,6 +300,9 @@ public class RenderSliverMainAxisGroup : RenderSliver,
     public RenderSliver? ChildAfter(RenderSliver child) => _container.ChildAfter(child);
 
     public RenderSliver? ChildBefore(RenderSliver child) => _container.ChildBefore(child);
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderSliver>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after) =>
         Insert((RenderSliver)child, (RenderSliver?)after);

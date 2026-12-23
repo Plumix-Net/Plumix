@@ -216,7 +216,8 @@ public abstract class GestureRecognizer : DiagnosticableTree, IGestureArenaMembe
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<object>("debugOwner", DebugOwner, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<object>(
+            "debugOwner", DebugOwner, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     public virtual void Dispose()
@@ -718,6 +719,10 @@ public readonly record struct Velocity(Offset PixelsPerSecond)
 
         return this;
     }
+
+    public override string ToString() =>
+        $"Velocity({Diagnostics.ToStringAsFixed(PixelsPerSecond.Dx, 1)}, "
+        + $"{Diagnostics.ToStringAsFixed(PixelsPerSecond.Dy, 1)})";
 }
 
 public readonly record struct DragEndDetails : IPositionedGestureDetails, IDiagnosticable

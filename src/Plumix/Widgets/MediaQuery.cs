@@ -1081,7 +1081,7 @@ internal sealed class MediaQueryFromView : StatefulWidget
             base.DidChangeDependencies();
             UpdateParentData();
             UpdateData();
-            Debug.Assert(_data is not null);
+            DebugAssertions.Assert(_data is not null);
         }
 
         public override void DidUpdateWidget(MediaQueryFromView oldWidget)
@@ -1098,7 +1098,7 @@ internal sealed class MediaQueryFromView : StatefulWidget
                 UpdateData();
             }
 
-            Debug.Assert(_data is not null);
+            DebugAssertions.Assert(_data is not null);
         }
 
         private void UpdateParentData()

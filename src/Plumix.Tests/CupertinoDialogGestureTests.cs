@@ -209,7 +209,7 @@ public sealed class CupertinoDialogGestureTests : IDisposable
         using var recognizer = new TargetSelectionGestureRecognizer(_ => Path(inner, outer));
         recognizer.AddPointer(Down(1, default));
         GestureBinding.Instance.GestureArena.Close(1);
-        GestureBinding.Instance.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
         GestureBinding.Instance.PointerRouter.Route(Up(1, default));
         Assert.Equal(["inner:enter:True:True", "outer:enter:True:False", "inner:confirm", "outer:confirm"], log);
     }
@@ -224,7 +224,7 @@ public sealed class CupertinoDialogGestureTests : IDisposable
         var recognizer = new TargetSelectionGestureRecognizer(_ => includeOuter ? Path(inner, outer) : Path(inner));
         recognizer.AddPointer(Down(1, default));
         GestureBinding.Instance.GestureArena.Close(1);
-        GestureBinding.Instance.GestureArena.FlushDefaultResolutions();
+        EventLoop.FlushMicrotasks();
         includeOuter = false;
         GestureBinding.Instance.PointerRouter.Route(Move(1, new Offset(1, 0)));
         recognizer.Dispose();
@@ -241,7 +241,7 @@ public sealed class CupertinoDialogGestureTests : IDisposable
         {
             recognizer.AddPointer(Down(pointer, new Offset(target, 0)));
             GestureBinding.Instance.GestureArena.Close(pointer);
-            GestureBinding.Instance.GestureArena.FlushDefaultResolutions();
+            EventLoop.FlushMicrotasks();
         }
 
         Begin(1, 0);

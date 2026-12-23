@@ -118,7 +118,7 @@ public class RenderPerformanceOverlay : RenderBox
 
     public override void Paint(PaintingContext context, Offset offset)
     {
-        System.Diagnostics.Debug.Assert(NeedsCompositing);
+        DebugAssertions.Assert(NeedsCompositing);
         context.AddLayer(new PerformanceOverlayLayer(
             overlayRect: Rect.FromLTWH(offset.Dx, offset.Dy, Size.Width, Size.Height),
             optionsMask: OptionsMask));

@@ -604,7 +604,7 @@ public class SelectableRegionState
     [Obsolete("Use `contextMenuBuilder` instead. This feature was deprecated after v3.3.0-0.5.pre.")]
     public void CutSelection(SelectionChangedCause cause)
     {
-        System.Diagnostics.Debug.Assert(false, "SelectableRegion cannot cut.");
+        DebugAssertions.Assert(false, "SelectableRegion cannot cut.");
     }
 
     [Obsolete("Use `contextMenuBuilder` instead. This feature was deprecated after v3.3.0-0.5.pre.")]
@@ -616,7 +616,7 @@ public class SelectableRegionState
     [Obsolete("Use `contextMenuBuilder` instead. This feature was deprecated after v3.3.0-0.5.pre.")]
     public void PasteText(SelectionChangedCause cause)
     {
-        System.Diagnostics.Debug.Assert(false, "SelectableRegion cannot paste.");
+        DebugAssertions.Assert(false, "SelectableRegion cannot paste.");
     }
 
     [Obsolete("Use `contextMenuBuilder` instead. This feature was deprecated after v3.3.0-0.5.pre.")]

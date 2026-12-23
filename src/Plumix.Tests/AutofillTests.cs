@@ -473,14 +473,14 @@ public sealed class AutofillTests : IDisposable
     public void EditableText_RequestsAutofillOnFocusByDefault()
     {
         var focusNode = new FocusNode();
-        using var harness = new WidgetRenderHarness(new Directionality(
+        using var harness = new WidgetRenderHarness(new MediaQuery(new MediaQueryData(), new Directionality(
             TextDirection.Ltr,
             new AutofillGroup(new EditableText(
                 new TextEditingController(),
                 focusNode: focusNode,
                 style: new TextStyle(FontSize: 14.0, Color: new Color(0xFF000000)),
                 cursorColor: new Color(0xFF000000),
-                backgroundCursorColor: new Color(0xFF9E9E9E)))));
+                backgroundCursorColor: new Color(0xFF9E9E9E))))));
         harness.Pump(new Size(300, 100));
         _log.Clear();
 
@@ -495,7 +495,7 @@ public sealed class AutofillTests : IDisposable
     public void EditableText_AutofillCanBeDisabled()
     {
         var focusNode = new FocusNode();
-        using var harness = new WidgetRenderHarness(new Directionality(
+        using var harness = new WidgetRenderHarness(new MediaQuery(new MediaQueryData(), new Directionality(
             TextDirection.Ltr,
             new AutofillGroup(new EditableText(
                 new TextEditingController(),
@@ -503,7 +503,7 @@ public sealed class AutofillTests : IDisposable
                 autofillHints: EditableText.AutofillDisabled,
                 style: new TextStyle(FontSize: 14.0, Color: new Color(0xFF000000)),
                 cursorColor: new Color(0xFF000000),
-                backgroundCursorColor: new Color(0xFF9E9E9E)))));
+                backgroundCursorColor: new Color(0xFF9E9E9E))))));
         harness.Pump(new Size(300, 100));
         _log.Clear();
 
@@ -519,7 +519,7 @@ public sealed class AutofillTests : IDisposable
     {
         var controller = new TextEditingController();
         AutofillGroupState? group = null;
-        using var harness = new WidgetRenderHarness(new Directionality(
+        using var harness = new WidgetRenderHarness(new MediaQuery(new MediaQueryData(), new Directionality(
             TextDirection.Ltr,
             new AutofillGroup(new Builder(context =>
             {
@@ -531,7 +531,7 @@ public sealed class AutofillTests : IDisposable
                     style: new TextStyle(FontSize: 14.0, Color: new Color(0xFF000000)),
                     cursorColor: new Color(0xFF000000),
                     backgroundCursorColor: new Color(0xFF9E9E9E));
-            }))));
+            })))));
         harness.Pump(new Size(300, 100));
 
         IAutofillClient client = Assert.Single(group!.AutofillClients);

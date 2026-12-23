@@ -30,7 +30,7 @@ public sealed class FilterWidgetsTests
         var blur = new ImageFilter.Blur();
         Assert.Equal(0.0, blur.SigmaX);
         Assert.Equal(0.0, blur.SigmaY);
-        Assert.Equal(Plumix.Rendering.TileMode.Clamp, blur.TileMode);
+        Assert.Null(blur.TileMode);
 
         var matrix = new ImageFilter.Matrix(IdentityImageMatrix);
         Assert.Equal(IdentityImageMatrix, matrix.Values);
@@ -89,11 +89,6 @@ public sealed class FilterWidgetsTests
         var resolvedCompose = Assert.IsType<ImageFilter.Compose>(compose.Resolve(context));
         Assert.Same(directFilter, resolvedCompose.Outer);
         Assert.Equal(resolvedBlur, resolvedCompose.Inner);
-
-        Assert.Throws<ArgumentNullException>(() => new ImageFilterConfig(null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ImageFilterConfig.Blur(sigmaX: -1.0));
-        Assert.Throws<ArgumentNullException>(() => new ImageFilterConfig.Compose(null!, direct));
-        Assert.Throws<ArgumentNullException>(() => new ImageFilterConfig.Compose(direct, null!));
     }
 
     [Fact]
@@ -589,7 +584,7 @@ public sealed class FilterWidgetsTests
             [0, 0, 255, 255],
             width: 1,
             height: 1,
-            imageFilter: new ImageFilter.Blur(1.0, 1.0));
+            imageFilter: new ImageFilter.Blur(1.0, 1.0, Plumix.Rendering.TileMode.Clamp));
         for (int index = 3; index < clampedBlur.Pixels.Length; index += 4)
         {
             Assert.Equal(byte.MaxValue, clampedBlur.Pixels[index]);

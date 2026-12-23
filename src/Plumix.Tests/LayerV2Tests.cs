@@ -126,8 +126,8 @@ public sealed class LayerV2Tests
         pipeline.CompositeFrame();
 
         var clipLayer = Assert.IsType<ClipRRectLayer>(Assert.Single(pipeline.RootLayer.Children));
-        Assert.Equal(Rect.FromLTWH(5, 7, 44, 26), clipLayer.ClipRRect.Rect);
-        Assert.Equal(BorderRadius.Circular(8), clipLayer.ClipRRect.Radii);
+        Assert.Equal(Rect.FromLTWH(5, 7, 44, 26), clipLayer.ClipRRect!.Value.Rect);
+        Assert.Equal(BorderRadius.Circular(8), clipLayer.ClipRRect!.Value.Radii);
         Assert.IsType<PictureLayer>(Assert.Single(clipLayer.Children));
     }
 
@@ -150,7 +150,7 @@ public sealed class LayerV2Tests
 
         Assert.NotNull(layer);
         Assert.Same(layer, Assert.Single(rootLayer.Children));
-        Assert.Equal(Rect.FromLTWH(2, 4, 50, 30), layer!.ClipPath.GetBounds());
+        Assert.Equal(Rect.FromLTWH(2, 4, 50, 30), layer!.ClipPath!.GetBounds());
         Assert.IsType<PictureLayer>(Assert.Single(layer.Children));
     }
 
@@ -173,7 +173,7 @@ public sealed class LayerV2Tests
         pipeline.CompositeFrame();
 
         var firstLayer = Assert.IsType<ClipRRectLayer>(Assert.Single(pipeline.RootLayer.Children));
-        Assert.Equal(Rect.FromLTWH(0, 0, 80, 40), firstLayer.ClipRRect.Rect);
+        Assert.Equal(Rect.FromLTWH(0, 0, 80, 40), firstLayer.ClipRRect!.Value.Rect);
 
         pipeline.RequestLayout();
         pipeline.FlushLayout(new Size(200, 40));
@@ -182,7 +182,7 @@ public sealed class LayerV2Tests
         pipeline.CompositeFrame();
 
         var secondLayer = Assert.IsType<ClipRRectLayer>(Assert.Single(pipeline.RootLayer.Children));
-        Assert.Equal(Rect.FromLTWH(0, 0, 200, 40), secondLayer.ClipRRect.Rect);
+        Assert.Equal(Rect.FromLTWH(0, 0, 200, 40), secondLayer.ClipRRect!.Value.Rect);
         Assert.Same(firstLayer, secondLayer);
     }
 

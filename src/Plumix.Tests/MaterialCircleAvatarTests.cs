@@ -249,7 +249,7 @@ public sealed class MaterialCircleAvatarTests : IDisposable
         private readonly string _key;
         public TestImageProvider(string key) => _key = key;
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
-        protected override ImageStreamCompleter LoadImage(string key)
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode)
         {
             return new OneFrameImageStreamCompleter(
                 Task.FromResult(new ImageInfo(AvaloniaImages.Wrap(new FakeImage(new Size(10, 10))), debugLabel: key)));
@@ -259,7 +259,7 @@ public sealed class MaterialCircleAvatarTests : IDisposable
     private sealed class FailingImageProvider : ImageProvider<string>
     {
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult("failed-foreground");
-        protected override ImageStreamCompleter LoadImage(string key)
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode)
         {
             return new OneFrameImageStreamCompleter(
                 Task.FromException<ImageInfo>(new InvalidOperationException("foreground failed")));

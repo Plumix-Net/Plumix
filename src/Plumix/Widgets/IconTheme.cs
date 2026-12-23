@@ -23,21 +23,9 @@ public class IconThemeData : Diagnosticable, IEquatable<IconThemeData>
         IReadOnlyList<Shadow>? Shadows = null,
         bool? ApplyTextScaling = null)
     {
-        if (Fill.HasValue && !(Fill.Value >= 0.0 && Fill.Value <= 1.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(Fill), "Icon fill must be between 0 and 1.");
-        }
-
-        if (Weight.HasValue && !(Weight.Value > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(Weight), "Icon weight must be positive.");
-        }
-
-        if (OpticalSize.HasValue && !(OpticalSize.Value > 0.0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(OpticalSize), "Icon optical size must be positive.");
-        }
-
+        DebugAssertions.Assert(Fill is null or >= 0.0 and <= 1.0);
+        DebugAssertions.Assert(Weight is null or > 0.0);
+        DebugAssertions.Assert(OpticalSize is null or > 0.0);
         this.Size = Size;
         this.Fill = Fill;
         this.Weight = Weight;

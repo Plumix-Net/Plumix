@@ -195,7 +195,7 @@ internal static class ImpellerLayerPainter
         {
             case ImageFilter.Blur blur:
                 return ImpellerImageFilter.CreateBlurNew((float)blur.SigmaX, (float)blur.SigmaY,
-                    blur.TileMode.ToImpeller());
+                    (blur.TileMode ?? TileMode.Decal).ToImpeller());
             case ImageFilter.Dilate dilate:
                 return ImpellerImageFilter.CreateDilateNew((float)dilate.RadiusX, (float)dilate.RadiusY);
             case ImageFilter.Erode erode:

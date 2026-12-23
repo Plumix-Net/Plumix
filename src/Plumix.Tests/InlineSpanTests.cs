@@ -247,7 +247,7 @@ public sealed class InlineSpanTests
         {
             var parentData = Assert.IsType<TextParentData>(child.parentData);
             Assert.NotNull(parentData.Span);
-            Assert.NotNull(parentData.InlineOffset);
+            Assert.NotNull(parentData.Offset);
         }
     }
 
@@ -303,7 +303,7 @@ public sealed class InlineSpanTests
             [
                 new TextSpan(text: "tap", recognizer: tap),
                 new TextSpan(text: "hold", recognizer: longPress),
-            ]));
+            ]), textDirection: TextDirection.Ltr);
 
         var configuration = new SemanticsConfiguration();
         paragraph.InvokeDescribeSemanticsConfiguration(configuration);
@@ -316,7 +316,7 @@ public sealed class InlineSpanTests
     {
         var paragraph = new RenderParagraph(new TextSpan(
             text: "one ",
-            children: [new TextSpan(text: "two", semanticsLabel: "second")]));
+            children: [new TextSpan(text: "two", semanticsLabel: "second")]), textDirection: TextDirection.Ltr);
 
         var configuration = new SemanticsConfiguration();
         paragraph.InvokeDescribeSemanticsConfiguration(configuration);

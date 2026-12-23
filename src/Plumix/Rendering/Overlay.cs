@@ -251,13 +251,13 @@ internal sealed class RenderOverlayTheater : RenderBox,
         }
         else
         {
-            Debug.Assert(
+            DebugAssertions.Assert(
                 child is not RenderDeferredLayoutBox,
                 "all RenderDeferredLayoutBoxes must be non-positioned children.");
             RenderStack.LayoutPositionedChild(child, childParentData, hostSize, alignment);
         }
 
-        Debug.Assert(ReferenceEquals(child.parentData, childParentData));
+        DebugAssertions.Assert(ReferenceEquals(child.parentData, childParentData));
     }
 
     /// <summary>Whether the theater is currently laying out the child that determines its size.</summary>
@@ -356,6 +356,8 @@ internal sealed class RenderOverlayTheater : RenderBox,
         }
     }
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();
@@ -379,6 +381,9 @@ internal sealed class RenderOverlayTheater : RenderBox,
     {
         return _container.DefaultHitTestChildren(result, position);
     }
+
+    bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
+        DebugValidateChildType<RenderBox>(this, child);
 
     void IRenderObjectContainer.Insert(RenderObject child, RenderObject? after)
     {
@@ -409,7 +414,7 @@ internal sealed class RenderOverlayTheater : RenderBox,
         AdoptChild(child);
         MarkNeedsPaint();
         _outstandingDeferredChildUpdateCalls -= 1;
-        Debug.Assert(_outstandingDeferredChildUpdateCalls >= 0);
+        DebugAssertions.Assert(_outstandingDeferredChildUpdateCalls >= 0);
 
         child.LayoutSurrogate.MarkNeedsLayout();
     }
@@ -421,7 +426,7 @@ internal sealed class RenderOverlayTheater : RenderBox,
         DropChild(child);
         MarkNeedsPaint();
         _outstandingDeferredChildUpdateCalls -= 1;
-        Debug.Assert(_outstandingDeferredChildUpdateCalls >= 0);
+        DebugAssertions.Assert(_outstandingDeferredChildUpdateCalls >= 0);
     }
 
     /// <remarks>
@@ -491,7 +496,7 @@ internal sealed class RenderOverlayTheater : RenderBox,
             for (int toSkip = _skipCount; toSkip > 0; toSkip--)
             {
                 child = ChildAfter(child!);
-                Debug.Assert(child is not null);
+                DebugAssertions.Assert(child is not null);
             }
 
             return child;
@@ -817,7 +822,7 @@ internal sealed class RenderDeferredLayoutBox : RenderTheaterProxyBox
         bool shouldAddToDirtyList = _deferredNeedsLayout
                                     || !HasBoxConstraints
                                     || !CurrentBoxConstraints.Equals(constraints);
-        Debug.Assert(!_doingLayoutFromTreeWalk);
+        DebugAssertions.Assert(!_doingLayoutFromTreeWalk);
         _doingLayoutFromTreeWalk = true;
         base.Layout(constraints);
         _doingLayoutFromTreeWalk = false;
@@ -847,7 +852,7 @@ internal sealed class RenderDeferredLayoutBox : RenderTheaterProxyBox
         }
 
         // Reached either from `PipelineOwner.FlushLayout` or from the layout surrogate's PerformLayout.
-        Debug.Assert(Parent is not null);
+        DebugAssertions.Assert(Parent is not null);
         RenderBox? child = Child;
         if (child is null)
         {
@@ -855,7 +860,7 @@ internal sealed class RenderDeferredLayoutBox : RenderTheaterProxyBox
             return;
         }
 
-        Debug.Assert(Constraints.IsTight);
+        DebugAssertions.Assert(Constraints.IsTight);
         LayoutChild(child);
         _deferredNeedsLayout = false;
     }
@@ -979,13 +984,13 @@ internal sealed class RenderOverlayPortalLayoutBuilder : RenderTheaterProxyBox, 
         RenderOverlayPortalSurrogate layoutSurrogate = parent.LayoutSurrogate;
         RenderOverlayTheater theater = parent.Theater;
         DebugCheckPaintTransformIsReliable(layoutSurrogate, theater);
-        Debug.Assert(layoutSurrogate.HasSize);
-        Debug.Assert(layoutSurrogate.Child is null || layoutSurrogate.Child.Size == layoutSurrogate.Size);
-        Debug.Assert(Size == theater.Size);
+        DebugAssertions.Assert(layoutSurrogate.HasSize);
+        DebugAssertions.Assert(layoutSurrogate.Child is null || layoutSurrogate.Child.Size == layoutSurrogate.Size);
+        DebugAssertions.Assert(Size == theater.Size);
 
         // The paint transform we're about to compute is only useful if this RenderBox
         // uses the same coordinates as the theater.
-        Debug.Assert(GetTransformTo(theater).IsIdentity());
+        DebugAssertions.Assert(GetTransformTo(theater).IsIdentity());
         return new OverlayChildLayoutInfo(
             layoutSurrogate.Size,
             layoutSurrogate.GetTransformTo(theater),

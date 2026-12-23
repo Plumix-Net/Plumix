@@ -1,4 +1,5 @@
 using Plumix.UI;
+using Plumix.Widgets;
 
 // C#-only test infrastructure: flutter_test's `TestPlatformDispatcher` and `FakeAccessibilityFeatures`
 // (flutter/packages/flutter_test/lib/src/window.dart), reduced to the accessibility features, the text
@@ -35,6 +36,7 @@ internal sealed partial class FrameworkDartTester
         UI.PlatformDispatcher.Instance.EngineDevicePixelRatioOverride = null;
         TestPlatformDispatcher.Instance.ResetSupportsShowingSystemContextMenu();
         TestPlatformDispatcher.Instance.ClearNativeSpellCheckServiceDefined();
+        TestPlatformDispatcher.Instance.ResetFocusedViewTestValues();
         if (UI.PlatformDispatcher.Instance.HasTextSpacingOverrideTestValues)
         {
             TestPlatformDispatcher.Instance.ClearTextSpacingOverrideTestValues();
@@ -53,13 +55,42 @@ internal sealed partial class FrameworkDartTester
 /// </remarks>
 internal sealed class TestPlatformDispatcher
 {
-    private TestPlatformDispatcher()
-    {
-    }
+    private readonly List<ViewFocusEvent> _testFocusEvents = [];
+    private int? _currentlyFocusedViewId;
+
+    private TestPlatformDispatcher() =>
+        Dispatcher.ViewFocusChangeRequested += @event => _testFocusEvents.Add(@event);
 
     public static TestPlatformDispatcher Instance { get; } = new();
 
     private static PlatformDispatcher Dispatcher => PlatformDispatcher.Instance;
+
+    /// <summary>
+    /// Dart's <c>onViewFocusChange</c>: tells the framework, and this dispatcher, that the platform moved the
+    /// focus of a view.
+    /// </summary>
+    public Action<ViewFocusEvent> OnViewFocusChange => @event =>
+    {
+        _currentlyFocusedViewId = @event.State == ViewFocusState.Focused ? @event.ViewId : null;
+        WidgetsBinding.Instance.HandleViewFocusChanged(@event);
+    };
+
+    /// <summary>
+    /// Dart's <c>testFocusEvents</c>: a copy of the requests made since the last
+    /// <see cref="ResetFocusedViewTestValues"/>.
+    /// </summary>
+    public List<ViewFocusEvent> TestFocusEvents => [.. _testFocusEvents];
+
+    /// <summary>Dart's <c>resetFocusedViewTestValues</c>.</summary>
+    public void ResetFocusedViewTestValues()
+    {
+        if (_currentlyFocusedViewId is { } viewId)
+        {
+            OnViewFocusChange(new ViewFocusEvent(viewId, ViewFocusState.Unfocused, ViewFocusDirection.Undefined));
+        }
+
+        _testFocusEvents.Clear();
+    }
 
     /// <summary>
     /// Dart's <c>accessibilityFeatures</c>: the test value if one is set, otherwise the real

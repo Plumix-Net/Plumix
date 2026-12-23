@@ -1,16 +1,36 @@
 // Dart parity source: flutter/packages/flutter/lib/src/foundation/debug.dart
 
+using System.Globalization;
 using Plumix.UI;
 
 namespace Plumix.Foundation;
 
 /// <summary>
-/// The object-lifecycle and instrumentation parts of Dart's <c>foundation/debug.dart</c>. The other members
-/// (<c>debugAssertAllFoundationVarsUnset</c>, <c>debugFormatDouble</c>, ...) live with the code that
-/// reads them or are not needed yet.
+/// The top-level members of Dart's <c>foundation/debug.dart</c>.
 /// </summary>
 public static class FoundationDebug
 {
+    /// <summary>
+    /// Returns true if none of the foundation library debug variables have been changed.
+    /// </summary>
+    /// <remarks>
+    /// Dart's <c>debugAssertAllFoundationVarsUnset</c>. <paramref name="debugPrintOverride"/> is the expected
+    /// value of <see cref="Print.DebugPrint"/>, <see cref="Print.DebugPrintThrottled"/> when omitted.
+    /// </remarks>
+    public static bool DebugAssertAllFoundationVarsUnset(string reason, DebugPrintCallback? debugPrintOverride = null)
+    {
+        if (Constants.KDebugMode
+            && (Print.DebugPrint != (debugPrintOverride ?? Print.DebugPrintThrottled)
+                || PlatformDefaults.DebugTargetPlatformOverride != null
+                || DebugDoublePrecision != null
+                || DebugBrightnessOverride != null))
+        {
+            throw new FlutterError(reason);
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Whether <see cref="DebugInstrumentAction{T}"/> times the actions it runs and prints the
     /// elapsed time.
@@ -77,6 +97,46 @@ public static class FoundationDebug
         long seconds = microseconds / 1_000_000 % 60;
         long fraction = microseconds % 1_000_000;
         return FormattableString.Invariant($"{hours}:{minutes:00}:{seconds:00}.{fraction:000000}");
+    }
+
+    /// <summary>
+    /// Configures <see cref="DebugFormatDouble"/> to print this many significant digits. Defaults to null, which
+    /// uses the default logic of <see cref="DebugFormatDouble"/>.
+    /// </summary>
+    /// <remarks>Dart's <c>debugDoublePrecision</c>.</remarks>
+    public static int? DebugDoublePrecision { get; set; }
+
+    /// <summary>
+    /// Formats a double to have standard formatting; <see cref="DebugDoublePrecision"/> overrides it.
+    /// </summary>
+    /// <remarks>Dart's <c>debugFormatDouble</c>.</remarks>
+    public static string DebugFormatDouble(double? value)
+    {
+        if (value is not double number)
+        {
+            return "null";
+        }
+
+        return DebugDoublePrecision is int precision
+            ? ToStringAsPrecision(number, precision)
+            : Diagnostics.ToStringAsFixed(number, 1);
+    }
+
+    /// <summary>Dart's <c>num.toStringAsPrecision</c>, which keeps trailing zeros unlike the "G" format.</summary>
+    private static string ToStringAsPrecision(double value, int precision)
+    {
+        if (!double.IsFinite(value))
+        {
+            return value.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // "d.ddde+005": rounding to the significant digits first gives the exponent Dart picks the notation by.
+        string scientific = value.ToString($"E{precision - 1}", CultureInfo.InvariantCulture);
+        int exponentIndex = scientific.IndexOf('E', StringComparison.Ordinal);
+        int exponent = int.Parse(scientific[(exponentIndex + 1)..], CultureInfo.InvariantCulture);
+        return exponent < -6 || exponent >= precision
+            ? $"{scientific[..exponentIndex]}e{(exponent < 0 ? '-' : '+')}{Math.Abs(exponent)}"
+            : value.ToString($"F{precision - 1 - exponent}", CultureInfo.InvariantCulture);
     }
 
     /// <summary>

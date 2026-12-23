@@ -848,7 +848,7 @@ public class FocusableActionDetector : StatefulWidget
             System.Action? task = null,
             FocusableActionDetector? oldWidget = null)
         {
-            System.Diagnostics.Debug.Assert(
+            DebugAssertions.Assert(
                 SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks,
                 "The highlight callbacks must not run during the build phase.");
             FocusableActionDetector oldTarget = oldWidget ?? Current;

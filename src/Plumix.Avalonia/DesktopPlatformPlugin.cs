@@ -1,10 +1,13 @@
+using System.Collections;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Plumix.UI;
+using Plumix.Widgets;
 
-// C#-only host infrastructure: the desktop embedders' answers to `SystemNavigator.pop` and `SystemSound.play`.
+// C#-only host infrastructure: the desktop embedders' answers to `SystemNavigator.pop`,
+// `System.exitApplication` and `SystemSound.play`.
 // macOS: flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterEngine.mm
 // (`handleMethodCall:` — `[NSApp terminate:]`; `playSystemSound:` — `NSBeep` for alerts only).
 // Windows: flutter/engine/src/flutter/shell/platform/windows/platform_handler.cc (`SystemSoundPlay` —
@@ -58,6 +61,34 @@ internal static class DesktopPlatformPlugin
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Answers <c>System.exitApplication</c> as the desktop embedders do; null where there is no desktop
+    /// embedder to exit.
+    /// </summary>
+    /// <remarks>
+    /// The embedders' <c>exitApplication</c>: a cancelable exit asks the framework through
+    /// <c>System.requestAppExit</c> first, a required one quits at once. The application quits after the
+    /// current platform message.
+    /// </remarks>
+    internal static Task<object?>? ExitApplication(object? arguments) => DesktopLifetime is { } lifetime
+        ? ExitApplication(lifetime, (IDictionary)arguments!)
+        : null;
+
+    private static async Task<object?> ExitApplication(
+        IClassicDesktopStyleApplicationLifetime lifetime,
+        IDictionary arguments)
+    {
+        if (arguments["type"] as string == "cancelable"
+            && await WidgetsBinding.Instance.HandleRequestAppExit() == AppExitResponse.Cancel)
+        {
+            return new Dictionary<string, object?> { ["response"] = "cancel" };
+        }
+
+        int exitCode = Convert.ToInt32(arguments["exitCode"]);
+        Dispatcher.UIThread.Post(() => lifetime.Shutdown(exitCode));
+        return new Dictionary<string, object?> { ["response"] = "exit" };
     }
 
     /// <summary>

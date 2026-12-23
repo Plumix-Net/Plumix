@@ -85,13 +85,13 @@ internal readonly record struct PendingAutofocus(FocusScopeNode Scope, FocusNode
         if (shouldApply)
         {
             FocusNode autofocusNode = AutofocusNode;
-            System.Diagnostics.Debug.Assert(FocusManager.FocusDebug(() => $"Applying autofocus: {autofocusNode}"));
+            DebugAssertions.Assert(FocusManager.FocusDebug(() => $"Applying autofocus: {autofocusNode}"));
             autofocusNode.DoRequestFocus(findFirstFocus: true);
         }
         else
         {
             FocusNode autofocusNode = AutofocusNode;
-            System.Diagnostics.Debug.Assert(
+            DebugAssertions.Assert(
                 FocusManager.FocusDebug(() => $"Autofocus request discarded for node: {autofocusNode}."));
         }
     }
@@ -111,7 +111,7 @@ public class FocusAttachment
 
     public void Detach()
     {
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusManager.FocusDebug(
                 () => "Detaching node:",
                 () => [_node, $"With enclosing scope {DartString.Of(_node.EnclosingScope)}"]));
@@ -484,7 +484,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
                 break;
         }
 
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusManager.FocusDebug(
                 () => "Unfocused node:",
                 () =>
@@ -711,7 +711,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
     {
         if (!CanRequestFocus)
         {
-            System.Diagnostics.Debug.Assert(
+            DebugAssertions.Assert(
                 FocusManager.FocusDebug(
                     () => $"Node NOT requesting focus because canRequestFocus is false: {this}"));
             return;
@@ -731,7 +731,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
         }
 
         _hasKeyboardToken = true;
-        System.Diagnostics.Debug.Assert(FocusManager.FocusDebug(() => $"Node requesting focus: {this}"));
+        DebugAssertions.Assert(FocusManager.FocusDebug(() => $"Node requesting focus: {this}"));
         MarkNextFocus(this);
     }
 
@@ -746,7 +746,7 @@ public class FocusNode : ChangeNotifier, IDiagnosticableTree
                 continue;
             }
 
-            System.Diagnostics.Debug.Assert(
+            DebugAssertions.Assert(
                 FocusManager.FocusDebug(
                     () => $"Setting {scopeFocus} as focused child for scope:",
                     () => [scopeAncestor]));
@@ -909,7 +909,7 @@ public class FocusScopeNode : FocusNode
             throw new ArgumentException("Unexpected self-reference in SetFirstFocus.", nameof(scope));
         }
 
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusManager.FocusDebug(() => $"Setting scope as first focus in {this} to node:", () => [scope]));
         if (scope.Parent == null)
         {
@@ -935,7 +935,7 @@ public class FocusScopeNode : FocusNode
             Reparent(node);
         }
 
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusManager.FocusDebug(() => $"Autofocus scheduled for {node}: scope {this}"));
         Manager?.AddPendingAutofocus(new PendingAutofocus(this, node));
         Manager?.MarkNeedsUpdate();
@@ -1037,7 +1037,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     /// <remarks>
     /// Always call it inside an assert, so it is removed outside a debug build and the closures avoid
     /// the string interpolation while <see cref="DebugFocusChanges"/> is false:
-    /// <c>System.Diagnostics.Debug.Assert(FocusManager.FocusDebug(() => $"Blah {foo}"));</c>.
+    /// <c>DebugAssertions.Assert(FocusManager.FocusDebug(() => $"Blah {foo}"));</c>.
     /// It throws an <see cref="InvalidOperationException"/> (Dart's <c>StateError</c>) when called in a
     /// release build.
     /// </remarks>
@@ -1112,7 +1112,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
         {
             if (!ReferenceEquals(PrimaryFocus, _rootScope))
             {
-                System.Diagnostics.Debug.Assert(
+                DebugAssertions.Assert(
                     FocusDebug(() => $"focus changed while app was paused, ignoring {DartString.Of(_suspendedNode)}"));
                 _suspendedNode = null;
             }
@@ -1120,7 +1120,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
             {
                 if (MarkedForFocus == null)
                 {
-                    System.Diagnostics.Debug.Assert(FocusDebug(() => $"requesting focus for {_suspendedNode}"));
+                    DebugAssertions.Assert(FocusDebug(() => $"requesting focus for {_suspendedNode}"));
                     _suspendedNode.RequestFocus();
                 }
 
@@ -1132,7 +1132,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
 
         if (!ReferenceEquals(PrimaryFocus, _rootScope))
         {
-            System.Diagnostics.Debug.Assert(FocusDebug(() => $"suspending {DartString.Of(PrimaryFocus)}"));
+            DebugAssertions.Assert(FocusDebug(() => $"suspending {DartString.Of(PrimaryFocus)}"));
             MarkedForFocus = _rootScope;
             _suspendedNode = PrimaryFocus;
             ApplyFocusChangesIfNeeded();
@@ -1275,7 +1275,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     {
         // The node has been removed from the tree, so it no longer needs to be
         // notified of changes.
-        System.Diagnostics.Debug.Assert(FocusDebug(() => $"Node was detached: {node}"));
+        DebugAssertions.Assert(FocusDebug(() => $"Node was detached: {node}"));
         if (ReferenceEquals(PrimaryFocus, node))
         {
             PrimaryFocus = null;
@@ -1298,7 +1298,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     internal void MarkPropertiesChanged(FocusNode node)
     {
         MarkNeedsUpdate();
-        System.Diagnostics.Debug.Assert(FocusDebug(() => $"Properties changed for node {node}."));
+        DebugAssertions.Assert(FocusDebug(() => $"Properties changed for node {node}."));
         _dirtyNodes.Add(node);
     }
 
@@ -1321,7 +1321,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     /// <summary>Dart parity source: <c>FocusManager._markNeedsUpdate</c>.</summary>
     internal void MarkNeedsUpdate()
     {
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusDebug(
                 () => $"Scheduling update, current focus is {DartString.Of(PrimaryFocus)}, "
                       + $"next focus will be {DartString.Of(MarkedForFocus)}"));
@@ -1345,7 +1345,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
     /// <summary>Dart parity source: <c>FocusManager.applyFocusChangesIfNeeded</c>.</summary>
     public void ApplyFocusChangesIfNeeded()
     {
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks,
             "Focus changes must not be applied during the build phase.");
         _haveScheduledUpdate = false;
@@ -1363,7 +1363,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
             MarkedForFocus = _rootScope;
         }
 
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusDebug(() => $"Refreshing focus state. Next focus will be {DartString.Of(MarkedForFocus)}"));
         // A node has requested to be the next focus, and isn't already the primary
         // focus.
@@ -1380,7 +1380,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
 
         if (!ReferenceEquals(previousFocus, PrimaryFocus))
         {
-            System.Diagnostics.Debug.Assert(
+            DebugAssertions.Assert(
                 FocusDebug(
                     () => $"Updating focus from {DartString.Of(previousFocus)} to {DartString.Of(PrimaryFocus)}"));
             if (previousFocus != null)
@@ -1399,7 +1399,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
             node.Notify();
         }
 
-        System.Diagnostics.Debug.Assert(
+        DebugAssertions.Assert(
             FocusDebug(() => $"Notified {_dirtyNodes.Count} dirty nodes:", () => _dirtyNodes));
         _dirtyNodes.Clear();
         if (!ReferenceEquals(previousFocus, PrimaryFocus))
@@ -1408,7 +1408,7 @@ public class FocusManager : ChangeNotifier, IDiagnosticableTree
             NotifyListeners();
         }
 
-        System.Diagnostics.Debug.Assert(DebugDumpFocusTreeIfFocusChangesLogged());
+        DebugAssertions.Assert(DebugDumpFocusTreeIfFocusChangesLogged());
     }
 
     // The `assert(() { if (debugFocusChanges) debugDumpFocusTree(); return true; }())` closure at the end of
