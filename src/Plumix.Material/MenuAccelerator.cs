@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.UI;
@@ -39,10 +41,21 @@ public class MenuAcceleratorCallbackBinding : InheritedWidget
 
     public static MenuAcceleratorCallbackBinding Of(BuildContext context)
     {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "MenuAcceleratorCallbackBinding.Of() requires a "
-                   + "MenuAcceleratorCallbackBinding ancestor.");
+        MenuAcceleratorCallbackBinding? result = MaybeOf(context);
+        if (Constants.KDebugMode && result is null)
+        {
+            throw new FlutterError(
+                "MenuAcceleratorWrapper.of() was called with a context that does not "
+                + "contain a MenuAcceleratorWrapper in the given context.\n"
+                + "No MenuAcceleratorWrapper ancestor could be found in the context that "
+                + "was passed to MenuAcceleratorWrapper.of(). This can happen because "
+                + "you are using a widget that looks for a MenuAcceleratorWrapper "
+                + "ancestor, and do not have a MenuAcceleratorWrapper widget ancestor.\n"
+                + "The context used was:\n"
+                + $"  {context}");
+        }
+
+        return result!;
     }
 }
 
@@ -63,15 +76,8 @@ public class MenuAcceleratorLabel : StatefulWidget
 
     public string DisplayLabel => StripAcceleratorMarkers(Label);
 
-    public bool HasAccelerator
-    {
-        get
-        {
-            int acceleratorIndex = -1;
-            StripAcceleratorMarkers(Label, index => acceleratorIndex = index);
-            return acceleratorIndex >= 0;
-        }
-    }
+    /// <summary>Whether <see cref="Label"/> contains an accelerator marker.</summary>
+    public bool HasAccelerator => Regex.IsMatch(Label, @"&(?!([&\s]|$))");
 
     public override State CreateState() => new MenuAcceleratorLabelState();
 
@@ -152,11 +158,13 @@ public class MenuAcceleratorLabel : StatefulWidget
         return displayLabel.ToString();
     }
 
-    internal static bool PlatformSupportsAccelerators(BuildContext context)
-    {
-        TargetPlatform platform = Theme.Of(context).Platform;
-        return platform is not (TargetPlatform.IOS or TargetPlatform.MacOS);
-    }
+    /// <summary>
+    /// Dart's `_platformSupportsAccelerators`. On iOS and macOS, pressing the Option key (a.k.a. the Alt key)
+    /// causes a different set of characters to be generated, and the native menus don't support accelerators
+    /// anyhow, so accelerators are disabled on these platforms.
+    /// </summary>
+    internal static bool PlatformSupportsAccelerators =>
+        PlatformDefaults.TargetPlatform is not (TargetPlatform.IOS or TargetPlatform.MacOS);
 
     internal static IReadOnlyList<string> GetTextElements(string value)
     {
@@ -170,6 +178,8 @@ public class MenuAcceleratorLabel : StatefulWidget
         return result;
     }
 
+    public override string ToString() => $"{nameof(MenuAcceleratorLabel)}(\"{Label}\")";
+
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
@@ -179,42 +189,48 @@ public class MenuAcceleratorLabel : StatefulWidget
 
 internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>
 {
-    private string _displayLabel = string.Empty;
+    private string _displayLabel = null!;
     private int _acceleratorIndex = -1;
     private MenuAcceleratorCallbackBinding? _binding;
     private MenuController? _menuController;
     private ShortcutRegistry? _shortcutRegistry;
     private ShortcutRegistryEntry? _shortcutRegistryEntry;
-    private bool _platformSupportsAccelerators;
     private bool _showAccelerators;
-    private bool _listeningToKeyboard;
-
-    private MenuAcceleratorLabel Current => (MenuAcceleratorLabel)StateWidget;
 
     public override void InitState()
     {
+        base.InitState();
+        if (MenuAcceleratorLabel.PlatformSupportsAccelerators)
+        {
+            _showAccelerators = AltIsPressed();
+            HardwareKeyboard.Instance.AddHandler(ListenToKeyEvent);
+        }
+
         UpdateDisplayLabel();
+    }
+
+    public override void Dispose()
+    {
+        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators || _shortcutRegistryEntry is null);
+        _displayLabel = string.Empty;
+        if (MenuAcceleratorLabel.PlatformSupportsAccelerators)
+        {
+            _shortcutRegistryEntry?.Dispose();
+            _shortcutRegistryEntry = null;
+            _shortcutRegistry = null;
+            _menuController = null;
+            HardwareKeyboard.Instance.RemoveHandler(ListenToKeyEvent);
+        }
+
+        base.Dispose();
     }
 
     public override void DidChangeDependencies()
     {
-        _platformSupportsAccelerators = MenuAcceleratorLabel.PlatformSupportsAccelerators(Context);
-        if (!_platformSupportsAccelerators)
+        base.DidChangeDependencies();
+        if (!MenuAcceleratorLabel.PlatformSupportsAccelerators)
         {
-            StopListeningToKeyboard();
-            _showAccelerators = false;
-            _binding = null;
-            _menuController = null;
-            _shortcutRegistry = null;
-            UpdateAcceleratorShortcut();
             return;
-        }
-
-        if (!_listeningToKeyboard)
-        {
-            _showAccelerators = HardwareKeyboard.Instance.IsAltPressed;
-            HardwareKeyboard.Instance.AddHandler(HandleKeyEvent);
-            _listeningToKeyboard = true;
         }
 
         _binding = MenuAcceleratorCallbackBinding.MaybeOf(Context);
@@ -225,81 +241,70 @@ internal sealed class MenuAcceleratorLabelState : State<MenuAcceleratorLabel>
 
     public override void DidUpdateWidget(MenuAcceleratorLabel oldWidget)
     {
-        var oldLabel = (MenuAcceleratorLabel)oldWidget;
-        if (!string.Equals(oldLabel.Label, Current.Label, StringComparison.Ordinal))
+        base.DidUpdateWidget(oldWidget);
+        if (Widget.Label != oldWidget.Label)
         {
             UpdateDisplayLabel();
         }
     }
 
-    public override Widget Build(BuildContext context)
-    {
-        int index = _showAccelerators ? _acceleratorIndex : -1;
-        return Current.Builder(context, _displayLabel, index);
-    }
+    private static bool AltIsPressed() => HardwareKeyboard.Instance.LogicalKeysPressed.Overlaps(
+    [
+        LogicalKeyboardKey.AltLeft,
+        LogicalKeyboardKey.AltRight,
+        LogicalKeyboardKey.Alt,
+    ]);
 
-    public override void Dispose()
+    private bool ListenToKeyEvent(KeyEvent keyEvent)
     {
-        _shortcutRegistryEntry?.Dispose();
-        _shortcutRegistryEntry = null;
-        _shortcutRegistry = null;
-        StopListeningToKeyboard();
-        _displayLabel = string.Empty;
-        _binding = null;
-        _menuController = null;
-
-        base.Dispose();
-    }
-
-    private bool HandleKeyEvent(KeyEvent keyEvent)
-    {
+        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
         SetState(() =>
         {
-            _showAccelerators = HardwareKeyboard.Instance.IsAltPressed;
+            _showAccelerators = AltIsPressed();
             UpdateAcceleratorShortcut();
         });
+
+        // Just listening, so it doesn't ever handle a key.
         return false;
-    }
-
-    private void StopListeningToKeyboard()
-    {
-        if (!_listeningToKeyboard)
-        {
-            return;
-        }
-
-        HardwareKeyboard.Instance.RemoveHandler(HandleKeyEvent);
-        _listeningToKeyboard = false;
     }
 
     private void UpdateAcceleratorShortcut()
     {
+        Debug.Assert(MenuAcceleratorLabel.PlatformSupportsAccelerators);
         _shortcutRegistryEntry?.Dispose();
         _shortcutRegistryEntry = null;
 
-        if (!_showAccelerators
-            || _acceleratorIndex < 0
-            || _binding?.OnInvoke is null
-            || (_binding.HasSubmenu && (_menuController?.IsOpen ?? false)))
+        // Before registering an accelerator as a shortcut it should meet these conditions:
+        // 1) Is showing accelerators (i.e. Alt key is down).
+        // 2) Has an accelerator marker in the label.
+        // 3) Has an associated action callback for the label (from the MenuAcceleratorCallbackBinding).
+        // 4) Is part of an anchor that either doesn't have a submenu, or doesn't have any submenus currently open
+        //    (only the "deepest" open menu should have accelerator shortcuts registered).
+        if (_showAccelerators
+            && _acceleratorIndex != -1
+            && _binding?.OnInvoke is not null
+            && (!_binding.HasSubmenu || !(_menuController?.IsOpen ?? false)))
         {
-            return;
+            string acceleratorCharacter = _displayLabel[_acceleratorIndex].ToString().ToLowerInvariant();
+            _shortcutRegistryEntry = _shortcutRegistry?.AddAll(
+                new Dictionary<ShortcutActivator, Intent>
+                {
+                    [new CharacterActivator(acceleratorCharacter, alt: true)] =
+                        new VoidCallbackIntent(_binding.OnInvoke),
+                });
         }
-
-        string acceleratorCharacter = _displayLabel[_acceleratorIndex]
-            .ToString()
-            .ToLowerInvariant();
-        _shortcutRegistryEntry = _shortcutRegistry?.AddAll(
-            new Dictionary<ShortcutActivator, Intent>
-            {
-                [new CharacterActivator(acceleratorCharacter, alt: true)] =
-                    new VoidCallbackIntent(_binding.OnInvoke),
-            });
     }
 
     private void UpdateDisplayLabel()
     {
         _displayLabel = MenuAcceleratorLabel.StripAcceleratorMarkers(
-            Current.Label,
-            index => _acceleratorIndex = index);
+            Widget.Label,
+            setIndex: index => _acceleratorIndex = index);
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        int index = _showAccelerators ? _acceleratorIndex : -1;
+        return Widget.Builder(context, _displayLabel, index);
     }
 }

@@ -107,32 +107,32 @@ public sealed record NavigationRailThemeData(
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         ArgumentNullException.ThrowIfNull(properties);
-        var defaultData = new NavigationRailThemeData();
         properties.Add(new ColorProperty(
-            "backgroundColor", BackgroundColor, defaultValue: defaultData.BackgroundColor));
-        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: defaultData.Elevation));
+            "backgroundColor", BackgroundColor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("elevation", Elevation, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<TextStyle?>(
             "unselectedLabelTextStyle",
             UnselectedLabelTextStyle,
-            defaultValue: defaultData.UnselectedLabelTextStyle));
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<TextStyle?>(
-            "selectedLabelTextStyle", SelectedLabelTextStyle, defaultValue: defaultData.SelectedLabelTextStyle));
+            "selectedLabelTextStyle", SelectedLabelTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<IconThemeData?>(
-            "unselectedIconTheme", UnselectedIconTheme, defaultValue: defaultData.UnselectedIconTheme));
+            "unselectedIconTheme", UnselectedIconTheme, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<IconThemeData?>(
-            "selectedIconTheme", SelectedIconTheme, defaultValue: defaultData.SelectedIconTheme));
+            "selectedIconTheme", SelectedIconTheme, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DoubleProperty(
-            "groupAlignment", GroupAlignment, defaultValue: defaultData.GroupAlignment));
+            "groupAlignment", GroupAlignment, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<NavigationRailLabelType?>(
-            "labelType", LabelType, defaultValue: defaultData.LabelType));
+            "labelType", LabelType, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<bool?>(
-            "useIndicator", UseIndicator, defaultValue: defaultData.UseIndicator));
-        properties.Add(new ColorProperty("indicatorColor", IndicatorColor, defaultValue: defaultData.IndicatorColor));
+            "useIndicator", UseIndicator, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new ColorProperty(
+            "indicatorColor", IndicatorColor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<ShapeBorder?>(
             "indicatorShape", IndicatorShape, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: defaultData.MinWidth));
+        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DoubleProperty(
-            "minExtendedWidth", MinExtendedWidth, defaultValue: defaultData.MinExtendedWidth));
+            "minExtendedWidth", MinExtendedWidth, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>

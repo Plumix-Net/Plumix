@@ -678,7 +678,7 @@ public sealed class PopupMenuDartParityTests
                 textDirection,
                 new PopupMenuTheme(
                     data: PopupMenuTheme.Of(context).CopyWith(
-                        textStyle: Theme.Of(context).TextTheme.TitleMedium.CopyWith(fontSize: fontSize)),
+                        textStyle: Theme.Of(context).TextTheme.TitleMedium!.CopyWith(fontSize: fontSize)),
                     child: child!)),
             home: new Scaffold(body: new PopupMenuButton<string>(
                 child: new Text("button"),

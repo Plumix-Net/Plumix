@@ -108,7 +108,7 @@ public sealed class DropdownMenuDartParityTests : IDisposable
         var theme = new ThemeData();
         Pump(new DropdownMenu<string>(MenuChildren), theme);
         TextStyle style = _tester.Widget<EditableText>(Find.ByType<EditableText>()).Style!;
-        ColorMatchers.AssertSameColorAs(theme.TextTheme.BodyLarge.Color!, style.Color!);
+        ColorMatchers.AssertSameColorAs(theme.TextTheme.BodyLarge!.Color!, style.Color!);
         Assert.Equal(16.0, style.FontSize);
         Assert.Equal(1.5, style.Height);
         Assert.Equal(new OutlineInputBorder(), _tester.Widget<TextField>(Field).Decoration!.Border);

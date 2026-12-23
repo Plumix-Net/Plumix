@@ -1574,7 +1574,7 @@ internal static class SearchBarDefaultsM3
             Shape: WidgetStateProperty<OutlinedBorder?>.All(new StadiumBorder()),
             Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(EdgeInsetsGeometry.Symmetric(horizontal: 8.0)),
             TextStyle: WidgetStateProperty<TextStyle?>.All(
-                theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurface)),
+                theme.TextTheme.BodyLarge!.CopyWith(color: theme.ColorScheme.OnSurface)),
             HintStyle: WidgetStateProperty<TextStyle?>.All(
                 theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurfaceVariant)),
             Constraints: new BoxConstraints(MinWidth: 360.0, MaxWidth: 800.0, MinHeight: 56.0),
@@ -1595,7 +1595,7 @@ internal static class SearchViewDefaultsM3
             Shape: isFullScreen
                 ? new RoundedRectangleBorder()
                 : new RoundedRectangleBorder(borderRadius: BorderRadius.Circular(28.0)),
-            HeaderTextStyle: theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurface),
+            HeaderTextStyle: theme.TextTheme.BodyLarge!.CopyWith(color: theme.ColorScheme.OnSurface),
             HeaderHintStyle: theme.TextTheme.BodyLarge.CopyWith(color: theme.ColorScheme.OnSurfaceVariant),
             Constraints: new BoxConstraints(MinWidth: 360.0, MinHeight: 240.0),
             BarPadding: EdgeInsetsGeometry.Symmetric(horizontal: 8.0),

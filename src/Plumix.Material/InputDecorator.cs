@@ -10,7 +10,53 @@ namespace Plumix.Material;
 
 public enum FloatingLabelBehavior { Never, Auto, Always }
 
-public enum FloatingLabelAlignment { Start, Center }
+// Dart parity source: material_ui/lib/src/input_decorator.dart (FloatingLabelAlignment).
+/// <summary>
+/// Defines <b>where</b> the floating label should be displayed within an <see cref="InputDecorator"/>.
+/// </summary>
+/// <remarks>
+/// See <see cref="FloatingLabelBehavior"/>, which defines <b>when</b> the label should float.
+/// </remarks>
+public sealed class FloatingLabelAlignment : IEquatable<FloatingLabelAlignment>
+{
+    /// <summary>
+    /// Align the floating label on the leading edge of the <see cref="InputDecorator"/>: on the left for
+    /// <see cref="TextDirection.Ltr"/>, on the right for <see cref="TextDirection.Rtl"/>.
+    /// </summary>
+    public static readonly FloatingLabelAlignment Start = new(-1.0);
+
+    /// <summary>Aligns the floating label to the center of an <see cref="InputDecorator"/>.</summary>
+    public static readonly FloatingLabelAlignment Center = new(0.0);
+
+    private FloatingLabelAlignment(double x)
+    {
+        DebugAssertions.Assert(x is >= -1.0 and <= 1.0);
+        X = x;
+    }
+
+    // -1 denotes start, 0 denotes center, and 1 denotes end.
+    internal double X { get; }
+
+    public bool Equals(FloatingLabelAlignment? other) => other is not null && X.Equals(other.X);
+
+    public override bool Equals(object? obj) => Equals(obj as FloatingLabelAlignment);
+
+    public override int GetHashCode() => X.GetHashCode();
+
+    public static bool operator ==(FloatingLabelAlignment? left, FloatingLabelAlignment? right) =>
+        Equals(left, right);
+
+    public static bool operator !=(FloatingLabelAlignment? left, FloatingLabelAlignment? right) =>
+        !Equals(left, right);
+
+    public override string ToString() => X switch
+    {
+        -1.0 => "FloatingLabelAlignment.start",
+        0.0 => "FloatingLabelAlignment.center",
+        _ => $"FloatingLabelAlignment(x: {Diagnostics.ToStringAsFixed(X, 1)})",
+    };
+}
+
 
 public sealed partial record InputDecoration
 {
@@ -81,35 +127,29 @@ public sealed partial record InputDecoration
         TextDirection? labelTextDirection = null,
         EdgeInsetsGeometry? supportingTextPadding = null)
     {
-        if (label is not null && labelText is not null)
-        {
-            throw new ArgumentException("Declaring both label and labelText is not supported.");
-        }
+        DebugAssertions.Assert(
+            label is null || labelText is null,
+            "Declaring both label and labelText is not supported.");
 
-        if (hint is not null && hintText is not null)
-        {
-            throw new ArgumentException("Declaring both hint and hintText is not supported.");
-        }
+        DebugAssertions.Assert(
+            hint is null || hintText is null,
+            "Declaring both hint and hintText is not supported.");
 
-        if (helper is not null && helperText is not null)
-        {
-            throw new ArgumentException("Declaring both helper and helperText is not supported.");
-        }
+        DebugAssertions.Assert(
+            helper is null || helperText is null,
+            "Declaring both helper and helperText is not supported.");
 
-        if (prefix is not null && prefixText is not null)
-        {
-            throw new ArgumentException("Declaring both prefix and prefixText is not supported.");
-        }
+        DebugAssertions.Assert(
+            prefix is null || prefixText is null,
+            "Declaring both prefix and prefixText is not supported.");
 
-        if (suffix is not null && suffixText is not null)
-        {
-            throw new ArgumentException("Declaring both suffix and suffixText is not supported.");
-        }
+        DebugAssertions.Assert(
+            suffix is null || suffixText is null,
+            "Declaring both suffix and suffixText is not supported.");
 
-        if (error is not null && errorText is not null)
-        {
-            throw new ArgumentException("Declaring both error and errorText is not supported.");
-        }
+        DebugAssertions.Assert(
+            error is null || errorText is null,
+            "Declaring both error and errorText is not supported.");
 
         Icon = icon;
         IconColor = iconColor;
@@ -642,13 +682,13 @@ public class InputDecorator : StatefulWidget
             bool filled = decoration.Filled ?? false;
             VisualDensity visualDensity = decoration.VisualDensity ?? themeData.VisualDensity;
 
-            TextStyle labelStyle = themeData.TextTheme.TitleMedium
+            TextStyle labelStyle = themeData.TextTheme.TitleMedium!
                 .Merge(Current.BaseStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(defaults.LabelStyle, stateSet))
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(decoration.LabelStyle, stateSet))
                 .CopyWith(height: 1.0);
             TextStyle hintStyle = (themeData.UseMaterial3
-                    ? themeData.TextTheme.BodyLarge
+                    ? themeData.TextTheme.BodyLarge!
                     : themeData.TextTheme.TitleMedium)
                 .Merge(Current.BaseStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(defaults.HintStyle, stateSet))
@@ -674,7 +714,7 @@ public class InputDecorator : StatefulWidget
 
             double floatingLabelHeight = isCollapsed || border.IsOutline
                 ? 0.0
-                : MediaQuery.TextScaleFactorOf(context) * (4.0 + (0.75 * (labelStyle.FontSize ?? 16.0)));
+                : MediaQuery.TextScalerOf(context).Scale(4.0 + (0.75 * labelStyle.FontSize!.Value));
 
             EdgeInsetsGeometry contentPadding = ResolveContentPadding(
                 decoration,
@@ -702,8 +742,7 @@ public class InputDecorator : StatefulWidget
                 gapAnimation: _floatingLabelAnimation,
                 fillColor: fillColor,
                 hoverColor: hoverColor,
-                isHovering: IsHovering,
-                textDirection: textDirection);
+                isHovering: IsHovering);
 
             Widget? icon = decoration.Icon is null
                 ? null
@@ -862,7 +901,7 @@ public class InputDecorator : StatefulWidget
 
             // Flutter merges the unresolved widget style here, then the resolved one on top.
             defaultTextStyle = defaultTextStyle.Merge(decoration.FloatingLabelStyle ?? decoration.LabelStyle);
-            return themeData.TextTheme.TitleMedium
+            return themeData.TextTheme.TitleMedium!
                 .Merge(Current.BaseStyle)
                 .Merge(defaultTextStyle)
                 .Merge(WidgetStateProperty<TextStyle?>.ResolveAs(decoration.FloatingLabelStyle, stateSet))
@@ -1107,13 +1146,11 @@ public class InputDecorator : StatefulWidget
                 return themeData.HintColor;
             }
 
-            Color enabledColor = InputDecoratorDefaults.WithOpacity(themeData.ColorScheme.OnSurface, 0.38);
+            Color enabledColor = themeData.ColorScheme.OnSurface.WithOpacity(0.38);
             if (IsHovering)
             {
-                Color hover = InputDecoratorDefaults.WithOpacity(
-                    decoration.HoverColor ?? themeData.HoverColor,
-                    0.12);
-                return InputDecoratorDefaults.AlphaBlend(hover, enabledColor);
+                Color hover = (decoration.HoverColor ?? themeData.HoverColor).WithOpacity(0.12);
+                return Color.AlphaBlend(hover, enabledColor);
             }
 
             return enabledColor;
@@ -1415,7 +1452,104 @@ internal sealed class HelperError : StatefulWidget
     }
 }
 
+// Dart parity source: material_ui/lib/src/input_decorator.dart (_InputBorderTween).
+/// <summary>Used to interpolate between two <see cref="InputBorder"/>s.</summary>
+internal sealed class InputBorderTween(InputBorder? begin = null, InputBorder? end = null)
+    : Tween<InputBorder>(begin!, end!)
+{
+    public override InputBorder Lerp(double t) => (InputBorder)ShapeBorder.Lerp(Begin, End, t)!;
+}
+
+// Dart parity source: material_ui/lib/src/input_decorator.dart (_InputBorderPainter).
+/// <summary>Passes the <see cref="InputBorderGap"/> parameters along to an InputBorder's paint method.</summary>
+internal sealed class InputBorderPainter : CustomPainter
+{
+    public InputBorderPainter(
+        IListenable repaint,
+        Animation<double> borderAnimation,
+        InputBorderTween border,
+        Animation<double> gapAnimation,
+        InputBorderGap gap,
+        TextDirection textDirection,
+        Color fillColor,
+        Animation<double> hoverAnimation,
+        ColorTween hoverColorTween) : base(repaint)
+    {
+        BorderAnimation = borderAnimation;
+        Border = border;
+        GapAnimation = gapAnimation;
+        Gap = gap;
+        TextDirection = textDirection;
+        FillColor = fillColor;
+        HoverAnimation = hoverAnimation;
+        HoverColorTween = hoverColorTween;
+    }
+
+    public Animation<double> BorderAnimation { get; }
+
+    public InputBorderTween Border { get; }
+
+    public Animation<double> GapAnimation { get; }
+
+    public InputBorderGap Gap { get; }
+
+    public TextDirection TextDirection { get; }
+
+    public Color FillColor { get; }
+
+    public ColorTween HoverColorTween { get; }
+
+    public Animation<double> HoverAnimation { get; }
+
+    public Color BlendedColor => Color.AlphaBlend(HoverColorTween.Evaluate(HoverAnimation)!, FillColor);
+
+    public override void Paint(Canvas canvas, Size size)
+    {
+        InputBorder borderValue = Border.Evaluate(BorderAnimation);
+        Rect canvasRect = Offset.Zero & size;
+        Color blendedFillColor = BlendedColor;
+        if (blendedFillColor.Alpha > 0)
+        {
+            var paint = new Plumix.UI.Paint { Color = blendedFillColor, Style = PaintingStyle.Fill };
+            if (borderValue.PreferPaintInterior)
+            {
+                borderValue.PaintInterior(canvas, canvasRect, paint, textDirection: TextDirection);
+            }
+            else
+            {
+                canvas.DrawPath(borderValue.GetOuterPath(canvasRect, textDirection: TextDirection), paint);
+            }
+        }
+
+        borderValue.Paint(
+            canvas,
+            canvasRect,
+            gapStart: Gap.Start,
+            gapExtent: Gap.Extent,
+            gapPercentage: GapAnimation.Value,
+            textDirection: TextDirection);
+    }
+
+    public override bool ShouldRepaint(CustomPainter oldDelegate)
+    {
+        var oldPainter = (InputBorderPainter)oldDelegate;
+        return !Equals(BorderAnimation, oldPainter.BorderAnimation)
+               || !Equals(HoverAnimation, oldPainter.HoverAnimation)
+               || !Equals(GapAnimation, oldPainter.GapAnimation)
+               || !Equals(Border, oldPainter.Border)
+               || !Equals(Gap, oldPainter.Gap)
+               || TextDirection != oldPainter.TextDirection;
+    }
+
+    public override string ToString() => Diagnostics.DescribeIdentity(this);
+}
+
 // Dart parity source: material_ui/lib/src/input_decorator.dart (_BorderContainer).
+/// <summary>
+/// An analog of AnimatedContainer, which can animate its shaped border, for <see cref="InputBorder"/>. This
+/// specialized animated container is needed because the <see cref="InputBorderGap"/>, which is computed at
+/// layout time, is required by the <see cref="InputBorder"/>'s paint method.
+/// </summary>
 internal sealed class BorderContainer : StatefulWidget
 {
     public BorderContainer(
@@ -1424,9 +1558,7 @@ internal sealed class BorderContainer : StatefulWidget
         Animation<double> gapAnimation,
         Color fillColor,
         Color hoverColor,
-        bool isHovering,
-        TextDirection textDirection,
-        Key? key = null) : base(key)
+        bool isHovering)
     {
         Border = border;
         Gap = gap;
@@ -1434,171 +1566,105 @@ internal sealed class BorderContainer : StatefulWidget
         FillColor = fillColor;
         HoverColor = hoverColor;
         IsHovering = isHovering;
-        TextDirection = textDirection;
     }
 
     public InputBorder Border { get; }
+
     public InputBorderGap Gap { get; }
+
     public Animation<double> GapAnimation { get; }
+
     public Color FillColor { get; }
+
     public Color HoverColor { get; }
+
     public bool IsHovering { get; }
-    public TextDirection TextDirection { get; }
 
     public override State CreateState() => new BorderContainerState();
-
-    private sealed class BorderContainerState : State<BorderContainer>
-    {
-        private static readonly TimeSpan HoverDuration = TimeSpan.FromMilliseconds(15);
-
-        private AnimationController _controller = null!;
-        private CurvedAnimation _borderAnimation = null!;
-        private AnimationController _hoverColorController = null!;
-        private CurvedAnimation _hoverAnimation = null!;
-        private InputBorder _begin = null!;
-        private InputBorder _end = null!;
-
-        private BorderContainer Current => (BorderContainer)StateWidget;
-
-        public override void InitState()
-        {
-            _controller = new AnimationController(duration: InputDecoration.TransitionDuration, vsync: this);
-            _controller.AddListener(HandleChange);
-            _borderAnimation = new CurvedAnimation(
-                _controller,
-                Curves.FastOutSlowIn,
-                new FlippedCurve(Curves.FastOutSlowIn));
-            _hoverColorController = new AnimationController(duration: HoverDuration, vsync: this);
-            _hoverColorController.SetValue(Current.IsHovering ? 1.0 : 0.0);
-            _hoverColorController.AddListener(HandleChange);
-            _hoverAnimation = new CurvedAnimation(_hoverColorController, Curves.Linear);
-            _begin = Current.Border;
-            _end = Current.Border;
-        }
-
-        public override void DidUpdateWidget(BorderContainer oldWidget)
-        {
-            var old = (BorderContainer)oldWidget;
-            if (!Equals(Current.Border, old.Border))
-            {
-                _begin = old.Border;
-                _end = Current.Border;
-                _controller.Forward(from: 0.0);
-            }
-
-            if (Current.IsHovering != old.IsHovering)
-            {
-                if (Current.IsHovering)
-                {
-                    _hoverColorController.Forward();
-                }
-                else
-                {
-                    _hoverColorController.Reverse();
-                }
-            }
-        }
-
-        public override void Dispose()
-        {
-            _controller.RemoveListener(HandleChange);
-            _hoverColorController.RemoveListener(HandleChange);
-            _controller.Dispose();
-            _borderAnimation.Dispose();
-            _hoverColorController.Dispose();
-            _hoverAnimation.Dispose();
-
-            base.Dispose();
-        }
-
-        private void HandleChange() => SetState(() => { });
-
-        public override Widget Build(BuildContext context) => new CustomPaint(
-            foregroundPainter: new InputBorderPainter(
-                // Flutter's _InputBorderTween is `ShapeBorder.lerp(begin, end, t)! as InputBorder`.
-                border: (InputBorder)ShapeBorder.Lerp(_begin, _end, _borderAnimation.Value)!,
-                gap: Current.Gap,
-                gapPercentage: Current.GapAnimation.Value,
-                fillColor: Current.FillColor,
-                hoverColor: Current.HoverColor,
-                hoverProgress: _hoverAnimation.Value,
-                textDirection: Current.TextDirection));
-    }
 }
 
-// Dart parity source: material_ui/lib/src/input_decorator.dart (_InputBorderPainter).
-internal sealed class InputBorderPainter : CustomPainter
+internal sealed class BorderContainerState : State<BorderContainer>
 {
-    public InputBorderPainter(
-        InputBorder border,
-        InputBorderGap gap,
-        double gapPercentage,
-        Color fillColor,
-        Color hoverColor,
-        double hoverProgress,
-        TextDirection textDirection) : base(Listenable.Merge(gap))
+    private static readonly TimeSpan HoverDuration = TimeSpan.FromMilliseconds(15);
+
+    private AnimationController _controller = null!;
+    private AnimationController _hoverColorController = null!;
+    private CurvedAnimation _borderAnimation = null!;
+    private InputBorderTween _border = null!;
+    private CurvedAnimation _hoverAnimation = null!;
+    private ColorTween _hoverColorTween = null!;
+
+    public override void InitState()
     {
-        Border = border;
-        Gap = gap;
-        GapPercentage = gapPercentage;
-        FillColor = fillColor;
-        HoverColor = hoverColor;
-        HoverProgress = hoverProgress;
-        TextDirection = textDirection;
+        base.InitState();
+        _hoverColorController = new AnimationController(
+            duration: HoverDuration,
+            value: Widget.IsHovering ? 1.0 : 0.0,
+            vsync: this);
+        _controller = new AnimationController(duration: InputDecoration.TransitionDuration, vsync: this);
+        _borderAnimation = new CurvedAnimation(
+            parent: _controller,
+            curve: Curves.FastOutSlowIn,
+            reverseCurve: Curves.FastOutSlowIn.Flipped);
+        _border = new InputBorderTween(begin: Widget.Border, end: Widget.Border);
+        _hoverAnimation = new CurvedAnimation(parent: _hoverColorController, curve: Curves.Linear);
+
+        // Animate between transparent HoverColor and HoverColor.
+        _hoverColorTween = new ColorTween(begin: Widget.HoverColor.WithAlpha(0), end: Widget.HoverColor);
     }
 
-    internal InputBorder Border { get; }
-    internal InputBorderGap Gap { get; }
-    internal double? GapStart => Gap.Start;
-    internal double GapExtent => Gap.Extent;
-    internal double GapPercentage { get; }
-    internal Color FillColor { get; }
-    internal Color HoverColor { get; }
-    internal double HoverProgress { get; }
-    internal TextDirection TextDirection { get; }
-
-    internal Color BlendedColor => InputDecoratorDefaults.AlphaBlend(
-        Color.FromARGB(
-            (byte)Math.Clamp(Math.Round(HoverColor.Alpha * HoverProgress), 0, 255),
-            HoverColor.Red,
-            HoverColor.Green,
-            HoverColor.Blue),
-        FillColor);
-
-    public override void Paint(Canvas canvas, Size size)
+    public override void Dispose()
     {
-        var canvasRect = Offset.Zero & size;
-        Color blended = BlendedColor;
-        if (blended.Alpha > 0)
+        _controller.Dispose();
+        _hoverColorController.Dispose();
+        _borderAnimation.Dispose();
+        _hoverAnimation.Dispose();
+        base.Dispose();
+    }
+
+    public override void DidUpdateWidget(BorderContainer oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        if (!Equals(Widget.Border, oldWidget.Border))
         {
-            var paint = new Plumix.UI.Paint { Color = blended };
-            if (Border.PreferPaintInterior)
+            _border = new InputBorderTween(begin: oldWidget.Border, end: Widget.Border);
+            _controller.SetValue(0.0);
+            _controller.Forward();
+        }
+
+        if (Widget.HoverColor != oldWidget.HoverColor)
+        {
+            // Animate between transparent HoverColor and HoverColor.
+            _hoverColorTween = new ColorTween(begin: Widget.HoverColor.WithAlpha(0), end: Widget.HoverColor);
+        }
+
+        if (Widget.IsHovering != oldWidget.IsHovering)
+        {
+            if (Widget.IsHovering)
             {
-                Border.PaintInterior(canvas, canvasRect, paint, TextDirection);
+                _hoverColorController.Forward();
             }
             else
             {
-                canvas.DrawPath(Border.GetOuterPath(canvasRect, TextDirection), paint);
+                _hoverColorController.Reverse();
             }
         }
-
-        Border.Paint(
-            canvas,
-            canvasRect,
-            gapStart: GapStart,
-            gapExtent: GapExtent,
-            gapPercentage: GapPercentage,
-            textDirection: TextDirection);
     }
 
-    public override bool ShouldRepaint(CustomPainter oldDelegate) => oldDelegate is not InputBorderPainter old
-                                                                     || !Equals(old.Border, Border)
-                                                                     || !ReferenceEquals(old.Gap, Gap)
-                                                                     || !old.GapPercentage.Equals(GapPercentage)
-                                                                     || old.FillColor != FillColor
-                                                                     || old.HoverColor != HoverColor
-                                                                     || !old.HoverProgress.Equals(HoverProgress)
-                                                                     || old.TextDirection != TextDirection;
+    public override Widget Build(BuildContext context)
+    {
+        return new CustomPaint(
+            foregroundPainter: new InputBorderPainter(
+                repaint: Listenable.Merge(_borderAnimation, Widget.Gap, _hoverColorController),
+                borderAnimation: _borderAnimation,
+                border: _border,
+                gapAnimation: Widget.GapAnimation,
+                gap: Widget.Gap,
+                textDirection: Directionality.Of(context),
+                fillColor: Widget.FillColor,
+                hoverColorTween: _hoverColorTween,
+                hoverAnimation: _hoverAnimation));
+    }
 }
 
 // Dart parity source: material_ui/lib/src/input_decorator.dart (_InputDecoratorDefaultsM2).
@@ -1628,11 +1694,11 @@ internal sealed class InputDecoratorDefaultsM2 : InputDecorationThemeData
     });
 
     public override TextStyle HelperStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Colors.Transparent : _theme.HintColor));
 
     public override TextStyle ErrorStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Colors.Transparent : _theme.ColorScheme.Error));
 
     public override Color FillColor => WidgetStateColor.ResolveWith(states =>
@@ -1676,7 +1742,7 @@ internal sealed class InputDecoratorDefaultsM3 : InputDecorationThemeData
     private ColorScheme Colors_ => _theme.ColorScheme;
 
     private Color Disabled(double opacity) =>
-        InputDecoratorDefaults.WithOpacity(Colors_.OnSurface, opacity);
+        Colors_.OnSurface.WithOpacity(opacity);
 
     /// The shared error/focused/hovered chain both border sides use; only the enabled color differs.
     private BorderSide? ResolveSide(IReadOnlySet<WidgetState> states, Color enabledColor, Color disabledColor)
@@ -1738,16 +1804,16 @@ internal sealed class InputDecoratorDefaultsM3 : InputDecorationThemeData
     });
 
     public override TextStyle LabelStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodyLarge.CopyWith(color: ResolveLabelColor(states)));
+        _theme.TextTheme.BodyLarge!.CopyWith(color: ResolveLabelColor(states)));
 
     public override TextStyle FloatingLabelStyle => LabelStyle;
 
     public override TextStyle HelperStyle => WidgetStateTextStyle.ResolveWith(states =>
-        _theme.TextTheme.BodySmall.CopyWith(
+        _theme.TextTheme.BodySmall!.CopyWith(
             color: states.Contains(WidgetState.Disabled) ? Disabled(0.38) : Colors_.OnSurfaceVariant));
 
     public override TextStyle ErrorStyle => WidgetStateTextStyle.ResolveWith(
-        _ => _theme.TextTheme.BodySmall.CopyWith(color: Colors_.Error));
+        _ => _theme.TextTheme.BodySmall!.CopyWith(color: Colors_.Error));
 }
 
 // Dart parity source: material_ui/lib/src/input_decorator.dart.
@@ -1760,7 +1826,5 @@ internal static class InputDecoratorDefaults
         ? new InputDecoratorDefaultsM3(theme)
         : new InputDecoratorDefaultsM2(theme);
 
-    internal static Color WithOpacity(Color color, double opacity) => color.WithOpacity(opacity);
 
-    internal static Color AlphaBlend(Color foreground, Color background) => Color.AlphaBlend(foreground, background);
 }

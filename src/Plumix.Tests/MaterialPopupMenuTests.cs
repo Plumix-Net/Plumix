@@ -138,7 +138,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
             new CheckedPopupMenuItem<string>(new Text("M2 checked"), @checked: true)));
         m2Harness.Pump(new Size(280, 100));
         Assert.Equal(
-            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.TitleMedium.FontSize,
+            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.TitleMedium!.FontSize,
             FindParagraph(m2Harness.RenderView, "M2 checked")!.FontSize);
     }
 
@@ -153,7 +153,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
             FindDescendants<RenderPadding>(m3.RenderView),
             value => value.Padding == EdgeInsets.Symmetric(horizontal: 12));
         Assert.Equal(
-            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.LabelLarge.FontSize,
+            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.LabelLarge!.FontSize,
             FindParagraph(m3.RenderView, "M3 item")!.FontSize);
         Assert.Equal(
             ThemeData.Light.ColorScheme.OnSurface,
@@ -170,7 +170,7 @@ public sealed class MaterialPopupMenuTests : IDisposable
             FindDescendants<RenderPadding>(m2.RenderView),
             value => value.Padding == EdgeInsets.Symmetric(horizontal: 16));
         Assert.Equal(
-            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.TitleMedium.FontSize,
+            ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.TitleMedium!.FontSize,
             FindParagraph(m2.RenderView, "M2 disabled")!.FontSize);
         Assert.Equal(
             ThemeData.Light.DisabledColor,

@@ -257,7 +257,7 @@ public class ElevatedButton : ButtonStyleButton
 
     private static EdgeInsetsGeometry ScaledPaddingOf(BuildContext context, ThemeData theme)
     {
-        double effectiveTextScale = EffectiveTextScale(context, theme.TextTheme.LabelLarge.FontSize);
+        double effectiveTextScale = EffectiveTextScale(context, theme.TextTheme.LabelLarge!.FontSize);
         double padding1x = theme.UseMaterial3 ? 24.0 : 16.0;
         return ScaledPadding(
             EdgeInsetsGeometry.Symmetric(horizontal: padding1x),

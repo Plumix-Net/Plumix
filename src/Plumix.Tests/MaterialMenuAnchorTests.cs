@@ -111,7 +111,7 @@ public sealed class MaterialMenuAnchorTests
             menuChildren: [],
             child: new SizedBox());
 
-        Assert.Equal(default, anchor.AlignmentOffset);
+        Assert.Equal(Offset.Zero, anchor.AlignmentOffset);
         Assert.Null(anchor.ReservedPadding);
         Assert.Equal(Clip.HardEdge, anchor.ClipBehavior);
         Assert.False(anchor.ConsumeOutsideTap);
@@ -270,8 +270,9 @@ public sealed class MaterialMenuAnchorTests
             orientation: Axis.Vertical,
             parentOrientation: Axis.Vertical,
             reservedPadding: EdgeInsetsGeometry.Zero,
-            avoidBounds: null,
-            heightFactor: 1.0);
+            avoidBounds: new HashSet<Rect>(),
+            heightFactor: 1.0,
+            mediaQueryData: new MediaQueryData());
 
         Offset fits = Cascading(Rect.FromLTWH(120.0, 40.0, 80.0, 40.0))
             .GetPositionForChild(new Size(500.0, 360.0), new Size(100.0, 120.0));
@@ -625,10 +626,9 @@ public sealed class MaterialMenuAnchorTests
         orientation: orientation,
         parentOrientation: parentOrientation,
         reservedPadding: reservedPadding,
-        avoidBounds: avoidBounds,
+        avoidBounds: (avoidBounds ?? []).ToHashSet(),
         heightFactor: heightFactor,
-        viewPadding: viewPadding,
-        viewInsets: viewInsets);
+        mediaQueryData: new MediaQueryData(Padding: viewPadding, ViewInsets: viewInsets));
 
     // ---- Shortcut serialization and localized shortcut labels ----
 
@@ -801,17 +801,17 @@ public sealed class MaterialMenuAnchorTests
             Label(new SingleActivator(LogicalKeyboardKey.Escape, control: true), TargetPlatform.Linux));
     }
 
-    private static string Label(IMenuSerializableShortcut shortcut, TargetPlatform platform) =>
-        LocalizedShortcutLabeler.Instance.GetShortcutLabel(
-            shortcut,
-            DefaultMaterialLocalizations.Instance,
-            platform);
+    private static string Label(IMenuSerializableShortcut shortcut, TargetPlatform platform)
+    {
+        using IDisposable platformScope = TargetPlatformVariant.Override(platform);
+        return LocalizedShortcutLabeler.Instance.GetShortcutLabel(shortcut, DefaultMaterialLocalizations.Instance);
+    }
 
-    private static string Label(IMenuSerializableShortcut shortcut, MaterialLocalizations localizations) =>
-        LocalizedShortcutLabeler.Instance.GetShortcutLabel(
-            shortcut,
-            localizations,
-            TargetPlatform.Linux);
+    private static string Label(IMenuSerializableShortcut shortcut, MaterialLocalizations localizations)
+    {
+        using IDisposable platformScope = TargetPlatformVariant.Override(TargetPlatform.Linux);
+        return LocalizedShortcutLabeler.Instance.GetShortcutLabel(shortcut, localizations);
+    }
 
     /// <summary>Resolves a generated key member name for the theory data above.</summary>
     private static LogicalKeyboardKey Trigger(string name) =>

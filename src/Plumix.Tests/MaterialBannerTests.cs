@@ -174,7 +174,7 @@ public sealed class MaterialBannerTests
         Assert.Contains(FindDescendants<RenderConstrainedBox>(harness.RenderView),
             box => box.AdditionalConstraints.MinHeight == 52);
         Assert.Single(FindDescendants<RenderOverflowBar>(harness.RenderView));
-        Assert.Equal(ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.BodyMedium.FontSize,
+        Assert.Equal(ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021).TextTheme.BodyMedium!.FontSize,
             FindParagraph(harness.RenderView, "Content")!.FontSize);
     }
 
@@ -241,7 +241,7 @@ public sealed class MaterialBannerTests
                 BackgroundColor: Colors.Purple,
                 ShadowColor: Colors.Black,
                 DividerColor: Colors.Gold,
-                ContentTextStyle: ThemeData.Light.TextTheme.BodyMedium.CopyWith(
+                ContentTextStyle: ThemeData.Light.TextTheme.BodyMedium!.CopyWith(
                     color: Colors.Orange,
                     fontSize: 18),
                 Elevation: 3,
@@ -284,7 +284,7 @@ public sealed class MaterialBannerTests
 
         double bodyMediumSize = ThemeData.Localize(
             ThemeData.Light,
-            Typography.EnglishLike2021).TextTheme.BodyMedium.FontSize!.Value;
+            Typography.EnglishLike2021).TextTheme.BodyMedium!.FontSize!.Value;
         RenderParagraph content = FindParagraph(harness.RenderView, "Content")!;
         Assert.Equal(bodyMediumSize * 1.5,
             content.TextScaler.Scale(content.FontSize),

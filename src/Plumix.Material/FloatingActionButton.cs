@@ -627,7 +627,7 @@ internal static class FloatingActionButtonDefaults
             Shape: type == FloatingActionButtonType.Extended ? new StadiumBorder() : new CircleBorder(),
             IconSize: type == FloatingActionButtonType.Large ? 36.0 : 24.0,
             ExtendedPadding: ExtendedPadding(type, hasChild),
-            ExtendedTextStyle: theme.TextTheme.LabelLarge.CopyWith(letterSpacing: 1.2));
+            ExtendedTextStyle: theme.TextTheme.LabelLarge!.CopyWith(letterSpacing: 1.2));
     }
 
     public static FloatingActionButtonThemeData M3(BuildContext context, FloatingActionButtonType type, bool hasChild)

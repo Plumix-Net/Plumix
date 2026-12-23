@@ -102,14 +102,14 @@ public sealed class MaterialColorSchemeTests
         Assert.Equal(Colors.White, scheme.Scrim);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(-1.01)]
     [InlineData(1.01)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     public void ColorScheme_FromSeed_RejectsInvalidContrast(double contrastLevel)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => ColorScheme.FromSeed(Colors.Blue, contrastLevel: contrastLevel));
     }
 
@@ -170,29 +170,29 @@ public sealed class MaterialColorSchemeTests
     [Fact]
     public void TextTheme_ExposesCompleteMaterial2021TypeScale()
     {
-        TextTheme theme = MaterialTextTheme.Fallback;
+        TextTheme theme = Typography.EnglishLike2021.Merge(ThemeData.Fallback.TextTheme);
 
-        Assert.Equal(57, theme.DisplayLarge.FontSize);
-        Assert.Equal(45, theme.DisplayMedium.FontSize);
-        Assert.Equal(36, theme.DisplaySmall.FontSize);
-        Assert.Equal(32, theme.HeadlineLarge.FontSize);
-        Assert.Equal(28, theme.HeadlineMedium.FontSize);
-        Assert.Equal(24, theme.HeadlineSmall.FontSize);
-        Assert.Equal(22, theme.TitleLarge.FontSize);
-        Assert.Equal(16, theme.TitleMedium.FontSize);
-        Assert.Equal(14, theme.TitleSmall.FontSize);
-        Assert.Equal(16, theme.BodyLarge.FontSize);
-        Assert.Equal(14, theme.BodyMedium.FontSize);
-        Assert.Equal(12, theme.BodySmall.FontSize);
-        Assert.Equal(14, theme.LabelLarge.FontSize);
-        Assert.Equal(12, theme.LabelMedium.FontSize);
-        Assert.Equal(11, theme.LabelSmall.FontSize);
+        Assert.Equal(57, theme.DisplayLarge!.FontSize);
+        Assert.Equal(45, theme.DisplayMedium!.FontSize);
+        Assert.Equal(36, theme.DisplaySmall!.FontSize);
+        Assert.Equal(32, theme.HeadlineLarge!.FontSize);
+        Assert.Equal(28, theme.HeadlineMedium!.FontSize);
+        Assert.Equal(24, theme.HeadlineSmall!.FontSize);
+        Assert.Equal(22, theme.TitleLarge!.FontSize);
+        Assert.Equal(16, theme.TitleMedium!.FontSize);
+        Assert.Equal(14, theme.TitleSmall!.FontSize);
+        Assert.Equal(16, theme.BodyLarge!.FontSize);
+        Assert.Equal(14, theme.BodyMedium!.FontSize);
+        Assert.Equal(12, theme.BodySmall!.FontSize);
+        Assert.Equal(14, theme.LabelLarge!.FontSize);
+        Assert.Equal(12, theme.LabelMedium!.FontSize);
+        Assert.Equal(11, theme.LabelSmall!.FontSize);
     }
 
     [Fact]
     public void TextTheme_CopyMergeApplyAndLerp_FollowFlutterComposition()
     {
-        TextTheme begin = MaterialTextTheme.Fallback;
+        TextTheme begin = Typography.EnglishLike2021.Merge(ThemeData.Fallback.TextTheme);
         TextTheme merged = begin.Merge(new TextTheme(
             titleLarge: new TextStyle(Color: Colors.Red),
             bodyMedium: new TextStyle(FontWeight: FontWeight.Bold)));
@@ -203,13 +203,13 @@ public sealed class MaterialColorSchemeTests
             bodyColor: Colors.Green);
         TextTheme midpoint = TextTheme.Lerp(begin, applied, 0.5);
 
-        Assert.Equal(22, merged.TitleLarge.FontSize);
+        Assert.Equal(22, merged.TitleLarge!.FontSize);
         Assert.Equal(Colors.Red, merged.TitleLarge.Color);
-        Assert.Equal(FontWeight.Bold, merged.BodyMedium.FontWeight);
-        Assert.Equal(44, applied.TitleLarge.FontSize);
+        Assert.Equal(FontWeight.Bold, merged.BodyMedium!.FontWeight);
+        Assert.Equal(44, applied.TitleLarge!.FontSize);
         Assert.Equal(Colors.Green, applied.TitleLarge.Color);
-        Assert.Equal(Colors.Blue, applied.DisplayLarge.Color);
-        Assert.Equal(33, midpoint.TitleLarge.FontSize);
+        Assert.Equal(Colors.Blue, applied.DisplayLarge!.Color);
+        Assert.Equal(33, midpoint.TitleLarge!.FontSize);
     }
 
     [Fact]
@@ -220,10 +220,10 @@ public sealed class MaterialColorSchemeTests
             platform: TargetPlatform.Windows,
             colorScheme: scheme);
 
-        Assert.Equal(scheme.Surface, typography.Black.BodyMedium.Color);
-        Assert.Equal(scheme.OnSurface, typography.White.BodyMedium.Color);
+        Assert.Equal(scheme.Surface, typography.Black.BodyMedium!.Color);
+        Assert.Equal(scheme.OnSurface, typography.White.BodyMedium!.Color);
         Assert.Equal("Segoe UI", typography.Black.BodyMedium.FontFamily);
-        Assert.Null(typography.EnglishLike.BodyMedium.FontFamily);
+        Assert.Null(typography.EnglishLike.BodyMedium!.FontFamily);
         Assert.Equal(TextLeadingDistribution.Even, typography.EnglishLike.BodyMedium.LeadingDistribution);
         Assert.Same(
             typography.Dense,
@@ -309,11 +309,11 @@ public sealed class MaterialColorSchemeTests
             Assert.Equal("CupertinoSystemDisplay", style.FontFamily));
         Assert.All(cupertino[7..], style =>
             Assert.Equal("CupertinoSystemText", style.FontFamily));
-        Assert.Equal(Color.FromARGB(0x8A, 0, 0, 0), Typography.BlackMountainView.DisplayLarge.Color);
-        Assert.Equal(Color.FromARGB(0xDD, 0, 0, 0), Typography.BlackMountainView.BodyMedium.Color);
-        Assert.Equal(Colors.Black, Typography.BlackMountainView.LabelSmall.Color);
-        Assert.Equal(Color.FromARGB(0xB3, 255, 255, 255), Typography.WhiteMountainView.DisplayLarge.Color);
-        Assert.Equal(Colors.White, Typography.WhiteMountainView.BodyMedium.Color);
+        Assert.Equal(Color.FromARGB(0x8A, 0, 0, 0), Typography.BlackMountainView.DisplayLarge!.Color);
+        Assert.Equal(Color.FromARGB(0xDD, 0, 0, 0), Typography.BlackMountainView.BodyMedium!.Color);
+        Assert.Equal(Colors.Black, Typography.BlackMountainView.LabelSmall!.Color);
+        Assert.Equal(Color.FromARGB(0xB3, 255, 255, 255), Typography.WhiteMountainView.DisplayLarge!.Color);
+        Assert.Equal(Colors.White, Typography.WhiteMountainView.BodyMedium!.Color);
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public sealed class MaterialColorSchemeTests
         var raw = new ThemeData(useMaterial3: false, platform: TargetPlatform.Android);
 
         Assert.Equal(Typography.Material2014(platform: TargetPlatform.Android), raw.Typography);
-        Assert.Null(raw.TextTheme.BodyMedium.FontSize);
+        Assert.Null(raw.TextTheme.BodyMedium!.FontSize);
 
         ThemeData? localized = null;
         var root = new TestRootElement(
@@ -341,7 +341,7 @@ public sealed class MaterialColorSchemeTests
         owner.PumpFrame();
 
         Assert.NotNull(localized);
-        Assert.Equal(15, localized.TextTheme.BodyMedium.FontSize);
+        Assert.Equal(15, localized.TextTheme.BodyMedium!.FontSize);
         Assert.Equal(TextBaseline.Ideographic, localized.TextTheme.BodyMedium.TextBaseline);
         Assert.Equal("Roboto", localized.TextTheme.BodyMedium.FontFamily);
         Assert.Equal(Color.FromARGB(0xDD, 0, 0, 0), localized.TextTheme.BodyMedium.Color);
@@ -361,7 +361,7 @@ public sealed class MaterialColorSchemeTests
                 bodyMedium: new TextStyle(FontFamily: "Body Override")));
 
         // Dart's `TextStyle` prefixes the family and every fallback with `packages/<package>/`.
-        Assert.Equal("packages/fonts.package/App Font", theme.TextTheme.TitleLarge.FontFamily);
+        Assert.Equal("packages/fonts.package/App Font", theme.TextTheme.TitleLarge!.FontFamily);
         Assert.Equal(
             ["packages/fonts.package/Fallback One", "packages/fonts.package/Fallback Two"],
             theme.TextTheme.TitleLarge.FontFamilyFallback);
@@ -369,10 +369,10 @@ public sealed class MaterialColorSchemeTests
         // `merge` takes the override's family but keeps the applied package (`other._package ?? _package`).
         Assert.Equal(
             "packages/fonts.package/Body Override",
-            theme.TextTheme.BodyMedium.FontFamily);
+            theme.TextTheme.BodyMedium!.FontFamily);
         Assert.Equal(
             "packages/fonts.package/App Font",
-            theme.PrimaryTextTheme.BodyMedium.FontFamily);
+            theme.PrimaryTextTheme.BodyMedium!.FontFamily);
     }
 
     [Fact]
@@ -387,10 +387,10 @@ public sealed class MaterialColorSchemeTests
 
         Assert.Same(first, second);
         Assert.NotSame(first, third);
-        Assert.Equal(15, first.TextTheme.BodyLarge.FontSize);
+        Assert.Equal(15, first.TextTheme.BodyLarge!.FontSize);
         Assert.Equal(FontWeight.Bold, first.TextTheme.BodyLarge.FontWeight);
         Assert.Equal(TextBaseline.Alphabetic, first.TextTheme.BodyLarge.TextBaseline);
-        Assert.Equal(theme.TextTheme.BodyLarge.Color, first.TextTheme.BodyLarge.Color);
+        Assert.Equal(theme.TextTheme.BodyLarge!.Color, first.TextTheme.BodyLarge.Color);
     }
 
     [Fact]
@@ -450,21 +450,21 @@ public sealed class MaterialColorSchemeTests
 
     private static TextStyle[] Styles(TextTheme theme) =>
     [
-        theme.DisplayLarge,
-        theme.DisplayMedium,
-        theme.DisplaySmall,
-        theme.HeadlineLarge,
-        theme.HeadlineMedium,
-        theme.HeadlineSmall,
-        theme.TitleLarge,
-        theme.TitleMedium,
-        theme.TitleSmall,
-        theme.BodyLarge,
-        theme.BodyMedium,
-        theme.BodySmall,
-        theme.LabelLarge,
-        theme.LabelMedium,
-        theme.LabelSmall,
+        theme.DisplayLarge!,
+        theme.DisplayMedium!,
+        theme.DisplaySmall!,
+        theme.HeadlineLarge!,
+        theme.HeadlineMedium!,
+        theme.HeadlineSmall!,
+        theme.TitleLarge!,
+        theme.TitleMedium!,
+        theme.TitleSmall!,
+        theme.BodyLarge!,
+        theme.BodyMedium!,
+        theme.BodySmall!,
+        theme.LabelLarge!,
+        theme.LabelMedium!,
+        theme.LabelSmall!,
     ];
 
     private static int WeightValue(FontWeight? weight)

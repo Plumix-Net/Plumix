@@ -117,22 +117,11 @@ public class DropdownMenu<T> : StatefulWidget
         EdgeInsets? scrollPadding = null,
         Key? key = null) : base(key)
     {
-        if (dropdownMenuEntries is null) throw new ArgumentNullException(nameof(dropdownMenuEntries));
-        if (filterCallback is not null && !enableFilter)
-            throw new ArgumentException("filterCallback requires enableFilter=true.", nameof(filterCallback));
-        if (trailingIconFocusNode is not null && !showTrailingIcon)
-        {
-            throw new ArgumentException(
-                "trailingIconFocusNode requires showTrailingIcon=true.",
-                nameof(trailingIconFocusNode));
-        }
-        if (decorationBuilder is not null
-            && (label is not null || hintText is not null || helperText is not null || errorText is not null))
-        {
-            throw new ArgumentException(
-                "label/hintText/helperText/errorText must be supplied by decorationBuilder when it is set.",
-                nameof(decorationBuilder));
-        }
+        DebugAssertions.Assert(filterCallback is null || enableFilter);
+        DebugAssertions.Assert(trailingIconFocusNode is null || showTrailingIcon);
+        DebugAssertions.Assert(
+            decorationBuilder is null
+            || (label is null && hintText is null && helperText is null && errorText is null));
 
         DropdownMenuEntries = dropdownMenuEntries;
         Enabled = enabled;
@@ -543,8 +532,6 @@ internal sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             }
 
             Widget menuItemButton = new MenuItemButton(
-                // A custom `filterCallback` may return more entries than the source list, so the key
-                // list is only used while it covers the index.
                 key: enableScrollToHighlight ? _buttonItemKeys[index] : null,
                 statesController: entryIsSelected ? _highlightedItemStatesController : null,
                 style: effectiveStyle,
@@ -730,13 +717,15 @@ internal sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
             focusedIndex: _currentHighlight,
             useMaterial3: theme.UseMaterial3);
         var effectiveMenuStyle = Widget.MenuStyle ?? dropdownMenuTheme.MenuStyle ?? defaults.MenuStyle!;
-        if (Widget.Width is { } requestedWidth)
+        if ((Widget.Width ?? anchorWidth) is { } minimumWidth)
         {
-            effectiveMenuStyle = WithMinimumWidth(effectiveMenuStyle, requestedWidth);
-        }
-        else if (anchorWidth is { } resolvedAnchorWidth)
-        {
-            effectiveMenuStyle = WithMinimumWidth(effectiveMenuStyle, resolvedAnchorWidth);
+            // Dart's closure reads the reassigned local, so it sees the `menuHeight` maximum set below.
+            effectiveMenuStyle = effectiveMenuStyle.CopyWith(
+                minimumSize: WidgetStateProperty<Size?>.ResolveWith(states =>
+                {
+                    double? effectiveMaximumWidth = effectiveMenuStyle.MaximumSize?.Resolve(states)?.Width;
+                    return new Size(Math.Min(minimumWidth, effectiveMaximumWidth ?? minimumWidth), 0.0);
+                }));
         }
 
         if (Widget.MenuHeight is { } menuHeight)
@@ -809,17 +798,6 @@ internal sealed class DropdownMenuState<T> : State<DropdownMenu<T>>
                         child: SizedBox.Shrink())),
                 menuAnchor,
             ]));
-    }
-
-    private static MenuStyle WithMinimumWidth(MenuStyle style, double width)
-    {
-        MenuStyle? mutated = null;
-        mutated = style.CopyWith(minimumSize: WidgetStateProperty<Size?>.ResolveWith(states =>
-        {
-            double? maxWidth = mutated!.MaximumSize?.Resolve(states)?.Width;
-            return new Size(Math.Min(width, maxWidth ?? width), 0.0);
-        }));
-        return mutated;
     }
 
     private Widget BuildAnchorChild(

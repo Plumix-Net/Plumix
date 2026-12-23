@@ -276,11 +276,11 @@ public class DataTable : StatelessWidget
         TextStyle headingStyle = HeadingTextStyle
                                  ?? dataTableTheme.HeadingTextStyle
                                  ?? globalDataTableTheme.HeadingTextStyle
-                                 ?? theme.TextTheme.TitleSmall;
+                                 ?? theme.TextTheme.TitleSmall!;
         TextStyle dataStyle = DataTextStyle
                               ?? dataTableTheme.DataTextStyle
                               ?? globalDataTableTheme.DataTextStyle
-                              ?? theme.TextTheme.BodyMedium;
+                              ?? theme.TextTheme.BodyMedium!;
         IWidgetStateProperty<Color?>? effectiveDataRowColor = DataRowColor
                                                                 ?? dataTableTheme.DataRowColor
                                                                 ?? globalDataTableTheme.DataRowColor;

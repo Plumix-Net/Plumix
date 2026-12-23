@@ -262,7 +262,7 @@ public class Material : StatefulWidget
             if (contents is not null)
             {
                 contents = new AnimatedDefaultTextStyle(
-                    style: Widget.TextStyle ?? Theme.Of(context).TextTheme.BodyMedium,
+                    style: Widget.TextStyle ?? Theme.Of(context).TextTheme.BodyMedium!,
                     duration: Widget.AnimationDuration,
                     child: contents);
             }

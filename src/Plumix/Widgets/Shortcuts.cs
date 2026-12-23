@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Plumix.Foundation;
 using Plumix.UI;
 
@@ -418,7 +419,7 @@ internal static class ActivatorModifiers
 /// <summary>
 /// A shortcut combination that is triggered by a key event producing a specific character.
 /// </summary>
-public class CharacterActivator : Diagnosticable, IMenuSerializableShortcut, IEquatable<CharacterActivator>
+public class CharacterActivator : Diagnosticable, IMenuSerializableShortcut
 {
     public CharacterActivator(
         string character,
@@ -502,20 +503,6 @@ public class CharacterActivator : Diagnosticable, IMenuSerializableShortcut, IEq
         properties.Add(new MessageProperty("character", DebugDescribeKeys()));
         properties.Add(new FlagProperty("includeRepeats", value: IncludeRepeats, ifFalse: "excluding repeats"));
     }
-
-    public bool Equals(CharacterActivator? other)
-    {
-        return other != null
-               && string.Equals(Character, other.Character, StringComparison.Ordinal)
-               && Control == other.Control
-               && Alt == other.Alt
-               && Meta == other.Meta
-               && IncludeRepeats == other.IncludeRepeats;
-    }
-
-    public override bool Equals(object? obj) => obj is CharacterActivator other && Equals(other);
-
-    public override int GetHashCode() => HashCode.Combine(Character, Control, Alt, Meta, IncludeRepeats);
 }
 
 public class ShortcutManager : ChangeNotifier
@@ -811,37 +798,40 @@ public class CallbackShortcuts : StatelessWidget
     }
 }
 
+/// <summary>
+/// An entry returned by <see cref="ShortcutRegistry.AddAll"/>: replaces or removes the shortcuts it registered.
+/// </summary>
 public class ShortcutRegistryEntry : IDisposable
 {
-    private ShortcutRegistry? _registry;
-
     internal ShortcutRegistryEntry(ShortcutRegistry registry)
     {
-        _registry = registry;
+        Registry = registry;
     }
 
-    public void ReplaceAll(IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
-    {
-        if (_registry == null)
-        {
-            throw new ObjectDisposedException(nameof(ShortcutRegistryEntry));
-        }
+    /// <summary>The registry that this entry was issued by.</summary>
+    public ShortcutRegistry Registry { get; }
 
-        _registry.ReplaceAll(this, shortcuts);
-    }
+    /// <summary>Replaces the given shortcut bindings in the <see cref="ShortcutRegistry"/> that this entry was
+    /// created from.</summary>
+    public void ReplaceAll(IReadOnlyDictionary<ShortcutActivator, Intent> value) => Registry.ReplaceAll(this, value);
 
-    public void Dispose()
-    {
-        ShortcutRegistry? registry = _registry;
-        _registry = null;
-        registry?.Remove(this);
-    }
+    /// <summary>
+    /// Called when the entry is no longer needed. Removes the entry from the registry, so the shortcuts it
+    /// registered no longer apply. Must be called at most once.
+    /// </summary>
+    public virtual void Dispose() => Registry.DisposeEntry(this);
 }
 
+/// <summary>A class used by <see cref="ShortcutRegistrar"/> that allows adding or removing shortcut bindings by
+/// descendants of the <see cref="ShortcutRegistrar"/>.</summary>
 public class ShortcutRegistry : ChangeNotifier
 {
-    private readonly Dictionary<ShortcutRegistryEntry, IReadOnlyDictionary<ShortcutActivator, Intent>> _entries = [];
+    // Entries in registration order, as Dart's insertion-ordered map keeps them.
+    private readonly List<KeyValuePair<ShortcutRegistryEntry, IReadOnlyDictionary<ShortcutActivator, Intent>>>
+        _registeredShortcuts = [];
+
     private bool _notificationScheduled;
+    private bool _disposed;
 
     /// <summary>Creates an instance of <see cref="ShortcutRegistry"/>.</summary>
     public ShortcutRegistry()
@@ -852,21 +842,27 @@ public class ShortcutRegistry : ChangeNotifier
         }
     }
 
+    public override void Dispose()
+    {
+        base.Dispose();
+        _disposed = true;
+    }
 
+    /// <summary>
+    /// The combined shortcut bindings from all contexts that this registry is keeping. Later registrations win
+    /// over earlier ones with an equal activator.
+    /// </summary>
     public IReadOnlyDictionary<ShortcutActivator, Intent> Shortcuts
     {
         get
         {
+            Debug.Assert(DebugAssertNotDisposed(this));
             var combined = new Dictionary<ShortcutActivator, Intent>();
-            foreach (IReadOnlyDictionary<ShortcutActivator, Intent> entry in _entries.Values)
+            foreach ((_, IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts) in _registeredShortcuts)
             {
-                foreach ((ShortcutActivator activator, Intent intent) in entry)
+                foreach ((ShortcutActivator activator, Intent intent) in shortcuts)
                 {
-                    if (!combined.TryAdd(activator, intent))
-                    {
-                        throw new InvalidOperationException(
-                            $"A shortcut for {activator.DebugDescribeKeys()} is registered more than once.");
-                    }
+                    combined[activator] = intent;
                 }
             }
 
@@ -874,71 +870,147 @@ public class ShortcutRegistry : ChangeNotifier
         }
     }
 
-    public ShortcutRegistryEntry AddAll(IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
+    /// <summary>Adds all the given shortcut bindings to this registry and returns an entry to manage them.</summary>
+    public ShortcutRegistryEntry AddAll(IReadOnlyDictionary<ShortcutActivator, Intent> value)
     {
-        ArgumentNullException.ThrowIfNull(shortcuts);
+        Debug.Assert(DebugAssertNotDisposed(this));
+        DebugAssertions.Assert(value.Count > 0, "Cannot register an empty map of shortcuts");
         var entry = new ShortcutRegistryEntry(this);
-        _entries.Add(entry, shortcuts);
+        _registeredShortcuts.Add(new(entry, value));
+        Debug.Assert(DebugCheckForDuplicates());
         NotifyListenersNextFrame();
         return entry;
     }
 
+    // Subscriber notification has to happen in the next frame because shortcuts are often registered that affect
+    // things in the overlay or different parts of the tree, and so can cause build ordering issues if
+    // notifications happen during the build. The _notificationScheduled check makes sure we only notify once per
+    // frame.
+    private void NotifyListenersNextFrame()
+    {
+        if (!_notificationScheduled)
+        {
+            SchedulerBinding.Instance.AddPostFrameCallback(
+                _ =>
+                {
+                    _notificationScheduled = false;
+                    if (!_disposed)
+                    {
+                        NotifyListeners();
+                    }
+                },
+                debugLabel: "ShortcutRegistry.notifyListeners");
+            _notificationScheduled = true;
+        }
+    }
+
+    /// <summary>Returns the <see cref="ShortcutRegistry"/> that belongs to the <see cref="ShortcutRegistrar"/>
+    /// which most tightly encloses the given context.</summary>
     public static ShortcutRegistry Of(BuildContext context)
     {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "ShortcutRegistry.Of() requires a ShortcutRegistrar ancestor.");
-    }
-
-    public static ShortcutRegistry? MaybeOf(BuildContext context)
-    {
-        return context.DependOnInheritedWidgetOfExactType<ShortcutRegistrarScope>()?.Registry;
-    }
-
-    public override void Dispose()
-    {
-        _entries.Clear();
-        base.Dispose();
-    }
-
-    internal void ReplaceAll(
-        ShortcutRegistryEntry entry,
-        IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
-    {
-        ArgumentNullException.ThrowIfNull(shortcuts);
-        if (!_entries.ContainsKey(entry))
+        ShortcutRegistrarScope? inherited = context.DependOnInheritedWidgetOfExactType<ShortcutRegistrarScope>();
+        if (Constants.KDebugMode && inherited is null)
         {
-            throw new InvalidOperationException("The shortcut registry entry is no longer registered.");
+            throw new FlutterError(
+                $"Unable to find a {nameof(ShortcutRegistrar)} widget in the context.\n"
+                + $"{nameof(ShortcutRegistrar)}.of() was called with a context that does not contain a "
+                + $"{nameof(ShortcutRegistrar)} widget.\n"
+                + $"No {nameof(ShortcutRegistrar)} ancestor could be found starting from the context that was "
+                + $"passed to {nameof(ShortcutRegistrar)}.of().\n"
+                + "The context used was:\n"
+                + $"  {context}");
         }
 
-        _entries[entry] = shortcuts;
+        return inherited!.Registry;
+    }
+
+    /// <summary>As <see cref="Of"/>, but returns null when there is no <see cref="ShortcutRegistrar"/>.</summary>
+    public static ShortcutRegistry? MaybeOf(BuildContext context) =>
+        context.DependOnInheritedWidgetOfExactType<ShortcutRegistrarScope>()?.Registry;
+
+    // Replaces all the shortcuts associated with the given entry from this registry.
+    internal void ReplaceAll(ShortcutRegistryEntry entry, IReadOnlyDictionary<ShortcutActivator, Intent> value)
+    {
+        Debug.Assert(DebugAssertNotDisposed(this));
+        Debug.Assert(DebugCheckEntryIsValid(entry));
+        int index = IndexOf(entry);
+        if (index < 0)
+        {
+            _registeredShortcuts.Add(new(entry, value));
+        }
+        else
+        {
+            _registeredShortcuts[index] = new(entry, value);
+        }
+
+        Debug.Assert(DebugCheckForDuplicates());
         NotifyListenersNextFrame();
     }
 
-    internal void Remove(ShortcutRegistryEntry entry)
+    // Removes all the shortcuts associated with the given entry from this registry.
+    internal void DisposeEntry(ShortcutRegistryEntry entry)
     {
-        if (_entries.Remove(entry))
+        Debug.Assert(DebugCheckEntryIsValid(entry));
+        int index = IndexOf(entry);
+        if (index >= 0)
         {
+            _registeredShortcuts.RemoveAt(index);
             NotifyListenersNextFrame();
         }
     }
 
-    private void NotifyListenersNextFrame()
+    private int IndexOf(ShortcutRegistryEntry entry) =>
+        _registeredShortcuts.FindIndex(registered => ReferenceEquals(registered.Key, entry));
+
+    private bool DebugCheckEntryIsValid(ShortcutRegistryEntry entry)
     {
-        if (_notificationScheduled)
+        if (IndexOf(entry) >= 0)
         {
-            return;
+            return true;
         }
 
-        _notificationScheduled = true;
-        SchedulerBinding.Instance.AddPostFrameCallback(_ =>
+        if (ReferenceEquals(entry.Registry, this))
         {
-            _notificationScheduled = false;
-            NotifyListeners();
-        });
+            throw new FlutterError(
+                $"entry {Diagnostics.DescribeIdentity(entry)} is invalid.\n"
+                + "The entry has already been disposed of. Tokens are not valid after "
+                + "dispose is called on them, and should no longer be used.");
+        }
+
+        throw new FlutterError(
+            $"Foreign entry {Diagnostics.DescribeIdentity(entry)} used.\n"
+            + "This entry was not created by this registry, it was created by "
+            + $"{Diagnostics.DescribeIdentity(entry.Registry)}, and should be used with that "
+            + "registry instead.");
+    }
+
+    private bool DebugCheckForDuplicates()
+    {
+        var previous = new Dictionary<ShortcutActivator, ShortcutRegistryEntry>();
+        foreach ((ShortcutRegistryEntry entry, IReadOnlyDictionary<ShortcutActivator, Intent> shortcuts)
+                 in _registeredShortcuts)
+        {
+            foreach (ShortcutActivator shortcut in shortcuts.Keys)
+            {
+                if (previous.TryGetValue(shortcut, out ShortcutRegistryEntry? previousEntry))
+                {
+                    throw new FlutterError(
+                        $"{nameof(ShortcutRegistry)}: Received a duplicate registration for the "
+                        + $"shortcut {shortcut} in {Diagnostics.DescribeIdentity(entry)} and {previousEntry}.");
+                }
+
+                previous[shortcut] = entry;
+            }
+        }
+
+        return true;
     }
 }
 
+/// <summary>
+/// A widget that holds a <see cref="ShortcutRegistry"/> which allows descendants to add, remove, or replace
+/// shortcuts.
+/// </summary>
 public class ShortcutRegistrar : StatefulWidget
 {
     public ShortcutRegistrar(Widget child, Key? key = null) : base(key)
@@ -955,33 +1027,34 @@ public class ShortcutRegistrar : StatefulWidget
         private readonly ShortcutRegistry _registry = new();
         private readonly ShortcutManager _manager = new();
 
-        private ShortcutRegistrar Current => (ShortcutRegistrar)StateWidget;
-
         public override void InitState()
         {
-            _registry.AddListener(HandleShortcutsChanged);
-            HandleShortcutsChanged();
+            base.InitState();
+            _registry.AddListener(ShortcutsChanged);
         }
 
-        public override Widget Build(BuildContext context)
+        private void ShortcutsChanged()
         {
-            return new Shortcuts(
-                manager: _manager,
-                child: new ShortcutRegistrarScope(_registry, Current.Child));
+            // This shouldn't need to update the widget, and avoids calling SetState during build.
+            _manager.Shortcuts = _registry.Shortcuts;
         }
 
         public override void Dispose()
         {
-            _registry.RemoveListener(HandleShortcutsChanged);
+            _registry.RemoveListener(ShortcutsChanged);
             _registry.Dispose();
             _manager.Dispose();
-
             base.Dispose();
         }
 
-        private void HandleShortcutsChanged()
+        public override Widget Build(BuildContext context)
         {
-            _manager.Shortcuts = _registry.Shortcuts;
+            return new ShortcutRegistrarScope(
+                registry: _registry,
+                child: new Shortcuts(
+                    manager: _manager,
+                    debugLabel: "<Shortcut Registrar>",
+                    child: Widget.Child));
         }
     }
 }

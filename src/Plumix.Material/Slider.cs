@@ -2375,7 +2375,7 @@ internal sealed record SliderDefaultsM2 : SliderThemeData
     public override Color? OverlayColor => _colors.Primary.WithOpacity(0.12);
 
     public override TextStyle? ValueIndicatorTextStyle =>
-        Theme.Of(_context).TextTheme.BodyLarge.CopyWith(color: _colors.OnPrimary);
+        Theme.Of(_context).TextTheme.BodyLarge!.CopyWith(color: _colors.OnPrimary);
 
     public override Color? ValueIndicatorColor
     {
@@ -2459,7 +2459,7 @@ internal sealed record SliderDefaultsM3Year2023 : SliderThemeData
     });
 
     public override TextStyle? ValueIndicatorTextStyle =>
-        Theme.Of(_context).TextTheme.LabelMedium.CopyWith(color: _colors.OnPrimary);
+        Theme.Of(_context).TextTheme.LabelMedium!.CopyWith(color: _colors.OnPrimary);
 
     public override Color? ValueIndicatorColor => _colors.Primary;
 
@@ -2537,7 +2537,7 @@ internal sealed record SliderDefaultsM3 : SliderThemeData
         return Colors.Transparent;
     });
 
-    public override TextStyle? ValueIndicatorTextStyle => Theme.Of(_context).TextTheme.LabelLarge.CopyWith(
+    public override TextStyle? ValueIndicatorTextStyle => Theme.Of(_context).TextTheme.LabelLarge!.CopyWith(
         color: _colors.OnInverseSurface);
 
     public override Color? ValueIndicatorColor => _colors.InverseSurface;

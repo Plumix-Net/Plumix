@@ -14,6 +14,24 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `AnimatedIcon` keeps a fractional opacity and paints with the canvas calls of Flutter (`animated_icons.dart`).
 - Fixed: `AdaptiveTextSelectionToolbar` takes null children and buttons (`adaptive_text_selection_toolbar.dart`).
 - Fixed: `CupertinoPicker` semantics keep the current item when the scroll controller is replaced (`picker.dart`).
+- Breaking: `SearchDelegate` re-ported: abstract `BuildLeading`/`BuildActions`, no `IsActive` (search.dart)
+- Breaking: `SearchDelegate.Close(context, result)`, `ShowResults(context)` only (search.dart)
+- Fixed: Escape in a search page pops it with the Dart `_pop`; `maintainState` reaches the route (search.dart)
+- Breaking: the styles of `TextTheme` are nullable, null means not set; no `MaterialTextTheme` (text_theme.dart)
+- Breaking: `Typography(black, white, …)` with five themes is private, use `CopyWith` (typography.dart)
+- Fixed: `TextTheme.Merge`/`Lerp` keep unset styles null (text_theme.dart)
+- Fixed: `NavigationRailThemeData` and `ButtonThemeData` report no unset properties (navigation_rail_theme.dart)
+- Fixed: an invalid `contrastLevel` is an assertion, checked with a tolerance (color_scheme.dart)
+- Breaking: `CharacterActivator` compares by identity, as in Dart (shortcuts.dart)
+- Fixed: `ShortcutRegistry` asserts duplicates and stale entries only in debug; the last binding wins (shortcuts.dart)
+- Fixed: `MenuAnchor`, `MenuBar` and the menu buttons are a strict port: focus, hover, closing (menu_anchor.dart)
+- Breaking: `MenuAnchor.AlignmentOffset` is `Offset?`; menu buttons validate no arguments (menu_anchor.dart)
+- Fixed: menu accelerators and shortcut labels follow the target platform, not `ThemeData.Platform` (menu_anchor.dart)
+- Fixed: `DropdownMenu` asserts its arguments; `MenuHeight` lifts the maximum menu width (dropdown_menu.dart)
+- Breaking: `ThemeData.Adaptations` is `AdaptationMap`, as in Dart (theme_data.dart)
+- Breaking: `FloatingLabelAlignment` is a class with `Start` and `Center`, as in Dart (input_decorator.dart)
+- Fixed: `InputDecorator` asserts slot conflicts and unbounded width, describes its slots (input_decorator.dart)
+- Fixed: the `InputDecorator` border paints from its animations without rebuilding (input_decorator.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

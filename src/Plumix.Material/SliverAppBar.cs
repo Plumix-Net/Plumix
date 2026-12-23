@@ -971,10 +971,10 @@ internal sealed class MediumScrollUnderFlexibleConfig(BuildContext context) : Sc
     private readonly ThemeData _theme = Theme.Of(context);
 
     public override TextStyle? CollapsedTextStyle =>
-        _theme.TextTheme.TitleLarge.Apply(color: _theme.ColorScheme.OnSurface);
+        _theme.TextTheme.TitleLarge!.Apply(color: _theme.ColorScheme.OnSurface);
 
     public override TextStyle? ExpandedTextStyle =>
-        _theme.TextTheme.HeadlineSmall.Apply(color: _theme.ColorScheme.OnSurface);
+        _theme.TextTheme.HeadlineSmall!.Apply(color: _theme.ColorScheme.OnSurface);
 
     public override EdgeInsetsGeometry ExpandedTitlePadding => EdgeInsets.FromLTRB(16, 0, 16, 20);
 }
@@ -988,10 +988,10 @@ internal sealed class LargeScrollUnderFlexibleConfig(BuildContext context) : Scr
     private readonly ThemeData _theme = Theme.Of(context);
 
     public override TextStyle? CollapsedTextStyle =>
-        _theme.TextTheme.TitleLarge.Apply(color: _theme.ColorScheme.OnSurface);
+        _theme.TextTheme.TitleLarge!.Apply(color: _theme.ColorScheme.OnSurface);
 
     public override TextStyle? ExpandedTextStyle =>
-        _theme.TextTheme.HeadlineMedium.Apply(color: _theme.ColorScheme.OnSurface);
+        _theme.TextTheme.HeadlineMedium!.Apply(color: _theme.ColorScheme.OnSurface);
 
     public override EdgeInsetsGeometry ExpandedTitlePadding => EdgeInsets.FromLTRB(16, 0, 16, 28);
 }

@@ -282,7 +282,7 @@ public sealed class MaterialSnackBarTests : IDisposable
             SnackBarTheme = new SnackBarThemeData(
                 backgroundColor: Colors.Purple,
                 actionTextColor: Colors.Gold,
-                contentTextStyle: ThemeData.Light.TextTheme.BodyMedium.CopyWith(
+                contentTextStyle: ThemeData.Light.TextTheme.BodyMedium!.CopyWith(
                     color: Colors.Orange,
                     fontSize: 18),
                 elevation: 0,

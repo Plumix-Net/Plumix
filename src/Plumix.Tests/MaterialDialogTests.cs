@@ -138,10 +138,10 @@ public sealed class MaterialDialogTests : IDisposable
         Assert.Single(FindDescendants<RenderOverflowBar>(harness.RenderView));
         ThemeData localizedTheme = ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021);
         Assert.Equal(
-            localizedTheme.TextTheme.HeadlineSmall.FontSize,
+            localizedTheme.TextTheme.HeadlineSmall!.FontSize,
             FindParagraph(harness.RenderView, "Title")!.FontSize);
         Assert.Equal(
-            localizedTheme.TextTheme.BodyMedium.FontSize,
+            localizedTheme.TextTheme.BodyMedium!.FontSize,
             FindParagraph(harness.RenderView, "Content")!.FontSize);
         Assert.Contains(
             FindDescendants<RenderPadding>(harness.RenderView),
@@ -260,10 +260,10 @@ public sealed class MaterialDialogTests : IDisposable
             value.Padding == EdgeInsets.Symmetric(horizontal: 24, vertical: 8)));
         ThemeData localizedTheme = ThemeData.Localize(ThemeData.Light, Typography.EnglishLike2021);
         Assert.Equal(
-            localizedTheme.TextTheme.TitleLarge.FontSize,
+            localizedTheme.TextTheme.TitleLarge!.FontSize,
             FindParagraph(harness.RenderView, "Choose account")!.FontSize);
         Assert.Equal(
-            localizedTheme.TextTheme.BodyMedium.FontSize,
+            localizedTheme.TextTheme.BodyMedium!.FontSize,
             FindParagraph(harness.RenderView, "Personal")!.FontSize);
         Assert.NotNull(FindSemantics(semantics, node =>
             HasLabelPart(node, "Dialog")
@@ -275,8 +275,8 @@ public sealed class MaterialDialogTests : IDisposable
     [Fact]
     public void SimpleDialog_TextScaleAndThemeOverridesFollowSourcePrecedence()
     {
-        var titleStyle = ThemeData.Light.TextTheme.TitleLarge.CopyWith(fontSize: 30, color: Colors.Purple);
-        var contentStyle = ThemeData.Light.TextTheme.BodyMedium.CopyWith(fontSize: 18, color: Colors.Green);
+        var titleStyle = ThemeData.Light.TextTheme.TitleLarge!.CopyWith(fontSize: 30, color: Colors.Purple);
+        var contentStyle = ThemeData.Light.TextTheme.BodyMedium!.CopyWith(fontSize: 18, color: Colors.Green);
         using var harness = new WidgetRenderHarness(Wrap(
             ThemeData.Light,
             new DialogTheme(

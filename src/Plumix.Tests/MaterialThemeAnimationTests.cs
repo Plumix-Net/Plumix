@@ -32,8 +32,8 @@ public sealed class MaterialThemeAnimationTests : IDisposable
         var begin = new ThemeData(
             brightness: Brightness.Light,
             primaryColor: Color.FromARGB(255, 0, 20, 40),
-            textTheme: new MaterialTextTheme(
-                bodyMedium: MaterialTextTheme.DefaultBodyMedium.CopyWith(fontSize: 10)),
+            textTheme: new TextTheme(
+                bodyMedium: ThemeData.Fallback.TextTheme.BodyMedium!.CopyWith(fontSize: 10)),
             iconTheme: new IconThemeData(Color: Colors.Black, Size: 16),
             visualDensity: new VisualDensity(-2, 0),
             useMaterial3: false,
@@ -46,8 +46,8 @@ public sealed class MaterialThemeAnimationTests : IDisposable
         var end = new ThemeData(
             brightness: Brightness.Dark,
             primaryColor: Color.FromARGB(255, 100, 120, 140),
-            textTheme: new MaterialTextTheme(
-                bodyMedium: MaterialTextTheme.DefaultBodyMedium.CopyWith(fontSize: 20)),
+            textTheme: new TextTheme(
+                bodyMedium: ThemeData.Fallback.TextTheme.BodyMedium!.CopyWith(fontSize: 20)),
             iconTheme: new IconThemeData(Color: Colors.White, Size: 24),
             visualDensity: new VisualDensity(2, 4),
             useMaterial3: true,
@@ -66,7 +66,7 @@ public sealed class MaterialThemeAnimationTests : IDisposable
         Assert.NotSame(end, ThemeData.Lerp(begin, end, 1.0));
         ColorMatchers.AssertSameColorAs(Color.FromARGB(255, 25, 45, 65), firstHalf.PrimaryColor);
         Assert.Equal(Color.FromARGB(255, 50, 70, 90), midpoint.PrimaryColor);
-        Assert.Equal(15, midpoint.TextTheme.BodyMedium.FontSize);
+        Assert.Equal(15, midpoint.TextTheme.BodyMedium!.FontSize);
         Assert.Equal(20, midpoint.IconTheme.Size);
         Assert.Equal(new VisualDensity(0, 2), midpoint.VisualDensity);
         Assert.Equal(Brightness.Light, firstHalf.Brightness);

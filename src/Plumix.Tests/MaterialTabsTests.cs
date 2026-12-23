@@ -489,7 +489,7 @@ public sealed class MaterialTabsTests
         Assert.False(painter.ShowDivider);
 
         TextStyle selected = SelectedLabelStyle(harness.RenderView);
-        Assert.Equal(theme.PrimaryTextTheme.BodyLarge.Color, selected.Color);
+        Assert.Equal(theme.PrimaryTextTheme.BodyLarge!.Color, selected.Color);
     }
 
     [Fact]

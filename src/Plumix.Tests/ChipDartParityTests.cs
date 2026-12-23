@@ -700,7 +700,7 @@ public sealed class ChipDartParityTests : IDisposable
         ChipThemeData defaultTheme = ChipThemeData.FromDefaults(
             brightness: Brightness.Light,
             secondaryColor: MaterialColors.Blue,
-            labelStyle: new ThemeData().TextTheme.BodyLarge);
+            labelStyle: new ThemeData().TextTheme.BodyLarge!);
         bool value = false;
 
         void Build(ChipThemeData chipTheme, bool isSelectable = true)

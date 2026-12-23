@@ -36,7 +36,7 @@ public sealed class BannerDemoPage : StatefulWidget
                 ? new MaterialBannerThemeData(
                     BackgroundColor: new Color(0xFFFCE4EC),
                     DividerColor: new Color(0xFFAD1457),
-                    ContentTextStyle: ambientTheme.TextTheme.BodyMedium.CopyWith(
+                    ContentTextStyle: ambientTheme.TextTheme.BodyMedium!.CopyWith(
                         color: new Color(0xFF880E4F)),
                     Elevation: 2)
                 : new MaterialBannerThemeData();

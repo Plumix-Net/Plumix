@@ -58,9 +58,9 @@ public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
     private static Finder FindOverflowBar() =>
         Find.Ancestor(of: Find.ByType<OverflowBar>(), matching: Find.ByType<Padding>()).First;
 
-    private static readonly ThemeData Material3Theme = new ThemeData(brightness: Brightness.Dark);
+    private static ThemeData Material3Theme => new ThemeData(brightness: Brightness.Dark);
 
-    private static readonly ThemeData Material2Theme = new ThemeData(useMaterial3: false, brightness: Brightness.Dark);
+    private static ThemeData Material2Theme => new ThemeData(useMaterial3: false, brightness: Brightness.Dark);
 
     [Fact(DisplayName = "Dialog is scrollable")]
     public void DialogIsScrollable()

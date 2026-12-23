@@ -67,8 +67,8 @@ public class CircleAvatar : StatelessWidget
         var effectiveForegroundColor = ForegroundColor
                                        ?? (theme.UseMaterial3 ? theme.ColorScheme.OnPrimaryContainer : null);
         var effectiveTextStyle = theme.UseMaterial3
-            ? theme.TextTheme.TitleMedium
-            : theme.PrimaryTextTheme.TitleMedium;
+            ? theme.TextTheme.TitleMedium!
+            : theme.PrimaryTextTheme.TitleMedium!;
         var textStyle = effectiveTextStyle.CopyWith(color: effectiveForegroundColor);
         var effectiveBackgroundColor = BackgroundColor
                                        ?? (theme.UseMaterial3 ? theme.ColorScheme.PrimaryContainer : null);

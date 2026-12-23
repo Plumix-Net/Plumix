@@ -2454,7 +2454,7 @@ internal sealed record RangeSliderDefaultsM2 : SliderThemeData
     public override Color? OverlayColor => Scheme.Primary.WithOpacity(0.12);
 
     public override TextStyle? ValueIndicatorTextStyle =>
-        Plumix.Material.Theme.Of(_context).TextTheme.BodyLarge.CopyWith(color: Scheme.OnPrimary);
+        Plumix.Material.Theme.Of(_context).TextTheme.BodyLarge!.CopyWith(color: Scheme.OnPrimary);
 
     public override Color? ValueIndicatorColor => Scheme.Primary;
 
@@ -2529,7 +2529,7 @@ internal sealed record RangeSliderDefaultsM3 : SliderThemeData
     public override Color? OverlayColor => Scheme.Primary.WithOpacity(0.12);
 
     public override TextStyle? ValueIndicatorTextStyle =>
-        Plumix.Material.Theme.Of(_context).TextTheme.LabelLarge.CopyWith(color: Scheme.OnInverseSurface);
+        Plumix.Material.Theme.Of(_context).TextTheme.LabelLarge!.CopyWith(color: Scheme.OnInverseSurface);
 
     public override Color? ValueIndicatorColor => Scheme.InverseSurface;
 

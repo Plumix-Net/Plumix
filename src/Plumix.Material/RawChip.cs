@@ -516,7 +516,7 @@ internal sealed class RawChipState : State<RawChip>
                                              secondaryColor: brightness == Brightness.Dark
                                                  ? Colors.TealAccent.Shade200
                                                  : theme.PrimaryColor,
-                                             labelStyle: theme.TextTheme.BodyLarge));
+                                             labelStyle: theme.TextTheme.BodyLarge!));
         TextDirection? textDirection = Directionality.MaybeOf(context);
         OutlinedBorder resolvedShape = GetShape(chipTheme, chipDefaults);
 

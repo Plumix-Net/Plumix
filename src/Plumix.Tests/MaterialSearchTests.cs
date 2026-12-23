@@ -650,13 +650,13 @@ public sealed class MaterialSearchTests : IDisposable
         harness.Pump(new Size(640, 420));
 
         Assert.Equal(AnimationStatus.Completed, searchDelegate.TransitionAnimation.Status);
-        Assert.True(searchDelegate.IsActive);
+        Assert.NotNull(searchDelegate.Route);
         Assert.Equal("wi", searchDelegate.Query);
         Assert.NotNull(FindParagraph(harness.RenderView, "Suggestions: wi"));
         Assert.NotNull(FindParagraph(harness.RenderView, "Leading"));
         Assert.NotNull(FindParagraph(harness.RenderView, "Action"));
 
-        searchDelegate.ShowResults();
+        searchDelegate.ShowResults(state.Context);
         harness.Pump(new Size(640, 420));
         Assert.Equal(AnimationStatus.Completed, searchDelegate.TransitionAnimation.Status);
         Assert.NotNull(FindParagraph(harness.RenderView, "Results: wi"));
@@ -665,7 +665,7 @@ public sealed class MaterialSearchTests : IDisposable
         harness.Pump(new Size(640, 420));
         Assert.NotNull(FindParagraph(harness.RenderView, "Results: widget"));
 
-        searchDelegate.Close("Widget");
+        searchDelegate.Close(state.Context, "Widget");
         Assert.Equal(AnimationStatus.Reverse, searchDelegate.TransitionAnimation.Status);
         AnimationPump.Prime();
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.4));
@@ -673,7 +673,7 @@ public sealed class MaterialSearchTests : IDisposable
 
         Assert.Equal(AnimationStatus.Dismissed, searchDelegate.TransitionAnimation.Status);
         Assert.Equal("Widget", await state.Result);
-        Assert.False(searchDelegate.IsActive);
+        Assert.Null(searchDelegate.Route);
     }
 
     // Flutter: 'search_test.dart: Can close search with escape button and return null'
@@ -691,7 +691,7 @@ public sealed class MaterialSearchTests : IDisposable
         AnimationPump.Prime();
         SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(AnimationPump.CurrentSeconds + 0.4));
         harness.Pump(new Size(640, 420));
-        Assert.True(searchDelegate.IsActive);
+        Assert.NotNull(searchDelegate.Route);
 
         // The search page's own focus node, hosted by the field, handles the key.
         Assert.True(FocusManager.Instance.HandleKeyEvent(KeySim.Down(LogicalKeyboardKey.Escape)));
@@ -702,7 +702,7 @@ public sealed class MaterialSearchTests : IDisposable
 
         Assert.Equal(AnimationStatus.Dismissed, searchDelegate.TransitionAnimation.Status);
         Assert.Null(await state.Result);
-        Assert.False(searchDelegate.IsActive);
+        Assert.Null(searchDelegate.Route);
     }
 
     [Fact]
@@ -757,9 +757,9 @@ public sealed class MaterialSearchTests : IDisposable
         Assert.True(searchDelegate.EnableSuggestions);
 
         searchDelegate.Query = "query";
-        Assert.Equal(TextSelection.Collapsed(5), searchDelegate.QueryController.Selection);
+        Assert.Equal(TextSelection.Collapsed(5), searchDelegate.QueryTextController.Selection);
         searchDelegate.Query = string.Empty;
-        Assert.Equal(TextSelection.Collapsed(0), searchDelegate.QueryController.Selection);
+        Assert.Equal(TextSelection.Collapsed(0), searchDelegate.QueryTextController.Selection);
 
         ThemeData? resolved = null;
         using var harness = new WidgetRenderHarness(Wrap(
@@ -782,10 +782,10 @@ public sealed class MaterialSearchTests : IDisposable
         Assert.Equal(InputBorder.None, resolved.InputDecorationTheme.Border);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SearchDelegate_ValidatesFieldStyleDecorationExclusivity()
     {
-        Assert.Throws<ArgumentException>(() => new TestSearchDelegate(
+        Assert.Throws<AssertionError>(() => new TestSearchDelegate(
             searchFieldStyle: new TextStyle(FontSize: 16),
             searchFieldDecorationTheme: new InputDecorationThemeData()));
     }

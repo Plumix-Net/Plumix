@@ -1004,7 +1004,7 @@ public class TextField : StatefulWidget
                 Widget.Style,
                 StatesController.Value);
             TextStyle style = GetInputStyleForState(
-                theme.UseMaterial3 ? theme.TextTheme.BodyLarge : theme.TextTheme.TitleMedium).Merge(providedStyle);
+                theme.UseMaterial3 ? theme.TextTheme.BodyLarge! : theme.TextTheme.TitleMedium!).Merge(providedStyle);
             Brightness keyboardAppearance = Widget.KeyboardAppearance ?? theme.Brightness;
             TextEditingController controller = EffectiveController;
             FocusNode focusNode = EffectiveFocusNode;
@@ -1277,16 +1277,16 @@ public class TextField : StatefulWidget
         private TextStyle M2StateInputStyle(ThemeData theme) => new(
             Color: StatesController.Value.Contains(WidgetState.Disabled)
                 ? theme.DisabledColor
-                : theme.TextTheme.TitleMedium.Color);
+                : theme.TextTheme.TitleMedium!.Color);
 
         // Dart's generated `_m3StateInputStyle`.
         private TextStyle M3StateInputStyle(ThemeData theme) => new(
             Color: StatesController.Value.Contains(WidgetState.Disabled)
-                ? theme.TextTheme.BodyLarge.Color?.WithOpacity(0.38)
-                : theme.TextTheme.BodyLarge.Color);
+                ? theme.TextTheme.BodyLarge!.Color?.WithOpacity(0.38)
+                : theme.TextTheme.BodyLarge!.Color);
 
         // Dart's `_m2CounterErrorStyle` and `_m3CounterErrorStyle`, which are the same.
         private static TextStyle CounterErrorStyle(ThemeData theme) =>
-            theme.TextTheme.BodySmall.CopyWith(color: theme.ColorScheme.Error);
+            theme.TextTheme.BodySmall!.CopyWith(color: theme.ColorScheme.Error);
     }
 }

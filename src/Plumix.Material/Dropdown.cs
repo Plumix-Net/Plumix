@@ -1140,7 +1140,7 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
         var widget = CurrentWidget;
         var theme = Theme.Of(context);
-        TextStyle textStyle = widget.Style ?? theme.TextTheme.TitleMedium;
+        TextStyle textStyle = widget.Style ?? theme.TextTheme.TitleMedium!;
         Orientation newOrientation = GetOrientation(context);
         _lastOrientation ??= newOrientation;
         if (newOrientation != _lastOrientation)
@@ -1417,8 +1417,8 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
     private double DenseButtonHeight(BuildContext context, TextStyle textStyle)
     {
         var theme = Theme.Of(context);
-        double fontSize = textStyle.FontSize ?? theme.TextTheme.TitleMedium.FontSize ?? 16.0;
-        double lineHeight = textStyle.Height ?? theme.TextTheme.TitleMedium.Height ?? 1.0;
+        double fontSize = textStyle.FontSize ?? theme.TextTheme.TitleMedium!.FontSize ?? 16.0;
+        double lineHeight = textStyle.Height ?? theme.TextTheme.TitleMedium!.Height ?? 1.0;
         double scaledFontSize = MediaQuery.TextScalerOf(context).Scale(fontSize * lineHeight);
         return Math.Max(scaledFontSize, Math.Max(CurrentWidget.IconSize, DropdownConstants.DenseButtonHeight));
     }
@@ -1488,7 +1488,7 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
             selectedIndex: _selectedIndex ?? 0,
             elevation: widget.Elevation,
             capturedThemes: InheritedTheme.Capture(Context, navigator.Context),
-            style: widget.Style ?? Theme.Of(Context).TextTheme.TitleMedium,
+            style: widget.Style ?? Theme.Of(Context).TextTheme.TitleMedium!,
             barrierLabel: MaterialLocalizations.Of(Context).ModalBarrierDismissLabel,
             itemHeight: widget.ItemHeight,
             menuWidth: widget.MenuWidth,

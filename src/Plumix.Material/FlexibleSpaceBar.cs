@@ -154,8 +154,8 @@ internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
             if (opacity > 0.0)
             {
                 TextStyle baseStyle = theme.UseMaterial3
-                    ? theme.TextTheme.TitleLarge
-                    : theme.PrimaryTextTheme.TitleLarge;
+                    ? theme.TextTheme.TitleLarge!
+                    : theme.PrimaryTextTheme.TitleLarge!;
                 TextStyle titleStyle = baseStyle.CopyWith(color: baseStyle.Color!.WithOpacity(opacity));
                 bool effectiveCenterTitle = GetEffectiveCenterTitle(widget, theme);
                 double leadingPadding = (settings.HasLeading ?? true) ? 72.0 : 0.0;

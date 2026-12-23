@@ -725,7 +725,7 @@ public sealed record ThemeData : IDiagnosticable
         PageTransitionsTheme = pageTransitionsTheme ?? new PageTransitionsTheme();
         CupertinoOverrideTheme = cupertinoOverrideTheme?.NoDefault();
         Extensions = CreateExtensionMap(extensions);
-        Adaptations = CreateAdaptationMap(adaptations);
+        AdaptationMap = CreateAdaptationMap(adaptations);
         VisualDensity = visualDensity ?? VisualDensity.DefaultDensityForPlatform(Platform);
     }
 
@@ -918,7 +918,7 @@ public sealed record ThemeData : IDiagnosticable
             : null;
     }
 
-    public IReadOnlyDictionary<Type, Adaptation> Adaptations { get; init; }
+    public IReadOnlyDictionary<Type, Adaptation> AdaptationMap { get; init; }
 
     /// <summary>Dart's `Diagnosticable.toStringShort`.</summary>
     public string ToStringShort() => Diagnostics.DescribeIdentity(this);
@@ -949,8 +949,8 @@ public sealed record ThemeData : IDiagnosticable
 
         properties.Add(new IterableProperty<Adaptation>(
             "adaptations",
-            Adaptations.Values,
-            defaultValue: defaultData.Adaptations.Values,
+            AdaptationMap.Values,
+            defaultValue: defaultData.AdaptationMap.Values,
             level: DiagnosticLevel.Debug));
         properties.Add(new DiagnosticsProperty<bool>(
             "applyElevationOverlayColor",
@@ -1368,7 +1368,7 @@ public sealed record ThemeData : IDiagnosticable
     /// Dart's `ThemeData.getAdaptation<T>()`.
     public Adaptation<T>? GetAdaptation<T>()
     {
-        return Adaptations.TryGetValue(typeof(T), out Adaptation? adaptation)
+        return AdaptationMap.TryGetValue(typeof(T), out Adaptation? adaptation)
             ? (Adaptation<T>)adaptation
             : null;
     }
@@ -1402,7 +1402,7 @@ public sealed record ThemeData : IDiagnosticable
                 ? CupertinoOverrideTheme
                 : cupertinoOverrideTheme.NoDefault(),
             Extensions = extensions is null ? Extensions : CreateExtensionMap(extensions),
-            Adaptations = adaptations is null ? Adaptations : CreateAdaptationMap(adaptations),
+            AdaptationMap = adaptations is null ? AdaptationMap : CreateAdaptationMap(adaptations),
         };
     }
 
@@ -1605,7 +1605,7 @@ public sealed record ThemeData : IDiagnosticable
             ButtonBarTheme = ButtonBarThemeData.Lerp(a.ButtonBarTheme, b.ButtonBarTheme, t)
                 ?? new ButtonBarThemeData(),
             Extensions = LerpExtensions(a.Extensions, b.Extensions, t),
-            Adaptations = t < 0.5 ? a.Adaptations : b.Adaptations,
+            AdaptationMap = t < 0.5 ? a.AdaptationMap : b.AdaptationMap,
         };
     }
 

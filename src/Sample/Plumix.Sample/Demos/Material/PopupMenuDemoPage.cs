@@ -36,7 +36,7 @@ public sealed class PopupMenuDemoPage : StatefulWidget
                         bottom: 4),
                     IconColor: new Color(0xFFE65100),
                     LabelTextStyle: WidgetStateProperty<TextStyle?>.ResolveWith(states =>
-                        Theme.Of(context).TextTheme.LabelLarge.CopyWith(
+                        Theme.Of(context).TextTheme.LabelLarge!.CopyWith(
                             color: states.Contains(WidgetState.Disabled)
                                 ? MaterialColors.Grey.Shade600.WithValues(alpha: 0.38)
                                 : new Color(0xFFE65100))))

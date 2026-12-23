@@ -31,7 +31,7 @@ public sealed class MaterialBadgeTests
                 Error = Colors.Crimson,
                 OnError = Colors.LightBlue,
             },
-            TextTheme = new MaterialTextTheme(
+            TextTheme = new TextTheme(
                 labelSmall: new TextStyle(FontSize: 9, FontWeight: FontWeight.Bold)),
         };
         using var harness = new WidgetRenderHarness(

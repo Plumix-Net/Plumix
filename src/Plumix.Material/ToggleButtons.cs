@@ -279,7 +279,7 @@ public class ToggleButtons : StatelessWidget
             (_, true) => SelectedColor ?? toggleButtonsTheme.SelectedColor ?? theme.ColorScheme.Primary,
             _ => Color ?? toggleButtonsTheme.Color ?? theme.ColorScheme.OnSurface.WithOpacity(0.87),
         };
-        TextStyle currentTextStyle = TextStyle ?? toggleButtonsTheme.TextStyle ?? theme.TextTheme.BodyMedium;
+        TextStyle currentTextStyle = TextStyle ?? toggleButtonsTheme.TextStyle ?? theme.TextTheme.BodyMedium!;
         BoxConstraints? currentConstraints = Constraints ?? toggleButtonsTheme.Constraints;
         Size minimumSize = currentConstraints?.Smallest ?? Size.Square(WidgetConstants.MinInteractiveDimension);
         Size? maximumSize = currentConstraints?.Biggest;

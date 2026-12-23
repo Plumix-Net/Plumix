@@ -302,7 +302,7 @@ public sealed record ButtonThemeData : IDiagnosticable
             "highlightColor", HighlightColor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new ColorProperty("splashColor", SplashColor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<ColorScheme?>(
-            "colorScheme", ColorScheme, defaultValue: defaultTheme.ColorScheme));
+            "colorScheme", ColorScheme, defaultValue: defaultTheme.ColorScheme ?? DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<MaterialTapTargetSize?>(
             "materialTapTargetSize", MaterialTapTargetSize, defaultValue: DiagnosticsDefaults.NullValue));
     }

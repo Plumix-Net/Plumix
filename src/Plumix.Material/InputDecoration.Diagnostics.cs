@@ -292,7 +292,6 @@ public sealed partial record InputDecoration
         null => "null",
         bool flag => flag ? "true" : "false",
         FloatingLabelBehavior behavior => $"FloatingLabelBehavior.{behavior.ToString().ToLowerInvariant()}",
-        FloatingLabelAlignment alignment => $"FloatingLabelAlignment.{alignment.ToString().ToLowerInvariant()}",
         TimeSpan duration => FormatDuration(duration),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
     };

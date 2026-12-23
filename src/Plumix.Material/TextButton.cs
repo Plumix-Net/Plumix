@@ -221,7 +221,7 @@ public class TextButton : ButtonStyleButton
 
     private static EdgeInsetsGeometry ScaledPaddingOf(BuildContext context, ThemeData theme)
     {
-        double effectiveTextScale = EffectiveTextScale(context, theme.TextTheme.LabelLarge.FontSize);
+        double effectiveTextScale = EffectiveTextScale(context, theme.TextTheme.LabelLarge!.FontSize);
         return ScaledPadding(
             theme.UseMaterial3
                 ? EdgeInsetsGeometry.Symmetric(horizontal: 12, vertical: 8)

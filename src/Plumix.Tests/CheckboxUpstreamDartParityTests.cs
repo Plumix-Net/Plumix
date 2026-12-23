@@ -16,7 +16,7 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CheckboxUpstreamDartParityTests : UpstreamDartTestBase
 {
-    private static readonly ThemeData ThemeValue = new ThemeData();
+    private static ThemeData ThemeValue => new ThemeData();
 
     [Fact(DisplayName = "Checkbox size is configurable by ThemeData.materialTapTargetSize")]
     public void CheckboxSizeIsConfigurableByThemeDataMaterialTapTargetSize()

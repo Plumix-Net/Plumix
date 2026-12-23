@@ -329,8 +329,7 @@ public sealed class InputDatePickerFormFieldDartParityTests : IDisposable
             of: Find.ByWidgetPredicate(w => w.GetType().Name == "BorderContainer"),
             matching: Find.ByWidgetPredicate(w => w is CustomPaint)));
         var inputBorderPainter = (InputBorderPainter)customPaint.ForegroundPainter!;
-        // Plumix's painter receives the border the `_InputBorderTween` evaluated to.
-        InputBorder actualBorder = inputBorderPainter.Border;
+        InputBorder actualBorder = inputBorderPainter.BorderValue();
         Color containerColor = inputBorderPainter.BlendedColor;
 
         // Border should match

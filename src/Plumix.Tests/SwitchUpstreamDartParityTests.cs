@@ -46,7 +46,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
                             : new SwitchTheme(data: switchThemeData, child: adaptiveSwitch)))));
     }
 
-    private static readonly ThemeData ThemeValue = new ThemeData();
+    private static ThemeData ThemeValue => new ThemeData();
 
     [Fact(DisplayName = "Switch can toggle on tap")]
     public void SwitchCanToggleOnTap()
