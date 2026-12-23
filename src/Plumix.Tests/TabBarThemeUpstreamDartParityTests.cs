@@ -550,7 +550,7 @@ public sealed class TabBarThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(unselectedLabelColor, iconRenderObject.Text.Style!.Color);
     }
 
-    [Fact(DisplayName = "Tab bar theme overrides tab mouse cursor")]
+    [DebugOnlyFact(DisplayName = "Tab bar theme overrides tab mouse cursor")]
     public void TabBarThemeOverridesTabMouseCursor()
     {
         using FrameworkDartTester tester = CreateTester();

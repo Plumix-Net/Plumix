@@ -1892,7 +1892,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         + "space.\n"
         + "Consider constraining the size of these widgets to allow room for the SnackBar to be visible.";
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBar position Snackbar with SnackBarBehavior.floating will assert when offset too "
             + "high by a large Scaffold.floatingActionButton")]
     public void SnackBarPositionSnackbarWithSnackBarBehaviorFloatingWillAssertOffsetTooHighByLargeScaffoldFloat()
@@ -1927,7 +1927,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Null(tester.TakeException());
     }
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBar position Material2 - Snackbar with SnackBarBehavior.floating will assert when "
             + "offset too high by a large Scaffold.persistentFooterButtons")]
     public void SnackBarPositionMaterial2SnackbarWithSnackBarBehaviorFloatingWillAssertOffsetTooHighByLargeScaf()
@@ -1966,7 +1966,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(errorMessages.Contains(OffScreenMessage));
     }
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBar position Material2 - Snackbar with SnackBarBehavior.floating will assert when "
             + "offset too high by a large Scaffold.bottomNavigationBar")]
     public void SnackBarPositionMaterial2SnackbarWithSnackBarBehaviorFloatingWillAssertOffsetTooHighByLargeScaf2()
@@ -2403,7 +2403,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
                         actionOverflowThreshold: actionOverflowThreshold)),
                     child: new Text("X")))));
 
-    [Fact(DisplayName = "Setting SnackBarBehavior.fixed will still assert for margin")]
+    [DebugOnlyFact(DisplayName = "Setting SnackBarBehavior.fixed will still assert for margin")]
     public void SettingSnackBarBehaviorFixedWillStillAssertForMargin()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2419,7 +2419,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
             exception.Message);
     }
 
-    [Fact(DisplayName = "Default SnackBarBehavior will still assert for margin")]
+    [DebugOnlyFact(DisplayName = "Default SnackBarBehavior will still assert for margin")]
     public void DefaultSnackBarBehaviorWillStillAssertForMargin()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2434,7 +2434,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
             exception.Message);
     }
 
-    [Fact(DisplayName = "Setting SnackBarBehavior.fixed will still assert for width")]
+    [DebugOnlyFact(DisplayName = "Setting SnackBarBehavior.fixed will still assert for width")]
     public void SettingSnackBarBehaviorFixedWillStillAssertForWidth()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2450,7 +2450,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
             exception.Message);
     }
 
-    [Fact(DisplayName = "Default SnackBarBehavior will still assert for width")]
+    [DebugOnlyFact(DisplayName = "Default SnackBarBehavior will still assert for width")]
     public void DefaultSnackBarBehaviorWillStillAssertForWidth()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -2465,7 +2465,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
             exception.Message);
     }
 
-    [Theory(DisplayName = "SnackBar will assert for actionOverflowThreshold outside of 0-1 range")]
+    [DebugOnlyTheory(DisplayName = "SnackBar will assert for actionOverflowThreshold outside of 0-1 range")]
     [InlineData(-1.0)]
     [InlineData(-.0001)]
     [InlineData(1.000001)]
@@ -2641,7 +2641,7 @@ public sealed class SnackBarUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(disabledBackgroundColor, materialAfterDismissed.Color);
     }
 
-    [Fact(
+    [DebugOnlyFact(
         DisplayName = "SnackBarAction asserts when backgroundColor is a WidgetStateColor and "
             + "disabledBackgroundColor is also provided")]
     public void SnackBarActionAssertsBackgroundColorWidgetStateColorDisabledBackgroundColorAlsoProvided()

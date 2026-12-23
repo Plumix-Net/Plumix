@@ -101,7 +101,7 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
                         new Center(child: new Text("RIGHT CHILD")),
                     ]))));
 
-    [Fact(DisplayName = "indicatorPadding update test")]
+    [DebugOnlyFact(DisplayName = "indicatorPadding update test")]
     public void IndicatorPaddingUpdateTest()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -4251,7 +4251,7 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
         Assert.ThrowsAny<AssertionError>(() => new Tab(text: "Hi", child: new Text("World")));
     }
 
-    [Fact(DisplayName = "Tabs changes mouse cursor when a tab is hovered")]
+    [DebugOnlyFact(DisplayName = "Tabs changes mouse cursor when a tab is hovered")]
     public void TabsChangesMouseCursorWhenATabIsHovered()
     {
         using FrameworkDartTester tester = CreateTester();

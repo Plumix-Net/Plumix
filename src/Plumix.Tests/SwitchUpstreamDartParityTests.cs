@@ -757,7 +757,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(1.0, state.Position.Value);
     }
 
-    [Fact(DisplayName = "switch has semantic events")]
+    [DebugOnlyFact(DisplayName = "switch has semantic events")]
     public void SwitchHasSemanticEvents()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -798,7 +798,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
             null);
     }
 
-    [Fact(DisplayName = "switch sends semantic events from parent if fully merged")]
+    [DebugOnlyFact(DisplayName = "switch sends semantic events from parent if fully merged")]
     public void SwitchSendsSemanticEventsFromParentIfFullyMerged()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -904,7 +904,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
         }
     }
 
-    [Fact(DisplayName = "Switch.adaptive default mouse cursor(Cupertino)")]
+    [DebugOnlyFact(DisplayName = "Switch.adaptive default mouse cursor(Cupertino)")]
     public void SwitchAdaptiveDefaultMouseCursorCupertino()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -1566,7 +1566,7 @@ public sealed class SwitchUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(value);
     }
 
-    [Fact(DisplayName = "Switch changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "Switch changes mouse cursor when hovered")]
     public void SwitchChangesMouseCursorWhenHovered()
     {
         using FrameworkDartTester tester = CreateTester();

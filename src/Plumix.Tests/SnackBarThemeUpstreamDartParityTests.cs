@@ -625,7 +625,7 @@ public sealed class SnackBarThemeUpstreamDartParityTests : UpstreamDartTestBase
                         action: new SnackBarAction(label: "ACTION", onPressed: () => { }))),
                     child: new Text("X")))));
 
-    [Fact(DisplayName = "SnackBar theme behavior will assert properly for margin use")]
+    [DebugOnlyFact(DisplayName = "SnackBar theme behavior will assert properly for margin use")]
     public void SnackBarThemeBehaviorWillAssertProperlyForMarginUse()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -660,7 +660,7 @@ public sealed class SnackBarThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.ThrowsAny<AssertionError>(() => new SnackBarThemeData(actionOverflowThreshold: overflowThreshold));
     }
 
-    [Fact(DisplayName = "SnackBar theme behavior will assert properly for width use")]
+    [DebugOnlyFact(DisplayName = "SnackBar theme behavior will assert properly for width use")]
     public void SnackBarThemeBehaviorWillAssertProperlyForWidthUse()
     {
         using FrameworkDartTester tester = CreateTester();

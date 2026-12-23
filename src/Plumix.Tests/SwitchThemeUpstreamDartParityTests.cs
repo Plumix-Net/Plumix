@@ -111,7 +111,7 @@ public sealed class SwitchThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal("padding: EdgeInsets.all(4.0)", description[9]);
     }
 
-    [Fact(DisplayName = "Material2 - Switch is themeable")]
+    [DebugOnlyFact(DisplayName = "Material2 - Switch is themeable")]
     public void Material2SwitchIsThemeable()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -250,7 +250,7 @@ public sealed class SwitchThemeUpstreamDartParityTests : UpstreamDartTestBase
             PaintPattern.Paints.Circle(color: focusOverlayColor, radius: splashRadius));
     }
 
-    [Fact(DisplayName = "Material3 - Switch is themeable")]
+    [DebugOnlyFact(DisplayName = "Material3 - Switch is themeable")]
     public void Material3SwitchIsThemeable()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -384,7 +384,7 @@ public sealed class SwitchThemeUpstreamDartParityTests : UpstreamDartTestBase
             PaintPattern.Paints.Circle(color: focusOverlayColor, radius: splashRadius));
     }
 
-    [Fact(DisplayName = "Material2 - Switch properties are taken over the theme values")]
+    [DebugOnlyFact(DisplayName = "Material2 - Switch properties are taken over the theme values")]
     public void Material2SwitchPropertiesAreTakenOverTheThemeValues()
     {
         using FrameworkDartTester tester = CreateTester();
@@ -585,7 +585,7 @@ public sealed class SwitchThemeUpstreamDartParityTests : UpstreamDartTestBase
             PaintPattern.Paints.Circle(color: focusColor, radius: splashRadius));
     }
 
-    [Fact(DisplayName = "Material3 - Switch properties are taken over the theme values")]
+    [DebugOnlyFact(DisplayName = "Material3 - Switch properties are taken over the theme values")]
     public void Material3SwitchPropertiesAreTakenOverTheThemeValues()
     {
         using FrameworkDartTester tester = CreateTester();

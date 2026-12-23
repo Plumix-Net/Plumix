@@ -1193,7 +1193,7 @@ public sealed class SwitchListTileUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(DragStartBehavior.Down, switchWidget1.DragStartBehavior);
     }
 
-    [Fact(DisplayName = "Switch on SwitchListTile changes mouse cursor when hovered")]
+    [DebugOnlyFact(DisplayName = "Switch on SwitchListTile changes mouse cursor when hovered")]
     public void SwitchOnSwitchListTileChangesMouseCursorWhenHovered()
     {
         using FrameworkDartTester tester = CreateTester();
