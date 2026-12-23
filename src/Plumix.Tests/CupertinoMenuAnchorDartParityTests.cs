@@ -1392,7 +1392,7 @@ public sealed class CupertinoMenuAnchorDartParityTests : IDisposable
     }
 
     // Flutter: 'mouse cursor can be set and is inherited'
-    [Fact]
+    [DebugOnlyFact]
     public void MouseCursorCanBeSetAndIsInherited()
     {
         _tester.PumpWidget(new CupertinoApp(home: new Align(

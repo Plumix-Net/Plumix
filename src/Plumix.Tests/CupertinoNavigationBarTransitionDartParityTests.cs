@@ -280,7 +280,7 @@ public sealed class CupertinoNavigationBarTransitionDartParityTests : IDisposabl
     }
 
     // Flutter: 'DartPerformanceMode is latency mid-animation'
-    [Fact]
+    [DebugOnlyFact]
     public void PerformanceModeIsLatencyMidAnimation()
     {
         Assert.Null(SchedulerBinding.Instance.DebugGetRequestedPerformanceMode());
@@ -630,7 +630,7 @@ public sealed class CupertinoNavigationBarTransitionDartParityTests : IDisposabl
 
     // Flutter: 'CupertinoSliverNavigationBar searchable-to-searchable transition clips its contents mid-transition
     // when scrolled'
-    [Fact]
+    [DebugOnlyFact]
     public void SearchableTransitionClipsItsContentsWhenScrolled()
     {
         SetWindowToPortrait();

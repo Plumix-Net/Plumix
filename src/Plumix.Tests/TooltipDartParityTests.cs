@@ -449,7 +449,7 @@ public sealed class TooltipDartParityTests : IDisposable
     }
 
     // Flutter: 'Tooltip mouse cursor behavior'
-    [Fact]
+    [DebugOnlyFact]
     public void MouseCursorBehavior()
     {
         PumpApp(new Center(child: new Tooltip(

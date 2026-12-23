@@ -764,7 +764,7 @@ public sealed class SliverAppBarDartParityTests
         Assert.Same(shape, tester.Widget<Material.Material>(Find.ByType<Material.Material>()).Shape);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

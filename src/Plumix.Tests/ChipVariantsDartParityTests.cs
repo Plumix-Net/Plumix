@@ -346,7 +346,7 @@ public sealed class ChipVariantsDartParityTests : IDisposable
 
     // Flutter: 'ActionChip has expected default mouse cursor on hover', 'ActionChip mouse cursor behavior',
     // 'Mouse cursor resolves in focused/unfocused/disabled states' and the same tests of the other chips
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(Kind.Action)]
     [InlineData(Kind.Choice)]
     [InlineData(Kind.Filter)]

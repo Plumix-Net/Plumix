@@ -280,7 +280,7 @@ public sealed class NavigationDrawerDartParityTests
     }
 
     // Regression test for https://github.com/flutter/flutter/issues/180359.
-    [Fact]
+    [DebugOnlyFact]
     public void IndicatorRepaintsWhenSelectedIndexChangesWithoutPointerInteraction()
     {
         using var tester = new FrameworkDartTester();

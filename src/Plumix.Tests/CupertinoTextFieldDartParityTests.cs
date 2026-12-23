@@ -1498,7 +1498,7 @@ public sealed class CupertinoTextFieldDartParityTests : IDisposable
     }
 
     // Flutter: 'debugFillProperties' has no upstream test for this widget; Dart's list with its defaults hidden.
-    [Fact]
+    [DebugOnlyFact]
     public void DebugFillPropertiesHidesDefaults()
     {
         var builder = new DiagnosticPropertiesBuilder();

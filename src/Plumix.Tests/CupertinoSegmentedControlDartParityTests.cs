@@ -689,7 +689,7 @@ public sealed class CupertinoSegmentedControlDartParityTests
         Assert.Equal(4, shapes.Count);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void HoveringOverTheControlUpdatesCursorToClickableOnWeb(bool isWeb)

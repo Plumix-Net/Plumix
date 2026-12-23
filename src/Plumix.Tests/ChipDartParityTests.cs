@@ -1412,7 +1412,7 @@ public sealed class ChipDartParityTests : IDisposable
     }
 
     // Flutter: 'Chip mouse cursor behavior', 'Mouse cursor resolves in disabled states'
-    [Fact]
+    [DebugOnlyFact]
     public void MouseCursorBehavior()
     {
         MouseCursor? Hover(MouseCursor cursor)

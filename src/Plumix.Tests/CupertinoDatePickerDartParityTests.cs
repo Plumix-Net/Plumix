@@ -204,7 +204,7 @@ public sealed class CupertinoDatePickerDartParityTests : IDisposable
         Assert.Equal(Size.Zero, _tester.GetSize(Find.ByType<CupertinoTimerPicker>()));
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(true)]
     [InlineData(false)]
     public void Pickers_AdaptToDarkMode(bool timer)
@@ -601,7 +601,7 @@ public sealed class CupertinoDatePickerDartParityTests : IDisposable
         Assert.Equal(new DateTime(2018, 1, 1, 15, 59, 0), date);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void TooNarrowSpaceReportsAMessage()
     {
         _tester.PumpWidget(new CupertinoApp(

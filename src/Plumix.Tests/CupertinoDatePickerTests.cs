@@ -262,7 +262,7 @@ public sealed class CupertinoDatePickerTests : IDisposable
         Assert.True(wide > narrow);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void PickerModesCannotChangeAfterTheFirstBuild()
     {
         DateTime initialDate = new(2025, 6, 16, 10, 30, 0);

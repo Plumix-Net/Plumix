@@ -283,7 +283,7 @@ public sealed class BottomNavigationBarDartParityTests
             matching: Find.ByType<Material.Material>())).Color);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ChangesMouseCursorWhenTheTileIsHoveredOver()
     {
         using var tester = new FrameworkDartTester();

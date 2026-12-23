@@ -222,7 +222,7 @@ public sealed class CupertinoContextMenuDartParityTests : IDisposable
         Finds.OneWidget(FindStatic());
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void Hovering_UsesTheClickCursorOnWebOnly(bool isWeb)

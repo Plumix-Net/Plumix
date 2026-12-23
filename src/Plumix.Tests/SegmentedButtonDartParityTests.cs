@@ -611,7 +611,7 @@ public sealed class SegmentedButtonDartParityTests : IDisposable
             PaintPattern.Paints.RRect(color: Enabled).RRect(color: Disabled));
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void MouseCursorOnHover(bool custom)

@@ -526,7 +526,7 @@ public sealed class ToggleButtonsDartParityTests
         Assert.True(square.Contains(new Offset(1.0, 1.0)));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ToggleButtonsImplementsDebugFillProperties()
     {
         var builder = new DiagnosticPropertiesBuilder();
@@ -560,7 +560,7 @@ public sealed class ToggleButtonsDartParityTests
         Assert.Contains(builder.Properties, node => node.ToString() == "borderWidth: 3.0");
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ToggleButtonsChangesMouseCursorWhenTheButtonIsHovered()
     {
         using var tester = new FrameworkDartTester();

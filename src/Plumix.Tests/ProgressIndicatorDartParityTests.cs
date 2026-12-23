@@ -802,7 +802,7 @@ public sealed class ProgressIndicatorDartParityTests
         }
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(null, "<indeterminate>")]
     [InlineData(0.5, "50.0%")]
     public void ProgressIndicatorDescribesItsValue(double? value, string expected)

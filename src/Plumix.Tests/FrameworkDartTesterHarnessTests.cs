@@ -367,7 +367,7 @@ public sealed class FrameworkDartTesterHarnessTests : IDisposable
         Assert.Equal(1, tester.RecordPaint(Find.ByType<ColoredBox>()).CountCalls("drawRect"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Timers_APendingTimerFailsTheTestAfterTheTreeIsDisposed()
     {
         // AutomatedTestWidgetsFlutterBinding._verifyInvariants.

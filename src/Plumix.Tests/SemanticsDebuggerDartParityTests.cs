@@ -191,7 +191,7 @@ public sealed class SemanticsDebuggerDartParityTests
         Assert.False(valueTop);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CheckboxMessage()
     {
         using var tester = new FrameworkDartTester();
@@ -218,7 +218,7 @@ public sealed class SemanticsDebuggerDartParityTests
         Assert.Equal("unchecked; disabled", Message(tester, keys[3]));
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(TargetPlatform.Android)]
     [InlineData(TargetPlatform.IOS)]
     [InlineData(TargetPlatform.Fuchsia)]
@@ -242,7 +242,7 @@ public sealed class SemanticsDebuggerDartParityTests
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void TextField()
     {
         using var tester = new FrameworkDartTester();
@@ -272,7 +272,7 @@ public sealed class SemanticsDebuggerDartParityTests
         Assert.Same(labelStyle, Assert.IsType<SemanticsDebuggerPainter>(paint.ForegroundPainter).LabelStyle);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void LabelForRtl()
     {
         using var tester = new FrameworkDartTester();

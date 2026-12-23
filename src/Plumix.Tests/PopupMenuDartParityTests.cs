@@ -766,7 +766,7 @@ public sealed class PopupMenuDartParityTests
     }
 
     // Flutter: 'PopupMenuItem changes mouse cursor when hovered' and 'CheckedPopupMenuItem changes mouse cursor ...'
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void ItemChangesMouseCursorWhenHovered(bool isChecked)

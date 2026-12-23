@@ -580,7 +580,7 @@ public sealed class CupertinoNavigationBarDartParityTests : IDisposable
 
     // Flutter: 'CupertinoNavigationBarBackButton shows an error when manually added outside a route',
     // '... when placed in a route that cannot be popped'
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void BackButtonShowsAnErrorWhenItCannotPop(bool inRoute)

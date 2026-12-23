@@ -281,7 +281,7 @@ public sealed class RadioDartParityTests : IDisposable
         focusNode2.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ChangesMouseCursorWhenHovered()
     {
         using var tester = new FrameworkDartTester();

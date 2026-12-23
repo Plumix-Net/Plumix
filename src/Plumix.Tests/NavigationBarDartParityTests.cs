@@ -534,7 +534,7 @@ public sealed class NavigationBarDartParityTests
 
     // Regression test for https://github.com/flutter/flutter/issues/180359: the indicator's `Ink` paints on the
     // bar's material, which must repaint on every tick of an index changed without a pointer.
-    [Fact]
+    [DebugOnlyFact]
     public void IndicatorRepaintsTheMaterialWhenTheIndexChangesProgrammatically()
     {
         using var tester = new FrameworkDartTester();

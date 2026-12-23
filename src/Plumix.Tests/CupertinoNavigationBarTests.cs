@@ -369,7 +369,7 @@ public sealed class CupertinoNavigationBarTests : IDisposable
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BackButton_ThrowsWhenRouteCannotBePopped()
     {
         BuildErrors.Throws<AssertionError>(() =>

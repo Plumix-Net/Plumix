@@ -75,7 +75,7 @@ public sealed class AssetBundleDartParityTests
         Assert.Equal("two", await bundle.LoadStructuredBinaryDataAsync(Manifest, _ => Task.FromResult("two")));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public async Task NetworkAssetBundleResolvesKeysAndReportsTheStatusCode()
     {
         using var listener = new HttpListener();

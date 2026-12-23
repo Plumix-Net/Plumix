@@ -286,7 +286,7 @@ public sealed class FloatingActionButtonDartParityTests
         }
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(false, null)]
     [InlineData(true, "FloatingActionButton")]
     [InlineData(true, "xyzzy")]
@@ -421,7 +421,7 @@ public sealed class FloatingActionButtonDartParityTests
         Expect(first: true);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ChangesMouseCursorWhenHovered()
     {
         using var tester = new FrameworkDartTester();
@@ -593,7 +593,7 @@ public sealed class FloatingActionButtonDartParityTests
     }
 
     // C#-only: Flutter has no debugFillProperties test for this widget; the expected values follow the Dart source.
-    [Fact]
+    [DebugOnlyFact]
     public void DebugFillProperties()
     {
         var builder = new DiagnosticPropertiesBuilder();
