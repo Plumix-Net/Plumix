@@ -1640,7 +1640,7 @@ public class PageRouteBuilder : PageRoute
     }
 }
 
-public abstract class NavigatorObserver
+public class NavigatorObserver
 {
     public NavigatorState? Navigator { get; internal set; }
 

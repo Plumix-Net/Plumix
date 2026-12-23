@@ -213,6 +213,17 @@ public partial class RenderParagraph : RenderBox,
         }
     }
 
+    /// Deprecated. Will be removed in a future version of Flutter. Use [TextScaler] instead.
+    ///
+    /// The number of font pixels for each logical pixel.
+    [Obsolete("Use TextScaler instead. Use of textScaleFactor was deprecated in preparation for the "
+              + "upcoming nonlinear text scaling support. This feature was deprecated after v3.12.0-2.0.pre.")]
+    public double TextScaleFactor
+    {
+        get => _textPainter.TextScaleFactor;
+        set => TextScaler = TextScaler.Linear(value);
+    }
+
     /// The font scaling strategy to use when laying out and rendering the text.
     public TextScaler TextScaler
     {

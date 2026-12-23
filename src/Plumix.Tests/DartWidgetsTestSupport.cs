@@ -155,6 +155,66 @@ internal sealed class TestObserver : NavigatorObserver
         OnStartUserGesture?.Invoke(route, previousRoute);
 }
 
+/// <summary>
+/// rendering_tester.dart's <c>TestClipPaintingContext</c>: records the clip behavior and paints nothing.
+/// </summary>
+internal sealed class TestClipPaintingContext() : PaintingContext(new OffsetLayer(), default)
+{
+    public Clip ClipBehavior { get; private set; } = Clip.None;
+
+    public override ClipRectLayer? PushClipRect(
+        bool needsCompositing,
+        Offset offset,
+        Rect clipRect,
+        PaintingContextCallback painter,
+        Clip clipBehavior = Clip.HardEdge,
+        ClipRectLayer? oldLayer = null)
+    {
+        ClipBehavior = clipBehavior;
+        return null;
+    }
+}
+
+/// <summary>flutter_test's <c>TransitionDurationObserver</c>: the duration of the last route transition.</summary>
+internal sealed class TransitionDurationObserver : NavigatorObserver
+{
+    private TimeSpan? _transitionDuration;
+
+    public TimeSpan TransitionDuration => _transitionDuration ?? throw new FlutterError(
+        "No route transition has occurred, but the transition duration was requested.");
+
+    /// <summary>Pumps one frame to start the transition and one just past its end.</summary>
+    public void PumpPastTransition(FrameworkDartTester tester)
+    {
+        tester.Pump();
+        tester.Pump(TransitionDuration + TimeSpan.FromMilliseconds(1));
+    }
+
+    public override void DidPush(Route route, Route? previousRoute)
+    {
+        if (route is TransitionRoute transitionRoute)
+        {
+            _transitionDuration = transitionRoute.TransitionDuration;
+        }
+    }
+
+    public override void DidPop(Route route, Route? previousRoute)
+    {
+        if (route is TransitionRoute transitionRoute)
+        {
+            _transitionDuration = transitionRoute.ReverseTransitionDuration;
+        }
+    }
+
+    public override void DidReplace(Route? newRoute, Route? oldRoute)
+    {
+        if (newRoute is TransitionRoute transitionRoute)
+        {
+            _transitionDuration = transitionRoute.TransitionDuration;
+        }
+    }
+}
+
 /// <summary>Flutter's <c>TestRadio</c>: a radio with no Material dependency.</summary>
 internal sealed class TestRadio<T> : StatefulWidget
 {
@@ -292,6 +352,29 @@ internal sealed class TestCheckbox : StatelessWidget
 
 internal static class WidgetsTestUtils
 {
+    /// <summary>editable_text_utils.dart's <c>findRenderEditable</c>.</summary>
+    public static RenderEditable FindRenderEditable(FrameworkDartTester tester, int index = 0) =>
+        tester.State<EditableText.EditableTextState>(Find.ByType<EditableText>(skipOffstage: false).At(index))
+            .RenderEditableObject;
+
+    /// <summary>editable_text_utils.dart's <c>textOffsetToPosition</c>.</summary>
+    public static Offset TextOffsetToPosition(FrameworkDartTester tester, int offset, int index = 0)
+    {
+        RenderEditable renderEditable = FindRenderEditable(tester, index);
+        TextSelectionPoint endpoint = Assert.Single(
+            renderEditable.GetEndpointsForSelection(TextSelection.Collapsed(offset)));
+        return renderEditable.LocalToGlobal(endpoint.Point) + new Offset(0.0, -2.0);
+    }
+
+    /// <summary>Dart's <c>List.removeAt</c> and <c>List.removeLast</c>, which return the element.</summary>
+    public static T TakeAt<T>(this IList<T> list, Index index)
+    {
+        int offset = index.GetOffset(list.Count);
+        T item = list[offset];
+        list.RemoveAt(offset);
+        return item;
+    }
+
     /// <summary>keyboard_utils.dart's <c>sendKeyCombination</c>.</summary>
     public static void SendKeyCombination(FrameworkDartTester tester, SingleActivator activator)
     {
@@ -355,7 +438,8 @@ internal static class WidgetsTestUtils
         string text = path ?? string.Empty;
         if (queryParameters is not null)
         {
-            IEnumerable<string> pairs = queryParameters.SelectMany(entry => entry.Value is IEnumerable values and not string
+            IEnumerable<string> pairs = queryParameters.SelectMany(
+                entry => entry.Value is IEnumerable values and not string
                 ? values.Cast<object?>().Select(value => Pair(entry.Key, value))
                 : [Pair(entry.Key, entry.Value)]);
             text += "?" + string.Join('&', pairs);
@@ -426,7 +510,9 @@ internal static class WidgetsTestUtils
 
     /// <summary>flutter_test's <c>isOffstage</c>.</summary>
     public static void AssertIsOffstage(Finder finder) =>
-        Assert.True(HasAncestor(finder, widget => widget is Offstage { IsOffstage: true }), $"{finder} is not offstage");
+        Assert.True(
+            HasAncestor(finder, widget => widget is Offstage { IsOffstage: true }),
+            $"{finder} is not offstage");
 
     /// <summary>flutter_test's <c>isOnstage</c>.</summary>
     public static void AssertIsOnstage(Finder finder)

@@ -607,6 +607,7 @@ internal static class FrameworkDartTestWidgets
     public static readonly BoxDecoration BoxDecorationC = new(Color: new Color(0xFF0000FF));
 
     /// <summary>Dart's <c>flipStatefulWidget</c>.</summary>
-    public static void FlipStatefulWidget(FrameworkDartTester tester)
-        => tester.State<FrameworkDartFlipWidgetState>().Flip();
+    public static void FlipStatefulWidget(FrameworkDartTester tester, bool skipOffstage = true)
+        => tester.State<FrameworkDartFlipWidgetState>(
+            Find.ByType<FrameworkDartFlipWidget>(skipOffstage: skipOffstage)).Flip();
 }

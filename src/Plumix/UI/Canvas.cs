@@ -102,6 +102,9 @@ internal readonly record struct CanvasCall(
     /// <summary>The paint colour captured when the call was recorded.</summary>
     public Color? RecordedColor { get; init; }
 
+    /// <summary>The paragraph of a <c>drawParagraph</c>.</summary>
+    public Paragraph? Paragraph { get; init; }
+
     /// <summary>The inner rounded rectangle of a <c>drawDRRect</c>; <see cref="RRect"/> is the outer one.</summary>
     public RRect? InnerRRect { get; init; }
 
@@ -561,7 +564,7 @@ public partial class Canvas
     public virtual void DrawParagraph(Paragraph paragraph, Offset offset)
     {
         ArgumentNullException.ThrowIfNull(paragraph);
-        DebugRecordCall(new CanvasCall("drawParagraph", Offset: offset));
+        DebugRecordCall(new CanvasCall("drawParagraph", Offset: offset) { Paragraph = paragraph });
         AddOp(paragraph.CreateDrawOp(offset) ?? new BackendOp(BackendOp.NothingToDraw, isDraw: true));
     }
 

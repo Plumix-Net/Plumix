@@ -19,6 +19,7 @@ internal sealed class TestWidgetsApp : StatelessWidget
         IReadOnlyDictionary<string, WidgetBuilder>? routes = null,
         Color? color = null,
         TextStyle? textStyle = null,
+        PageRouteFactory? pageRouteBuilder = null,
         TransitionBuilder? builder = null,
         IReadOnlyDictionary<ShortcutActivator, Intent>? shortcuts = null,
         IReadOnlyDictionary<Type, FlutterAction>? actions = null,
@@ -33,6 +34,7 @@ internal sealed class TestWidgetsApp : StatelessWidget
         Routes = routes ?? new Dictionary<string, WidgetBuilder>();
         Color = color ?? new Color(0xFFFFFFFF);
         TextStyle = textStyle;
+        PageRouteBuilder = pageRouteBuilder;
         Builder = builder;
         Shortcuts = shortcuts;
         Actions = actions;
@@ -55,6 +57,8 @@ internal sealed class TestWidgetsApp : StatelessWidget
 
     public TextStyle? TextStyle { get; }
 
+    public PageRouteFactory? PageRouteBuilder { get; }
+
     public TransitionBuilder? Builder { get; }
 
     public IReadOnlyDictionary<ShortcutActivator, Intent>? Shortcuts { get; }
@@ -74,7 +78,7 @@ internal sealed class TestWidgetsApp : StatelessWidget
             initialRoute: InitialRoute,
             onGenerateRoute: OnGenerateRoute,
             routes: Routes,
-            pageRouteBuilder: DefaultPageRouteBuilder,
+            pageRouteBuilder: PageRouteBuilder ?? DefaultPageRouteBuilder,
             builder: Builder,
             shortcuts: Shortcuts,
             actions: Actions,
@@ -83,7 +87,7 @@ internal sealed class TestWidgetsApp : StatelessWidget
 
     private static PageRoute DefaultPageRouteBuilder(RouteSettings settings, WidgetBuilder builder)
     {
-        return new PageRouteBuilder(
+        return new Plumix.Widgets.PageRouteBuilder(
             settings: settings,
             pageBuilder: (context, _, _) => builder(context),
             transitionsBuilder: (_, _, _, child) => child);

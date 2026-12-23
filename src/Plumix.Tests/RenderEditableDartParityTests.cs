@@ -1930,24 +1930,6 @@ public sealed class RenderEditableDartParityTests
         }
     }
 
-    /// rendering_tester.dart's `TestClipPaintingContext`: records the clip behavior and paints nothing.
-    private sealed class TestClipPaintingContext() : PaintingContext(new OffsetLayer(), default)
-    {
-        public Clip ClipBehavior { get; private set; } = Clip.None;
-
-        public override ClipRectLayer? PushClipRect(
-            bool needsCompositing,
-            Offset offset,
-            Rect clipRect,
-            PaintingContextCallback painter,
-            Clip clipBehavior = Clip.HardEdge,
-            ClipRectLayer? oldLayer = null)
-        {
-            ClipBehavior = clipBehavior;
-            return null;
-        }
-    }
-
     /// rendering_tester.dart's `TestPushLayerPaintingContext`: records every pushed layer.
     private sealed class TestPushLayerPaintingContext() : PaintingContext(new OffsetLayer(), default)
     {

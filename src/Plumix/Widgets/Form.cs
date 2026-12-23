@@ -329,6 +329,17 @@ public abstract class FormFieldState : RestorationState
     private FormState? _registeredForm;
     private bool _hadFocusWithin;
 
+    /// <summary>
+    /// The current value of the form field: Dart's <c>FormFieldState&lt;dynamic&gt;.value</c>, for the untyped
+    /// states of <see cref="FormState.Fields"/>.
+    /// </summary>
+    public object? Value => UntypedValue;
+
+    /// <summary>The widget of this state: Dart's <c>FormFieldState&lt;dynamic&gt;.widget</c>.</summary>
+    public StatefulWidget Widget => StateWidget;
+
+    private protected abstract object? UntypedValue { get; }
+
     public abstract string? ErrorText { get; }
     public bool HasError => ErrorText is not null;
     public abstract bool HasInteractedByUser { get; }
@@ -449,11 +460,12 @@ public class FormFieldState<T> : FormFieldState
 
     private protected FormField<T> CurrentField => (FormField<T>)StateWidget;
 
-    public FormField<T> Widget => CurrentField;
+    public new FormField<T> Widget => CurrentField;
 
     protected internal override bool DebugTypesAreRight(Widget widget) => widget is FormField<T>;
 
-    public T? Value => _value;
+    public new T? Value => _value;
+    private protected override object? UntypedValue => _value;
     public override string? ErrorText => _errorText.Value;
     public override bool HasInteractedByUser => _hasInteractedByUser.Value;
     protected override string? RestorationId => CurrentField.RestorationId;

@@ -132,4 +132,11 @@ internal static class DartFutureExtensions
         Assert.True(EventLoopPump.SpinUntil(() => future.IsCompleted), "The future did not complete.");
         return future.GetAwaiter().GetResult();
     }
+
+    /// <summary>Dart's <c>await future</c> for a <c>Future&lt;void&gt;</c> that is about to complete.</summary>
+    public static void Await(this Task future)
+    {
+        Assert.True(EventLoopPump.SpinUntil(() => future.IsCompleted), "The future did not complete.");
+        future.GetAwaiter().GetResult();
+    }
 }
