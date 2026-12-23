@@ -23,26 +23,26 @@ public sealed class RestorationPropertiesTests : IDisposable
 
     public void Dispose() => SchedulerBinding.ResetForTests();
 
-    [Fact]
-    public void Value_IsNotAccessibleBeforeTheePropertyIsRegistered()
+    [DebugOnlyFact]
+    public void Value_IsNotAccessibleBeforeThePropertyIsRegistered()
     {
-        Assert.Throws<InvalidOperationException>(() => new RestorableNum<double>(0.0).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableDouble(1.0).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableInt(1).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableString("hello").Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableBool(true).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableNumN<double>(0.0).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableDoubleN(1.0).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableIntN(1).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableStringN("hello").Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableBoolN(true).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableDateTime(new DateTime(2020, 4, 3)).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableDateTimeN(new DateTime(2020, 4, 3)).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableTextEditingController().Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableEnum<RestorableTestEnum>(
+        Assert.Throws<AssertionError>(() => new RestorableNum<double>(0.0).Value);
+        Assert.Throws<AssertionError>(() => new RestorableDouble(1.0).Value);
+        Assert.Throws<AssertionError>(() => new RestorableInt(1).Value);
+        Assert.Throws<AssertionError>(() => new RestorableString("hello").Value);
+        Assert.Throws<AssertionError>(() => new RestorableBool(true).Value);
+        Assert.Throws<AssertionError>(() => new RestorableNumN<double>(0.0).Value);
+        Assert.Throws<AssertionError>(() => new RestorableDoubleN(1.0).Value);
+        Assert.Throws<AssertionError>(() => new RestorableIntN(1).Value);
+        Assert.Throws<AssertionError>(() => new RestorableStringN("hello").Value);
+        Assert.Throws<AssertionError>(() => new RestorableBoolN(true).Value);
+        Assert.Throws<AssertionError>(() => new RestorableDateTime(new DateTime(2020, 4, 3)).Value);
+        Assert.Throws<AssertionError>(() => new RestorableDateTimeN(new DateTime(2020, 4, 3)).Value);
+        Assert.Throws<AssertionError>(() => new RestorableTextEditingController().Value);
+        Assert.Throws<AssertionError>(() => new RestorableEnum<RestorableTestEnum>(
             RestorableTestEnum.One,
             Enum.GetValues<RestorableTestEnum>()).Value);
-        Assert.Throws<InvalidOperationException>(() => new RestorableEnumN<RestorableTestEnum>(
+        Assert.Throws<AssertionError>(() => new RestorableEnumN<RestorableTestEnum>(
             RestorableTestEnum.One,
             Enum.GetValues<RestorableTestEnum>()).Value);
     }

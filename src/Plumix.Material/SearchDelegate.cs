@@ -281,8 +281,8 @@ internal sealed class SearchPageRoute<T> : PageRoute
     private Task<T?>? _typedPopped;
 
     /// <summary>Completes after the reverse transition and overlay disposal.</summary>
-    public new Task<T?> Completed => _typedCompleted ??= ResultAs<T>(base.Completed);
-    public new Task<T?> Popped => _typedPopped ??= ResultAs<T>(base.Popped);
+    public new Task<T?> Completed => _typedCompleted ??= CompletedAs<T>();
+    public new Task<T?> Popped => _typedPopped ??= PoppedAs<T>();
 
     protected override void Install()
     {

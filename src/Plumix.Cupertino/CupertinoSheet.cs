@@ -444,8 +444,8 @@ public sealed class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTran
     private Task<T?>? _typedPopped;
 
     /// <summary>Completes after the reverse transition and overlay disposal.</summary>
-    public new Task<T?> Completed => _typedCompleted ??= ResultAs<T>(base.Completed);
-    public new Task<T?> Popped => _typedPopped ??= ResultAs<T>(base.Popped);
+    public new Task<T?> Completed => _typedCompleted ??= CompletedAs<T>();
+    public new Task<T?> Popped => _typedPopped ??= PoppedAs<T>();
 
     public override TimeSpan TransitionDuration => TimeSpan.FromMilliseconds(500);
 

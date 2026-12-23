@@ -4,25 +4,11 @@ namespace Plumix.Widgets;
 
 public abstract partial class TransitionRoute
 {
-    private readonly TaskCompletionSource<object?> _transitionCompleter = new();
+    private readonly RouteCompleter _transitionCompleter = new();
     private Action? _trainHoppingListenerRemover;
 
-    /// <summary>Preserves the typed Dart result on C# route subclasses.</summary>
-    private protected static Task<T?> ResultAs<T>(Task<object?> future) => future.ContinueWith(
-        static completed =>
-        {
-            object? result = completed.GetAwaiter().GetResult();
-            if (result is null)
-            {
-                return default;
-            }
-
-            return result is T typed ? typed : throw new InvalidCastException(
-                $"Route result of type {result.GetType().Name} cannot be converted to {typeof(T).Name}.");
-        },
-        CancellationToken.None,
-        TaskContinuationOptions.ExecuteSynchronously,
-        TaskScheduler.Default);
+    /// <summary>Preserves the typed Dart result of <see cref="Completed"/> on C# route subclasses.</summary>
+    private protected Task<T?> CompletedAs<T>() => _transitionCompleter.As<T>();
 
     private void UpdateSecondaryAnimation(Route? nextRoute)
     {

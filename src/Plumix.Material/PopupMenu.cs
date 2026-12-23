@@ -756,7 +756,7 @@ internal sealed class PopupMenuRoute<T> : PopupRoute
     public AnimationStyle? PopUpAnimationStyle { get; }
 
     /// <summary>The menu's result as a <typeparamref name="T"/>.</summary>
-    public Task<T?> PoppedResult => ResultAs<T>(Popped);
+    public Task<T?> PoppedResult => PoppedAs<T>();
 
     protected override Animation<double> CreateAnimation()
     {

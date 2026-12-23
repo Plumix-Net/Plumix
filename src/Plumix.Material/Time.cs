@@ -37,8 +37,6 @@ public readonly record struct TimeOfDay : IComparable<TimeOfDay>
 
     public TimeOfDay(int hour, int minute)
     {
-        if (hour is < 0 or >= HoursPerDay) throw new ArgumentOutOfRangeException(nameof(hour));
-        if (minute is < 0 or >= MinutesPerHour) throw new ArgumentOutOfRangeException(nameof(minute));
         Hour = hour;
         Minute = minute;
     }
@@ -52,8 +50,12 @@ public readonly record struct TimeOfDay : IComparable<TimeOfDay>
     public static TimeOfDay Now() => FromDateTime(DateTime.Now);
     public static TimeOfDay FromDateTime(DateTime time) => new(time.Hour, time.Minute);
 
-    public TimeOfDay Replacing(int? hour = null, int? minute = null) =>
-        new(hour ?? Hour, minute ?? Minute);
+    public TimeOfDay Replacing(int? hour = null, int? minute = null)
+    {
+        DebugAssertions.Assert(hour is null or (>= 0 and < HoursPerDay));
+        DebugAssertions.Assert(minute is null or (>= 0 and < MinutesPerHour));
+        return new TimeOfDay(hour ?? Hour, minute ?? Minute);
+    }
 
     public string Format(BuildContext context)
     {
