@@ -427,7 +427,7 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
 
         // Dart recurses from each child-holding mixin's `attach` override. C# centralizes the same
         // parent-first walk through `VisitChildren`, but preserves Dart's strict attachment assertions.
-        VisitChildren(child => child.Attach(owner));
+        VisitChildrenForAttachment(child => child.Attach(owner));
 
         // A Dart `attach` override runs its own work after `super.attach(owner)`, which has already
         // attached the children; `OnAttach` is that work.
@@ -455,8 +455,14 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         DebugAssertions.Assert(Parent is null || Attached == Parent.Attached);
 
         // The mirror of the recursion in `Attach`; Dart spells it out per child-holding mixin.
-        VisitChildren(static child => child.Detach());
+        VisitChildrenForAttachment(static child => child.Detach());
     }
+
+    /// <summary>
+    /// Visits the children that <see cref="Attach"/> and <see cref="Detach"/> recurse into: the visited ones, unless
+    /// the Dart class spells out another set.
+    /// </summary>
+    internal virtual void VisitChildrenForAttachment(Action<RenderObject> visitor) => VisitChildren(visitor);
 
     /// <summary>Releases resources owned by this render object.</summary>
     /// <remarks>Overrides must call <c>base.Dispose()</c> last.</remarks>

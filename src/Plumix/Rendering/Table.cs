@@ -113,7 +113,7 @@ public sealed record IntrinsicColumnWidth : TableColumnWidth
     public override double? Flex(IReadOnlyList<RenderBox> cells) => FlexFactor;
 
     public override string ToString() =>
-        $"IntrinsicColumnWidth(flex: {(FlexFactor is { } flex ? DoubleProperty.FormatDouble(flex) : "null")})";
+        $"IntrinsicColumnWidth(flex: {(FlexFactor is { } flex ? FoundationDebug.DebugFormatDouble(flex) : "null")})";
 }
 
 /// Sizes the column to a specific number of pixels.
@@ -125,7 +125,7 @@ public sealed record FixedColumnWidth(double Value) : TableColumnWidth
 
     public override double MaxIntrinsicWidth(IReadOnlyList<RenderBox> cells, double containerWidth) => Value;
 
-    public override string ToString() => $"FixedColumnWidth({DoubleProperty.FormatDouble(Value)})";
+    public override string ToString() => $"FixedColumnWidth({FoundationDebug.DebugFormatDouble(Value)})";
 }
 
 /// Sizes the column to a fraction of the table's constraints' maxWidth.
@@ -157,7 +157,7 @@ public sealed record FlexColumnWidth(double Value = 1.0) : TableColumnWidth
 
     public override double? Flex(IReadOnlyList<RenderBox> cells) => Value;
 
-    public override string ToString() => $"FlexColumnWidth({DoubleProperty.FormatDouble(Value)})";
+    public override string ToString() => $"FlexColumnWidth({FoundationDebug.DebugFormatDouble(Value)})";
 }
 
 /// Sizes the column such that it is the size that is the maximum of
@@ -1425,11 +1425,11 @@ public class RenderTable : RenderBox
         properties.Add(new MessageProperty("table size", $"{Columns}\u00D7{Rows}"));
         properties.Add(new IterableProperty<string>(
             "column offsets",
-            _columnLefts?.Select(value => DoubleProperty.FormatDouble(value)),
+            _columnLefts?.Select(value => FoundationDebug.DebugFormatDouble(value)),
             ifNull: "unknown"));
         properties.Add(new IterableProperty<string>(
             "row offsets",
-            _rowTops.Select(value => DoubleProperty.FormatDouble(value)),
+            _rowTops.Select(value => FoundationDebug.DebugFormatDouble(value)),
             ifNull: "unknown"));
     }
 

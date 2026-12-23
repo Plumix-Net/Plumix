@@ -93,6 +93,18 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: the invisible `SemanticsNode` error describes the nodes and hints at the cause (semantics.dart)
 - Fixed: `SemanticsNode.SendEvent` reports a failing accessibility channel (semantics.dart)
 - Fixed: `SpellOutStringAttribute` and `LocaleStringAttribute` print as in Dart (semantics.dart)
+- Added: `ServicesBinding.ExitApplication` and `AppExitType`; the desktop hosts answer it (services/binding.dart).
+- Fixed: The text input channel is handled, and the engine told so, once the binding exists (services/binding.dart).
+- Fixed: `SuggestionSpan` and `SpellCheckResults` compare by value and print like Dart (services/spell_check.dart).
+- Fixed: License text splits into paragraphs like Dart: `[` blocks, tabs, form feeds (foundation/licenses.dart).
+- Breaking: `LicenseParagraph` is a class; `LicenseEntryWithLineBreaks.PackagesList` is gone, use `Packages`.
+- Breaking: `DoubleProperty.FormatDouble` is now `FoundationDebug.DebugFormatDouble` (foundation/debug.dart).
+- Fixed: `DebugDoublePrecision`, now in `FoundationDebug`, keeps trailing zeros (foundation/debug.dart).
+- Added: `FoundationDebug.DebugAssertAllFoundationVarsUnset` (foundation/debug.dart).
+- Added: `FoundationBasicTypes.LerpDuration` (foundation/basic_types.dart).
+- Added: `RenderObjectToWidgetAdapter` and `RenderObjectToWidgetElement` (widgets/adapter.dart).
+- Fixed: `RenderView.CompositeFrame` can be overridden (rendering/view.dart).
+- Fixed: A 2D viewport whose layout failed detaches all its children on removal (two_dimensional_viewport.dart).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

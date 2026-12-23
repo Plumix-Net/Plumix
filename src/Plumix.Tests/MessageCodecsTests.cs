@@ -71,6 +71,8 @@ public sealed class MessageCodecsTests
     [InlineData(-7)]
     [InlineData(98742923489L)]
     [InlineData(-98742923489L)]
+    [InlineData(9223372036854775807L)]
+    [InlineData(-9223372036854775807L)]
     [InlineData(3.14)]
     [InlineData("")]
     [InlineData("hello")]
@@ -79,6 +81,17 @@ public sealed class MessageCodecsTests
     {
         CheckEncodeDecode(new JsonMessageCodec(), message);
     }
+
+    // message_codecs_vm_test.dart
+    [Fact(DisplayName = "JSON message codec should encode and decode list with a big number")]
+    public void JsonMessageCodec_EncodesAndDecodesAListWithABigNumber() =>
+        CheckEncodeDecode<object?>(new JsonMessageCodec(), new List<object?> { -7000000000000000007L });
+
+    [Fact(DisplayName = "Standard message codec should encode and decode a list containing big numbers")]
+    public void StandardMessageCodec_EncodesAndDecodesAListContainingBigNumbers() =>
+        CheckEncodeDecode<object?>(
+            new StandardMessageCodec(),
+            new List<object?> { -7000000000000000007L, new[] { long.MinValue, 0, long.MaxValue } });
 
     [Fact]
     public void JsonMessageCodec_EncodesAndDecodesCompositeMessages()
@@ -249,6 +262,8 @@ public sealed class MessageCodecsTests
     [InlineData(-7)]
     [InlineData(98742923489L)]
     [InlineData(-98742923489L)]
+    [InlineData(9223372036854775807L)]
+    [InlineData(-9223372036854775807L)]
     [InlineData(3.14)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NaN)]

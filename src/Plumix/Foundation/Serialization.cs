@@ -22,7 +22,7 @@ public class WriteBuffer
     /// <summary>Creates an interface for incrementally building a <see cref="ByteData"/> instance.</summary>
     public WriteBuffer(int startCapacity = 8)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(startCapacity);
+        DebugAssertions.Assert(startCapacity > 0);
         _buffer = new byte[startCapacity];
     }
 

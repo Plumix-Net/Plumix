@@ -1444,6 +1444,9 @@ public partial class PlumixHost : Control, ICustomHitTest
                 return Task.FromResult<object?>(null);
             case "SystemNavigator.pop":
                 return PopSystemNavigator(call.Arguments);
+            case "System.exitApplication":
+                return DesktopPlatformPlugin.ExitApplication(call.Arguments)
+                       ?? throw new MissingPluginException(call.Method);
             case "SystemChrome.setSystemUIOverlayStyle":
                 _currentSystemUiOverlayStyle =
                     SystemUiOverlayStyle.FromMap((System.Collections.IDictionary)call.Arguments!);

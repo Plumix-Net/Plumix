@@ -221,7 +221,9 @@ public class ServicesBinding
         new BasicMessageChannel<string?>(
                 SystemChannels.Lifecycle.Name, SystemChannels.Lifecycle.Codec, DefaultBinaryMessenger)
             .SetMessageHandler(HandleLifecycleMessage);
+        TextInput.EnsureInitialized(DefaultBinaryMessenger);
         EventLoop.RunAsync(InitKeyboard);
+        EventLoop.RunAsync(InitializationComplete);
     }
 
     /// <summary>Notifies when the accessibility focus on the system has changed.</summary>
@@ -452,6 +454,46 @@ public class ServicesBinding
             string message = $"Platform sent {method} when no SystemContextMenuClient was registered.";
             throw new AssertionError(hint is null ? message : $"{message} {hint}");
         }
+    }
+
+    /// <summary>
+    /// Exits the application by calling the native application API method for exiting an application cleanly.
+    /// </summary>
+    /// <param name="exitType">
+    /// The kind of exit to perform: a <see cref="AppExitType.Cancelable"/> exit asks the application first,
+    /// a <see cref="AppExitType.Required"/> one does not.
+    /// </param>
+    /// <param name="exitCode">
+    /// The application exit code on platforms where one is supported; ignored on the others.
+    /// </param>
+    /// <returns>
+    /// Whether the exit was canceled. In practice never <see cref="AppExitResponse.Exit"/>, since the
+    /// application has already exited by then.
+    /// </returns>
+    /// <remarks>Dart's <c>ServicesBinding.exitApplication</c>.</remarks>
+    public virtual async Task<AppExitResponse> ExitApplication(AppExitType exitType, int exitCode = 0)
+    {
+        Dictionary<string, object?>? result = await SystemChannels.Platform.InvokeMapMethod<string, object?>(
+            "System.exitApplication",
+            new Dictionary<string, object?> { ["type"] = Diagnostics.EnumName(exitType), ["exitCode"] = exitCode });
+        if (result is null)
+        {
+            return AppExitResponse.Cancel;
+        }
+
+        // In practice "exit" will never get returned, because the application will have exited before it returns.
+        return result.GetValueOrDefault("response") as string == "cancel"
+            ? AppExitResponse.Cancel
+            : AppExitResponse.Exit;
+    }
+
+    /// <summary>Alerts the engine that the binding is registered and can process its signals.</summary>
+    /// <remarks>Dart's <c>ServicesBinding.initializationComplete</c>.</remarks>
+    protected internal virtual async Task InitializationComplete()
+    {
+        await new OptionalMethodChannel(
+                SystemChannels.Platform.Name, SystemChannels.Platform.Codec, DefaultBinaryMessenger)
+            .InvokeMethod<object>("System.initializationComplete");
     }
 
     internal static void ResetForTests()

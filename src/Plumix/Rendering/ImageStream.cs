@@ -85,7 +85,8 @@ public class ImageInfo : IDisposable
     }
 
     public override string ToString() =>
-        $"{(DebugLabel is null ? string.Empty : $"{DebugLabel} ")}{Image} @ {DoubleProperty.FormatDouble(Scale)}x";
+        $"{(DebugLabel is null ? string.Empty : $"{DebugLabel} ")}{Image} @ "
+        + $"{FoundationDebug.DebugFormatDouble(Scale)}x";
 
     public override int GetHashCode() => HashCode.Combine(Image, Scale, DebugLabel);
 

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.UI;
 
@@ -7,9 +8,60 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
-public sealed record SuggestionSpan(TextRange Range, IReadOnlyList<string> Suggestions);
+/// <summary>
+/// A range of text that contains one misspelled word, with the replacements suggested for it.
+/// </summary>
+public sealed record SuggestionSpan(TextRange Range, IReadOnlyList<string> Suggestions)
+{
+    public bool Equals(SuggestionSpan? other) =>
+        other is not null
+        && Range.Start == other.Range.Start
+        && Range.End == other.Range.End
+        && Suggestions.SequenceEqual(other.Suggestions);
 
-public sealed record SpellCheckResults(string SpellCheckedText, IReadOnlyList<SuggestionSpan> SuggestionSpans);
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Range.Start);
+        hash.Add(Range.End);
+        foreach (string suggestion in Suggestions)
+        {
+            hash.Add(suggestion);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public override string ToString() =>
+        $"SuggestionSpan(range: {Range}, suggestions: {Diagnostics.DescribeValue(Suggestions)})";
+}
+
+/// <summary>
+/// The <see cref="SuggestionSpan"/>s of the results of the spell checker, with the text they are for.
+/// </summary>
+public sealed record SpellCheckResults(string SpellCheckedText, IReadOnlyList<SuggestionSpan> SuggestionSpans)
+{
+    public bool Equals(SpellCheckResults? other) =>
+        other is not null
+        && SpellCheckedText == other.SpellCheckedText
+        && SuggestionSpans.SequenceEqual(other.SuggestionSpans);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(SpellCheckedText);
+        foreach (SuggestionSpan span in SuggestionSpans)
+        {
+            hash.Add(span);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public override string ToString() =>
+        $"SpellCheckResults(spellCheckText: {SpellCheckedText}, "
+        + $"suggestionSpans: {Diagnostics.DescribeValue(SuggestionSpans)})";
+}
 
 public interface ISpellCheckService
 {

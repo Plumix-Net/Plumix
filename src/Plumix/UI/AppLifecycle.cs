@@ -17,3 +17,17 @@ public enum AppExitResponse
     Exit,
     Cancel,
 }
+
+/// <summary>The type of application exit to perform when calling <see cref="ServicesBinding.ExitApplication"/>.
+/// </summary>
+public enum AppExitType
+{
+    /// <summary>
+    /// Requests that the application start an orderly exit: the framework is asked first, and an
+    /// <see cref="AppExitResponse.Cancel"/> answer cancels the exit.
+    /// </summary>
+    Cancelable,
+
+    /// <summary>A non-cancelable orderly exit request.</summary>
+    Required,
+}

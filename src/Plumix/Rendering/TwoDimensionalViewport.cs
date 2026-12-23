@@ -544,6 +544,23 @@ public abstract class RenderTwoDimensionalViewport : RenderBox, IRenderAbstractV
         base.OnDetach();
     }
 
+    /// <remarks>
+    /// The laid out children are attached by vicinity, not through the paint order, which a failed layout leaves
+    /// incomplete.
+    /// </remarks>
+    internal override void VisitChildrenForAttachment(Action<RenderObject> visitor)
+    {
+        foreach (RenderBox child in _children.Values)
+        {
+            visitor(child);
+        }
+
+        foreach (RenderBox child in _keepAliveBucket.Values)
+        {
+            visitor(child);
+        }
+    }
+
     /// <inheritdoc />
     /// <remarks>
     /// Dart re-deepens the active children with <c>child.redepthChildren()</c>, which leaves their

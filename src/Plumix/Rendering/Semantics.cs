@@ -96,7 +96,7 @@ public record OrdinalSortKey : SemanticsSortKey
     protected override void DebugDescribeProperties(List<string> properties)
     {
         base.DebugDescribeProperties(properties);
-        properties.Add($"order: {DoubleProperty.FormatDouble(Order)}");
+        properties.Add($"order: {FoundationDebug.DebugFormatDouble(Order)}");
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)

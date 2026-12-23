@@ -356,6 +356,59 @@ public sealed class RestorationBucketTests : IDisposable
         Assert.Equal(10, child.Read<int>("foo"));
     }
 
+    [Fact(DisplayName = "cleans up raw data if last value/child is dropped")]
+    public void CleansUpRawDataIfLastValueOrChildIsDropped()
+    {
+        var rawData = RawRestorationData.Build(
+            values: new Dictionary<object, object?> { ["value1"] = 10, ["value2"] = "Hello" },
+            children: new Dictionary<object, object?> { ["child1"] = RawRestorationData.Build() });
+        var root = RestorationBucket.Root(_manager, rawData);
+
+        Assert.NotNull(RawRestorationData.Children(rawData));
+        RestorationBucket child = root.ClaimChild("child1", debugOwner: "owner");
+        child.Dispose();
+        Assert.NotEmpty(_manager.Scheduled);
+        _manager.DoSerialization();
+        Assert.Null(RawRestorationData.Children(rawData));
+
+        Assert.NotNull(RawRestorationData.Values(rawData));
+        Assert.Equal(10, root.Remove<int>("value1"));
+        Assert.Equal("Hello", root.Remove<string>("value2"));
+        Assert.NotEmpty(_manager.Scheduled);
+        _manager.DoSerialization();
+        Assert.Null(RawRestorationData.Values(rawData));
+    }
+
+    [Fact(DisplayName = "adopting a to-be-added child under an already in use id")]
+    public void AdoptingAToBeAddedChildUnderAnAlreadyInUseId()
+    {
+        var rawData = RawRestorationData.Build(
+            children: new Dictionary<object, object?> { ["child1"] = RawRestorationData.Build() });
+        var root = RestorationBucket.Root(_manager, rawData);
+
+        RestorationBucket child1 = root.ClaimChild("child1", debugOwner: "owner1");
+        RestorationBucket child2 = root.ClaimChild("child2", debugOwner: "owner1");
+        Assert.NotEmpty(_manager.Scheduled);
+        _manager.DoSerialization();
+
+        RestorationBucket child1OfChild1 = child1.ClaimChild("child2", debugOwner: "owner2");
+        child1OfChild1.Write("hello", "world");
+        RestorationBucket child2OfChild1 = child1.ClaimChild("child2", debugOwner: "owner2");
+        child2OfChild1.Write("foo", "bar");
+
+        root.AdoptChild(child2OfChild1);
+        child2.Dispose();
+
+        Assert.NotEmpty(_manager.Scheduled);
+        _manager.DoSerialization();
+
+        Assert.Equal("bar", RawRestorationData.Values(RawRestorationData.Child(rawData, "child2")!)!["foo"]);
+        Assert.Equal(
+            "world",
+            RawRestorationData.Values(
+                RawRestorationData.Child(RawRestorationData.Child(rawData, "child1")!, "child2")!)!["hello"]);
+    }
+
     [DebugOnlyFact]
     public void Bucket_ThrowsWhenUsedAfterDispose()
     {

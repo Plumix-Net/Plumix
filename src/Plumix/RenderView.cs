@@ -101,7 +101,7 @@ public class ViewConfiguration : IEquatable<ViewConfiguration>
 
     /// <inheritdoc />
     public override string ToString()
-        => $"{LogicalConstraints} at {DoubleProperty.FormatDouble(DevicePixelRatio)}x";
+        => $"{LogicalConstraints} at {FoundationDebug.DebugFormatDouble(DevicePixelRatio)}x";
 }
 
 /// <summary>A callback <see cref="RenderView.DebugAddPaintCallback"/> registers; runs after the view painted.</summary>
@@ -405,7 +405,7 @@ public class RenderView : RenderObject, IRenderObjectSingleChildContainer
     /// disposes it. A view that has not painted its first frame yet has no root layer and is skipped,
     /// where Dart's <c>layer!</c> would throw.
     /// </remarks>
-    public void CompositeFrame()
+    public virtual void CompositeFrame()
     {
         if (!Constants.KReleaseMode)
         {

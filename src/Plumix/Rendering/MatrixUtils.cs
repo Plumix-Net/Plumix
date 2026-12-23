@@ -354,6 +354,6 @@ public class TransformProperty : DiagnosticsProperty<Matrix4>
     {
         return string.Join(
             ",",
-            Enumerable.Range(0, 4).Select(col => DoubleProperty.FormatDouble(transform.Entry(row, col))));
+            Enumerable.Range(0, 4).Select(col => FoundationDebug.DebugFormatDouble(transform.Entry(row, col))));
     }
 }

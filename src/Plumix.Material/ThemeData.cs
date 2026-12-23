@@ -172,8 +172,8 @@ public readonly record struct VisualDensity : IDiagnosticable
 
     /// <summary>The identity followed by the densities.</summary>
     public string ToStringShort() =>
-        $"{Diagnostics.DescribeIdentity(this)}(h: {DoubleProperty.FormatDouble(Horizontal)}, " +
-        $"v: {DoubleProperty.FormatDouble(Vertical)})";
+        $"{Diagnostics.DescribeIdentity(this)}(h: {FoundationDebug.DebugFormatDouble(Horizontal)}, " +
+        $"v: {FoundationDebug.DebugFormatDouble(Vertical)})";
 
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
