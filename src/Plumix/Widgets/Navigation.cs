@@ -181,6 +181,9 @@ public abstract class Route
     /// <summary>Flutter's <c>Route.currentResult</c>: the result used when the route is completed implicitly.</summary>
     public virtual object? CurrentResult => null;
 
+    /// <summary>Dart's type argument <c>T</c> of <c>Route&lt;T&gt;</c>; the generic routes report theirs.</summary>
+    internal virtual Type ResultType => typeof(object);
+
     /// <summary>
     /// Whether the navigator hands focus to this route when it is pushed; falls back to
     /// <see cref="Widgets.Navigator.RequestFocus"/>.
@@ -478,6 +481,39 @@ public abstract class Route
     /// </summary>
     protected internal virtual void ChangedExternalState()
     {
+    }
+
+    /// <summary>
+    /// Dart's <c>Route._debugCheckCanConsumeResult</c>: throws when <paramref name="result"/> is not of the type
+    /// this route completes with.
+    /// </summary>
+    internal void DebugCheckCanConsumeResult(object? result, string methodName)
+    {
+        if (!Constants.KDebugMode || result is null)
+        {
+            return;
+        }
+
+        Type expected = Nullable.GetUnderlyingType(ResultType) ?? ResultType;
+        if (expected.IsInstanceOfType(result))
+        {
+            return;
+        }
+
+        throw new FlutterError(
+        [
+            new ErrorSummary(
+                "A request was made to pop a route with a result of type "
+                + $"{Diagnostics.ObjectRuntimeType(result, "Object")}, but the route expected a value of type "
+                + $"{Diagnostics.DescribeType(expected)}."),
+            new ErrorDescription(
+                $"This usually happens when the type provided to Navigator.{methodName}() "
+                + "is not a subtype of the type expected by the Route (e.g. DialogRoute<Null>), "
+                + "or when a generic type is explicitly provided to a route creation method "
+                + "(such as showDialog<T>()) but the popped value does not match this type."),
+            new DiagnosticsProperty<Route>("The route was", this),
+            new DiagnosticsProperty<object>("The provided result was", result),
+        ]);
     }
 }
 
@@ -796,6 +832,9 @@ public abstract partial class TransitionRoute : OverlayRoute, IPredictiveBackRou
         _transitionCompleter.Complete(_result);
         base.Dispose();
     }
+
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "TransitionRoute")}(animation: {_controller?.ToString() ?? "null"})";
 
     private void HandleStatusChanged(AnimationStatus status)
     {
@@ -1325,6 +1364,10 @@ public abstract class ModalRoute : TransitionRoute
     }
 
     /// <summary>The barrier overlay entry: the barrier plus the filter, pointer and semantics wrappers.</summary>
+    public override string ToString() =>
+        $"{Diagnostics.ObjectRuntimeType(this, "ModalRoute")}({Settings}, "
+        + $"animation: {(HasController ? RawAnimation.ToString() : "null")})";
+
     internal Widget BuildModalBarrierEntry(BuildContext context)
     {
         Widget barrier = BuildModalBarrier();
@@ -1929,7 +1972,10 @@ public partial class Navigator : StatefulWidget
     public static NavigatorState Of(BuildContext context, bool rootNavigator = false)
     {
         return MaybeOf(context, rootNavigator)
-               ?? throw new InvalidOperationException("Navigator not found in context.");
+               ?? throw new FlutterError(
+                   "Navigator operation requested with a context that does not include a Navigator.\n"
+                   + "The context used to push or pop routes from the Navigator must be that of a "
+                   + "widget that is a descendant of a Navigator widget.");
     }
 
     public static NavigatorState? MaybeOf(BuildContext context, bool rootNavigator = false)

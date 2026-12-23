@@ -450,6 +450,8 @@ internal sealed record DropdownMenuLimits(double Top, double Bottom, double Heig
 
 internal sealed class DropdownRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(DropdownRouteResult<T>);
+
     public DropdownRoute(
         IReadOnlyList<MenuItem<T>> items,
         EdgeInsetsGeometry padding,

@@ -263,6 +263,8 @@ internal enum SearchBody
 
 internal sealed class SearchPageRoute<T> : PageRoute
 {
+    internal override Type ResultType => typeof(T);
+
     private readonly SearchDelegate<T> _delegate;
 
     public SearchPageRoute(BuildContext context, SearchDelegate<T> searchDelegate, bool maintainState)

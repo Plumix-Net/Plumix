@@ -16,6 +16,11 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - `FormFieldState.Value` and `Widget` for the untyped states of `FormState.Fields` (`form.dart`).
 - `RenderParagraph.TextScaleFactor`, deprecated as in Flutter (`paragraph.dart`).
 - `EditableTextState`, `RenderEditable` selection methods and `AnimationController.Forward` can be overridden.
+- Fixed: popping a typed route with a result of another type throws in debug builds, as in Flutter (`navigator.dart`).
+- Fixed: a page-based route without a transition popped in a transition delegate notifies observers (`navigator.dart`).
+- Fixed: `Restorable*` methods of `Navigator` check their arguments and route builder in debug (`navigator.dart`).
+- Fixed: Dart text of `Navigator.Of` errors, `ToString` of routes and bindings (`navigator.dart`, `routes.dart`).
+- `AppLifecycleListener.Dispose` can be overridden (`app_lifecycle_listener.dart`).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

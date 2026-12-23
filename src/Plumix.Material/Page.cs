@@ -100,6 +100,8 @@ public class MaterialPageRoute : MaterialPageRoute<object?>
 /// </summary>
 public abstract class MaterialRouteTransitionMixin<T> : PageRoute, IMaterialRouteTransition
 {
+    internal override Type ResultType => typeof(T);
+
     protected MaterialRouteTransitionMixin(
         RouteSettings? settings = null,
         bool? requestFocus = null,

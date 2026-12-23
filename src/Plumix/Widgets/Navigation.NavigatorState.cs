@@ -85,6 +85,12 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     internal IReadOnlyList<RouteEntry> HistoryEntries => _history;
 
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        DebugFillTickers(properties);
+    }
+
     public override void InitState()
     {
         base.InitState();
@@ -475,6 +481,7 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     public string RestorablePushNamed(string routeName, object? arguments = null)
     {
+        DebugCheckRestorableArguments(arguments);
         var entry = RestorationInformation
             .Named(routeName, arguments, NextPagelessRestorationScopeId)
             .ToRouteEntry(this, RouteLifecycle.Push);
@@ -484,6 +491,7 @@ public partial class NavigatorState : RestorationState<Navigator>
 
     public string RestorablePushReplacementNamed(string routeName, object? arguments = null, object? result = null)
     {
+        DebugCheckRestorableArguments(arguments);
         var entry = RestorationInformation
             .Named(routeName, arguments, NextPagelessRestorationScopeId)
             .ToRouteEntry(this, RouteLifecycle.PushReplace);
@@ -496,6 +504,7 @@ public partial class NavigatorState : RestorationState<Navigator>
         RoutePredicate predicate,
         object? arguments = null)
     {
+        DebugCheckRestorableArguments(arguments);
         var entry = RestorationInformation
             .Named(newRouteName, arguments, NextPagelessRestorationScopeId)
             .ToRouteEntry(this, RouteLifecycle.Push);
@@ -547,12 +556,20 @@ public partial class NavigatorState : RestorationState<Navigator>
         return entry.RestorationId!;
     }
 
+    private static void DebugCheckRestorableArguments(object? arguments) => DebugAssertions.Assert(
+        RestorationSerialization.DebugIsSerializableForRestoration(arguments),
+        "The arguments object must be serializable via the StandardMessageCodec.");
+
     private RouteEntry CreateAnonymousEntry(
         RestorableRouteBuilder routeBuilder,
         object? arguments,
         RouteLifecycle initialState)
     {
         ArgumentNullException.ThrowIfNull(routeBuilder);
+        DebugAssertions.Assert(
+            AnonymousRestorationInformation.IsStaticCallback(routeBuilder),
+            "The provided routeBuilder must be a static function.");
+        DebugCheckRestorableArguments(arguments);
         return RestorationInformation
             .Anonymous(routeBuilder, arguments, NextPagelessRestorationScopeId)
             .ToRouteEntry(this, initialState);
@@ -641,6 +658,7 @@ public partial class NavigatorState : RestorationState<Navigator>
         }
 
         Route route = lastEntry.Route;
+        route.DebugCheckCanConsumeResult(result, methodName: "maybePop");
         Task<RoutePopDisposition> decision = route.WillPop();
         await Task.Yield();
         if (await decision == RoutePopDisposition.DoNotPop)
@@ -673,6 +691,7 @@ public partial class NavigatorState : RestorationState<Navigator>
         CheckNotLocked();
         RouteEntry entry = LastRouteEntryWhereOrNull(RouteEntry.IsPresentPredicate)
                            ?? throw new InvalidOperationException("Navigator cannot pop without a current route.");
+        entry.Route.DebugCheckCanConsumeResult(result, methodName: "pop");
         RunHistoryOperation(() =>
         {
 #pragma warning disable CS0618 // Dart's deprecated `onPopPage` is still honored.
@@ -1554,10 +1573,31 @@ public partial class NavigatorState : RestorationState<Navigator>
             return;
         }
 
-        entry.Finalize();
-        if (!_flushingHistory)
+        // FinalizeRoute may have been called while we were already locked as a response to `Route.DidPop`.
+        // Make sure to leave in the state we were in before the call.
+        bool wasDebugLocked = _debugLocked;
+        _debugLocked = true;
+        try
         {
-            FlushWithLock(rearrangeOverlay: false);
+            // For a page-based route with zero transition, this can be called on any life cycle above pop.
+            if (entry.PageBased && entry.CurrentState < RouteLifecycle.Pop)
+            {
+                _observedRouteDeletions.Enqueue(new NavigatorPopObservation(
+                    route,
+                    GetRouteBefore(_history.IndexOf(entry) - 1, RouteEntry.WillBePresentPredicate)?.Route));
+            }
+
+            entry.Finalize();
+
+            // This can be called during `FlushHistoryUpdates` if a pop finishes synchronously.
+            if (!_flushingHistory)
+            {
+                FlushHistoryUpdates(rearrangeOverlay: false);
+            }
+        }
+        finally
+        {
+            _debugLocked = wasDebugLocked;
         }
     }
 

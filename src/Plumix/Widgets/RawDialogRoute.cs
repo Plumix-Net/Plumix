@@ -10,6 +10,8 @@ namespace Plumix.Widgets;
 /// </summary>
 public class RawDialogRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(T);
+
     /// <summary>Dart's `RawDialogRoute` default barrier color, `Color(0x80000000)`.</summary>
     internal static readonly Color DefaultBarrierColor = new Color(0x80000000);
 

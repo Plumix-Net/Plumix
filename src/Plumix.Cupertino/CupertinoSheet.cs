@@ -395,6 +395,8 @@ internal sealed class StretchDragControllerProvider : InheritedWidget
 /// <summary>A non-opaque page route that presents content as an iOS sheet.</summary>
 public class CupertinoSheetRoute<T> : PageRoute, ICupertinoSheetRouteTransitionMixin
 {
+    internal override Type ResultType => typeof(T);
+
     private readonly ScrollableWidgetBuilder _effectiveBuilder;
     private readonly WidgetBuilder? _builder;
     private readonly double? _topGap;

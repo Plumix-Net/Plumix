@@ -718,6 +718,8 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
 
 public class ModalBottomSheetRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(T);
+
     public const double DefaultScrollControlDisabledMaxHeightRatio = 9.0 / 16.0;
 
     private readonly ValueNotifier<EdgeInsets> _clipDetailsNotifier = new(default);

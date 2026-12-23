@@ -671,6 +671,8 @@ internal sealed class PopupMenuRouteLayout : SingleChildLayoutDelegate
 
 internal sealed class PopupMenuRoute<T> : PopupRoute
 {
+    internal override Type ResultType => typeof(T);
+
     private CurvedAnimation? _animation;
 
     public PopupMenuRoute(
