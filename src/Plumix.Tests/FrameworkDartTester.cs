@@ -98,6 +98,8 @@ internal sealed partial class FrameworkDartTester : IDisposable
         // flutter_tester's engine reports its 2400x1800 view at 3x (tester_main.cc), so dart:ui's
         // Canvas.drawShadow scales elevations by 3 whatever the test sets on tester.view.
         UI.PlatformDispatcher.Instance.EngineDevicePixelRatioOverride = 3.0;
+        // flutter_tester reports these two (tester_main.cc); an earlier test's host reported this machine's.
+        UI.PlatformDispatcher.Instance.UpdateLocales([new Locale("en", "US"), new Locale("zh", "CN")]);
         Binding = new FrameworkDartTestBinding(this);
         _previousCurrent = Current;
         Current = this;
