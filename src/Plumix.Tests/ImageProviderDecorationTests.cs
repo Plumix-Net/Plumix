@@ -342,7 +342,8 @@ public sealed class ImageProviderDecorationTests : IDisposable
         {
             throw new InvalidOperationException("key failed");
         }
-        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) => throw new NotSupportedException();
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) =>
+            throw new NotSupportedException();
     }
 
     private sealed class MemoryAssetBundle : AssetBundle

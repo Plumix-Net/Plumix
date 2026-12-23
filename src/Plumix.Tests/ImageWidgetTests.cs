@@ -471,7 +471,8 @@ public sealed class ImageWidgetTests : IDisposable
 
         public override ValueTask<string> ObtainKey(ImageConfiguration configuration) => ValueTask.FromResult(_key);
 
-        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) => new SynchronousImageCompleter(_image, key);
+        protected override ImageStreamCompleter LoadImage(string key, ImageDecoderCallback decode) =>
+            new SynchronousImageCompleter(_image, key);
     }
 
     private sealed class SynchronousImageCompleter : ImageStreamCompleter
