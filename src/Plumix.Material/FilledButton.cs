@@ -341,7 +341,14 @@ public sealed class FilledButton : ButtonStyleButton
             ShadowColor: WidgetStateProperty<Color?>.All(colors.Shadow),
             SurfaceTintColor: WidgetStateProperty<Color?>.All(Colors.Transparent),
             Elevation: WidgetStateProperty<double?>.ResolveWith(states =>
-                !states.Contains(WidgetState.Disabled) && states.Contains(WidgetState.Hovered) ? 1.0 : 0.0),
+            {
+                if (states.Contains(WidgetState.Disabled) || states.Contains(WidgetState.Pressed))
+                {
+                    return 0.0;
+                }
+
+                return states.Contains(WidgetState.Hovered) ? 1.0 : 0.0;
+            }),
             Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(ScaledPaddingOf(context, theme)),
             MinimumSize: WidgetStateProperty<Size?>.All(new Size(64.0, 40.0)),
             MaximumSize: WidgetStateProperty<Size?>.All(InfiniteSize),

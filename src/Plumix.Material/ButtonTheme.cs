@@ -156,7 +156,7 @@ public sealed record ButtonThemeData : IDiagnosticable
             case ButtonTextTheme.Normal:
                 return GetBrightness(button) == Brightness.Dark
                     ? Colors.White
-                    : Color.FromARGB(0xDE, 0, 0, 0);
+                    : Colors.Black87;
             case ButtonTextTheme.Accent:
                 return ColorScheme!.Secondary;
             default:

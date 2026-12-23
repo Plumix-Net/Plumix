@@ -245,25 +245,14 @@ public sealed class ElevatedButton : ButtonStyleButton
             return null;
         }
 
-        return WidgetStateProperty<double?>.ResolveWith(states =>
-        {
-            if (states.Contains(WidgetState.Disabled))
-            {
-                return 0.0;
-            }
-
-            if (states.Contains(WidgetState.Pressed))
-            {
-                return value + 6;
-            }
-
-            if (states.Contains(WidgetState.Hovered) || states.Contains(WidgetState.Focused))
-            {
-                return value + 2;
-            }
-
-            return value;
-        });
+        return WidgetStateProperty<double?>.FromMap(
+        [
+            new(WidgetState.Disabled, 0.0),
+            new(WidgetState.Pressed, value + 6),
+            new(WidgetState.Hovered, value + 2),
+            new(WidgetState.Focused, value + 2),
+            new(WidgetStatesConstraint.Any, value),
+        ]);
     }
 
     private static EdgeInsetsGeometry ScaledPaddingOf(BuildContext context, ThemeData theme)
@@ -298,7 +287,7 @@ public sealed class ElevatedButton : ButtonStyleButton
                     return 0.0;
                 }
 
-                return states.Contains(WidgetState.Hovered) ? 3.0 : 1.0;
+                return states.Contains(WidgetState.Hovered) && !states.Contains(WidgetState.Pressed) ? 3.0 : 1.0;
             }),
             Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(ScaledPaddingOf(context, theme)),
             MinimumSize: WidgetStateProperty<Size?>.All(new Size(64.0, 40.0)),
