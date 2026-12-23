@@ -221,17 +221,17 @@ public sealed class RenderObjectLifecycleTests
         pipeline.FlushPaint();
         var boundary = Assert.IsType<RenderRepaintBoundary>(root.RenderObject);
         boundary.MarkNeedsPaint();
-        Assert.Contains<RenderObject>(boundary, pipeline.NodesNeedingPaintForTest);
+        Assert.Contains<RenderObject>(boundary, pipeline.NodesNeedingPaint);
 
         root.UnmountRoot();
 
         Assert.True(boundary.DebugDisposed);
         Assert.Null(boundary.DebugLayer);
-        Assert.DoesNotContain<RenderObject>(boundary, pipeline.NodesNeedingPaintForTest);
+        Assert.DoesNotContain<RenderObject>(boundary, pipeline.NodesNeedingPaint);
         pipeline.FlushLayout();
         pipeline.FlushCompositingBits();
         pipeline.FlushPaint();
-        Assert.Empty(pipeline.NodesNeedingPaintForTest);
+        Assert.Empty(pipeline.NodesNeedingPaint);
     }
 
     [Fact]

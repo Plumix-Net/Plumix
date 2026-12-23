@@ -620,7 +620,7 @@ internal sealed class RenderMergeableMaterialListBody : RenderListBody
 
     public RenderMergeableMaterialListBody(
         AxisDirection axisDirection = AxisDirection.Down,
-        double elevation = 0.0) : base(axisDirection)
+        double elevation = 0.0) : base(axisDirection: axisDirection)
     {
         _elevation = elevation;
     }

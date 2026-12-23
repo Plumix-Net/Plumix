@@ -108,12 +108,13 @@ public sealed class FlexUpstreamDartParityTests : UpstreamDartTestBase
         tester.PumpWidget(new Column(children: [new Column()]), duration: TimeSpan.Zero, phase: EnginePhase.Layout);
 
         // Turn off intrinsics checking, which also fails with the same exception.
+        bool checkIntrinsicSizes = RenderingDebug.CheckIntrinsicSizes;
         RenderingDebug.CheckIntrinsicSizes = false;
         tester.PumpWidget(
             new Column(children: [new Column(children: [new Expanded(child: new Container())])]),
             duration: TimeSpan.Zero,
             phase: EnginePhase.Layout);
-        RenderingDebug.CheckIntrinsicSizes = true;
+        RenderingDebug.CheckIntrinsicSizes = checkIntrinsicSizes;
         string message = tester.TakeException()!.ToString()!;
         Assert.Contains("\n" + "See also:", message);
     }

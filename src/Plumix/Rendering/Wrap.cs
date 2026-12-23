@@ -142,6 +142,8 @@ public class RenderWrap : RenderBox,
     public RenderBox? LastChild => _container.LastChild;
     public int ChildCount => _container.ChildCount;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();

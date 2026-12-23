@@ -1001,6 +1001,8 @@ internal sealed class RenderDropdownMenuBody : RenderBox,
     public RenderBox? LastChild => _children.LastChild;
     public RenderBox? ChildBefore(RenderBox child) => _children.ChildBefore(child);
     public RenderBox? ChildAfter(RenderBox child) => _children.ChildAfter(child);
+    public void Add(RenderBox child) => _children.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
 
     public void RemoveAll() => _children.RemoveAll();

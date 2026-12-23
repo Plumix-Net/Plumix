@@ -356,6 +356,8 @@ internal sealed class RenderOverlayTheater : RenderBox,
         }
     }
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();

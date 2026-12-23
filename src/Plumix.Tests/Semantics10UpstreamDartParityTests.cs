@@ -84,7 +84,7 @@ public sealed class Semantics10UpstreamDartParityTests : UpstreamDartTestBase
 
         protected override void DescribeSemanticsConfiguration(SemanticsConfiguration config)
         {
-            base.InvokeDescribeSemanticsConfiguration(config);
+            base.DescribeSemanticsConfiguration(config);
 
             if (!IsSemanticBoundary)
             {

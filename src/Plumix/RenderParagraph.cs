@@ -11,18 +11,18 @@ namespace Plumix;
 
 /// A render object that displays a paragraph of text.
 public partial class RenderParagraph : RenderBox,
-    IRenderBoxContainerDefaultsMixin<RenderBox, TextParentData>,
+    IContainerRenderObjectMixin<RenderBox, TextParentData>,
     IRenderObjectContainer
 {
     private const string EllipsisText = "\u2026";
 
-    private readonly RenderBoxContainerDefaultsMixin<RenderBox, TextParentData> _container;
+    private readonly ContainerRenderObjectMixin<RenderBox, TextParentData> _container;
     private readonly TextPainter _textPainter;
     private readonly RelayoutWhenSystemFontsChangeMixin _systemFonts;
     private TextPainter? _textIntrinsicsCache;
-    private bool _softWrap = true;
-    private TextOverflow _overflow = TextOverflow.Clip;
-    private double _devicePixelRatio = 1.0;
+    private bool _softWrap;
+    private TextOverflow _overflow;
+    private double _devicePixelRatio;
     private bool _needsClipping;
     private OverflowShader? _overflowShader;
     private List<PlaceholderDimensions>? _placeholderDimensions;
@@ -36,22 +36,44 @@ public partial class RenderParagraph : RenderBox,
     ///
     /// The [MaxLines] property may be null (and indeed defaults to null), but if it is not null, it
     /// must be greater than zero.
-    public RenderParagraph(InlineSpan text, List<RenderBox>? children = null)
+    public RenderParagraph(
+        InlineSpan text,
+        TextDirection textDirection,
+        TextAlign textAlign = TextAlign.Start,
+        bool softWrap = true,
+        TextOverflow overflow = TextOverflow.Clip,
+        TextScaler? textScaler = null,
+        int? maxLines = null,
+        string? locale = null,
+        StrutStyle? strutStyle = null,
+        TextWidthBasis textWidthBasis = TextWidthBasis.Parent,
+        TextHeightBehavior? textHeightBehavior = null,
+        List<RenderBox>? children = null,
+        Color? selectionColor = null,
+        ISelectionRegistrar? registrar = null,
+        double devicePixelRatio = 1.0)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        text.DebugAssertIsValid();
-        _container = new RenderBoxContainerDefaultsMixin<RenderBox, TextParentData>(this);
+        DebugAssertions.Assert(text.DebugAssertIsValid());
+        DebugAssertions.Assert(maxLines is null or > 0, "maxLines == null || maxLines > 0");
+        _container = new ContainerRenderObjectMixin<RenderBox, TextParentData>(this);
         _systemFonts = new RelayoutWhenSystemFontsChangeMixin(this, SystemFontsDidChange);
+        _softWrap = softWrap;
+        _overflow = overflow;
+        _devicePixelRatio = devicePixelRatio;
+        _selectionColor = selectionColor;
         _textPainter = new TextPainter(
             text: text,
-            textAlign: TextAlign.Start,
-            textDirection: TextDirection.Ltr,
-            textScaler: TextScaler.NoScaling,
-            textWidthBasis: TextWidthBasis.Parent);
-        if (children is not null)
-        {
-            AddAll(children);
-        }
+            textAlign: textAlign,
+            textDirection: textDirection,
+            textScaler: textScaler ?? TextScaler.NoScaling,
+            maxLines: maxLines,
+            ellipsis: overflow == TextOverflow.Ellipsis ? EllipsisText : null,
+            locale: locale,
+            strutStyle: strutStyle,
+            textWidthBasis: textWidthBasis,
+            textHeightBehavior: textHeightBehavior);
+        AddAll(children);
+        Registrar = registrar;
     }
 
     /// The text painter this paragraph lays out and paints with.
@@ -239,10 +261,7 @@ public partial class RenderParagraph : RenderBox,
         get => _textPainter.MaxLines;
         set
         {
-            if (value is <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(value), "Max lines must be greater than zero.");
-            }
+            DebugAssertions.Assert(value is null or > 0, "value == null || value > 0");
 
             if (_textPainter.MaxLines == value)
             {
@@ -356,6 +375,8 @@ public partial class RenderParagraph : RenderBox,
 
     public int ChildCount => _container.ChildCount;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();
@@ -371,13 +392,6 @@ public partial class RenderParagraph : RenderBox,
     public void Remove(RenderBox child) => _container.Remove(child);
 
     public override void VisitChildren(Action<RenderObject> visitor) => _container.VisitChildren(visitor);
-
-    public void DefaultPaint(PaintingContext ctx, Offset offset) => _container.DefaultPaint(ctx, offset);
-
-    public bool DefaultHitTestChildren(BoxHitTestResult result, Offset position)
-    {
-        return _container.DefaultHitTestChildren(result, position);
-    }
 
     bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
         DebugValidateChildType<RenderBox>(this, child);
@@ -530,8 +544,9 @@ public partial class RenderParagraph : RenderBox,
             ChildLayoutHelper.GetBaseline);
         LayoutTextWithConstraints(constraints);
         RenderInlineChildrenContainerDefaults.PositionInlineChildren(
+            this,
             Children,
-            _textPainter.InlinePlaceholderBoxes!.Select(box => box.ToRect()).ToList());
+            _textPainter.InlinePlaceholderBoxes!);
 
         // We grab _textPainter.size and _textPainter.didExceedMaxLines here because assigning to `size`
         // will trigger us to validate our intrinsic sizes, which will change _textPainter's layout
@@ -862,7 +877,7 @@ public partial class RenderParagraph : RenderBox,
                 while (childIndex < children.Count
                        && children[childIndex].IsTagged(new PlaceholderSpanIndexSemanticsTag(placeholderIndex)))
                 {
-                    if (child!.parentData is TextParentData { InlineOffset: not null })
+                    if (child!.parentData is TextParentData { Offset: not null })
                     {
                         newChildren.Add(children[childIndex]);
                     }
@@ -1005,7 +1020,7 @@ public partial class RenderParagraph : RenderBox,
             "textScaler",
             TextScaler,
             defaultValue: TextScaler.NoScaling));
-        properties.Add(new StringProperty("locale", Locale, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<string>("locale", Locale, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new IntProperty("maxLines", MaxLines, ifNull: "unlimited"));
         properties.Add(new DoubleProperty("devicePixelRatio", DevicePixelRatio, defaultValue: 1.0));
     }

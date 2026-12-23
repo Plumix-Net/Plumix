@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 using Plumix.Foundation;
 
 // Dart parity source: flutter/packages/flutter/lib/src/scheduler/ticker.dart
@@ -27,7 +28,7 @@ public class Ticker : IDisposable
     private TimeSpan? _startTime;
     private bool _muted;
     private int? _animationId;
-    private bool _disposed;
+    private readonly System.Diagnostics.StackTrace? _debugCreationStack;
 
     /// <summary>
     /// Creates a ticker that will call the provided callback once per frame while running. An optional
@@ -39,6 +40,7 @@ public class Ticker : IDisposable
         DebugLabel = debugLabel;
         if (Constants.KDebugMode)
         {
+            _debugCreationStack = new System.Diagnostics.StackTrace(fNeedFileInfo: false);
             FoundationDebug.DebugMaybeDispatchCreated("scheduler", "Ticker", this);
         }
     }
@@ -126,13 +128,18 @@ public class Ticker : IDisposable
     /// </returns>
     public TickerFuture Start()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (IsActive)
+        if (Constants.KDebugMode && IsActive)
         {
-            throw new InvalidOperationException(
-                "A ticker was started twice. A ticker that is already active cannot be started again "
-                + $"without first stopping it. The affected ticker was {this}.");
+            throw new FlutterError(
+            [
+                new ErrorSummary("A ticker was started twice."),
+                new ErrorDescription(
+                    "A ticker that is already active cannot be started again without first stopping it."),
+                DescribeForError("The affected ticker was"),
+            ]);
         }
+
+        DebugAssertions.Assert(_startTime is null);
 
         _future = new TickerFuture();
         if (ShouldScheduleTick)
@@ -148,6 +155,12 @@ public class Ticker : IDisposable
 
         return _future;
     }
+
+    /// <summary>
+    /// Adds a debug representation of a <see cref="Ticker"/> optimized for including in error messages.
+    /// </summary>
+    public DiagnosticsNode DescribeForError(string name) =>
+        new DiagnosticsProperty<Ticker>(name, this, description: ToString(debugIncludeStack: true));
 
     /// <summary>Stops calling this ticker's callback.</summary>
     /// <param name="canceled">
@@ -165,6 +178,7 @@ public class Ticker : IDisposable
         TickerFuture localFuture = _future!;
         _future = null;
         _startTime = null;
+        DebugAssertions.Assert(!IsActive);
 
         UnscheduleTick();
         if (canceled)
@@ -180,6 +194,8 @@ public class Ticker : IDisposable
     /// <summary>Schedules a tick for the next frame. Only call this when <see cref="ShouldScheduleTick"/>.</summary>
     protected virtual void ScheduleTick(bool rescheduling = false)
     {
+        DebugAssertions.Assert(!Scheduled);
+        DebugAssertions.Assert(ShouldScheduleTick);
         if (ForceFrames)
         {
             SchedulerBinding.Instance.ScheduleForcedFrame();
@@ -198,13 +214,13 @@ public class Ticker : IDisposable
     /// <summary>Cancels the frame callback that was requested by <see cref="ScheduleTick"/>, if any.</summary>
     protected virtual void UnscheduleTick()
     {
-        if (_animationId is not int animationId)
+        if (_animationId is { } animationId)
         {
-            return;
+            SchedulerBinding.Instance.CancelFrameCallbackWithId(animationId);
+            _animationId = null;
         }
 
-        SchedulerBinding.Instance.CancelFrameCallbackWithId(animationId);
-        _animationId = null;
+        DebugAssertions.Assert(!ShouldScheduleTick);
     }
 
     /// <summary>
@@ -215,10 +231,13 @@ public class Ticker : IDisposable
     public void AbsorbTicker(Ticker originalTicker)
     {
         ArgumentNullException.ThrowIfNull(originalTicker);
-        if (IsActive)
-        {
-            throw new InvalidOperationException("A ticker can only absorb another ticker while inactive.");
-        }
+        DebugAssertions.Assert(!IsActive);
+        DebugAssertions.Assert(_future is null);
+        DebugAssertions.Assert(_startTime is null);
+        DebugAssertions.Assert(_animationId is null);
+        DebugAssertions.Assert(
+            originalTicker._future is not null || originalTicker._startTime is null,
+            "Cannot absorb Ticker after it has been disposed.");
 
         if (originalTicker._future is not null)
         {
@@ -244,31 +263,65 @@ public class Ticker : IDisposable
     /// </summary>
     public virtual void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         if (Constants.KDebugMode)
         {
             FoundationDebug.DebugMaybeDispatchDisposed(this);
         }
-        _disposed = true;
+
         if (_future is not null)
         {
             TickerFuture localFuture = _future;
             _future = null;
+            DebugAssertions.Assert(!IsActive);
             UnscheduleTick();
             localFuture.Cancel(this);
+        }
+
+        if (Constants.KDebugMode)
+        {
+            // We intentionally don't null out _startTime. This means that if Start() was ever called, the
+            // object is now in a bogus state. This weakly helps catch cases of use-after-dispose.
+            _startTime = TimeSpan.Zero;
         }
 
         GC.SuppressFinalize(this);
     }
 
-    public override string ToString() => $"{GetType().Name}({DebugLabel ?? string.Empty})";
+    public override string ToString() => ToString(debugIncludeStack: false);
+
+    /// <summary>
+    /// Describes this ticker, in debug mode with the stack trace of its creation when
+    /// <paramref name="debugIncludeStack"/> is true.
+    /// </summary>
+    public string ToString(bool debugIncludeStack)
+    {
+        var buffer = new StringBuilder();
+        buffer.Append($"{Diagnostics.ObjectRuntimeType(this, "Ticker")}(");
+        if (Constants.KDebugMode)
+        {
+            buffer.Append(DebugLabel ?? string.Empty);
+        }
+
+        buffer.Append(')');
+        if (Constants.KDebugMode && debugIncludeStack)
+        {
+            buffer.Append('\n');
+            buffer.Append(
+                $"The stack trace when the {Diagnostics.DescribeType(GetType())} was actually created was:\n");
+            foreach (string line in FlutterError.DefaultStackFilter(
+                         _debugCreationStack!.ToString().TrimEnd().Split('\n')))
+            {
+                buffer.Append(line).Append('\n');
+            }
+        }
+
+        return buffer.ToString();
+    }
 
     internal void InternalTick(TimeSpan timeStamp)
     {
+        DebugAssertions.Assert(IsTicking);
+        DebugAssertions.Assert(Scheduled);
         _animationId = null;
 
         _startTime ??= timeStamp;

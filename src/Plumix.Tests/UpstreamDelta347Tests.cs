@@ -273,7 +273,7 @@ public sealed class UpstreamDelta347Tests : IDisposable
     [Fact]
     public void RichText_PassesTheAmbientDevicePixelRatioToTheParagraph()
     {
-        var paragraph = new RenderParagraph(new TextSpan("hi"));
+        var paragraph = new RenderParagraph(new TextSpan("hi"), textDirection: TextDirection.Ltr);
         Assert.Equal(1.0, paragraph.DevicePixelRatio);
 
         paragraph.DevicePixelRatio = 3.0;

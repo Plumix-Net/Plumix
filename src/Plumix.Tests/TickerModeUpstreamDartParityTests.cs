@@ -88,7 +88,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         using FrameworkDartTester tester = CreateTester();
         Widget WidgetUnderTest(bool tickerEnabled)
         {
-            return new TickerMode(enabled: tickerEnabled, child: new TickingWidget());
+            return new TickerMode(enabled: tickerEnabled, child: TickingWidget.Const);
         }
 
         TickingWidgetState State() => tester.State<TickingWidgetState>(Find.ByType<TickingWidget>());
@@ -112,7 +112,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         using FrameworkDartTester tester = CreateTester();
         Widget WidgetUnderTest(bool tickerEnabled)
         {
-            return new TickerMode(enabled: tickerEnabled, child: new MultiTickingWidget());
+            return new TickerMode(enabled: tickerEnabled, child: MultiTickingWidget.Const);
         }
 
         MultiTickingWidgetState State() => tester.State<MultiTickingWidgetState>(Find.ByType<MultiTickingWidget>());
@@ -197,7 +197,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         using FrameworkDartTester tester = CreateTester();
         Widget WidgetUnderTest(bool forceFrames)
         {
-            return new TickerMode(enabled: true, forceFrames: forceFrames, child: new TickingWidget());
+            return new TickerMode(enabled: true, forceFrames: forceFrames, child: TickingWidget.Const);
         }
 
         TickingWidgetState State() => tester.State<TickingWidgetState>(Find.ByType<TickingWidget>());
@@ -221,7 +221,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         using FrameworkDartTester tester = CreateTester();
         Widget WidgetUnderTest(bool forceFrames)
         {
-            return new TickerMode(enabled: true, forceFrames: forceFrames, child: new MultiTickingWidget());
+            return new TickerMode(enabled: true, forceFrames: forceFrames, child: MultiTickingWidget.Const);
         }
 
         MultiTickingWidgetState State() => tester.State<MultiTickingWidgetState>(Find.ByType<MultiTickingWidget>());
@@ -245,7 +245,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         using FrameworkDartTester tester = CreateTester();
         tester.PumpWidget(new TickerMode(
             enabled: false,
-            child: TickerMode.Merge(forceFrames: true, child: new TickingWidget())));
+            child: TickerMode.Merge(forceFrames: true, child: TickingWidget.Const)));
 
         TickingWidgetState state = tester.State<TickingWidgetState>(Find.ByType<TickingWidget>());
         // enabled should be false (inherited from ancestor)
@@ -261,7 +261,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
         // Test that merge can set enabled=false when parent is enabled=true
         tester.PumpWidget(new TickerMode(
             enabled: true,
-            child: TickerMode.Merge(enabled: false, child: new TickingWidget())));
+            child: TickerMode.Merge(enabled: false, child: TickingWidget.Const)));
 
         TickingWidgetState state = tester.State<TickingWidgetState>(Find.ByType<TickingWidget>());
         // enabled=false overrides parent's enabled=true (AND: true && false = false)
@@ -274,7 +274,7 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
     public void TickerModeMergeWithNoAncestorUsesFallbackValues()
     {
         using FrameworkDartTester tester = CreateTester();
-        tester.PumpWidget(TickerMode.Merge(forceFrames: true, child: new TickingWidget()));
+        tester.PumpWidget(TickerMode.Merge(forceFrames: true, child: TickingWidget.Const));
 
         TickingWidgetState state = tester.State<TickingWidgetState>(Find.ByType<TickingWidget>());
         // enabled should be true (fallback)
@@ -336,6 +336,8 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
 
     private sealed class TickingWidget : StatefulWidget
     {
+        public static readonly TickingWidget Const = new();
+
         public Action? OnTick { get; }
 
         public TickingWidget(Key? key = null, Action? onTick = null) : base(key: key)
@@ -378,6 +380,8 @@ public sealed class TickerModeUpstreamDartParityTests : UpstreamDartTestBase
 
     private sealed class MultiTickingWidget : StatefulWidget
     {
+        public static readonly MultiTickingWidget Const = new();
+
         public MultiTickingWidget(Key? key = null) : base(key: key)
         {
         }

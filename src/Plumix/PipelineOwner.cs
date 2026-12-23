@@ -118,13 +118,13 @@ public partial class PipelineOwner : DiagnosticableTree
     /// <summary>The render objects queued for the next layout pass.</summary>
     /// <remarks>
     /// Flutter's <c>PipelineOwner.nodesNeedingLayout</c>, a <c>@protected</c> getter subclasses use to
-    /// inspect the dirty list. This accessor exposes it internally to the parity tests.
+    /// inspect the dirty list.
     /// </remarks>
-    internal IReadOnlyCollection<RenderObject> NodesNeedingLayoutForTest => _nodesNeedingLayout;
+    protected internal IReadOnlyCollection<RenderObject> NodesNeedingLayout => _nodesNeedingLayout;
 
     /// <summary>The render objects queued for the next paint pass.</summary>
     /// <remarks>Flutter's <c>PipelineOwner.nodesNeedingPaint</c>.</remarks>
-    internal IReadOnlyCollection<RenderObject> NodesNeedingPaintForTest => _nodesNeedingPaint;
+    protected internal IReadOnlyCollection<RenderObject> NodesNeedingPaint => _nodesNeedingPaint;
 
     /// <summary>The manifold this owner is attached to, for the parity tests.</summary>
     internal PipelineManifold? ManifoldForTest => _manifold;
@@ -248,7 +248,7 @@ public partial class PipelineOwner : DiagnosticableTree
                         "Attempted to enable semantics without configuring an onSemanticsUpdate callback.");
                 }
 
-                _semanticsOwner = new SemanticsOwner { OnSemanticsUpdate = _onSemanticsUpdate };
+                _semanticsOwner = new SemanticsOwner(_onSemanticsUpdate!);
                 OnSemanticsOwnerCreated?.Invoke();
             }
         }

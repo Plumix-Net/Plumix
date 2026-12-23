@@ -206,9 +206,13 @@ internal sealed class PaintPattern
         double? radius = null,
         Color? color = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawCircle",
         call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (x is { } ex && call.Center!.Value.Dx != ex ? $"x {call.Center!.Value.Dx} != {ex}" : null)
                 ?? (y is { } ey && call.Center!.Value.Dy != ey ? $"y {call.Center!.Value.Dy} != {ey}" : null)
                 ?? (radius is { } er && call.Radius != er ? $"radius {call.Radius} != {er}" : null));
@@ -240,17 +244,26 @@ internal sealed class PaintPattern
         IEnumerable<Offset>? includes = null,
         IEnumerable<Offset>? excludes = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawPath",
-        call => Check(call, color, style, strokeWidth) ?? CheckPath(call.Path, includes, excludes));
+        call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
+                ?? CheckPath(call.Path, includes, excludes));
 
     public PaintPattern Line(
         Offset? p1 = null,
         Offset? p2 = null,
         Color? color = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawLine",
         call => Check(call, color, null, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (p1 is { } start && call.Offset != start ? $"p1 {call.Offset} != {start}" : null)
                 ?? (p2 is { } end && call.EndOffset != end ? $"p2 {call.EndOffset} != {end}" : null));
 
@@ -569,6 +582,22 @@ internal static class PaintAssert
         var context = new TestRecordingPaintingContext();
         paint(context.Canvas);
         Paints(context.Calls, pattern);
+    }
+
+    /// <summary><c>expect((PaintingContext context, Offset offset) => ..., paints..)</c>.</summary>
+    public static void Paints(Action<PaintingContext, Offset> paint, PaintPattern pattern)
+    {
+        var context = new TestRecordingPaintingContext();
+        paint(context, default);
+        Paints(context.Calls, pattern);
+    }
+
+    /// <summary><c>expect((PaintingContext context, Offset offset) => ..., isNot(paints..))</c>.</summary>
+    public static void DoesNotPaint(Action<PaintingContext, Offset> paint, PaintPattern pattern)
+    {
+        var context = new TestRecordingPaintingContext();
+        paint(context, default);
+        Assert.False(pattern.Matches(context.Calls), "the paint pattern unexpectedly matched");
     }
 
     /// <summary><c>expect(path, isPathThat(includes: ..., excludes: ...))</c>.</summary>

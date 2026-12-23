@@ -256,8 +256,8 @@ public sealed class SemanticsTreeTests
             new RenderFlex(
                 children:
                 [
-                    new RenderParagraph(new TextSpan("One")),
-                    new RenderParagraph(new TextSpan("Two")),
+                    new RenderParagraph(new TextSpan("One"), textDirection: TextDirection.Ltr),
+                    new RenderParagraph(new TextSpan("Two"), textDirection: TextDirection.Ltr),
                 ],
                 direction: Axis.Horizontal,
                 textDirection: TextDirection.Ltr));
@@ -358,7 +358,8 @@ public sealed class SemanticsTreeTests
     [Fact]
     public void ExcludeSemantics_RemovesSubtreeFromSemanticsTree()
     {
-        var excluded = new ExcludeSemanticsRenderBox(new RenderParagraph(new TextSpan("Hidden")));
+        var excluded = new ExcludeSemanticsRenderBox(new RenderParagraph(new TextSpan("Hidden"),
+            textDirection: TextDirection.Ltr));
         var renderView = new RenderView(new FlutterView(new Size(800, 600)))
         {
             Child = excluded

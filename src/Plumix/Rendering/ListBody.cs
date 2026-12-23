@@ -14,10 +14,11 @@ public class RenderListBody : RenderBox,
     private readonly RenderBoxContainerDefaultsMixin<RenderBox, ListBodyParentData> _container;
     private AxisDirection _axisDirection;
 
-    public RenderListBody(AxisDirection axisDirection = AxisDirection.Down)
+    public RenderListBody(List<RenderBox>? children = null, AxisDirection axisDirection = AxisDirection.Down)
     {
         _container = new RenderBoxContainerDefaultsMixin<RenderBox, ListBodyParentData>(this);
         _axisDirection = axisDirection;
+        AddAll(children);
     }
 
     public AxisDirection AxisDirection
@@ -42,6 +43,8 @@ public class RenderListBody : RenderBox,
     public RenderBox? ChildBefore(RenderBox child) => _container.ChildBefore(child);
 
     public RenderBox? ChildAfter(RenderBox child) => _container.ChildAfter(child);
+
+    public void Add(RenderBox child) => _container.Add(child);
 
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 

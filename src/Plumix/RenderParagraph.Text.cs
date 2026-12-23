@@ -39,7 +39,7 @@ public partial class RenderParagraph
     /// contiguous.
     ///
     /// Valid only after [RenderObject.Layout] has been called.
-    public IReadOnlyList<TextBox> GetBoxesForSelection(
+    public virtual IReadOnlyList<TextBox> GetBoxesForSelection(
         TextSelection selection,
         BoxHeightStyle boxHeightStyle = BoxHeightStyle.Tight,
         BoxWidthStyle boxWidthStyle = BoxWidthStyle.Tight)

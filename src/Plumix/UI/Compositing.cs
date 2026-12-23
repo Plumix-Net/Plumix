@@ -549,7 +549,8 @@ public class SceneBuilder
     {
         ArgumentNullException.ThrowIfNull(filter);
         DebugCheckCanBeUsedAsOldLayer(oldLayer, "pushImageFilter");
-        var layer = new ImageFilterEngineLayer(PushNativeLayer(new ImageFilterFlowLayer(filter, offset, bounds)));
+        var layer = new ImageFilterEngineLayer(PushNativeLayer(new ImageFilterFlowLayer(
+            filter.WithDefaultTileMode(TileMode.Decal), offset, bounds)));
         DebugPushLayer(layer);
         return layer;
     }
@@ -568,7 +569,8 @@ public class SceneBuilder
         ArgumentNullException.ThrowIfNull(filter);
         DebugCheckCanBeUsedAsOldLayer(oldLayer, "pushBackdropFilter");
         var layer = new BackdropFilterEngineLayer(
-            PushNativeLayer(new BackdropFilterFlowLayer(filter, blendMode, backdropId)));
+            PushNativeLayer(new BackdropFilterFlowLayer(
+                filter.WithDefaultTileMode(TileMode.Mirror), blendMode, backdropId)));
         DebugPushLayer(layer);
         return layer;
     }

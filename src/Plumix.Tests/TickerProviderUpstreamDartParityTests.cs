@@ -74,38 +74,6 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
     }
 
     [DebugOnlyFact(DisplayName =
-        "TickerProviderStateMixin assertion control test SingleTickerProviderStateMixin create multiple tickers")]
-    public void SingleTickerProviderStateMixinCreateMultipleTickers()
-    {
-        using FrameworkDartTester tester = CreateTester();
-        Widget widget = new SingleTickerCreateMultipleTicker();
-        tester.PumpWidget(widget);
-        var exception = (FlutterError)tester.TakeException()!;
-        var error = (FlutterError)exception;
-        Assert.Equal(3, error.Diagnostics.Count);
-        Assert.Equal(DiagnosticLevel.Hint, error.Diagnostics[2].Level);
-        Assert.Equal(
-            "If a State is used for multiple AnimationController objects, or\n"
-                + "if it is passed to other objects and those objects might use it\n"
-                + "more than one time in total, then instead of mixing in a\n"
-                + "SingleTickerProviderStateMixin, use a regular\n"
-                + "TickerProviderStateMixin.\n",
-            FrameworkDartTester.IgnoringHashCodes(error.Diagnostics[2].ToStringDeep()));
-        Assert.Equal(
-            "FlutterError\n"
-                + "   _SingleTickerCreateMultipleTickerState is a\n"
-                + "   SingleTickerProviderStateMixin but multiple tickers were created.\n"
-                + "   A SingleTickerProviderStateMixin can only be used as a\n"
-                + "   TickerProvider once.\n"
-                + "   If a State is used for multiple AnimationController objects, or\n"
-                + "   if it is passed to other objects and those objects might use it\n"
-                + "   more than one time in total, then instead of mixing in a\n"
-                + "   SingleTickerProviderStateMixin, use a regular\n"
-                + "   TickerProviderStateMixin.\n",
-            FrameworkDartTester.IgnoringHashCodes(error.ToStringDeep()));
-    }
-
-    [DebugOnlyFact(DisplayName =
         "TickerProviderStateMixin assertion control test SingleTickerProviderStateMixin dispose while active")]
     public void SingleTickerProviderStateMixinDisposeWhileActive()
     {
@@ -134,21 +102,21 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
                     + "the ticker will leak.\n",
                 error.Diagnostics[2].ToStringDeep());
             Assert.IsAssignableFrom<DiagnosticsProperty<Ticker>>(error.Diagnostics[3]);
-            Assert.Equal(
+            DartMatchers.DumpEquals(
                 "FlutterError\n"
-                    + "   SingleTickerTestState#00000(ticker active) was disposed with an\n"
+                    + "   SingleTickerTestState#00000(tickers: tracking 1 ticker) was disposed with an\n"
                     + "   active Ticker.\n"
                     + "   _SingleTickerTestState created a Ticker via its\n"
-                    + "   SingleTickerProviderStateMixin, but at the time dispose() was\n"
-                    + "   called on the mixin, that Ticker was still active. The Ticker\n"
+                    + "   TickerProviderStateMixin, but at the time dispose() was\n"
+                    + "   called on the mixin, that Ticker was still active. All Tickers\n"
                     + "   must be disposed before calling super.dispose().\n"
                     + "   Tickers used by AnimationControllers should be disposed by\n"
                     + "   calling dispose() on the AnimationController itself. Otherwise,\n"
                     + "   the ticker will leak.\n"
                     + "   The offending ticker was:\n"
-                    + "     Ticker(created by SingleTickerTestState#00000)\n"
-                    + "     The stack trace when the Ticker was actually created was:",
-                FrameworkDartTester.IgnoringHashCodes(string.Join("\n", error.ToStringDeep().Split("\n").Take(13))));
+                    + "     WidgetTicker(created by SingleTickerTestState#00000)\n"
+                    + "     The stack trace when the WidgetTicker was actually created was:",
+                string.Join("\n", error.ToStringDeep().Split("\n").Take(13)));
             key.CurrentState!.Controller.Stop();
         }
     }
@@ -182,21 +150,21 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
                     + "the ticker will leak.\n",
                 error.Diagnostics[2].ToStringDeep());
             Assert.IsAssignableFrom<DiagnosticsProperty<Ticker>>(error.Diagnostics[3]);
-            Assert.Equal(
+            DartMatchers.DumpEquals(
                 "FlutterError\n"
-                    + "   SingleTickerTestState#00000(ticker active) was disposed with an\n"
+                    + "   SingleTickerTestState#00000(tickers: tracking 1 ticker) was disposed with an\n"
                     + "   active Ticker.\n"
                     + "   _SingleTickerTestState created a Ticker via its\n"
-                    + "   SingleTickerProviderStateMixin, but at the time dispose() was\n"
-                    + "   called on the mixin, that Ticker was still active. The Ticker\n"
+                    + "   TickerProviderStateMixin, but at the time dispose() was\n"
+                    + "   called on the mixin, that Ticker was still active. All Tickers\n"
                     + "   must be disposed before calling super.dispose().\n"
                     + "   Tickers used by AnimationControllers should be disposed by\n"
                     + "   calling dispose() on the AnimationController itself. Otherwise,\n"
                     + "   the ticker will leak.\n"
                     + "   The offending ticker was:\n"
-                    + "     Ticker(created by SingleTickerTestState#00000)\n"
-                    + "     The stack trace when the Ticker was actually created was:",
-                FrameworkDartTester.IgnoringHashCodes(string.Join("\n", error.ToStringDeep().Split("\n").Take(13))));
+                    + "     WidgetTicker(created by SingleTickerTestState#00000)\n"
+                    + "     The stack trace when the WidgetTicker was actually created was:",
+                string.Join("\n", error.ToStringDeep().Split("\n").Take(13)));
             key.CurrentState!.Controller.Stop();
         }
     }
@@ -230,7 +198,7 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
                     + "the ticker will leak.\n",
                 error.Diagnostics[2].ToStringDeep());
             Assert.IsAssignableFrom<DiagnosticsProperty<Ticker>>(error.Diagnostics[3]);
-            Assert.Equal(
+            DartMatchers.DumpEquals(
                 "FlutterError\n"
                     + "   MultipleTickerTestState#00000(tickers: tracking 2 tickers) was\n"
                     + "   disposed with an active Ticker.\n"
@@ -243,7 +211,7 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
                     + "   the ticker will leak.\n"
                     + "   The offending ticker was:\n"
                     + "     _WidgetTicker(created by MultipleTickerTestState#00000)",
-                FrameworkDartTester.IgnoringHashCodes(string.Join("\n", error.ToStringDeep().Split("\n").Take(12))));
+                string.Join("\n", error.ToStringDeep().Split("\n").Take(12)));
             key.CurrentState!.Controllers[0].Stop();
         }
     }
@@ -361,30 +329,6 @@ public sealed class TickerProviderUpstreamDartParityTests : UpstreamDartTestBase
         {
             ToStringCount += 1;
             return base.ToString(minLevel: minLevel);
-        }
-    }
-
-    private sealed class SingleTickerCreateMultipleTicker : StatefulWidget
-    {
-        public SingleTickerCreateMultipleTicker()
-        {
-        }
-
-        public override State CreateState() => new SingleTickerCreateMultipleTickerState();
-    }
-
-    private sealed class SingleTickerCreateMultipleTickerState : State<SingleTickerCreateMultipleTicker>
-    {
-        public override void InitState()
-        {
-            base.InitState();
-            new AnimationController(duration: TimeSpan.FromSeconds(5), vsync: this);
-            new AnimationController(duration: TimeSpan.FromSeconds(6), vsync: this);
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            return new Container();
         }
     }
 

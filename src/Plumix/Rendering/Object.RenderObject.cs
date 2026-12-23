@@ -545,7 +545,9 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         DebugAssertions.Assert(!DebugDoingThisLayout);
         DebugAssertions.Assert(!_debugMutationsLocked);
         DebugAssertions.Assert(!DebugDoingThisLayoutWithCallback);
-        constraints.DebugAssertIsValid(isAppliedConstraint: true);
+        constraints.DebugAssertIsValid(
+            isAppliedConstraint: true,
+            informationCollector: DescribeInvalidConstraintsSource);
 
         // Dart recomputes the boundary flag before the early-out, so that a repeat layout with the
         // same constraints but a different `parentUsesSize` still lands on the right boundary.
@@ -627,6 +629,43 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         {
             FlutterTimeline.FinishSync();
         }
+    }
+
+    /// <summary>The <c>informationCollector</c> closure of Dart's <c>layout</c>.</summary>
+    private IEnumerable<DiagnosticsNode> DescribeInvalidConstraintsSource()
+    {
+        System.Diagnostics.StackFrame[] stack = new StackTrace(fNeedFileInfo: true).GetFrames();
+        int? targetFrame = null;
+        for (int i = 0; i < stack.Length; i += 1)
+        {
+            if (DiagnosticMethodInfo.Create(stack[i]) is { Name: nameof(Layout) })
+            {
+                targetFrame = i + 1;
+            }
+            else if (targetFrame is not null)
+            {
+                break;
+            }
+        }
+
+        if (targetFrame is not { } index || index >= stack.Length)
+        {
+            return [];
+        }
+
+        DiagnosticMethodInfo? method = DiagnosticMethodInfo.Create(stack[index]);
+        string typeName = method?.DeclaringTypeName ?? "<unknown>";
+        typeName = typeName[(typeName.LastIndexOfAny(['.', '+']) + 1)..];
+        string problemFunction = $"{typeName}.{method?.Name} "
+            + $"({stack[index].GetFileName() ?? method?.DeclaringAssemblyName}:{stack[index].GetFileLineNumber()})";
+        return
+        [
+            new ErrorDescription(
+                $"These invalid constraints were provided to {Diagnostics.DescribeType(GetType())}'s layout() "
+                + "function by the following function, which probably computed the "
+                + "invalid constraints in question:\n"
+                + $"  {problemFunction}"),
+        ];
     }
 
     /// <summary>
@@ -1317,65 +1356,21 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
     {
     }
 
-    protected virtual OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer)
+    /// <summary>Updates the composited layer owned by this render object.</summary>
+    /// <remarks>
+    /// Flutter's <c>RenderObject.updateCompositedLayer</c>, called by the framework when
+    /// <see cref="IsRepaintBoundary"/> is true. If <paramref name="oldLayer"/> is null, this must return a new
+    /// <see cref="OffsetLayer"/> (or subtype thereof); otherwise it must reuse that instance. The framework
+    /// disposes the layer and manages its <see cref="OffsetLayer.Offset"/>, which this must not touch. Call
+    /// <see cref="MarkNeedsCompositedLayerUpdate"/> to run it again without repainting the children.
+    /// </remarks>
+    public virtual OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer)
     {
+        DebugAssertions.Assert(IsRepaintBoundary);
         return oldLayer ?? new OffsetLayer();
     }
 
-    protected virtual void UpdateCompositedLayer(OffsetLayer layer)
-    {
-    }
-
-    internal OffsetLayer EnsureCompositedLayer()
-    {
-        var oldLayer = _layer as OffsetLayer;
-        var layer = CreateCompositedLayer(oldLayer);
-
-        if (!ReferenceEquals(oldLayer, layer))
-        {
-            oldLayer?.Parent?.Remove(oldLayer);
-            _layer = layer;
-            _needsCompositedLayerUpdate = true;
-        }
-
-        return layer;
-    }
-
-    internal void UpdateCompositedLayerProperties()
-    {
-        if (!_needsCompositedLayerUpdate)
-        {
-            return;
-        }
-
-        if (IsRepaintBoundary && _layer is OffsetLayer layer)
-        {
-            UpdateCompositedLayer(layer);
-        }
-
-        _needsCompositedLayerUpdate = false;
-    }
-
-    /// <summary>
-    /// Creates or reuses this repaint boundary's <see cref="OffsetLayer"/> and re-applies its
-    /// properties, clearing the pending-update flag.
-    /// </summary>
-    /// <remarks>
-    /// Flutter's <c>RenderObject.updateCompositedLayer(oldLayer:)</c>, which a repaint boundary runs on
-    /// every repaint. C# splits the single Dart method into <see cref="CreateCompositedLayer"/> (which
-    /// must reuse <c>oldLayer</c>) and <see cref="UpdateCompositedLayer"/> (which mutates it), because a
-    /// C# override cannot both construct and configure through one covariant return.
-    /// </remarks>
-    internal OffsetLayer UpdateCompositedLayerForRepaint()
-    {
-        DebugAssertions.Assert(IsRepaintBoundary);
-        OffsetLayer layer = EnsureCompositedLayer();
-        UpdateCompositedLayer(layer);
-        _needsCompositedLayerUpdate = false;
-        return layer;
-    }
-
-
+    internal void ClearNeedsCompositedLayerUpdate() => _needsCompositedLayerUpdate = false;
 
     internal void HandleSkippedPaintingOnDetachedLayer()
     {
@@ -1825,15 +1820,32 @@ public abstract partial class RenderObject : DiagnosticableTree, IRenderObject, 
         }
 
         (RenderObject Root, bool MutationAllowed)? closest = DebugClosestMutationRoot();
-        if (closest?.MutationAllowed != false)
+        if (closest is { MutationAllowed: true })
         {
             return;
         }
 
-        RenderObject? activeLayoutRoot = closest.Value.Root;
+        // If there is no mutation root, this subtree is likely being mutated by a different subtree
+        // which is not allowed.
+        RenderObject? activeLayoutRoot = closest?.Root;
         RenderObject debugActiveLayout = DebugActiveLayout!;
         string culpritMethodName = debugActiveLayout.DebugDoingThisLayout ? "performLayout" : "performResize";
         string culpritFullMethodName = $"{debugActiveLayout.GetType().Name}.{culpritMethodName}";
+
+        if (activeLayoutRoot is null)
+        {
+            throw new FlutterError([
+                new ErrorSummary($"A {GetType().Name} was mutated in {culpritFullMethodName}."),
+                new ErrorDescription(
+                    "The RenderObject was mutated when none of its ancestors is actively performing layout."),
+                new DiagnosticsProperty<RenderObject>(
+                    "The RenderObject being mutated was", this, style: DiagnosticsTreeStyle.ErrorProperty),
+                new DiagnosticsProperty<RenderObject>(
+                    $"The RenderObject that was mutating the said {GetType().Name} was",
+                    debugActiveLayout,
+                    style: DiagnosticsTreeStyle.ErrorProperty),
+            ]);
+        }
 
         if (ReferenceEquals(activeLayoutRoot, this))
         {

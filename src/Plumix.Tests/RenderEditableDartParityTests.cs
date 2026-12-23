@@ -1142,7 +1142,7 @@ public sealed class RenderEditableDartParityTests
             text: new TextSpan(
                 style: new TextStyle(Height: 1.0, FontSize: 10.0),
                 children: [new TextSpan(text: "test"), TextWidgetSpan("a")]),
-            children: [new RenderParagraph(new TextSpan(text: sentence))],
+            children: [new RenderParagraph(new TextSpan(text: sentence), textDirection: TextDirection.Ltr)],
             maxLines: 2,
             minLines: 2,
             textScaler: TextScaler.Linear(2.0));
@@ -1273,7 +1273,7 @@ public sealed class RenderEditableDartParityTests
             TextEditingValue = new TextEditingValue(delegateText, delegateSelection ?? TextSelection.Collapsed(3)),
         };
         List<RenderBox> renderBoxes = boxTexts
-            .Select(text => (RenderBox)new RenderParagraph(new TextSpan(text: text)))
+            .Select(text => (RenderBox)new RenderParagraph(new TextSpan(text: text), textDirection: TextDirection.Ltr))
             .ToList();
         RenderEditable editable = NewEditable(
             backgroundCursorColor: Grey,

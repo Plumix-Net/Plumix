@@ -2741,7 +2741,11 @@ public partial class SemanticsNode
 
     /// The tags the render objects between this node and its parent node attached to it, through
     /// their configurations' `AddTagForChildren`.
-    public IReadOnlyCollection<SemanticsTag>? Tags => _tags;
+    public IReadOnlyCollection<SemanticsTag>? Tags
+    {
+        get => _tags;
+        set => _tags = value is null ? null : [.. value];
+    }
 
     /// Whether this node carries `tag`.
     public bool IsTagged(SemanticsTag tag) => _tags is not null && _tags.Contains(tag);

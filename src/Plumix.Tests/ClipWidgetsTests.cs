@@ -230,7 +230,7 @@ public sealed class ClipWidgetsTests
         pipeline.CompositeFrame();
 
         var layer = Assert.IsType<ClipPathLayer>(Assert.Single(pipeline.RootLayer.Children));
-        Assert.Equal(new Offset(12, 8), layer.ClipPath.GetBounds().TopLeft);
+        Assert.Equal(new Offset(12, 8), layer.ClipPath!.GetBounds().TopLeft);
         Assert.Equal(clipBehavior, layer.ClipBehavior);
         Assert.IsType<PictureLayer>(Assert.Single(layer.Children));
     }
@@ -386,15 +386,15 @@ public sealed class ClipWidgetsTests
         // The default clip rounds the top-left corner in LTR ...
         render.Paint(new PaintingContext(new ContainerLayer()), new Offset(0, 0));
         var ltrLayer = Assert.IsType<ClipRRectLayer>(render.DebugLayer);
-        Assert.Equal(12.0, ltrLayer.ClipRRect.TopLeft.X);
-        Assert.Equal(0.0, ltrLayer.ClipRRect.TopRight.X);
+        Assert.Equal(12.0, ltrLayer.ClipRRect!.Value.TopLeft.X);
+        Assert.Equal(0.0, ltrLayer.ClipRRect!.Value.TopRight.X);
 
         // ... and the top-right corner in RTL.
         render.TextDirection = TextDirection.Rtl;
         render.Paint(new PaintingContext(new ContainerLayer()), new Offset(0, 0));
         var rtlLayer = Assert.IsType<ClipRRectLayer>(render.DebugLayer);
-        Assert.Equal(0.0, rtlLayer.ClipRRect.TopLeft.X);
-        Assert.Equal(12.0, rtlLayer.ClipRRect.TopRight.X);
+        Assert.Equal(0.0, rtlLayer.ClipRRect!.Value.TopLeft.X);
+        Assert.Equal(12.0, rtlLayer.ClipRRect!.Value.TopRight.X);
     }
 
     [Fact]

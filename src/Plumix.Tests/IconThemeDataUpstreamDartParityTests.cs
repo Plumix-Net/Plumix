@@ -37,7 +37,7 @@ public sealed class IconThemeDataUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(150.0, lerped.Weight);
         Assert.Equal(6.25, lerped.Grade);
         Assert.Equal(11.25, lerped.OpticalSize);
-        Assert.Equal(new Color(0x40FFFFFF), lerped.Color);
+        AssertSameColor(new Color(0x40FFFFFF), lerped.Color);
         Assert.Equal(0.25, lerped.Opacity);
         Assert.Equal(
             (Shadow[])[new Shadow(color: new Color(0xFFFFFFFF), blurRadius: 0.25, offset: new Offset(0.25, 0.25))],
@@ -62,7 +62,7 @@ public sealed class IconThemeDataUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(450.0, lerped.Weight);
         Assert.Equal(18.75, lerped.Grade);
         Assert.Equal(33.75, lerped.OpticalSize);
-        Assert.Equal(new Color(0xBFFFFFFF), lerped.Color);
+        AssertSameColor(new Color(0xBFFFFFFF), lerped.Color);
         Assert.Equal(0.75, lerped.Opacity);
         Assert.Equal(
             (Shadow[])[new Shadow(color: new Color(0xFFFFFFFF), blurRadius: 0.75, offset: new Offset(0.75, 0.75))],

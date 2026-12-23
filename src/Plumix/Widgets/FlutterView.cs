@@ -170,7 +170,7 @@ public class FlutterView
     /// physical size the scene was laid out for. The caller may dispose the scene right after; a host
     /// keeps the layer tree it took. A view that no host renders drops the scene.
     /// </remarks>
-    public void Render(Scene scene, Size? size = null)
+    public virtual void Render(Scene scene, Size? size = null)
     {
         ArgumentNullException.ThrowIfNull(scene);
         RenderRequested?.Invoke(scene, size);

@@ -159,12 +159,8 @@ public class RenderAnimatedOpacity : RenderProxyBox
     public override bool IsRepaintBoundary => _animatedOpacity.IsRepaintBoundary;
 
     /// <inheritdoc />
-    protected override OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer) =>
+    public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer) =>
         _animatedOpacity.UpdateCompositedLayer(oldLayer);
-
-    /// <inheritdoc />
-    protected override void UpdateCompositedLayer(OffsetLayer layer) =>
-        _animatedOpacity.UpdateCompositedLayer(layer);
 
     /// <summary>The animation driving this render object's opacity.</summary>
     public Animation<double> Opacity

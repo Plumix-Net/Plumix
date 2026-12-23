@@ -28,6 +28,8 @@ public abstract class UpstreamDartTestBase : IDisposable
         SemanticsNode.DebugResetSemanticsIdCounter();
         s_tearDowns = new Stack<Action>();
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
+        // flutter_test_config.dart turns it on for every test of the package.
+        RenderingDebug.CheckIntrinsicSizes = true;
     }
 
     public virtual void Dispose()
@@ -47,6 +49,7 @@ public abstract class UpstreamDartTestBase : IDisposable
             PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
             FocusManager.Instance.HighlightStrategy = _previousStrategy;
             Scheduler.TimeDilation = _previousTimeDilation;
+            RenderingDebug.CheckIntrinsicSizes = false;
             FocusManager.Instance.ResetForTests();
         }
     }

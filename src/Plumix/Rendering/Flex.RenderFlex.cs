@@ -1322,6 +1322,8 @@ public class RenderFlex : RenderBox, IRenderBoxContainerDefaultsMixin<RenderBox,
         Remove((RenderBox)child);
     }
 
+    public void Add(RenderBox child) => _mixin1.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _mixin1.AddAll(children);
 
     public void RemoveAll() => _mixin1.RemoveAll();

@@ -100,6 +100,10 @@ internal static class DartMatchers
         }
     }
 
+    /// <summary>Dart's <c>equalsIgnoringWhitespace(expected)</c>: runs of whitespace compare as one space.</summary>
+    public static void EqualsIgnoringWhitespace(string expected, string actual) =>
+        Assert.Equal(Regex.Replace(expected, @"\s+", " ").Trim(), Regex.Replace(actual, @"\s+", " ").Trim());
+
     /// <summary>
     /// Dart's <c>equalsIgnoringHashCodes(expected)</c> for a dump that names private classes: C# type names have
     /// no leading underscore, so the names are compared without it and without the line wraps they change.

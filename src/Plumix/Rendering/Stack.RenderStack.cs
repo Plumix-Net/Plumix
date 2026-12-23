@@ -204,6 +204,8 @@ public class RenderStack : RenderBox,
     public RenderBox? FirstChild => _container.FirstChild;
     public RenderBox? LastChild => _container.LastChild;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
     public void RemoveAll() => _container.RemoveAll();
     public RenderBox? ChildBefore(RenderBox child) => _container.ChildBefore(child);

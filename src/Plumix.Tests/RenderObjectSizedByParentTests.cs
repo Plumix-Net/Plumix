@@ -337,7 +337,7 @@ public sealed class RenderObjectSizedByParentTests
         // A dry layout that throws leaves Dart's `_computingThisDryLayout` set (there is no
         // try/finally), so every probe needs its own viewport.
         var vertical = new RenderViewport(offset: ViewportOffset.Zero());
-        AssertionError unboundedHeight = Assert.Throws<AssertionError>(
+        FlutterError unboundedHeight = Assert.Throws<FlutterError>(
             () => vertical.GetDryLayout(new BoxConstraints(MaxWidth: 100)));
         Assert.Contains(
             "Vertical viewport was given unbounded height.",
@@ -345,7 +345,7 @@ public sealed class RenderObjectSizedByParentTests
             StringComparison.Ordinal);
 
         vertical = new RenderViewport(offset: ViewportOffset.Zero());
-        AssertionError unboundedWidth = Assert.Throws<AssertionError>(
+        FlutterError unboundedWidth = Assert.Throws<FlutterError>(
             () => vertical.GetDryLayout(new BoxConstraints(MaxHeight: 80)));
         Assert.Contains(
             "Vertical viewport was given unbounded width.",
@@ -355,7 +355,7 @@ public sealed class RenderObjectSizedByParentTests
         var horizontal = new RenderViewport(
             axisDirection: AxisDirection.Right,
             offset: ViewportOffset.Zero());
-        AssertionError horizontalError = Assert.Throws<AssertionError>(
+        FlutterError horizontalError = Assert.Throws<FlutterError>(
             () => horizontal.GetDryLayout(new BoxConstraints(MaxHeight: 80)));
         Assert.Contains(
             "Horizontal viewport was given unbounded width.",

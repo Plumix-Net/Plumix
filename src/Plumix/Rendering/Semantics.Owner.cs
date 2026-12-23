@@ -23,14 +23,16 @@ public partial class SemanticsOwner
     /// Flutter's <c>SemanticsOwner</c> constructor; <c>onSemanticsUpdate</c> is the settable
     /// <see cref="OnSemanticsUpdate"/>.
     /// </remarks>
-    public SemanticsOwner()
+    /// <param name="onSemanticsUpdate">Invoked with every batch of changed nodes, before the listeners.</param>
+    public SemanticsOwner(Action<SemanticsUpdate> onSemanticsUpdate)
     {
+        OnSemanticsUpdate = onSemanticsUpdate;
         DebugAssertions.Assert(FoundationDebug.DebugMaybeDispatchCreated("semantics", "SemanticsOwner", this));
     }
 
     /// <summary>Invoked with every batch of changed nodes, before listeners are notified.</summary>
     /// <remarks>Flutter's <c>SemanticsOwner.onSemanticsUpdate</c>.</remarks>
-    public Action<SemanticsUpdate>? OnSemanticsUpdate { get; set; }
+    public Action<SemanticsUpdate>? OnSemanticsUpdate { get; internal set; }
 
     /// <summary>The root of the semantics tree, which always carries id <c>0</c>.</summary>
     /// <remarks>Flutter's <c>SemanticsOwner.rootSemanticsNode</c>.</remarks>

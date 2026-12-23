@@ -138,41 +138,6 @@ public abstract class Layer : DiagnosticableTree
     /// <remarks>Flutter's <c>Layer.debugSubtreeNeedsAddToScene</c>.</remarks>
     public bool? DebugSubtreeNeedsAddToScene => Constants.KDebugMode ? _needsAddToScene : null;
 
-    internal static bool ContainsRoundedRect(
-        Rect rect,
-        BorderRadius borderRadius,
-        Offset position)
-    {
-        if (!ContainsRect(rect, position))
-        {
-            return false;
-        }
-
-        bool left = position.Dx < rect.Center.Dx;
-        bool top = position.Dy < rect.Center.Dy;
-        Radius corner = (left, top) switch
-        {
-            (true, true) => borderRadius.TopLeft,
-            (false, true) => borderRadius.TopRight,
-            (false, false) => borderRadius.BottomRight,
-            _ => borderRadius.BottomLeft,
-        };
-        Radius radius = ClampRadius(corner, rect.Width / 2.0, rect.Height / 2.0);
-        if (radius.X <= 0.0
-            || radius.Y <= 0.0
-            || (position.Dx >= rect.Left + radius.X && position.Dx <= rect.Right - radius.X)
-            || (position.Dy >= rect.Top + radius.Y && position.Dy <= rect.Bottom - radius.Y))
-        {
-            return true;
-        }
-
-        double centerX = left ? rect.Left + radius.X : rect.Right - radius.X;
-        double centerY = top ? rect.Top + radius.Y : rect.Bottom - radius.Y;
-        double dx = (position.Dx - centerX) / radius.X;
-        double dy = (position.Dy - centerY) / radius.Y;
-        return (dx * dx) + (dy * dy) <= 1.0;
-    }
-
     internal static Radius ClampRadius(Radius radius, double maxX, double maxY)
     {
         if (radius.X * radius.Y == 0.0)
@@ -2209,52 +2174,69 @@ public class ShaderMaskLayer : ContainerLayer
     }
 }
 
+/// <summary>A composite layer that clips its children using a rectangle.</summary>
 public class ClipRectLayer : ContainerLayer
 {
-    private Rect _clipRect;
+    private Rect? _clipRect;
+    private Clip _clipBehavior;
 
-    public Rect ClipRect
+    /// <summary>Creates a layer whose <see cref="ClipRect"/> must be set before the compositing phase.</summary>
+    public ClipRectLayer(Rect? clipRect = null, Clip clipBehavior = Clip.HardEdge)
+    {
+        DebugAssertions.Assert(clipBehavior != Clip.None);
+        _clipRect = clipRect;
+        _clipBehavior = clipBehavior;
+    }
+
+    /// <summary>The shape to clip in the parent's coordinate system.</summary>
+    /// <remarks>The scene must be explicitly recomposited after this property is changed.</remarks>
+    public Rect? ClipRect
     {
         get => _clipRect;
         set
         {
-            if (EqualityComparer<Rect>.Default.Equals(value, _clipRect))
+            if (value != _clipRect)
             {
-                return;
+                _clipRect = value;
+                MarkNeedsAddToScene();
             }
-
-            _clipRect = value;
-            MarkNeedsAddToScene();
-        }
-    }
-
-    private Clip _clipBehavior = Clip.HardEdge;
-
-    public Clip ClipBehavior
-    {
-        get => _clipBehavior;
-        set
-        {
-            if (Constants.KDebugMode && value == Clip.None)
-            {
-                throw new AssertionError("A ClipRectLayer cannot use Clip.none.");
-            }
-
-            if (EqualityComparer<Clip>.Default.Equals(value, _clipBehavior))
-            {
-                return;
-            }
-
-            _clipBehavior = value;
-            MarkNeedsAddToScene();
         }
     }
 
     /// <inheritdoc />
     public override Rect? DescribeClipBounds() => ClipRect;
 
+    /// <summary>Controls how to clip; it must not be <see cref="Clip.None"/>.</summary>
+    public Clip ClipBehavior
+    {
+        get => _clipBehavior;
+        set
+        {
+            DebugAssertions.Assert(value != Clip.None);
+            if (value != _clipBehavior)
+            {
+                _clipBehavior = value;
+                MarkNeedsAddToScene();
+            }
+        }
+    }
+
+    protected internal override bool FindAnnotations<T>(
+        AnnotationResult<T> result,
+        Offset localPosition,
+        bool onlyFirst)
+    {
+        if (!ClipRect!.Value.Contains(localPosition))
+        {
+            return false;
+        }
+
+        return base.FindAnnotations(result, localPosition, onlyFirst);
+    }
+
     protected internal override void AddToScene(SceneBuilder builder)
     {
+        DebugAssertions.Assert(ClipRect is not null);
         bool enabled = true;
         if (Constants.KDebugMode)
         {
@@ -2264,7 +2246,7 @@ public class ClipRectLayer : ContainerLayer
         if (enabled)
         {
             EngineLayer = builder.PushClipRect(
-                ClipRect,
+                ClipRect!.Value,
                 clipBehavior: ClipBehavior,
                 oldLayer: EngineLayer as ClipRectEngineLayer);
         }
@@ -2280,71 +2262,78 @@ public class ClipRectLayer : ContainerLayer
         }
     }
 
-    protected internal override bool FindAnnotations<T>(
-        AnnotationResult<T> result,
-        Offset localPosition,
-        bool onlyFirst)
-    {
-        return ContainsRect(ClipRect, localPosition)
-            && base.FindAnnotations(result, localPosition, onlyFirst);
-    }
-
     /// <inheritdoc />
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<Rect>("clipRect", ClipRect));
+        properties.Add(new DiagnosticsProperty<Rect?>("clipRect", ClipRect));
         properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior));
     }
 }
 
-// Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
+/// <summary>A composite layer that clips its children using a rounded rectangle.</summary>
 public class ClipRRectLayer : ContainerLayer
 {
-    private RRect _clipRRect;
+    private RRect? _clipRRect;
+    private Clip _clipBehavior;
 
-    public RRect ClipRRect
+    /// <summary>Creates a layer whose <see cref="ClipRRect"/> must be set before the compositing phase.</summary>
+    public ClipRRectLayer(RRect? clipRRect = null, Clip clipBehavior = Clip.AntiAlias)
+    {
+        DebugAssertions.Assert(clipBehavior != Clip.None);
+        _clipRRect = clipRRect;
+        _clipBehavior = clipBehavior;
+    }
+
+    /// <summary>The shape to clip in the parent's coordinate system.</summary>
+    /// <remarks>The scene must be explicitly recomposited after this property is changed.</remarks>
+    public RRect? ClipRRect
     {
         get => _clipRRect;
         set
         {
-            if (EqualityComparer<RRect>.Default.Equals(value, _clipRRect))
+            if (value != _clipRRect)
             {
-                return;
+                _clipRRect = value;
+                MarkNeedsAddToScene();
             }
-
-            _clipRRect = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    private Clip _clipBehavior = Clip.AntiAlias;
+    /// <inheritdoc />
+    public override Rect? DescribeClipBounds() => ClipRRect?.OuterRect;
 
+    /// <summary>Controls how to clip; it must not be <see cref="Clip.None"/>.</summary>
     public Clip ClipBehavior
     {
         get => _clipBehavior;
         set
         {
-            if (Constants.KDebugMode && value == Clip.None)
+            DebugAssertions.Assert(value != Clip.None);
+            if (value != _clipBehavior)
             {
-                throw new AssertionError("A ClipRRectLayer cannot use Clip.none.");
+                _clipBehavior = value;
+                MarkNeedsAddToScene();
             }
-
-            if (EqualityComparer<Clip>.Default.Equals(value, _clipBehavior))
-            {
-                return;
-            }
-
-            _clipBehavior = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    /// <inheritdoc />
-    public override Rect? DescribeClipBounds() => ClipRRect.Rect;
+    protected internal override bool FindAnnotations<T>(
+        AnnotationResult<T> result,
+        Offset localPosition,
+        bool onlyFirst)
+    {
+        if (!ClipRRect!.Value.Contains(localPosition))
+        {
+            return false;
+        }
+
+        return base.FindAnnotations(result, localPosition, onlyFirst);
+    }
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
+        DebugAssertions.Assert(ClipRRect is not null);
         bool enabled = true;
         if (Constants.KDebugMode)
         {
@@ -2354,7 +2343,7 @@ public class ClipRRectLayer : ContainerLayer
         if (enabled)
         {
             EngineLayer = builder.PushClipRRect(
-                ClipRRect,
+                ClipRRect!.Value,
                 clipBehavior: ClipBehavior,
                 oldLayer: EngineLayer as ClipRRectEngineLayer);
         }
@@ -2370,72 +2359,80 @@ public class ClipRRectLayer : ContainerLayer
         }
     }
 
-    protected internal override bool FindAnnotations<T>(
-        AnnotationResult<T> result,
-        Offset localPosition,
-        bool onlyFirst)
-    {
-        return ContainsRoundedRect(ClipRRect.Rect, ClipRRect.Radii, localPosition)
-            && base.FindAnnotations(result, localPosition, onlyFirst);
-    }
-
     /// <inheritdoc />
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<Rect>("clipRect", ClipRRect.Rect));
-        properties.Add(new DiagnosticsProperty<BorderRadius>("borderRadius", ClipRRect.Radii));
+        properties.Add(new DiagnosticsProperty<RRect?>("clipRRect", ClipRRect));
         properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior));
     }
 }
 
-// Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
+/// <summary>A composite layer that clips its children using a rounded superellipse.</summary>
 public class ClipRSuperellipseLayer : ContainerLayer
 {
-    private RSuperellipse _clipRSuperellipse;
+    private RSuperellipse? _clipRSuperellipse;
+    private Clip _clipBehavior;
 
-    public RSuperellipse ClipRSuperellipse
+    /// <summary>
+    /// Creates a layer whose <see cref="ClipRSuperellipse"/> must be set before the compositing phase.
+    /// </summary>
+    public ClipRSuperellipseLayer(RSuperellipse? clipRSuperellipse = null, Clip clipBehavior = Clip.AntiAlias)
+    {
+        DebugAssertions.Assert(clipBehavior != Clip.None);
+        _clipRSuperellipse = clipRSuperellipse;
+        _clipBehavior = clipBehavior;
+    }
+
+    /// <summary>The shape to clip in the parent's coordinate system.</summary>
+    /// <remarks>The scene must be explicitly recomposited after this property is changed.</remarks>
+    public RSuperellipse? ClipRSuperellipse
     {
         get => _clipRSuperellipse;
         set
         {
-            if (EqualityComparer<RSuperellipse>.Default.Equals(value, _clipRSuperellipse))
+            if (value != _clipRSuperellipse)
             {
-                return;
+                _clipRSuperellipse = value;
+                MarkNeedsAddToScene();
             }
-
-            _clipRSuperellipse = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    private Clip _clipBehavior = Clip.AntiAlias;
+    /// <inheritdoc />
+    public override Rect? DescribeClipBounds() => ClipRSuperellipse?.OuterRect;
 
+    /// <summary>Controls how to clip; it must not be <see cref="Clip.None"/>.</summary>
     public Clip ClipBehavior
     {
         get => _clipBehavior;
         set
         {
-            if (Constants.KDebugMode && value == Clip.None)
+            DebugAssertions.Assert(value != Clip.None);
+            if (value != _clipBehavior)
             {
-                throw new AssertionError("A ClipRSuperellipseLayer cannot use Clip.none.");
+                _clipBehavior = value;
+                MarkNeedsAddToScene();
             }
-
-            if (EqualityComparer<Clip>.Default.Equals(value, _clipBehavior))
-            {
-                return;
-            }
-
-            _clipBehavior = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    /// <inheritdoc />
-    public override Rect? DescribeClipBounds() => ClipRSuperellipse.Rect;
+    protected internal override bool FindAnnotations<T>(
+        AnnotationResult<T> result,
+        Offset localPosition,
+        bool onlyFirst)
+    {
+        if (!ClipRSuperellipse!.Value.OuterRect.Contains(localPosition))
+        {
+            return false;
+        }
+
+        return base.FindAnnotations(result, localPosition, onlyFirst);
+    }
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
+        DebugAssertions.Assert(ClipRSuperellipse is not null);
         bool enabled = true;
         if (Constants.KDebugMode)
         {
@@ -2445,7 +2442,7 @@ public class ClipRSuperellipseLayer : ContainerLayer
         if (enabled)
         {
             EngineLayer = builder.PushClipRSuperellipse(
-                ClipRSuperellipse,
+                ClipRSuperellipse!.Value,
                 clipBehavior: ClipBehavior,
                 oldLayer: EngineLayer as ClipRSuperellipseEngineLayer);
         }
@@ -2461,73 +2458,78 @@ public class ClipRSuperellipseLayer : ContainerLayer
         }
     }
 
-    protected internal override bool FindAnnotations<T>(
-        AnnotationResult<T> result,
-        Offset localPosition,
-        bool onlyFirst)
-    {
-        // Dart hit tests the superellipse's bounding rectangle.
-        return ContainsRect(ClipRSuperellipse.Rect, localPosition)
-            && base.FindAnnotations(result, localPosition, onlyFirst);
-    }
-
     /// <inheritdoc />
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<Rect>("clipRect", ClipRSuperellipse.Rect));
+        properties.Add(new DiagnosticsProperty<RSuperellipse?>("clipRSuperellipse", ClipRSuperellipse));
         properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior));
     }
 }
 
-// Dart parity source: flutter/packages/flutter/lib/src/rendering/layer.dart
+/// <summary>A composite layer that clips its children using a path.</summary>
 public class ClipPathLayer : ContainerLayer
 {
-    private Plumix.UI.Path _clipPath = new();
+    private Plumix.UI.Path? _clipPath;
+    private Clip _clipBehavior;
 
-    public Plumix.UI.Path ClipPath
+    /// <summary>Creates a layer whose <see cref="ClipPath"/> must be set before the compositing phase.</summary>
+    public ClipPathLayer(Plumix.UI.Path? clipPath = null, Clip clipBehavior = Clip.AntiAlias)
+    {
+        DebugAssertions.Assert(clipBehavior != Clip.None);
+        _clipPath = clipPath;
+        _clipBehavior = clipBehavior;
+    }
+
+    /// <summary>The shape to clip in the parent's coordinate system.</summary>
+    /// <remarks>The scene must be explicitly recomposited after this property is changed.</remarks>
+    public Plumix.UI.Path? ClipPath
     {
         get => _clipPath;
         set
         {
-            ArgumentNullException.ThrowIfNull(value);
-            if (ReferenceEquals(value, _clipPath))
+            if (!ReferenceEquals(value, _clipPath))
             {
-                return;
+                _clipPath = value;
+                MarkNeedsAddToScene();
             }
-
-            _clipPath = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    private Clip _clipBehavior = Clip.AntiAlias;
+    /// <inheritdoc />
+    public override Rect? DescribeClipBounds() => ClipPath?.GetBounds();
 
+    /// <summary>Controls how to clip; it must not be <see cref="Clip.None"/>.</summary>
     public Clip ClipBehavior
     {
         get => _clipBehavior;
         set
         {
-            if (Constants.KDebugMode && value == Clip.None)
+            DebugAssertions.Assert(value != Clip.None);
+            if (value != _clipBehavior)
             {
-                throw new AssertionError("A ClipPathLayer cannot use Clip.none.");
+                _clipBehavior = value;
+                MarkNeedsAddToScene();
             }
-
-            if (EqualityComparer<Clip>.Default.Equals(value, _clipBehavior))
-            {
-                return;
-            }
-
-            _clipBehavior = value;
-            MarkNeedsAddToScene();
         }
     }
 
-    /// <inheritdoc />
-    public override Rect? DescribeClipBounds() => _clipPath.GetBounds();
+    protected internal override bool FindAnnotations<T>(
+        AnnotationResult<T> result,
+        Offset localPosition,
+        bool onlyFirst)
+    {
+        if (!ClipPath!.Contains(localPosition))
+        {
+            return false;
+        }
+
+        return base.FindAnnotations(result, localPosition, onlyFirst);
+    }
 
     protected internal override void AddToScene(SceneBuilder builder)
     {
+        DebugAssertions.Assert(ClipPath is not null);
         bool enabled = true;
         if (Constants.KDebugMode)
         {
@@ -2537,7 +2539,7 @@ public class ClipPathLayer : ContainerLayer
         if (enabled)
         {
             EngineLayer = builder.PushClipPath(
-                ClipPath,
+                ClipPath!,
                 clipBehavior: ClipBehavior,
                 oldLayer: EngineLayer as ClipPathEngineLayer);
         }
@@ -2553,20 +2555,10 @@ public class ClipPathLayer : ContainerLayer
         }
     }
 
-    protected internal override bool FindAnnotations<T>(
-        AnnotationResult<T> result,
-        Offset localPosition,
-        bool onlyFirst)
-    {
-        return _clipPath.Contains(localPosition)
-            && base.FindAnnotations(result, localPosition, onlyFirst);
-    }
-
     /// <inheritdoc />
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<Rect>("clipRect", _clipPath.GetBounds()));
         properties.Add(new DiagnosticsProperty<Clip>("clipBehavior", ClipBehavior));
     }
 }

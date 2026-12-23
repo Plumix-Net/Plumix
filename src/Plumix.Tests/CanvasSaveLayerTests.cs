@@ -130,7 +130,8 @@ public sealed class CanvasSaveLayerTests
 
         byte edge = RasterBackend.PixelAt(image, 10, 10).A;
         Assert.InRange(edge, 40, 215);
-        Assert.Equal(0xFF, RasterBackend.PixelAt(image, 2, 10).A);
+        // The default tile mode is decal, so the group also fades towards the edge of the image.
+        Assert.InRange(RasterBackend.PixelAt(image, 5, 10).A, 245, 255);
         Assert.Equal(0, RasterBackend.PixelAt(image, 18, 10).A);
     }
 

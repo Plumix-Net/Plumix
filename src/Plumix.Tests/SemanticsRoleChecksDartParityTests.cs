@@ -23,7 +23,7 @@ public sealed class SemanticsRoleChecksDartParityTests
 
     private static void Send(SemanticsConfiguration config, params SemanticsNode[] children)
     {
-        using var owner = new SemanticsOwner();
+        using var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         root.Rect = Rect.FromLTWH(0, 0, 100, 100);
         root.UpdateWith(config, children);

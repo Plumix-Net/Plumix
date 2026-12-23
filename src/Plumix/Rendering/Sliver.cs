@@ -682,7 +682,7 @@ public class SliverMultiBoxAdaptorParentData : SliverLogicalParentData,
 
     public SliverMultiBoxAdaptorParentData()
     {
-        _containerMixin = new ContainerParentDataMixin<RenderBox>(this);
+        _containerMixin = new ContainerParentDataMixin<RenderBox>();
     }
 
     /// <summary>
@@ -705,6 +705,13 @@ public class SliverMultiBoxAdaptorParentData : SliverLogicalParentData,
     {
         get => _containerMixin.nextSibling;
         set => _containerMixin.nextSibling = value;
+    }
+
+    /// <inheritdoc />
+    public override void Detach()
+    {
+        _containerMixin.Detach();
+        base.Detach();
     }
 
     /// <inheritdoc />
@@ -826,7 +833,7 @@ public abstract class RenderSliver : RenderObject
 
     /// <summary>The layout constraints most recently supplied by the parent.</summary>
     /// <remarks>Flutter's <c>RenderSliver.constraints</c>.</remarks>
-    public new SliverConstraints Constraints => (SliverConstraints)base.Constraints;
+    public new virtual SliverConstraints Constraints => (SliverConstraints)base.Constraints;
 
     /// <summary>The amount of space this sliver occupies.</summary>
     /// <remarks>
@@ -834,7 +841,7 @@ public abstract class RenderSliver : RenderObject
     /// from <see cref="RenderObject.PerformResize"/> when <see cref="RenderObject.SizedByParent"/> is
     /// true and from <see cref="RenderObject.PerformLayout"/> otherwise.
     /// </remarks>
-    public SliverGeometry? Geometry
+    public virtual SliverGeometry? Geometry
     {
         get => _geometry;
         protected set
@@ -1150,7 +1157,7 @@ public abstract class RenderSliver : RenderObject
     /// Flutter's <c>RenderSliver.getMaxPaintRect</c>. The rect is in this sliver's local coordinate
     /// system, whose origin is the <c>offset</c> passed to <see cref="RenderObject.Paint"/>.
     /// </remarks>
-    protected Rect GetMaxPaintRect()
+    protected virtual Rect GetMaxPaintRect()
     {
         if (Geometry is null || ReferenceEquals(Geometry, SliverGeometry.Zero))
         {
@@ -2032,11 +2039,8 @@ public class RenderSliverAnimatedOpacity : RenderProxySliver
         base.Paint(ctx, offset);
     }
 
-    protected override OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer) =>
+    public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer) =>
         _animatedOpacity.UpdateCompositedLayer(oldLayer);
-
-    protected override void UpdateCompositedLayer(OffsetLayer layer) =>
-        _animatedOpacity.UpdateCompositedLayer(layer);
 
     protected override void OnAttach()
     {
@@ -2828,6 +2832,8 @@ public abstract class RenderSliverMultiBoxAdaptor : RenderSliver,
     {
         return _container.ChildBefore(child);
     }
+
+    public void Add(RenderBox child) => _container.Add(child);
 
     public void AddAll(List<RenderBox>? children)
     {

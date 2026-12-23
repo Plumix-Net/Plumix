@@ -857,6 +857,8 @@ internal sealed class RenderSegmentedControl<T> : RenderBox,
 
     public RenderBox? LastChild => _children.LastChild;
 
+    public void Add(RenderBox child) => _children.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _children.AddAll(children);
 
     public void RemoveAll() => _children.RemoveAll();

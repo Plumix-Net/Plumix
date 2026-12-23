@@ -129,7 +129,7 @@ public sealed class Semantics9UpstreamDartParityTests : UpstreamDartTestBase
 
         protected override void DescribeSemanticsConfiguration(SemanticsConfiguration config)
         {
-            base.InvokeDescribeSemanticsConfiguration(config);
+            base.DescribeSemanticsConfiguration(config);
 
             config.IsBlockingSemanticsOfPreviouslyPaintedNodes = true;
             config.IsSemanticBoundary = true;

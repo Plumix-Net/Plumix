@@ -215,7 +215,7 @@ public class VerticalCaretMovementRun : IEnumerator<TextPosition>
 /// <see cref="RelayoutWhenSystemFontsChangeMixin"/> field, whose hook is <see cref="SystemFontsDidChange"/>.</para>
 /// </remarks>
 public class RenderEditable : RenderBox,
-    IRenderBoxContainerDefaultsMixin<RenderBox, TextParentData>,
+    IContainerRenderObjectMixin<RenderBox, TextParentData>,
     IRenderObjectContainer,
     ITextLayoutMetrics
 {
@@ -230,7 +230,7 @@ public class RenderEditable : RenderBox,
 
     // _kFloatingCursorRadius and the shortest caret distance live on CaretPainter, their only reader.
 
-    private readonly RenderBoxContainerDefaultsMixin<RenderBox, TextParentData> _container;
+    private readonly ContainerRenderObjectMixin<RenderBox, TextParentData> _container;
     private readonly TextPainter _textPainter;
     private readonly RelayoutWhenSystemFontsChangeMixin _systemFonts;
     private readonly TextHighlightPainter _selectionPainter = new();
@@ -366,7 +366,7 @@ public class RenderEditable : RenderBox,
         DebugAssert(cursorWidth >= 0.0);
         DebugAssert(cursorHeight is null || cursorHeight >= 0.0);
 
-        _container = new RenderBoxContainerDefaultsMixin<RenderBox, TextParentData>(this);
+        _container = new ContainerRenderObjectMixin<RenderBox, TextParentData>(this);
         _systemFonts = new RelayoutWhenSystemFontsChangeMixin(this, SystemFontsDidChange);
         _textPainter = new TextPainter(
             text: text,
@@ -467,6 +467,8 @@ public class RenderEditable : RenderBox,
 
     public int ChildCount => _container.ChildCount;
 
+    public void Add(RenderBox child) => _container.Add(child);
+
     public void AddAll(List<RenderBox>? children) => _container.AddAll(children);
 
     public void RemoveAll() => _container.RemoveAll();
@@ -480,13 +482,6 @@ public class RenderEditable : RenderBox,
     public void Move(RenderBox child, RenderBox? after = null) => _container.Move(child, after);
 
     public void Remove(RenderBox child) => _container.Remove(child);
-
-    public void DefaultPaint(PaintingContext ctx, Offset offset) => _container.DefaultPaint(ctx, offset);
-
-    public bool DefaultHitTestChildren(BoxHitTestResult result, Offset position)
-    {
-        return _container.DefaultHitTestChildren(result, position);
-    }
 
     bool IRenderObjectContainer.DebugValidateChild(RenderObject child) =>
         DebugValidateChildType<RenderBox>(this, child);
@@ -513,7 +508,19 @@ public class RenderEditable : RenderBox,
         }
     }
 
-    private List<RenderBox> InlineChildren => _container.GetChildrenAsList();
+    private List<RenderBox> InlineChildren
+    {
+        get
+        {
+            var children = new List<RenderBox>(ChildCount);
+            for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+            {
+                children.Add(child);
+            }
+
+            return children;
+        }
+    }
 
     // -- Painters ------------------------------------------------------------------------------------
 
@@ -1585,7 +1592,7 @@ public class RenderEditable : RenderBox,
                 {
                     SemanticsNode childNode = children[childIndex];
                     var parentData = (TextParentData)child!.parentData!;
-                    DebugAssert(parentData.InlineOffset is not null);
+                    DebugAssert(parentData.Offset is not null);
                     newChildren.Add(childNode);
                     childIndex += 1;
                 }
@@ -2594,8 +2601,9 @@ public class RenderEditable : RenderBox,
         _textPainter.SetPlaceholderDimensions(_placeholderDimensions);
         _textPainter.Layout(minWidth, maxWidth);
         RenderInlineChildrenContainerDefaults.PositionInlineChildren(
+            this,
             inlineChildren,
-            _textPainter.InlinePlaceholderBoxes!.Select(box => box.ToRect()).ToList());
+            _textPainter.InlinePlaceholderBoxes!);
         ComputeCaretPrototype();
 
         double width = ForceLine
@@ -2859,7 +2867,7 @@ public class RenderEditable : RenderBox,
 
     /// <inheritdoc />
     /// <remarks>The foreground and background painter children paint in this box's own coordinate
-    /// space; the inline children translate by their <see cref="TextParentData.InlineOffset"/>.</remarks>
+    /// space; the inline children translate by their <see cref="TextParentData.Offset"/>.</remarks>
     public override void ApplyPaintTransform(RenderObject child, Matrix4 transform)
     {
         if (ReferenceEquals(child, _foregroundRenderObject) || ReferenceEquals(child, _backgroundRenderObject))

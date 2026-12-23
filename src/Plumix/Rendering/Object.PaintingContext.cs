@@ -58,14 +58,17 @@ public class PaintingContext : ClipContext
         if (childLayer is null)
         {
             DebugAssertions.Assert(debugAlsoPaintedParent);
-            childLayer = child.UpdateCompositedLayerForRepaint();
+            // Not using the `layer` setter because the setter asserts that we not replace the layer for repaint
+            // boundaries. That assertion does not apply here because this is exactly the place designed to
+            // create a layer for repaint boundaries.
+            child._layer = childLayer = child.UpdateCompositedLayer(oldLayer: null);
         }
         else
         {
             DebugAssertions.Assert(debugAlsoPaintedParent || childLayer.Attached);
             Offset debugOldOffset = childLayer.Offset;
             childLayer.RemoveAllChildren();
-            OffsetLayer updatedLayer = child.UpdateCompositedLayerForRepaint();
+            OffsetLayer updatedLayer = child.UpdateCompositedLayer(oldLayer: childLayer);
             if (!ReferenceEquals(updatedLayer, childLayer))
             {
                 throw new AssertionError(
@@ -77,6 +80,8 @@ public class PaintingContext : ClipContext
             DebugAssertions.Assert(debugOldOffset == updatedLayer.Offset);
         }
 
+        child.ClearNeedsCompositedLayerUpdate();
+        DebugAssertions.Assert(ReferenceEquals(childLayer, child._layer));
         if (Constants.KDebugMode)
         {
             childLayer.DebugCreator = child.DebugCreator ?? child.GetType();
@@ -99,7 +104,7 @@ public class PaintingContext : ClipContext
 
         var childLayer = (OffsetLayer)child._layer!;
         Offset debugOldOffset = childLayer.Offset;
-        OffsetLayer updatedLayer = child.UpdateCompositedLayerForRepaint();
+        OffsetLayer updatedLayer = child.UpdateCompositedLayer(oldLayer: childLayer);
         if (!ReferenceEquals(updatedLayer, childLayer))
         {
             throw new AssertionError(
@@ -109,6 +114,7 @@ public class PaintingContext : ClipContext
         }
 
         DebugAssertions.Assert(debugOldOffset == updatedLayer.Offset);
+        child.ClearNeedsCompositedLayerUpdate();
     }
 
     /// <remarks>Flutter's <c>PaintingContext.debugInstrumentRepaintCompositedChild</c>.</remarks>

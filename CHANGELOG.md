@@ -52,6 +52,30 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: clamping a clamped or linear `TextScaler` combines the ranges as in Dart (`text_scaler.dart`).
 - Breaking: `TextScaler` misuse is a debug assert, not `ArgumentOutOfRangeException` (`text_scaler.dart`).
 - Fixed: `FadeInImage` no longer rejects sizes and durations Dart accepts (`fade_in_image.dart`).
+- Breaking: UpdateCompositedLayer creates and configures the layer; CreateCompositedLayer is gone (object.dart)
+- Breaking: RenderParagraph takes every setting in its constructor, textDirection is required (paragraph.dart)
+- Breaking: TextParentData.Offset replaces InlineOffset; it is null until the child is laid out (paragraph.dart)
+- Breaking: ClipRect/RRect/RSuperellipse/PathLayer take the clip in the constructor, which may be null (layer.dart)
+- Breaking: ImageFilter.Blur.TileMode is nullable: unspecified means decal, or mirror for a backdrop (painting.dart)
+- Breaking: SemanticsOwner takes onSemanticsUpdate in its constructor (semantics.dart)
+- Breaking: RenderUnconstrainedBox is removed, use RenderConstraintsTransformBox (shifted_box.dart)
+- Added: Add on every render object with a child list (object.dart)
+- Added: SemanticsNode.Tags has a setter, PipelineOwner.NodesNeedingLayout/Paint for subclasses (object.dart)
+- Fixed: ImageFilterConfig describes itself in ToString and accepts any sigma (image_filter_config.dart)
+- Fixed: Mutating a render object outside of the active layout subtree throws in debug mode (object.dart)
+- Fixed: RenderViewport reports when it exceeds its layout cycles (viewport.dart)
+- Fixed: Viewports throw Dart's FlutterErrors for unbounded axes and intrinsic dimensions (viewport.dart)
+- Fixed: ConstraintsTransformBox accepts non-normalized constraints outside of debug mode (shifted_box.dart)
+- Fixed: Table column widths print as in Dart (table.dart)
+- Fixed: HitTestEntry subclasses may override Transform (hit_test.dart)
+- Fixed: The error widget shows an exception's type and message without the stack trace (framework.dart)
+- Fixed: The invalid-constraints error names the function that computed them (object.dart)
+- Breaking: RenderListBody takes `children` as its first parameter, as in Dart (list_body.dart)
+- Fixed: An active ticker at State.Dispose is reported in debug mode instead of being disposed (ticker_provider.dart)
+- Fixed: Starting an active Ticker and misusing AbsorbTicker report Dart's errors in debug mode (ticker.dart)
+- Added: Ticker.DescribeForError and ToString with the creation stack (ticker.dart)
+- Fixed: IconThemeData checks its values with debug asserts, as in Dart (icon_theme_data.dart)
+- Fixed: The magnifier has a dry layout (magnifier.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

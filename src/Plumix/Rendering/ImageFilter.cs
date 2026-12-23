@@ -19,12 +19,17 @@ public abstract record ImageFilter
     /// <summary>Dart's <c>ImageFilter.toString</c>.</summary>
     public override string ToString() => $"ImageFilter.{DebugShortDescription}";
 
+    /// <summary>
+    /// The engine's <c>ImageFilter::filter(default_tile_mode)</c>: this filter with every unspecified tile mode set.
+    /// </summary>
+    internal virtual ImageFilter WithDefaultTileMode(TileMode tileMode) => this;
+
     public sealed record Blur : ImageFilter
     {
         public Blur(
             double sigmaX = 0.0,
             double sigmaY = 0.0,
-            TileMode tileMode = TileMode.Clamp,
+            TileMode? tileMode = null,
             Rect? bounds = null)
         {
             if (!double.IsFinite(sigmaX) || sigmaX < 0.0)
@@ -47,13 +52,18 @@ public abstract record ImageFilter
 
         public double SigmaY { get; }
 
-        public TileMode TileMode { get; }
+        /// <summary>How to sample beyond the edges, or null to let the engine choose.</summary>
+        public TileMode? TileMode { get; }
 
         public Rect? Bounds { get; }
 
         public override string DebugShortDescription =>
-            $"blur({DartFormat.Number(SigmaX)}, {DartFormat.Number(SigmaY)}, {DiagnosticEnum(TileMode)}"
+            $"blur({DartFormat.Number(SigmaX)}, {DartFormat.Number(SigmaY)}, "
+            + $"{(TileMode is { } tileMode ? DiagnosticEnum(tileMode) : "unspecified")}"
             + $"{(Bounds is null ? "" : $", bounds: {Bounds}")})";
+
+        internal override ImageFilter WithDefaultTileMode(TileMode tileMode) =>
+            TileMode is null ? new Blur(SigmaX, SigmaY, tileMode, Bounds) : this;
 
         public override string ToString() => base.ToString();
     }
@@ -182,6 +192,13 @@ public abstract record ImageFilter
         public ImageFilter Outer { get; }
 
         public ImageFilter Inner { get; }
+
+        internal override ImageFilter WithDefaultTileMode(TileMode tileMode)
+        {
+            ImageFilter outer = Outer.WithDefaultTileMode(tileMode);
+            ImageFilter inner = Inner.WithDefaultTileMode(tileMode);
+            return ReferenceEquals(outer, Outer) && ReferenceEquals(inner, Inner) ? this : new Compose(outer, inner);
+        }
 
         public override string DebugShortDescription =>
             $"{Inner.DebugShortDescription} -> {Outer.DebugShortDescription}";

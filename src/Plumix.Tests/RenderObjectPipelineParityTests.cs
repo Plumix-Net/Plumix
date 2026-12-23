@@ -25,14 +25,14 @@ public class RenderObjectPipelineParityTests
 
         view.PrepareInitialFrame();
 
-        Assert.Same(view, Assert.Single(owner.NodesNeedingLayoutForTest));
-        Assert.Same(view, Assert.Single(owner.NodesNeedingPaintForTest));
+        Assert.Same(view, Assert.Single(owner.NodesNeedingLayout));
+        Assert.Same(view, Assert.Single(owner.NodesNeedingPaint));
         Assert.Equal(0, requests);
         owner.FlushLayout();
         owner.FlushCompositingBits();
         owner.FlushPaint();
-        Assert.Empty(owner.NodesNeedingLayoutForTest);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingLayout);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Equal(0, requests);
     }
 
@@ -48,9 +48,9 @@ public class RenderObjectPipelineParityTests
         view.MarkNeedsLayout();
 
         Assert.Equal(1, requests);
-        Assert.Same(view, Assert.Single(owner.NodesNeedingLayoutForTest));
+        Assert.Same(view, Assert.Single(owner.NodesNeedingLayout));
         owner.FlushLayout();
-        Assert.Empty(owner.NodesNeedingLayoutForTest);
+        Assert.Empty(owner.NodesNeedingLayout);
     }
 
     [Theory]
@@ -76,9 +76,9 @@ public class RenderObjectPipelineParityTests
         }
 
         Assert.Equal(1, requests);
-        Assert.Same(view, Assert.Single(owner.NodesNeedingPaintForTest));
+        Assert.Same(view, Assert.Single(owner.NodesNeedingPaint));
         owner.FlushPaint();
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.False(view.NeedsPaint);
         Assert.False(view.NeedsCompositedLayerUpdate);
         Assert.Same(layer, view.DebugLayer);
@@ -112,7 +112,7 @@ public class RenderObjectPipelineParityTests
 
         Assert.True(root.NeedsPaint);
         Assert.Equal(0, root.PaintCount);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class RenderObjectPipelineParityTests
         owner.FlushPaint();
 
         Assert.True(view.NeedsPaint);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Equal(previousPaints, child.PaintCount);
         Assert.False(owner.DebugDoingPaint);
     }
@@ -141,11 +141,11 @@ public class RenderObjectPipelineParityTests
         view.MarkNeedsPaint();
         owner.RootNode = null;
 
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
 
         owner.FlushPaint();
 
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Equal(previousPaints, child.PaintCount);
         Assert.True(view.NeedsPaint);
     }
@@ -162,7 +162,7 @@ public class RenderObjectPipelineParityTests
         owner.FlushPaint();
 
         Assert.Null(view.DebugLayer);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Equal(previousPaints, child.PaintCount);
     }
 
@@ -184,7 +184,7 @@ public class RenderObjectPipelineParityTests
             view.MarkNeedsPaint();
         }
 
-        Assert.Same(view, Assert.Single(owner.NodesNeedingPaintForTest));
+        Assert.Same(view, Assert.Single(owner.NodesNeedingPaint));
         if (detachFirst)
         {
             owner.RootNode = null;
@@ -193,7 +193,7 @@ public class RenderObjectPipelineParityTests
         view.Dispose();
 
         Assert.Null(view.DebugLayer);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         owner.FlushPaint();
         Assert.Equal(previousPaints, child.PaintCount);
         Assert.False(owner.DebugDoingPaint);
@@ -224,7 +224,7 @@ public class RenderObjectPipelineParityTests
         }
         owner.RootNode = null;
 
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Equal(!layerUpdateOnly, view.NeedsPaint);
         Assert.Equal(layerUpdateOnly, view.NeedsCompositedLayerUpdate);
         Assert.Same(layer, view.DebugLayer);
@@ -232,7 +232,7 @@ public class RenderObjectPipelineParityTests
         PipelineOwner nextOwner = changeOwner ? new PipelineOwner() : owner;
         nextOwner.RootNode = view;
 
-        Assert.Same(view, Assert.Single(nextOwner.NodesNeedingPaintForTest));
+        Assert.Same(view, Assert.Single(nextOwner.NodesNeedingPaint));
         if (changeOwner)
         {
             owner.FlushPaint();
@@ -245,7 +245,7 @@ public class RenderObjectPipelineParityTests
         Assert.Same(layer, view.DebugLayer);
         Assert.False(view.NeedsPaint);
         Assert.False(view.NeedsCompositedLayerUpdate);
-        Assert.Empty(nextOwner.NodesNeedingPaintForTest);
+        Assert.Empty(nextOwner.NodesNeedingPaint);
     }
 
     [Fact]
@@ -269,14 +269,14 @@ public class RenderObjectPipelineParityTests
         };
         boundary.MarkNeedsPaint();
         view.MarkNeedsPaint();
-        Assert.Equal(2, owner.NodesNeedingPaintForTest.Count);
+        Assert.Equal(2, owner.NodesNeedingPaint.Count);
 
         owner.FlushPaint();
 
         Assert.Equal(2, boundary.PaintCount);
         Assert.True(view.DebugDisposed);
         Assert.Null(view.DebugLayer);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.False(owner.DebugDoingPaint);
         boundary.OnPaint = null;
         owner.FlushPaint();
@@ -298,11 +298,11 @@ public class RenderObjectPipelineParityTests
         root.ScheduleInitialPaint(layer);
 
         Assert.Equal(0, requests);
-        Assert.Same(root, Assert.Single(owner.NodesNeedingPaintForTest));
+        Assert.Same(root, Assert.Single(owner.NodesNeedingPaint));
         owner.FlushCompositingBits();
         owner.FlushPaint();
         Assert.Equal(1, root.PaintCount);
-        Assert.Empty(owner.NodesNeedingPaintForTest);
+        Assert.Empty(owner.NodesNeedingPaint);
         Assert.Same(layer, root.DebugLayer);
     }
 
@@ -327,7 +327,7 @@ public class RenderObjectPipelineParityTests
         Assert.False(oldLayer.Attached);
         Assert.Same(replacement, root.DebugLayer);
         Assert.Equal(1, requests);
-        Assert.Same(root, Assert.Single(owner.NodesNeedingPaintForTest));
+        Assert.Same(root, Assert.Single(owner.NodesNeedingPaint));
         owner.FlushPaint();
         Assert.Equal(2, root.PaintCount);
     }
@@ -431,8 +431,8 @@ public class RenderObjectPipelineParityTests
         pipeline.Attach(view);
 
         Assert.False(child.HasRelayoutBoundaryStateForTest);
-        Assert.Contains<RenderObject>(view, pipeline.NodesNeedingLayoutForTest);
-        Assert.DoesNotContain(child, pipeline.NodesNeedingLayoutForTest);
+        Assert.Contains<RenderObject>(view, pipeline.NodesNeedingLayout);
+        Assert.DoesNotContain(child, pipeline.NodesNeedingLayout);
     }
 
     [Fact]
@@ -443,7 +443,7 @@ public class RenderObjectPipelineParityTests
         pipeline.Attach(view);
 
         Assert.True(view.HasRelayoutBoundaryState);
-        Assert.Contains<RenderObject>(view, pipeline.NodesNeedingLayoutForTest);
+        Assert.Contains<RenderObject>(view, pipeline.NodesNeedingLayout);
     }
 
     [Fact]
@@ -483,7 +483,7 @@ public class RenderObjectPipelineParityTests
         var orphan = new SizeRenderBox(new Size(10, 10));
         orphan.MarkNeedsPaint();
 
-        Assert.DoesNotContain(orphan, pipeline.NodesNeedingPaintForTest);
+        Assert.DoesNotContain(orphan, pipeline.NodesNeedingPaint);
     }
 
     [Fact]

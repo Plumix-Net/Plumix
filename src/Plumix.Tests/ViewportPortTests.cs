@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -247,14 +248,14 @@ public class ViewportPortTests
     public void RenderViewport_Intrinsics_ThrowBecauseTheyWouldInstantiateEveryChild()
     {
         var viewport = new RenderViewport(offset: ViewportOffset.Zero());
-        InvalidOperationException error =
-            Assert.Throws<InvalidOperationException>(() => viewport.GetMinIntrinsicHeight(0));
+        FlutterError error =
+            Assert.Throws<FlutterError>(() => viewport.GetMinIntrinsicHeight(0));
         Assert.Contains("does not support returning intrinsic dimensions", error.Message);
         Assert.Contains("consider a RenderShrinkWrappingViewport", error.Message);
 
         var shrinkWrapping = new RenderShrinkWrappingViewport(offset: ViewportOffset.Zero());
-        InvalidOperationException shrinkWrapError =
-            Assert.Throws<InvalidOperationException>(() => shrinkWrapping.GetMinIntrinsicHeight(0));
+        FlutterError shrinkWrapError =
+            Assert.Throws<FlutterError>(() => shrinkWrapping.GetMinIntrinsicHeight(0));
         Assert.Contains("giving the viewport loose constraints", shrinkWrapError.Message);
     }
 
@@ -394,7 +395,7 @@ public class ViewportPortTests
         var viewport = new RenderShrinkWrappingViewport(offset: ViewportOffset.Zero());
         viewport.Insert(new FixedSliver(100));
 
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(
+        FlutterError error = Assert.Throws<FlutterError>(
             () => viewport.Layout(new BoxConstraints(MaxWidth: double.PositiveInfinity)));
         Assert.Contains("Viewports expand in the cross axis", error.Message);
     }

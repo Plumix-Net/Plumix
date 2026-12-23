@@ -101,7 +101,7 @@ public sealed class SemanticsDirtyPipelineTests
     [DebugOnlyFact]
     public void UpdateWith_DoesNotDirtyTheNodeWhenNothingCompareableChanged()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         root.Rect = Rect.FromLTWH(0, 0, 100, 100);
         var config = new SemanticsConfiguration { Label = "same", TextDirection = TextDirection.Ltr };
@@ -122,7 +122,7 @@ public sealed class SemanticsDirtyPipelineTests
     [DebugOnlyFact]
     public void UpdateWith_MarksTheNodeDirtyWhenTheCustomActionMapChanges()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         root.Rect = Rect.FromLTWH(0, 0, 100, 100);
         var config = new SemanticsConfiguration();
@@ -143,7 +143,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void SendSemanticsUpdate_OmitsNodesMergedIntoAnAncestor()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         var updates = new List<SemanticsUpdate>();
         owner.OnSemanticsUpdate = updates.Add;
         SemanticsNode root = SemanticsNode.Root(owner);
@@ -172,7 +172,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void ChangingAMergedDescendant_ResendsTheMergeRootInstead()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         var updates = new List<SemanticsUpdate>();
         owner.OnSemanticsUpdate = updates.Add;
         SemanticsNode root = SemanticsNode.Root(owner);
@@ -207,7 +207,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void IsMergedIntoParent_PropagatesDownToTheNextMergeBoundaryOnly()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         var node1 = new SemanticsNode();
         var node11 = new SemanticsNode();
@@ -237,7 +237,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void AttachAndDetach_MaintainTheOwnerIndexIncrementally()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         var child = new SemanticsNode();
         var grandChild = new SemanticsNode();
@@ -263,7 +263,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void Attach_RegeneratesTheIdWhenTheOwnerAlreadyHoldsIt()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode.DebugResetSemanticsIdCounter();
         var first = new SemanticsNode();
         first.Attach(owner);
@@ -282,7 +282,7 @@ public sealed class SemanticsDirtyPipelineTests
     [DebugOnlyFact]
     public void SendSemanticsUpdate_ThrowsWhenAnInvisibleNodeReachesTheTree()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         var child = new SemanticsNode();
         root.Rect = Rect.FromLTWH(0, 0, 100, 100);
@@ -296,7 +296,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void SendSemanticsUpdate_AcceptsAnInvisibleRootWithoutChildren()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         root.UpdateWith(new SemanticsConfiguration { Label = "empty", TextDirection = TextDirection.Ltr });
 
@@ -407,7 +407,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void SemanticsOwner_NotifiesListenersAfterTheUpdateIsBuilt()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         var order = new List<string>();
         owner.OnSemanticsUpdate = _ => order.Add("update");
         owner.AddListener(() => order.Add("listener"));
@@ -423,7 +423,7 @@ public sealed class SemanticsDirtyPipelineTests
     [Fact]
     public void SemanticsOwner_Dispose_ClearsEveryRegistration()
     {
-        var owner = new SemanticsOwner();
+        var owner = new SemanticsOwner(onSemanticsUpdate: _ => { });
         SemanticsNode root = SemanticsNode.Root(owner);
         root.Rect = Rect.FromLTWH(0, 0, 100, 100);
         root.UpdateWith(new SemanticsConfiguration { Label = "root", TextDirection = TextDirection.Ltr });

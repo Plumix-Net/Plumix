@@ -396,7 +396,8 @@ public sealed class RenderParagraphSemanticsDartParityTests
     private static RenderParagraph Paragraph(InlineSpan text, List<RenderBox>? children = null)
     {
         var paragraph = new RenderParagraph(new TextSpan(style: new TextStyle(FontSize: 10), children: [text]),
-            children);
+            textDirection: TextDirection.Ltr,
+            children: children);
         paragraph.Layout(new BoxConstraints(MaxWidth: 800));
         return paragraph;
     }

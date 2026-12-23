@@ -9,11 +9,13 @@ namespace Plumix.Tests;
 public sealed class UnconstrainedLimitedBoxTests
 {
     [Fact]
-    public void RenderUnconstrainedBox_UnconstrainsBothAxes_AndAlignsChild()
+    public void RenderConstraintsTransformBox_UnconstrainsBothAxes_AndAlignsChild()
     {
         var child = new FixedSizeRenderBox(new Size(120, 40));
-        var unconstrained = new RenderUnconstrainedBox(
+        var unconstrained = new RenderConstraintsTransformBox(
             alignment: Alignment.Center,
+            textDirection: null,
+            constraintsTransform: ConstraintsTransformBox.Unconstrained,
             child: child);
         var root = new RenderView(new FlutterView(new Size(800, 600)))
         {
@@ -30,12 +32,13 @@ public sealed class UnconstrainedLimitedBoxTests
     }
 
     [Fact]
-    public void RenderUnconstrainedBox_WithHorizontalAxis_RetainsHorizontalConstraints()
+    public void RenderConstraintsTransformBox_WithHorizontalAxis_RetainsHorizontalConstraints()
     {
         var child = new FixedSizeRenderBox(new Size(120, 200));
-        var unconstrained = new RenderUnconstrainedBox(
+        var unconstrained = new RenderConstraintsTransformBox(
             alignment: Alignment.TopLeft,
-            constrainedAxis: Axis.Horizontal,
+            textDirection: null,
+            constraintsTransform: ConstraintsTransformBox.HeightUnconstrained,
             child: child);
         var root = new RenderView(new FlutterView(new Size(800, 600)))
         {
@@ -180,11 +183,11 @@ public sealed class UnconstrainedLimitedBoxTests
 
         Assert.Equal(
             new BoxConstraints(MaxWidth: double.PositiveInfinity, MaxHeight: double.PositiveInfinity),
-            transform.ChildConstraints);
+            transform.Child!.Constraints);
         Assert.Equal(new Size(120, 40), child.Size);
         Assert.Equal(new Size(80, 80), transform.Size);
         Assert.Equal(new Offset(-20, 20), ((BoxParentData)child.parentData!).offset);
-        Assert.True(transform.IsOverflowing);
+        Assert.Contains("OVERFLOWING", transform.ToStringShort());
     }
 
     [Fact]
@@ -225,7 +228,7 @@ public sealed class UnconstrainedLimitedBoxTests
         Assert.Null(transform.InvokeDescribeApproximatePaintClip(child));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderConstraintsTransformBox_RejectsNonNormalizedChildConstraints()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
@@ -235,10 +238,10 @@ public sealed class UnconstrainedLimitedBoxTests
             constraintsTransform: _ => new BoxConstraints(MinWidth: 20, MaxWidth: 10),
             child: new FixedSizeRenderBox(new Size(10, 10)));
 
-        var error = Assert.Throws<InvalidOperationException>(() =>
+        AssertionError error = Assert.Throws<AssertionError>(() =>
             transform.Layout(BoxConstraints.Loose(new Size(100, 100))));
 
-        Assert.Contains("non-normalized", error.Message, StringComparison.Ordinal);
+        Assert.Contains("is not normalized", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

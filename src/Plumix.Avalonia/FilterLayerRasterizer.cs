@@ -689,7 +689,7 @@ internal static partial class FilterLayerRasterizer
                     x,
                     y,
                     horizontalAxis: true,
-                    blur.Bounds.HasValue ? TileMode.Clamp : blur.TileMode);
+                    blur.Bounds.HasValue ? TileMode.Clamp : blur.TileMode ?? TileMode.Decal);
             }
         }
 

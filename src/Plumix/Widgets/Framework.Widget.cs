@@ -477,6 +477,7 @@ public abstract class State : Diagnosticable, ITickerProvider
     /// <summary>Called when this object is removed from the tree permanently. Dart's <c>State.dispose</c>.</summary>
     public virtual void Dispose()
     {
+        DisposeTickerProvider();
         DebugAssertions.Assert(_debugLifecycleState == StateLifecycle.Ready);
         if (Constants.KDebugMode)
         {
@@ -509,6 +510,13 @@ public abstract class State : Diagnosticable, ITickerProvider
 
         properties.Add(new ObjectFlagProperty<StatefulWidget>("_widget", _widget, ifNull: "no widget"));
         properties.Add(new ObjectFlagProperty<StatefulElement>("_element", Element, ifNull: "not mounted"));
+        if (_tickers is not null)
+        {
+            properties.Add(new DiagnosticsProperty<IReadOnlyCollection<Ticker>>(
+                "tickers",
+                _tickers,
+                description: $"tracking {_tickers.Count} ticker{(_tickers.Count == 1 ? string.Empty : "s")}"));
+        }
     }
 
     // ITickerProvider: Dart's TickerProviderStateMixin, folded into every State (see DIVERGENCES.md).
@@ -518,7 +526,10 @@ public abstract class State : Diagnosticable, ITickerProvider
         ArgumentNullException.ThrowIfNull(onTick);
         UpdateTickerModeNotifier();
         TickerModeData values = _tickerModeNotifier!.Value;
-        var ticker = new WidgetTicker(onTick, RemoveTicker, $"created by {GetType().Name}")
+        var ticker = new WidgetTicker(
+            onTick,
+            RemoveTicker,
+            Constants.KDebugMode ? $"created by {Diagnostics.DescribeIdentity(this)}" : null)
         {
             Muted = !values.Enabled,
             ForceFrames = values.ForceFrames
@@ -539,22 +550,34 @@ public abstract class State : Diagnosticable, ITickerProvider
         UpdateTickers();
     }
 
-    internal void DisposeTickerProvider()
+    /// <summary>The body of Dart's <c>TickerProviderStateMixin.dispose</c>.</summary>
+    private void DisposeTickerProvider()
     {
+        if (Constants.KDebugMode && _tickers is not null)
+        {
+            foreach (Ticker ticker in _tickers)
+            {
+                if (ticker.IsActive)
+                {
+                    throw new FlutterError(
+                    [
+                        new ErrorSummary($"{this} was disposed with an active Ticker."),
+                        new ErrorDescription(
+                            $"{Diagnostics.DescribeType(GetType())} created a Ticker via its TickerProviderStateMixin, "
+                            + "but at the time dispose() was called on the mixin, that Ticker was still active. "
+                            + "All Tickers must be disposed before calling super.dispose()."),
+                        new ErrorHint(
+                            "Tickers used by AnimationControllers "
+                            + "should be disposed by calling dispose() on the AnimationController itself. "
+                            + "Otherwise, the ticker will leak."),
+                        ticker.DescribeForError("The offending ticker was"),
+                    ]);
+                }
+            }
+        }
+
         _tickerModeNotifier?.RemoveListener(UpdateTickers);
         _tickerModeNotifier = null;
-
-        if (_tickers is null)
-        {
-            return;
-        }
-
-        foreach (Ticker ticker in _tickers.ToArray())
-        {
-            ticker.Dispose();
-        }
-
-        _tickers = null;
     }
 
     private void UpdateTickerModeNotifier()

@@ -1012,17 +1012,15 @@ public class RenderOpacity : RenderProxyBox
         return _alpha > 0;
     }
 
-    /// <summary>Dart's <c>RenderOpacity.updateCompositedLayer</c> (construction half); the cast fails for a
-    /// non-<see cref="OpacityLayer"/> like Dart's covariant parameter.</summary>
-    protected override OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer)
+    /// <remarks>
+    /// Dart's <c>RenderOpacity.updateCompositedLayer</c>; the cast fails for a non-<see cref="OpacityLayer"/>
+    /// like Dart's covariant parameter.
+    /// </remarks>
+    public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer)
     {
-        return (OpacityLayer?)oldLayer ?? new OpacityLayer();
-    }
-
-    /// <summary>Dart's <c>RenderOpacity.updateCompositedLayer</c> (configuration half).</summary>
-    protected override void UpdateCompositedLayer(OffsetLayer layer)
-    {
-        ((OpacityLayer)layer).Alpha = _alpha;
+        OpacityLayer updatedLayer = (OpacityLayer?)oldLayer ?? new OpacityLayer();
+        updatedLayer.Alpha = _alpha;
+        return updatedLayer;
     }
 
     public override void Paint(PaintingContext context, Offset offset)

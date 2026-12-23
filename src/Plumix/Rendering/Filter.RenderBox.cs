@@ -118,16 +118,13 @@ public sealed class RenderImageFilter : RenderProxyBox
 
     public override bool IsRepaintBoundary => AlwaysNeedsCompositing;
 
-    protected override OffsetLayer CreateCompositedLayer(OffsetLayer? oldLayer)
+    /// <remarks>The cast fails for a non-<see cref="ImageFilterLayer"/> like Dart's covariant parameter.</remarks>
+    public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer)
     {
-        return oldLayer as ImageFilterLayer ?? new ImageFilterLayer();
-    }
-
-    protected override void UpdateCompositedLayer(OffsetLayer layer)
-    {
-        var imageFilterLayer = (ImageFilterLayer)layer;
+        ImageFilterLayer imageFilterLayer = (ImageFilterLayer?)oldLayer ?? new ImageFilterLayer();
         imageFilterLayer.ImageFilter = ImageFilter;
         imageFilterLayer.FilterBounds = Offset.Zero & Size;
+        return imageFilterLayer;
     }
 }
 

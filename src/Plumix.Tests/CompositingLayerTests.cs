@@ -684,12 +684,14 @@ public sealed class CompositingLayerTests
             MarkNeedsCompositedLayerUpdate();
         }
 
-        protected override void UpdateCompositedLayer(OffsetLayer layer)
+        public override OffsetLayer UpdateCompositedLayer(OffsetLayer? oldLayer)
         {
             // Flutter's `updateCompositedLayer` may configure the layer but must leave `offset` alone:
             // `PaintingContext._compositeChild` owns it and asserts the callee did not touch it.
+            OffsetLayer layer = base.UpdateCompositedLayer(oldLayer);
             LayerUpdateCount += 1;
             layer.DebugCreator = LayerUpdateCount;
+            return layer;
         }
 
         public override void Paint(PaintingContext ctx, Offset offset)

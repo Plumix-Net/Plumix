@@ -110,7 +110,7 @@ public interface IContainerParentDataMixin<TChild> : IParentData
 
 }
 
-public class ContainerParentDataMixin<TChild>(IParentData owner) : IContainerParentDataMixin<TChild>
+public class ContainerParentDataMixin<TChild> : IContainerParentDataMixin<TChild>
     where TChild : RenderObject
 {
     /// The previous sibling in the parent's child list.
@@ -119,7 +119,9 @@ public class ContainerParentDataMixin<TChild>(IParentData owner) : IContainerPar
     /// The next sibling in the parent's child list.
     public TChild? nextSibling { get; set; }
 
-    /// Clear the sibling pointers.
+    /// <summary>
+    /// Checks that the sibling pointers are cleared; the owner's <c>Detach</c> calls it before its base.
+    /// </summary>
     public void Detach()
     {
         DebugAssertions.Assert(
@@ -128,8 +130,6 @@ public class ContainerParentDataMixin<TChild>(IParentData owner) : IContainerPar
         );
 
         DebugAssertions.Assert(nextSibling == null, "Pointers to siblings must be nulled before detaching ParentData.");
-
-        owner.Detach();
     }
 }
 
@@ -151,6 +151,9 @@ public interface IContainerRenderObjectMixin<TChild, TParentData> : IRenderObjec
     void Move(TChild child, TChild? after = default);
 
     void Remove(TChild child);
+
+    /// <summary>Appends a child to the end of this render object's child list.</summary>
+    void Add(TChild child);
 
     void AddAll(List<TChild>? children);
 
@@ -208,10 +211,9 @@ public class ContainerRenderObjectMixin<TChild, TParentData>(RenderObject owner)
         owner.AdoptChild(child);
         DebugAssertions.Assert(
             child.parentData is TParentData,
-            $"A child of {owner.GetType().Name} has parentData of type "
-            + $"{child.parentData?.GetType().Name}, which does not conform to {typeof(TParentData).Name}. "
-            + "A class using ContainerRenderObjectMixin should override SetupParentData to set "
-            + $"parentData to type {typeof(TParentData).Name}.");
+            $"A child of {owner.GetType().Name} has parentData of type {child.parentData?.GetType().Name}, "
+            + $"which does not conform to {typeof(TParentData).Name}. Class using ContainerRenderObjectMixin "
+            + $"should override setupParentData() to set parentData to type {typeof(TParentData).Name}.");
 
         _insertIntoChildList(child, after: after);
     }

@@ -125,16 +125,16 @@ public sealed class IconThemeDataTests
         Assert.Same(data, IconThemeData.Lerp(data, data, 0.5));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ConstructorRejectsInvalidVariationValuesAndClampsOpacity()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(Fill: -0.1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(Fill: 1.1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(Fill: double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(Weight: 0.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(Weight: -0.1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(OpticalSize: 0.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IconThemeData(OpticalSize: -0.1));
+        Assert.Throws<AssertionError>(() => new IconThemeData(Fill: -0.1));
+        Assert.Throws<AssertionError>(() => new IconThemeData(Fill: 1.1));
+        Assert.Throws<AssertionError>(() => new IconThemeData(Fill: double.NaN));
+        Assert.Throws<AssertionError>(() => new IconThemeData(Weight: 0.0));
+        Assert.Throws<AssertionError>(() => new IconThemeData(Weight: -0.1));
+        Assert.Throws<AssertionError>(() => new IconThemeData(OpticalSize: 0.0));
+        Assert.Throws<AssertionError>(() => new IconThemeData(OpticalSize: -0.1));
         Assert.Equal(0.0, new IconThemeData(Opacity: -1.0).Opacity);
         Assert.Equal(1.0, new IconThemeData(Opacity: 2.0).Opacity);
         Assert.Equal(1.0, new IconThemeData(Opacity: double.NaN).Opacity);

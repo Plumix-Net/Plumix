@@ -20,7 +20,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void GetOffsetForCaret_ControlTest()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText));
+        var paragraph = new RenderParagraph(new TextSpan(KText), textDirection: TextDirection.Ltr);
         LayOut(paragraph);
 
         var caret = Rect.FromLTWH(0.0, 0.0, 2.0, 20.0);
@@ -37,7 +37,8 @@ public sealed class RenderParagraphTests
     [Fact]
     public void GetFullHeightForCaret_ControlTest()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText, style: new TextStyle(FontSize: 10.0)));
+        var paragraph = new RenderParagraph(new TextSpan(KText, style: new TextStyle(FontSize: 10.0)),
+            textDirection: TextDirection.Ltr);
         LayOut(paragraph);
         Assert.Equal(10.0, paragraph.GetFullHeightForCaret(new TextPosition(5)));
     }
@@ -45,7 +46,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void GetPositionForOffset_ControlTest()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText));
+        var paragraph = new RenderParagraph(new TextSpan(KText), textDirection: TextDirection.Ltr);
         LayOut(paragraph);
 
         TextPosition position20 = paragraph.GetPositionForOffset(new Offset(20.0, 5.0));
@@ -61,7 +62,8 @@ public sealed class RenderParagraphTests
     [Fact]
     public void GetBoxesForSelection_ControlTest()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText, style: new TextStyle(FontSize: 10.0)));
+        var paragraph = new RenderParagraph(new TextSpan(KText, style: new TextStyle(FontSize: 10.0)),
+            textDirection: TextDirection.Ltr);
         LayOut(paragraph);
 
         Assert.Single(paragraph.GetBoxesForSelection(new TextSelection(5, 25)));
@@ -81,7 +83,7 @@ public sealed class RenderParagraphTests
             [
                 new TextSpan("smallsecond ", style: new TextStyle(FontSize: 5.0)),
                 new TextSpan("third fourth fifth"),
-            ]));
+            ]), textDirection: TextDirection.Ltr);
         LayOut(paragraph, new BoxConstraints(MaxWidth: 140.0));
 
         Assert.Equal(
@@ -104,7 +106,7 @@ public sealed class RenderParagraphTests
             [
                 new TextSpan("smallsecond ", style: new TextStyle(FontSize: 8.0)),
                 new TextSpan("third fourth fifth"),
-            ]));
+            ]), textDirection: TextDirection.Ltr);
         LayOut(paragraph, new BoxConstraints(MaxWidth: 160.0));
 
         Assert.Equal(
@@ -124,7 +126,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void GetWordBoundary_ControlTest()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText));
+        var paragraph = new RenderParagraph(new TextSpan(KText), textDirection: TextDirection.Ltr);
         LayOut(paragraph);
 
         Assert.Equal("polished", paragraph.GetWordBoundary(new TextPosition(5)).TextInside(KText));
@@ -138,7 +140,7 @@ public sealed class RenderParagraphTests
         var paragraph = new RenderParagraph(new TextSpan(
             "This\n"
             + "is a wrapping test. It should wrap at manual newlines, and if softWrap is true, also at spaces.",
-            style: new TextStyle(FontSize: 10.0)))
+            style: new TextStyle(FontSize: 10.0)), textDirection: TextDirection.Ltr)
         {
             MaxLines = 1,
             SoftWrap = true,
@@ -203,7 +205,7 @@ public sealed class RenderParagraphTests
     {
         var paragraph = new RenderParagraph(new TextSpan(
             "How do you write like you're running out of time? Write day and night like you're running out of time?",
-            style: new TextStyle(FontSize: 10.0)));
+            style: new TextStyle(FontSize: 10.0)), textDirection: TextDirection.Ltr);
         var constraints = new BoxConstraints(MaxWidth: 100.0);
         LayOut(paragraph, constraints);
 
@@ -229,7 +231,8 @@ public sealed class RenderParagraphTests
     [Fact]
     public void TextAlign_TriggersTextPainterRelayoutInThePaintMethod()
     {
-        var paragraph = new RenderParagraph(new TextSpan("A", style: new TextStyle(FontSize: 10.0)))
+        var paragraph = new RenderParagraph(new TextSpan("A", style: new TextStyle(FontSize: 10.0)),
+            textDirection: TextDirection.Ltr)
         {
             TextAlign = TextAlign.Left,
         };
@@ -254,7 +257,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void DevicePixelRatio_DoesNotInvalidateLayoutOrPaint()
     {
-        var paragraph = new RenderParagraph(new TextSpan("Hello"));
+        var paragraph = new RenderParagraph(new TextSpan("Hello"), textDirection: TextDirection.Ltr);
         LayOut(paragraph);
         Assert.Equal(1.0, paragraph.DevicePixelRatio);
 
@@ -270,7 +273,7 @@ public sealed class RenderParagraphTests
         {
             return new RenderParagraph(new TextSpan(
                 "Here is a long text, maybe exceed maxlines",
-                style: new TextStyle(FontSize: 10.0)))
+                style: new TextStyle(FontSize: 10.0)), textDirection: TextDirection.Ltr)
             {
                 MaxLines = maxLines,
                 Overflow = overflow,
@@ -295,7 +298,7 @@ public sealed class RenderParagraphTests
     public void ChangingColor_DoesNotRequireLayout()
     {
         var paragraph = new RenderParagraph(
-            new TextSpan("Hello", style: new TextStyle(Color: Colors.Black)));
+            new TextSpan("Hello", style: new TextStyle(Color: Colors.Black)), textDirection: TextDirection.Ltr);
         var constraints = new BoxConstraints(MaxWidth: 100.0);
         LayOut(paragraph, constraints);
 
@@ -314,7 +317,8 @@ public sealed class RenderParagraphTests
     public void ChangingColor_RepaintsWithTheNewColorWithoutRelayout()
     {
         var paragraph = new RenderParagraph(
-            new TextSpan("A", style: new TextStyle(FontSize: 20.0, Color: new Color(0xFFFF0000))));
+            new TextSpan("A", style: new TextStyle(FontSize: 20.0, Color: new Color(0xFFFF0000))),
+                textDirection: TextDirection.Ltr);
         LayOut(paragraph, new BoxConstraints(MaxWidth: 100.0));
         Assert.Equal((255, 0, 0), PaintedPixel(paragraph));
 
@@ -352,7 +356,7 @@ public sealed class RenderParagraphTests
                 new TextSpan("b", style: new TextStyle(FontSize: 20.0), children: [new TextSpan("c")]),
                 new TextSpan("d"),
             ]);
-        var paragraph = new RenderParagraph(testSpan)
+        var paragraph = new RenderParagraph(testSpan, textDirection: TextDirection.Ltr)
         {
             TextScaler = TextScaler.Linear(1.3),
         };
@@ -380,7 +384,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void Locale_Setter()
     {
-        var paragraph = new RenderParagraph(new TextSpan(KText))
+        var paragraph = new RenderParagraph(new TextSpan(KText), textDirection: TextDirection.Ltr)
         {
             Locale = "zh_HK",
         };
@@ -464,7 +468,7 @@ public sealed class RenderParagraphTests
         var textSpanBC = new TextSpan("BC", style: new TextStyle(LetterSpacing: 26.0));
         var paragraph = new RenderParagraph(new TextSpan(
             style: new TextStyle(FontSize: 10.0),
-            children: [textSpanA, textSpanBC]));
+            children: [textSpanA, textSpanBC]), textDirection: TextDirection.Ltr);
         LayOut(paragraph, new BoxConstraints(MinWidth: 100.0, MaxWidth: 100.0));
 
         AssertHit(paragraph, new Offset(5.0, 5.0), textSpanA);
@@ -486,7 +490,7 @@ public sealed class RenderParagraphTests
         var paragraph = new RenderParagraph(new TextSpan(
             "",
             style: new TextStyle(FontSize: 10.0),
-            children: [textSpanA, textSpanB, textSpanC]))
+            children: [textSpanA, textSpanB, textSpanC]), textDirection: TextDirection.Ltr)
         {
             TextAlign = TextAlign.Justify,
         };
@@ -500,7 +504,7 @@ public sealed class RenderParagraphTests
     [Fact]
     public void Selection_GetPositionForOffsetAndHighlightBoxes()
     {
-        var paragraph = new RenderParagraph(new TextSpan("1234567"));
+        var paragraph = new RenderParagraph(new TextSpan("1234567"), textDirection: TextDirection.Ltr);
         LayOut(paragraph);
 
         Assert.Equal(new TextPosition(3), paragraph.GetPositionForOffset(new Offset(42.0, 14.0)));
@@ -517,10 +521,10 @@ public sealed class RenderParagraphTests
         var children = new List<RenderBox>();
         for (int index = 0; index < childCount; index++)
         {
-            children.Add(new RenderParagraph(new TextSpan("b")));
+            children.Add(new RenderParagraph(new TextSpan("b"), textDirection: TextDirection.Ltr));
         }
 
-        var paragraph = new RenderParagraph(text, children);
+        var paragraph = new RenderParagraph(text, textDirection: TextDirection.Ltr, children: children);
         int placeholderIndex = 0;
         text.VisitChildren(span =>
         {

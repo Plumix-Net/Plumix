@@ -142,6 +142,8 @@ internal sealed class RenderMagnifier : RenderProxyBox
 
     public override bool AlwaysNeedsCompositing => true;
 
+    protected override Size ComputeDryLayout(BoxConstraints constraints) => constraints.Constrain(_requestedSize);
+
     protected override void PerformLayout()
     {
         Size = Constraints.Constrain(_requestedSize);

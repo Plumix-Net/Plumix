@@ -129,8 +129,9 @@ public sealed class BindingUpstreamDartParityTests : UpstreamDartTestBase
         Assert.False(tester.Binding.HasScheduledFrame);
         Assert.Equal(0, frameCount);
 
-        SchedulerBinding.Instance.ScheduleWarmUpFrame();
-        // this actually tests flutter_test's implementation
+        // flutter_test's scheduleWarmUpFrame draws the frame at once.
+        SchedulerBinding.Instance.HandleBeginFrame(null);
+        SchedulerBinding.Instance.HandleDrawFrame();
         Assert.False(tester.Binding.HasScheduledFrame);
         Assert.Equal(1, frameCount);
 
