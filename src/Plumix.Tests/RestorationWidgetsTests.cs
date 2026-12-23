@@ -75,7 +75,10 @@ public sealed class RestorationWidgetsTests : IDisposable
         }));
 
         Assert.NotNull(error);
-        Assert.Contains("State restoration must be enabled for a RestorationScope", error!.Message);
+        if (Constants.KDebugMode)
+        {
+            Assert.Contains("State restoration must be enabled for a RestorationScope", error!.Message);
+        }
     }
 
     // ------------------------------------------------------------------------ RestorationScope

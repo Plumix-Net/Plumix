@@ -419,12 +419,12 @@ public sealed class CupertinoSliderTests : IDisposable
         Assert.Equal(0.0, render.PositionValue);
 
         // `AnimateTo` scales the 500 ms transition by the covered fraction, so 0 -> 0.4 takes 200 ms.
-        double now = AnimationPump.CurrentSeconds;
-        SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now));
-        SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.1));
+        TimeSpan now = TimeSpan.FromSeconds(AnimationPump.CurrentSeconds);
+        SchedulerBinding.PumpFrameForTests(now);
+        SchedulerBinding.PumpFrameForTests(now + TimeSpan.FromMilliseconds(100));
         Assert.True(render.PositionValue is > 0.0 and < 0.4);
 
-        SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.2));
+        SchedulerBinding.PumpFrameForTests(now + TimeSpan.FromMilliseconds(200));
         Assert.Equal(0.4, render.PositionValue, 10);
     }
 

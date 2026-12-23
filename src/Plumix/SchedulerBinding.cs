@@ -1385,7 +1385,9 @@ public sealed class SchedulerBinding
         }
 
         binding._hasScheduledFrame = true;
-        binding.HandleFrame(timestamp ?? TimeSpan.FromSeconds(FrameClock.CurrentSeconds));
+        // Whole microseconds, a Dart Duration's resolution: `now + 0.2` in seconds must not fall one tick short.
+        TimeSpan time = timestamp ?? TimeSpan.FromSeconds(FrameClock.CurrentSeconds);
+        binding.HandleFrame(TimeSpan.FromMicroseconds(Math.Round(time.TotalMicroseconds)));
     }
 
     /// <summary>Whether <paramref name="callback"/> is registered as a persistent frame callback.</summary>

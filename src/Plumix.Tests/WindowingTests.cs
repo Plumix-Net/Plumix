@@ -598,7 +598,7 @@ public sealed class WindowingTests : IDisposable
         owner.LastDialogDelegate!.OnWindowCloseRequested(controller);
         tester.PumpAndSettle();
 
-        Assert.True(result.IsCompleted);
+        Assert.True(EventLoopPump.SpinUntil(() => result.IsCompleted));
         Assert.Null(result.Result);
         Assert.Equal(1, controller.DestroyCount);
         Assert.Empty(tester.ElementsOfType<DialogWindow>());
