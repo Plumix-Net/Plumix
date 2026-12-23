@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 using Xunit;
 
@@ -246,14 +247,14 @@ public sealed class RestorationManagerTests : IDisposable
             new List<object?> { new object() }));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ScheduleSerializationFor_RejectsBucketsFromAnotherManager()
     {
         var manager = new TestRestorationManager();
         var other = new TestRestorationManager();
         var bucket = RestorationBucket.Root(other, RawRestorationData.Build());
 
-        Assert.Throws<InvalidOperationException>(() => manager.ScheduleSerializationFor(bucket));
-        Assert.Throws<InvalidOperationException>(() => manager.UnscheduleSerializationFor(bucket));
+        Assert.Throws<AssertionError>(() => manager.ScheduleSerializationFor(bucket));
+        Assert.Throws<AssertionError>(() => manager.UnscheduleSerializationFor(bucket));
     }
 }

@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 using Xunit;
 
@@ -143,14 +144,14 @@ public sealed class RestorationBucketTests : IDisposable
         Assert.NotNull(RawRestorationData.Child(rawData, "child1"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ClaimChild_TwiceThrowsOnFinalizeWhenTheIdIsNotGivenUp()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
         root.ClaimChild("child1", debugOwner: "FirstClaim");
         root.ClaimChild("child1", debugOwner: "SecondClaim");
 
-        var error = Assert.Throws<InvalidOperationException>(_manager.DoSerialization);
+        var error = Assert.Throws<FlutterError>(_manager.DoSerialization);
 
         Assert.Contains("Multiple owners claimed child RestorationBuckets with the same IDs.", error.Message);
         Assert.Contains("\"child1\" was claimed by:", error.Message);
@@ -178,7 +179,7 @@ public sealed class RestorationBucketTests : IDisposable
         Assert.Empty(rawData);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ClaimChild_ThreeTimesStillThrowsWhenOnlyOneOwnerGivesTheIdUp()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
@@ -188,7 +189,7 @@ public sealed class RestorationBucketTests : IDisposable
 
         first.Dispose();
 
-        Assert.Throws<InvalidOperationException>(_manager.DoSerialization);
+        Assert.Throws<FlutterError>(_manager.DoSerialization);
     }
 
     [Fact]
@@ -258,7 +259,7 @@ public sealed class RestorationBucketTests : IDisposable
         Assert.Same(childRawData, RawRestorationData.Child(rawData, "child2"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Rename_OntoAUsedIdThrowsWhenTheOwnerKeepsIt()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
@@ -268,7 +269,7 @@ public sealed class RestorationBucketTests : IDisposable
 
         child.Rename("child2");
 
-        Assert.Throws<InvalidOperationException>(_manager.DoSerialization);
+        Assert.Throws<FlutterError>(_manager.DoSerialization);
     }
 
     [Fact]
@@ -355,22 +356,22 @@ public sealed class RestorationBucketTests : IDisposable
         Assert.Equal(10, child.Read<int>("foo"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Bucket_ThrowsWhenUsedAfterDispose()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
         var bucket = root.ClaimChild("child1", debugOwner: "owner");
         bucket.Dispose();
 
-        Assert.Throws<InvalidOperationException>(() => bucket.DebugOwner);
-        Assert.Throws<InvalidOperationException>(() => bucket.RestorationId);
-        Assert.Throws<InvalidOperationException>(() => bucket.Read<int>("foo"));
-        Assert.Throws<InvalidOperationException>(() => bucket.Write("foo", 10));
-        Assert.Throws<InvalidOperationException>(() => bucket.Remove<int>("foo"));
-        Assert.Throws<InvalidOperationException>(() => bucket.Contains("foo"));
-        Assert.Throws<InvalidOperationException>(() => bucket.ClaimChild("child", debugOwner: null));
-        Assert.Throws<InvalidOperationException>(() => bucket.AdoptChild(root));
-        Assert.Throws<InvalidOperationException>(() => bucket.Rename("other"));
-        Assert.Throws<InvalidOperationException>(bucket.Dispose);
+        Assert.Throws<FlutterError>(() => bucket.DebugOwner);
+        Assert.Throws<FlutterError>(() => bucket.RestorationId);
+        Assert.Throws<FlutterError>(() => bucket.Read<int>("foo"));
+        Assert.Throws<FlutterError>(() => bucket.Write("foo", 10));
+        Assert.Throws<FlutterError>(() => bucket.Remove<int>("foo"));
+        Assert.Throws<FlutterError>(() => bucket.Contains("foo"));
+        Assert.Throws<FlutterError>(() => bucket.ClaimChild("child", debugOwner: null));
+        Assert.Throws<FlutterError>(() => bucket.AdoptChild(root));
+        Assert.Throws<FlutterError>(() => bucket.Rename("other"));
+        Assert.Throws<FlutterError>(bucket.Dispose);
     }
 }

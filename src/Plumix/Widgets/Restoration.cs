@@ -32,7 +32,7 @@ public class RestorationScope : StatefulWidget
     public static RestorationBucket Of(BuildContext context)
     {
         return MaybeOf(context)
-            ?? throw new InvalidOperationException(
+            ?? throw new FlutterError(
                 "RestorationScope.Of() was called with a context that does not contain a "
                 + "RestorationScope widget.\n"
                 + "State restoration must be enabled for a RestorationScope to exist. This can be done by "
@@ -273,9 +273,11 @@ public abstract class RestorableProperty : ChangeNotifier
 
     private void AssertPropertyNotDisposed()
     {
-        if (_propertyDisposed)
+        if (Constants.KDebugMode && _propertyDisposed)
         {
-            throw new ObjectDisposedException(GetType().Name);
+            throw new FlutterError(
+                $"A {GetType().Name} was used after being disposed.\n"
+                + $"Once you have called dispose() on a {GetType().Name}, it can no longer be used.");
         }
     }
 }
@@ -361,20 +363,17 @@ public abstract class RestorationState : State
         ArgumentNullException.ThrowIfNull(restorationId);
 
         bool doingRestore = _propertiesWaitingForReregistration is not null;
-        if (property.RegisteredRestorationId is not null
-            && !(doingRestore
-                && string.Equals(property.RegisteredRestorationId, restorationId, StringComparison.Ordinal)))
-        {
-            throw new InvalidOperationException(
-                $"Property is already registered under {property.RegisteredRestorationId}.");
-        }
+        DebugAssertions.Assert(
+            property.RegisteredRestorationId is null
+            || (doingRestore
+                && string.Equals(property.RegisteredRestorationId, restorationId, StringComparison.Ordinal)),
+            $"Property is already registered under {property.RegisteredRestorationId}.");
 
-        if (!doingRestore
-            && _properties.Keys.Any(registered =>
-                string.Equals(registered.RegisteredRestorationId, restorationId, StringComparison.Ordinal)))
-        {
-            throw new InvalidOperationException($"\"{restorationId}\" is already registered to another property.");
-        }
+        DebugAssertions.Assert(
+            doingRestore
+            || !_properties.Keys.Any(registered =>
+                string.Equals(registered.RegisteredRestorationId, restorationId, StringComparison.Ordinal)),
+            $"\"{restorationId}\" is already registered to another property.");
 
         bool hasSerializedValue = _bucket?.Contains(restorationId) ?? false;
         object? initialValue = hasSerializedValue
@@ -411,10 +410,7 @@ public abstract class RestorationState : State
     protected void UnregisterFromRestoration(RestorableProperty property)
     {
         ArgumentNullException.ThrowIfNull(property);
-        if (!ReferenceEquals(property.Owner, this))
-        {
-            throw new InvalidOperationException("The property is not registered with this state object.");
-        }
+        DebugAssertions.Assert(ReferenceEquals(property.Owner, this), "'property._owner == this': is not true.");
 
         _bucket?.Remove<object>(property.RegisteredRestorationId!);
         UnregisterProperty(property);
@@ -498,12 +494,12 @@ public abstract class RestorationState : State
 
         List<RestorableProperty> waiting = _propertiesWaitingForReregistration;
         _propertiesWaitingForReregistration = null;
-        if (waiting.Count > 0)
+        if (Constants.KDebugMode && waiting.Count > 0)
         {
             string ids = string.Join(
                 Environment.NewLine,
                 waiting.Select(property => $" * {property.RegisteredRestorationId}"));
-            throw new InvalidOperationException(
+            throw new FlutterError(
                 "Previously registered RestorableProperties must be re-registered in \"RestoreState\".\n"
                 + $"The RestorableProperties with the following IDs were not re-registered to {this} when "
                 + $"\"RestoreState\" was called:{Environment.NewLine}{ids}");

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Text;
 using Plumix.Foundation;
+using Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/services/restoration.dart
 
@@ -170,10 +171,7 @@ public class RestorationManager : ChangeNotifier
     /// <param name="data">The restoration data, encoded with <see cref="StandardMessageCodec"/>.</param>
     public void HandleRestorationUpdateFromEngine(bool enabled, byte[]? data)
     {
-        if (!enabled && data is not null)
-        {
-            throw new ArgumentException("Restoration data cannot be provided while restoration is disabled.");
-        }
+        DebugAssertions.Assert(enabled || data is null, "'enabled || data == null': is not true.");
 
         _isReplacing = _rootBucketIsValid && enabled;
         if (_isReplacing)
@@ -226,10 +224,7 @@ public class RestorationManager : ChangeNotifier
     public virtual void ScheduleSerializationFor(RestorationBucket bucket)
     {
         ArgumentNullException.ThrowIfNull(bucket);
-        if (!ReferenceEquals(bucket.Manager, this))
-        {
-            throw new InvalidOperationException("The bucket is not managed by this RestorationManager.");
-        }
+        DebugAssertions.Assert(ReferenceEquals(bucket.Manager, this), "'bucket._manager == this': is not true.");
 
         AssertNotDoingUpdate();
         _bucketsNeedingSerialization.Add(bucket);
@@ -246,10 +241,7 @@ public class RestorationManager : ChangeNotifier
     public virtual void UnscheduleSerializationFor(RestorationBucket bucket)
     {
         ArgumentNullException.ThrowIfNull(bucket);
-        if (!ReferenceEquals(bucket.Manager, this))
-        {
-            throw new InvalidOperationException("The bucket is not managed by this RestorationManager.");
-        }
+        DebugAssertions.Assert(ReferenceEquals(bucket.Manager, this), "'bucket._manager == this': is not true.");
 
         AssertNotDoingUpdate();
         _bucketsNeedingSerialization.Remove(bucket);
@@ -294,11 +286,7 @@ public class RestorationManager : ChangeNotifier
 
     private void AssertNotDoingUpdate()
     {
-        if (_debugDoingUpdate)
-        {
-            throw new InvalidOperationException(
-                "The RestorationManager is currently serializing its data and cannot be modified.");
-        }
+        DebugAssertions.Assert(!_debugDoingUpdate, "'!_debugDoingUpdate': is not true.");
     }
 }
 
@@ -519,10 +507,7 @@ public class RestorationBucket
     internal void FinalizeBucket()
     {
         AssertNotDisposed();
-        if (!_needsSerialization)
-        {
-            throw new InvalidOperationException("The bucket does not need to be serialized.");
-        }
+        DebugAssertions.Assert(_needsSerialization, "'_needsSerialization': is not true.");
 
         _needsSerialization = false;
         AssertIntegrity();
@@ -612,7 +597,7 @@ public class RestorationBucket
 
     private void AssertIntegrity()
     {
-        if (_childrenToAdd.Count == 0)
+        if (!Constants.KDebugMode || _childrenToAdd.Count == 0)
         {
             return;
         }
@@ -631,7 +616,7 @@ public class RestorationBucket
             message.AppendLine($"   * {_claimedChildren[id]._debugOwner} (current owner)");
         }
 
-        throw new InvalidOperationException(message.ToString().TrimEnd());
+        throw new FlutterError(message.ToString().TrimEnd());
     }
 
     private void RemoveChildData(RestorationBucket child)
@@ -714,9 +699,9 @@ public class RestorationBucket
 
     private void AssertNotDisposed()
     {
-        if (_disposed)
+        if (Constants.KDebugMode && _disposed)
         {
-            throw new InvalidOperationException(
+            throw new FlutterError(
                 "A RestorationBucket was used after being disposed.\n"
                 + "Once you have called dispose() on a RestorationBucket, it can no longer be used.");
         }
@@ -781,12 +766,9 @@ public static class RestorationSerialization
     /// <summary>Throws when <paramref name="value"/> cannot be stored in a bucket.</summary>
     public static void AssertSerializable(object? value)
     {
-        if (!DebugIsSerializableForRestoration(value))
-        {
-            throw new ArgumentException(
-                $"A value of type {value?.GetType().Name} cannot be stored in restoration data.",
-                nameof(value));
-        }
+        DebugAssertions.Assert(
+            DebugIsSerializableForRestoration(value),
+            "'debugIsSerializableForRestoration(value)': is not true.");
     }
 
     /// <summary>

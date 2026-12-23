@@ -190,6 +190,22 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `AutomaticKeepAliveClientMixin.Build` re-creates the keep-alive after a move; overrides must call it.
 - Fixed: `Dismissible` and selectable list children stay alive after a move in the tree.
 - `ToString` of theme data, `AnimationStyle` and other diagnosticable records prints like Dart.
+- Breaking: `Scrollbar`, `CupertinoScrollbar` and `ScrollbarThemeData` take the radius as `Radius`.
+- Breaking: `IconButton.StyleFrom` takes `shape` as `OutlinedBorder`.
+- Breaking: `MaterialBanner.CreateAnimationController` requires a `vsync`.
+- Fixed: code awaiting a route or dialog result resumes after the pop is complete, not in the middle of it.
+- Fixed: `Form.onWillPop` that awaits a dialog can dismiss the page.
+- Fixed: `FlexibleSpaceBar` in a fixed `AppBar` no longer enlarges its title by 1.5.
+- Fixed: shrink-wrapped scroll views split their semantics into scrolling and pinned panes.
+- Fixed: the modal barrier dismisses on any mouse button and adds no duplicate semantics node.
+- Fixed: `LicensePage` reports license loading errors and shows them without a stack trace.
+- Fixed: `PaginatedDataTable` accepts an infinite `dataRowMaxHeight`.
+- Fixed: button `StyleFrom` results with equal arguments compare equal.
+- Fixed: pressed elevation of `FilledButton` and `ElevatedButton`; `MaterialButton` default text color.
+- Fixed: `MaterialApp` and `CupertinoApp` keep their state when the debug grid is toggled.
+- Fixed: the high contrast light theme falls back as in Flutter; `Typography` debug labels.
+- Fixed: unknown routes throw `FlutterError` with Flutter's text.
+- Breaking: state restoration misuse checks are debug-only `FlutterError`/`AssertionError`, as in Dart.
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

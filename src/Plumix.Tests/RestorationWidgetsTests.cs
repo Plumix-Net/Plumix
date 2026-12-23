@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
@@ -57,7 +58,7 @@ public sealed class RestorationWidgetsTests : IDisposable
     [Fact]
     public void RestorationScope_OfThrowsWhenNoScopeIsFound()
     {
-        InvalidOperationException? error = null;
+        FlutterError? error = null;
 
         using var harness = new RestorationHarness(new Builder(context =>
         {
@@ -65,7 +66,7 @@ public sealed class RestorationWidgetsTests : IDisposable
             {
                 RestorationScope.Of(context);
             }
-            catch (InvalidOperationException exception)
+            catch (FlutterError exception)
             {
                 error = exception;
             }
@@ -515,7 +516,7 @@ public sealed class RestorationWidgetsTests : IDisposable
         Assert.Empty(state.ToggleBucketLog);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorationState_CannotRegisterTheSamePropertyTwice()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
@@ -526,10 +527,10 @@ public sealed class RestorationWidgetsTests : IDisposable
             bucket: root,
             child: new RestorableWidget("widget", property, s => state = s)));
 
-        Assert.Throws<InvalidOperationException>(() => state!.RegisterAdditional(property, "other"));
+        Assert.Throws<AssertionError>(() => state!.RegisterAdditional(property, "other"));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorationState_CannotRegisterTwoPropertiesUnderTheSameId()
     {
         var root = RestorationBucket.Root(_manager, RawRestorationData.Build());
@@ -539,7 +540,7 @@ public sealed class RestorationWidgetsTests : IDisposable
             bucket: root,
             child: new RestorableWidget("widget", new TestRestorableProperty(10), s => state = s)));
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<AssertionError>(
             () => state!.RegisterAdditional(new TestRestorableProperty(1), "foo"));
     }
 
@@ -607,16 +608,16 @@ public sealed class RestorationWidgetsTests : IDisposable
         Assert.Equal(11, replacement.Value);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorableProperty_ThrowsWhenDisposedTwice()
     {
         var property = new TestRestorableProperty(10);
         property.Dispose();
 
-        Assert.Throws<ObjectDisposedException>(property.Dispose);
+        Assert.Throws<FlutterError>(property.Dispose);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RestorationState_ThrowsWhenAPreviouslyRegisteredPropertyIsNotReRegistered()
     {
         var manager = new TestRestorationManager { Data = RawRestorationData.Build() };
@@ -632,6 +633,6 @@ public sealed class RestorationWidgetsTests : IDisposable
         manager.RespondWith(enabled: true, data: RawRestorationData.Build());
 
         using RenderErrorRethrowScope renderErrors = RenderErrorRethrowScope.Enter();
-        Assert.Throws<InvalidOperationException>(harness.PumpFrame);
+        Assert.Throws<FlutterError>(harness.PumpFrame);
     }
 }
