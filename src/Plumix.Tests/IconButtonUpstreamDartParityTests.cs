@@ -846,7 +846,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Forbidden,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default is click on web, basic on non-web
         tester.PumpWidget(new MaterialApp(
@@ -857,7 +857,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "disabled IconButton has basic mouse cursor")]
@@ -878,7 +878,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "IconButton.mouseCursor overrides implicit setting of mouse cursor")]
@@ -902,7 +902,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.None,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         tester.PumpWidget(new MaterialApp(
             theme: Theme,
@@ -915,7 +915,7 @@ public sealed class IconButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.None,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact(DisplayName = "IconTheme opacity test")]

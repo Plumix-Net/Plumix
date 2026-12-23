@@ -87,7 +87,7 @@ public sealed class TextDartParityTests : IDisposable
         gesture.AddPointer(location: tester.GetCenter(Find.Text("Flutter")));
         tester.Pump();
 
-        Assert.Equal(SystemMouseCursors.Text, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+        Assert.Equal(SystemMouseCursors.Text, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.RemovePointer();
     }
 
@@ -109,7 +109,7 @@ public sealed class TextDartParityTests : IDisposable
         gesture.AddPointer(location: tester.GetCenter(Find.Text("Flutter")));
         tester.Pump();
 
-        Assert.Equal(SystemMouseCursors.Click, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+        Assert.Equal(SystemMouseCursors.Click, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.RemovePointer();
     }
 

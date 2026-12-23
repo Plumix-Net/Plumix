@@ -1026,7 +1026,7 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Grab,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test default cursor
         tester.PumpWidget(
@@ -1036,11 +1036,11 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(edge);
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(center);
 
         // Test default cursor when disabled
@@ -1053,11 +1053,11 @@ public sealed class TextFormFieldDartParityTests : TextFieldDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(edge);
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(center);
     }
 

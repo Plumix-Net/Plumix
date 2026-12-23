@@ -351,7 +351,7 @@ public sealed class TextSpanDartParityTests
 
         TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
         gesture.AddPointer();
-        MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
         gesture.MoveTo(tester.GetCenter(Find.ByType<RichText>()) - new Offset(40.0, 0.0));
         Assert.Equal(SystemMouseCursors.Basic, Cursor());

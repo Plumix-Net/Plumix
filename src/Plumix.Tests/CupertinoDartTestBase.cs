@@ -92,7 +92,7 @@ public abstract class CupertinoDartTestBase : IDisposable
         Assert.True((expected - actual).Distance <= epsilon, $"Expected {expected} (+- {epsilon}), got {actual}.");
 
     internal static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     /// <summary>Dart's <c>tester.startGesture(downLocation)</c>.</summary>
     internal TestGesture StartGesture(Offset downLocation, PointerDeviceKind kind = PointerDeviceKind.Touch) =>

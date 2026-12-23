@@ -482,7 +482,8 @@ public class RenderStack : RenderBox,
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<StackFit>("fit", Fit));
         properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.HardEdge));
     }

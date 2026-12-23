@@ -459,7 +459,7 @@ public sealed class TooltipDartParityTests : IDisposable
         TestGesture gesture = _tester.CreateGesture(kind: PointerDeviceKind.Mouse);
         gesture.AddPointer(new Offset(10.0, 10.0));
         _tester.Pump();
-        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         Assert.Equal(SystemMouseCursors.Basic, Active());
         gesture.MoveTo(_tester.GetCenter(Find.ByType<Tooltip>()));
         _tester.Pump();

@@ -577,7 +577,7 @@ public sealed class ToggleButtonsDartParityTests
         gesture.AddPointer(tester.GetCenter(Find.Text("First child")));
         tester.Pump();
         MouseCursor? ActiveCursor() =>
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         Assert.Equal(SystemMouseCursors.Text, ActiveCursor());
 
         Pump(null);

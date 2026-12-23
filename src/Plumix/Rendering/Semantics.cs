@@ -473,7 +473,7 @@ public delegate ChildSemanticsConfigurationsResult ChildSemanticsConfigurationsD
 
 public class ChildSemanticsConfigurationsResult
 {
-    public ChildSemanticsConfigurationsResult(
+    internal ChildSemanticsConfigurationsResult(
         List<SemanticsConfiguration> mergeUp,
         List<List<SemanticsConfiguration>> siblingMergeGroups)
     {
@@ -507,6 +507,18 @@ public class ChildSemanticsConfigurationsResultBuilder
     /// Builds a [ChildSemanticsConfigurationsResult] that contains the annotations.
     public ChildSemanticsConfigurationsResult Build()
     {
+        if (Constants.KDebugMode)
+        {
+            HashSet<SemanticsConfiguration> seenConfigs = new(ReferenceEqualityComparer.Instance);
+            foreach (SemanticsConfiguration config in _mergeUp.Concat(_siblingMergeGroups.SelectMany(group => group)))
+            {
+                DebugAssertions.Assert(
+                    seenConfigs.Add(config),
+                    "Duplicated SemanticsConfigurations. This can happen if the same SemanticsConfiguration was "
+                    + "marked twice in markAsMergeUp and/or markAsSiblingMergeGroup");
+            }
+        }
+
         return new ChildSemanticsConfigurationsResult([.. _mergeUp], [.. _siblingMergeGroups]);
     }
 }

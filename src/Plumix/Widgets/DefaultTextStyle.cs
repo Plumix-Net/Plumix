@@ -121,15 +121,17 @@ public class DefaultTextStyle : InheritedTheme
     {
         base.DebugFillProperties(properties);
         Style.DebugFillProperties(properties);
-        properties.Add(new EnumProperty<TextAlign>("textAlign", TextAlign, defaultValue: null));
+        properties.Add(new EnumProperty<TextAlign>(
+            "textAlign", TextAlign, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new FlagProperty(
             "softWrap",
             SoftWrap,
             ifTrue: "wrapping at box width",
             ifFalse: "no wrapping except at line break characters",
             showName: true));
-        properties.Add(new EnumProperty<TextOverflow>("overflow", Overflow, defaultValue: null));
-        properties.Add(new IntProperty("maxLines", MaxLines, defaultValue: null));
+        properties.Add(new EnumProperty<TextOverflow>(
+            "overflow", Overflow, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new IntProperty("maxLines", MaxLines, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<TextWidthBasis>(
             "textWidthBasis",
             TextWidthBasis,
@@ -137,7 +139,7 @@ public class DefaultTextStyle : InheritedTheme
         properties.Add(new DiagnosticsProperty<TextHeightBehavior?>(
             "textHeightBehavior",
             TextHeightBehavior,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     private sealed class FallbackNullWidget : StatelessWidget

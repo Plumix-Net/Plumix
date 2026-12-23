@@ -341,7 +341,7 @@ public sealed class SliderThemeDartParityTestsB : IDisposable
         tester.PumpAndSettle();
         Assert.Equal(
             SystemMouseCursors.Text,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.RemovePointer();
     }
 

@@ -266,7 +266,8 @@ public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<Rect>("rect", Rect, showName: false));
-        properties.Add(new TransformProperty("transform", Transform, showName: false, defaultValue: null));
+        properties.Add(new TransformProperty(
+            "transform", Transform, showName: false, defaultValue: DiagnosticsDefaults.NullValue));
         List<string> actionSummary = [.. DescribeEnumFlags(Actions)];
         IEnumerable<string?> customSemanticsActionSummary = (CustomSemanticsActionIds ?? [])
             .Select(static id => CustomSemanticsAction.GetAction(id)?.Label);
@@ -279,33 +280,39 @@ public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
         properties.Add(new DiagnosticsProperty<object>(
             "traversalParentIdentifier",
             TraversalParentIdentifier,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<object>(
             "traversalChildIdentifier",
             TraversalChildIdentifier,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new AttributedStringProperty("label", AttributedLabel));
         properties.Add(new AttributedStringProperty("value", AttributedValue));
         properties.Add(new AttributedStringProperty("increasedValue", AttributedIncreasedValue));
         properties.Add(new AttributedStringProperty("decreasedValue", AttributedDecreasedValue));
         properties.Add(new AttributedStringProperty("hint", AttributedHint));
         properties.Add(new StringProperty("tooltip", Tooltip, defaultValue: string.Empty));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         if (TextSelection is { IsValid: true } selection)
         {
             properties.Add(new MessageProperty("textSelection", $"[{selection.Start}, {selection.End}]"));
         }
 
-        properties.Add(new IntProperty("platformViewId", PlatformViewId, defaultValue: null));
-        properties.Add(new IntProperty("maxValueLength", MaxValueLength, defaultValue: null));
-        properties.Add(new IntProperty("currentValueLength", CurrentValueLength, defaultValue: null));
-        properties.Add(new IntProperty("scrollChildren", ScrollChildCount, defaultValue: null));
-        properties.Add(new IntProperty("scrollIndex", ScrollIndex, defaultValue: null));
-        properties.Add(new DoubleProperty("scrollExtentMin", ScrollExtentMin, defaultValue: null));
-        properties.Add(new DoubleProperty("scrollPosition", ScrollPosition, defaultValue: null));
-        properties.Add(new DoubleProperty("scrollExtentMax", ScrollExtentMax, defaultValue: null));
+        properties.Add(new IntProperty("platformViewId", PlatformViewId, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new IntProperty("maxValueLength", MaxValueLength, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new IntProperty(
+            "currentValueLength", CurrentValueLength, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new IntProperty(
+            "scrollChildren", ScrollChildCount, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new IntProperty("scrollIndex", ScrollIndex, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "scrollExtentMin", ScrollExtentMin, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "scrollPosition", ScrollPosition, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty(
+            "scrollExtentMax", ScrollExtentMax, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new IntProperty("headingLevel", HeadingLevel, defaultValue: 0));
-        properties.Add(new DiagnosticsProperty<Uri>("linkUrl", LinkUrl, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<Uri>("linkUrl", LinkUrl, defaultValue: DiagnosticsDefaults.NullValue));
         if (ControlsNodes is not null)
         {
             properties.Add(new IterableProperty<string>("controls", ControlsNodes, ifEmpty: null));
@@ -324,8 +331,8 @@ public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
                 defaultValue: SemanticsValidationResult.None));
         }
 
-        properties.Add(new StringProperty("minValue", MinValue, defaultValue: null));
-        properties.Add(new StringProperty("maxValue", MaxValue, defaultValue: null));
+        properties.Add(new StringProperty("minValue", MinValue, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new StringProperty("maxValue", MaxValue, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     /// <summary>

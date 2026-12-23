@@ -877,34 +877,34 @@ public sealed class TableTests
         Assert.Equal("TableRow(no children)", row.ToString());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Table_RejectsIrregularEmptyAndDuplicatelyKeyedRows()
     {
-        var irregular = Assert.Throws<ArgumentException>(() => new Table(children:
+        var irregular = Assert.Throws<FlutterError>(() => new Table(children:
         [
             new TableRow([new SizedBox()]),
             new TableRow(),
         ]));
         Assert.Contains("Table contains irregular row lengths.", irregular.Message, StringComparison.Ordinal);
 
-        var empty = Assert.Throws<ArgumentException>(() => new Table(children: [new TableRow()]));
+        var empty = Assert.Throws<FlutterError>(() => new Table(children: [new TableRow()]));
         Assert.Contains("One or more TableRow have no children.", empty.Message, StringComparison.Ordinal);
 
-        var duplicateRowKey = Assert.Throws<ArgumentException>(() => new Table(children:
+        var duplicateRowKey = Assert.Throws<FlutterError>(() => new Table(children:
         [
             new TableRow([new SizedBox()], key: new ValueKey<int>(1)),
             new TableRow([new SizedBox()], key: new ValueKey<int>(1)),
         ]));
         Assert.Contains("had the same key", duplicateRowKey.Message, StringComparison.Ordinal);
 
-        var duplicateCellKey = Assert.Throws<ArgumentException>(() => new Table(children:
+        var duplicateCellKey = Assert.Throws<FlutterError>(() => new Table(children:
         [
             new TableRow([new SizedBox(key: new ValueKey<int>(7))]),
             new TableRow([new SizedBox(key: new ValueKey<int>(7))]),
         ]));
         Assert.Contains("same key", duplicateCellKey.Message, StringComparison.Ordinal);
 
-        Assert.Throws<ArgumentException>(() => new Table(
+        Assert.Throws<AssertionError>(() => new Table(
             children: [],
             defaultVerticalAlignment: TableCellVerticalAlignment.Baseline));
     }

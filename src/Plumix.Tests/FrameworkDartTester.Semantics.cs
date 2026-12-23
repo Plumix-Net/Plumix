@@ -227,9 +227,11 @@ internal sealed class SemanticsTester : IDisposable
         bool ignoreRect = false,
         bool ignoreTransform = false,
         bool ignoreId = false,
-        DebugSemanticsDumpOrder childOrder = DebugSemanticsDumpOrder.TraversalOrder)
+        DebugSemanticsDumpOrder childOrder = DebugSemanticsDumpOrder.TraversalOrder,
+        bool ignoreTraversalIdentifier = true)
     {
-        string? failure = expected.Match(RootNode, "root", ignoreRect, ignoreTransform, ignoreId, childOrder);
+        string? failure = expected.Match(
+            RootNode, "root", ignoreRect, ignoreTransform, ignoreId, childOrder, ignoreTraversalIdentifier);
         if (failure is not null)
         {
             throw new XunitException($"{failure}\n{Dump}");

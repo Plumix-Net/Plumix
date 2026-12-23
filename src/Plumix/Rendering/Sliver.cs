@@ -2650,7 +2650,8 @@ public class RenderSliverPadding : RenderSliverEdgeInsetsPadding
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry>("padding", Padding));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

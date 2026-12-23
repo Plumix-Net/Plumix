@@ -315,13 +315,13 @@ public sealed class BackButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(tester.GetCenter(Find.ByType<BackButton>()));
         tester.Pump();
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "CloseButton has expected default mouse cursor on hover")]
@@ -335,13 +335,13 @@ public sealed class BackButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(tester.GetCenter(Find.ByType<CloseButton>()));
         tester.Pump();
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "BackButton has expected mouse cursor when explicitly configured")]
@@ -360,7 +360,7 @@ public sealed class BackButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "CloseButton has expected mouse cursor when explicitly configured")]
@@ -379,6 +379,6 @@ public sealed class BackButtonUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 }

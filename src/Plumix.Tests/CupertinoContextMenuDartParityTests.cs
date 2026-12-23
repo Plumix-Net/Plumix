@@ -235,7 +235,7 @@ public sealed class CupertinoContextMenuDartParityTests : IDisposable
             TestGesture gesture = _tester.CreateGesture(PointerDeviceKind.Mouse);
             gesture.AddPointer(new Offset(10.0, 10.0));
             _tester.PumpAndSettle();
-            MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
             Assert.Equal(SystemMouseCursors.Basic, Cursor());
 
             gesture.MoveTo(_tester.GetCenter(Find.ByWidget(child)));

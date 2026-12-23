@@ -3266,13 +3266,13 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(offMenuItem);
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DropdownButton changes mouse cursor when hovered as expected")]
@@ -3299,12 +3299,12 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(offDropdownButton);
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         // Test that mouse cursor doesn't change when button is disabled
         tester.PumpWidget(new MaterialApp(home: new Material.Material(child: new DropdownButton<string>(
@@ -3318,11 +3318,11 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
         gesture.MoveTo(onDropdownButton);
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         gesture.MoveTo(offDropdownButton);
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DropdownButton has expected mouse cursor when explicitly configured")]
@@ -3347,7 +3347,7 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DropdownMenuItem has expected mouse cursor when explicitly configured")]
@@ -3377,7 +3377,7 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(
             SystemMouseCursors.Grab,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Theory(DisplayName = "Conflicting scrollbars are not applied by ScrollBehavior to Dropdown")]

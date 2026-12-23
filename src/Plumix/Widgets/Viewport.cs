@@ -74,13 +74,25 @@ public class Viewport : MultiChildRenderObjectWidget
     /// </summary>
     public static AxisDirection GetDefaultCrossAxisDirection(BuildContext context, AxisDirection axisDirection)
     {
-        return axisDirection switch
+        switch (axisDirection)
         {
-            AxisDirection.Up => TextDirectionToAxisDirection(Directionality.Of(context)),
-            AxisDirection.Down => TextDirectionToAxisDirection(Directionality.Of(context)),
-            AxisDirection.Right => AxisDirection.Down,
-            _ => AxisDirection.Down,
-        };
+            case AxisDirection.Up:
+                DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(
+                    context,
+                    why: "to determine the cross-axis direction when the viewport has an 'up' axisDirection",
+                    alternative: "Alternatively, consider specifying the 'crossAxisDirection' argument on the "
+                                 + "Viewport."));
+                return TextDirectionToAxisDirection(Directionality.Of(context));
+            case AxisDirection.Down:
+                DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(
+                    context,
+                    why: "to determine the cross-axis direction when the viewport has a 'down' axisDirection",
+                    alternative: "Alternatively, consider specifying the 'crossAxisDirection' argument on the "
+                                 + "Viewport."));
+                return TextDirectionToAxisDirection(Directionality.Of(context));
+            default:
+                return AxisDirection.Down;
+        }
     }
 
     /// <remarks>Flutter's <c>textDirectionToAxisDirection</c>.</remarks>

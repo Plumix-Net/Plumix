@@ -895,7 +895,8 @@ public class SliverIgnorePointer : SingleChildRenderObjectWidget
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", Ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>("ignoringSemantics", IgnoringSemantics, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "ignoringSemantics", IgnoringSemantics, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

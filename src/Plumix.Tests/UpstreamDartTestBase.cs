@@ -70,7 +70,7 @@ public abstract class UpstreamDartTestBase : IDisposable
 
     /// <summary>The cursor <c>mouseTracker</c> last activated for the pointer of <paramref name="gesture"/>.</summary>
     internal static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     /// <summary>matchers.dart's <c>offsetMoreOrLessEquals</c>.</summary>
     internal static void AssertWithin(Offset expected, Offset actual, double epsilon) =>
@@ -108,6 +108,13 @@ public abstract class UpstreamDartTestBase : IDisposable
     /// <summary>Dart's <c>SemanticsAction.values</c>.</summary>
     protected static List<SemanticsActions> SemanticsActionValues =>
         Enum.GetValues<SemanticsActions>().Where(action => action != SemanticsActions.None).ToList();
+
+    /// <summary>What Dart prints for an enum value: <c>SemanticsRole.listItem</c>.</summary>
+    protected static string DartName(Enum value) => $"{value.GetType().Name}.{Diagnostics.EnumName(value)}";
+
+    /// <summary>Dart's <c>double.toStringAsFixed</c>.</summary>
+    protected static string ToStringAsFixed(double value, int fractionDigits) =>
+        value.ToString($"F{fractionDigits}", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Dart's <c>Platform.operatingSystem</c>.</summary>
     protected static string PlatformOperatingSystem =>

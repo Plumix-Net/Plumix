@@ -299,7 +299,7 @@ public sealed class RadioDartParityTests : IDisposable
             tester.Pump();
             Assert.Equal(
                 expected,
-                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+                RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         }
 
         Expect(

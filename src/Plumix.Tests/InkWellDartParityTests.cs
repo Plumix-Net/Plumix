@@ -2321,7 +2321,7 @@ public sealed class InkWellDartParityTests : IDisposable
         PaintRecording.Record(renderObject).CountCalls(method);
 
     private static MouseCursor? ActiveCursor(TestGesture gesture) =>
-        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
 
     // `tester.startGesture(location, buttons: ...)`: a touch pointer, down.
     private static TestGesture StartGesture(

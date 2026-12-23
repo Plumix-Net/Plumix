@@ -106,7 +106,8 @@ public class ClipRect : SingleChildRenderObjectWidget
     {
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<CustomClipper<Rect>?>("clipper", Clipper, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<CustomClipper<Rect>?>(
+            "clipper", Clipper, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -162,8 +163,9 @@ public class ClipRRect : SingleChildRenderObjectWidget
             "borderRadius",
             BorderRadius,
             showName: false,
-            defaultValue: null));
-        properties.Add(new DiagnosticsProperty<CustomClipper<RRect>?>("clipper", Clipper, defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<CustomClipper<RRect>?>(
+            "clipper", Clipper, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -566,8 +568,8 @@ public class Align : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new DoubleProperty("widthFactor", WidthFactor, defaultValue: null));
-        properties.Add(new DoubleProperty("heightFactor", HeightFactor, defaultValue: null));
+        properties.Add(new DoubleProperty("widthFactor", WidthFactor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("heightFactor", HeightFactor, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -655,8 +657,8 @@ public class SizedBox : SingleChildRenderObjectWidget
             || (Width == 0.0 && Height == 0.0)
                 ? DiagnosticLevel.Hidden
                 : DiagnosticLevel.Info;
-        properties.Add(new DoubleProperty("width", Width, defaultValue: null, level: level));
-        properties.Add(new DoubleProperty("height", Height, defaultValue: null, level: level));
+        properties.Add(new DoubleProperty("width", Width, defaultValue: DiagnosticsDefaults.NullValue, level: level));
+        properties.Add(new DoubleProperty("height", Height, defaultValue: DiagnosticsDefaults.NullValue, level: level));
     }
 }
 
@@ -747,8 +749,10 @@ public class UnconstrainedBox : StatelessWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new EnumProperty<Axis>("constrainedAxis", ConstrainedAxis, defaultValue: null));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<Axis>(
+            "constrainedAxis", ConstrainedAxis, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -810,8 +814,8 @@ public class FractionallySizedBox : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new DoubleProperty("widthFactor", WidthFactor, defaultValue: null));
-        properties.Add(new DoubleProperty("heightFactor", HeightFactor, defaultValue: null));
+        properties.Add(new DoubleProperty("widthFactor", WidthFactor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("heightFactor", HeightFactor, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -938,10 +942,10 @@ public class OverflowBox : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: null));
-        properties.Add(new DoubleProperty("maxWidth", MaxWidth, defaultValue: null));
-        properties.Add(new DoubleProperty("minHeight", MinHeight, defaultValue: null));
-        properties.Add(new DoubleProperty("maxHeight", MaxHeight, defaultValue: null));
+        properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("maxWidth", MaxWidth, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("minHeight", MinHeight, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DoubleProperty("maxHeight", MaxHeight, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<OverflowBoxFit>("fit", Fit));
     }
 }
@@ -988,7 +992,7 @@ public class SizedOverflowBox : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new DiagnosticsProperty<Size>("size", Size, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<Size>("size", Size, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -1113,8 +1117,28 @@ public class Stack : MultiChildRenderObjectWidget
     /// <summary>How to clip overflowing content. Defaults to <see cref="Clip.HardEdge"/>.</summary>
     public Clip ClipBehavior { get; }
 
+    private bool DebugCheckHasDirectionality(BuildContext context)
+    {
+        if (Alignment.IsDirectional && TextDirection is null)
+        {
+            DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(
+                context,
+                why: "to resolve the 'alignment' argument",
+                hint: Alignment == AlignmentDirectional.TopStart
+                    ? "The default value for 'alignment' is AlignmentDirectional.topStart, which requires a text "
+                      + "direction."
+                    : null,
+                alternative: "Instead of providing a Directionality widget, another solution would be passing a "
+                             + "non-directional 'alignment', or an explicit 'textDirection', to the "
+                             + $"{Diagnostics.DescribeType(GetType())}."));
+        }
+
+        return true;
+    }
+
     public override RenderObject CreateRenderObject(BuildContext context)
     {
+        DebugAssertions.Assert(DebugCheckHasDirectionality(context));
         return new RenderStack(
             alignment: Alignment,
             fit: Fit,
@@ -1124,6 +1148,7 @@ public class Stack : MultiChildRenderObjectWidget
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
+        DebugAssertions.Assert(DebugCheckHasDirectionality(context));
         var stack = (RenderStack)renderObject;
         stack.Alignment = Alignment;
         stack.TextDirection = TextDirection ?? Directionality.MaybeOf(context);
@@ -1137,7 +1162,8 @@ public class Stack : MultiChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<StackFit>("fit", Fit));
         properties.Add(new EnumProperty<Clip>("clipBehavior", ClipBehavior, defaultValue: Clip.HardEdge));
     }
@@ -1743,7 +1769,8 @@ public class Wrap : MultiChildRenderObjectWidget
         properties.Add(new EnumProperty<WrapAlignment>("runAlignment", RunAlignment));
         properties.Add(new DoubleProperty("runSpacing", RunSpacing));
         properties.Add(new EnumProperty<WrapCrossAlignment>("crossAxisAlignment", CrossAxisAlignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<VerticalDirection>(
             "verticalDirection",
             VerticalDirection,
@@ -1799,7 +1826,7 @@ public class IgnorePointer : SingleChildRenderObjectWidget
         properties.Add(new DiagnosticsProperty<bool?>(
             "ignoringSemantics",
             IgnoringSemantics,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -1848,7 +1875,7 @@ public class AbsorbPointer : SingleChildRenderObjectWidget
         properties.Add(new DiagnosticsProperty<bool?>(
             "ignoringSemantics",
             IgnoringSemantics,
-            defaultValue: null));
+            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

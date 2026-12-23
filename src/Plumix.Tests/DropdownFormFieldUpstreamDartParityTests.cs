@@ -1145,14 +1145,14 @@ public sealed class DropdownFormFieldUpstreamDartParityTests : UpstreamDartTestB
 
         Assert.Equal(
             SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
 
         gesture.MoveTo(tester.GetCenter(Find.ByType<DropdownButtonFormField<string>>()));
         tester.Pump();
 
         Assert.Equal(
             false ? SystemMouseCursors.Click : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [DebugOnlyFact(DisplayName = "DropdownButtonFormField has expected mouse cursor when explicitly configured")]
@@ -1173,7 +1173,7 @@ public sealed class DropdownFormFieldUpstreamDartParityTests : UpstreamDartTestB
 
         Assert.Equal(
             SystemMouseCursors.Cell,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     private static readonly List<string> MenuItems = ["one", "two", "three", "four"];

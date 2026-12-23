@@ -625,7 +625,7 @@ public sealed class SegmentedButtonDartParityTests : IDisposable
         TestGesture gesture = Hover(_tester.GetCenter(Find.Text("0")));
         Assert.Equal(
             custom ? SystemMouseCursors.Grab : SystemMouseCursors.Basic,
-            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
     }
 
     [Fact]

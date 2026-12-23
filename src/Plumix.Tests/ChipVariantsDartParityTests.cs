@@ -363,7 +363,7 @@ public sealed class ChipVariantsDartParityTests : IDisposable
         MouseCursor? Active()
         {
             _tester.Pump();
-            return RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            return RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         }
 
         Assert.Equal(SystemMouseCursors.Basic, Active());

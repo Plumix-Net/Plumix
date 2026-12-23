@@ -32,7 +32,11 @@ internal sealed class TestSemantics(
     int? currentValueLength = null,
     Uri? linkUrl = null,
     IReadOnlyList<TestSemantics>? children = null,
-    IReadOnlyCollection<SemanticsTag>? tags = null)
+    IReadOnlyCollection<SemanticsTag>? tags = null,
+    string identifier = "",
+    object? traversalParentIdentifier = null,
+    object? traversalChildIdentifier = null,
+    Locale? locale = null)
 {
     /// <summary>The tags upstream tests write down; as in Dart, <see cref="Match"/> does not compare them.</summary>
     public IReadOnlyCollection<SemanticsTag> Tags { get; } = tags ?? [];
@@ -69,7 +73,19 @@ internal sealed class TestSemantics(
         int? maxValueLength = null,
         int? currentValueLength = null,
         IReadOnlyCollection<SemanticsTag>? tags = null,
-        string tooltip = "")
+        string tooltip = "",
+        string increasedValue = "",
+        string decreasedValue = "",
+        int? scrollIndex = null,
+        int? scrollChildren = null,
+        int? headingLevel = null,
+        SemanticsRole role = SemanticsRole.None,
+        SemanticsValidationResult validationResult = SemanticsValidationResult.None,
+        Uri? linkUrl = null,
+        string identifier = "",
+        object? traversalParentIdentifier = null,
+        object? traversalChildIdentifier = null,
+        Locale? locale = null)
     {
         Matrix4 scale = Matrix4.Diagonal3Values(3, 3, 1);
         return new TestSemantics(
@@ -78,17 +94,29 @@ internal sealed class TestSemantics(
             actions: actions,
             label: label,
             value: value,
+            increasedValue: increasedValue,
+            decreasedValue: decreasedValue,
             hint: hint,
+            tooltip: tooltip,
             textDirection: textDirection,
             rect: rect,
             transform: transform is null ? scale : scale.Multiplied(transform),
             textSelection: textSelection,
+            scrollIndex: scrollIndex,
+            scrollChildren: scrollChildren,
+            headingLevel: headingLevel,
+            role: role,
+            validationResult: validationResult,
             inputType: inputType,
             maxValueLength: maxValueLength,
             currentValueLength: currentValueLength,
+            linkUrl: linkUrl,
             children: children,
             tags: tags,
-            tooltip: tooltip);
+            identifier: identifier,
+            traversalParentIdentifier: traversalParentIdentifier,
+            traversalChildIdentifier: traversalChildIdentifier,
+            locale: locale);
     }
 
     internal string? Match(
@@ -97,7 +125,8 @@ internal sealed class TestSemantics(
         bool ignoreRect,
         bool ignoreTransform,
         bool ignoreId,
-        DebugSemanticsDumpOrder childOrder)
+        DebugSemanticsDumpOrder childOrder,
+        bool ignoreTraversalIdentifier = true)
     {
         SemanticsData data = node.GetSemanticsData();
         string? Compare<T>(string name, T expected, T actual) => EqualityComparer<T>.Default.Equals(expected, actual)
@@ -157,6 +186,19 @@ internal sealed class TestSemantics(
         failure ??= Compare("inputType", inputType, data.InputType);
         failure ??= Compare("linkUrl", linkUrl?.ToString(), data.LinkUrl?.ToString());
         failure ??= Compare("maxValueLength", maxValueLength, data.MaxValueLength);
+        if (!ignoreTraversalIdentifier)
+        {
+            failure ??= Compare(
+                "traversalChildIdentifier", traversalChildIdentifier, data.TraversalChildIdentifier);
+            failure ??= Compare(
+                "traversalParentIdentifier", traversalParentIdentifier, data.TraversalParentIdentifier);
+        }
+
+        if (locale is not null)
+        {
+            failure ??= Compare("locale", locale, data.Locale);
+        }
+
         failure ??= Compare("currentValueLength", currentValueLength, data.CurrentValueLength);
         IReadOnlyList<TestSemantics> expectedChildren = children ?? [];
         IReadOnlyList<SemanticsNode> actualChildren = node.MergeAllDescendantsIntoThisNode
@@ -171,7 +213,8 @@ internal sealed class TestSemantics(
         for (int i = 0; i < expectedChildren.Count; i++)
         {
             failure = expectedChildren[i].Match(
-                actualChildren[i], $"{path}/{i}", ignoreRect, ignoreTransform, ignoreId, childOrder);
+                actualChildren[i], $"{path}/{i}", ignoreRect, ignoreTransform, ignoreId, childOrder,
+                ignoreTraversalIdentifier);
             if (failure is not null)
             {
                 return failure;

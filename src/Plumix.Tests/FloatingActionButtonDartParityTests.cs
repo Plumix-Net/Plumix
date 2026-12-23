@@ -444,7 +444,7 @@ public sealed class FloatingActionButtonDartParityTests
             }
 
             tester.Pump();
-            Assert.Equal(expected, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer));
+            Assert.Equal(expected, RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1));
         }
 
         var icon = new Icon(Icons.Add);

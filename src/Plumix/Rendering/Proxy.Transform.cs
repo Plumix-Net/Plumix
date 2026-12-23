@@ -318,7 +318,8 @@ public class RenderTransform : RenderProxyBox
         properties.Add(new TransformProperty("transform matrix", _transform));
         properties.Add(new DiagnosticsProperty<Offset?>("origin", Origin));
         properties.Add(new DiagnosticsProperty<AlignmentGeometry?>("alignment", Alignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<bool>("transformHitTests", TransformHitTests));
     }
 }
@@ -623,7 +624,8 @@ public class RenderFittedBox : RenderProxyBox
         base.DebugFillProperties(properties);
         properties.Add(new EnumProperty<BoxFit>("fit", Fit));
         properties.Add(new DiagnosticsProperty<AlignmentGeometry>("alignment", Alignment));
-        properties.Add(new EnumProperty<TextDirection>("textDirection", TextDirection, defaultValue: null));
+        properties.Add(new EnumProperty<TextDirection>(
+            "textDirection", TextDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

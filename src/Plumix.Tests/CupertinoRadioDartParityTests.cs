@@ -348,7 +348,7 @@ public sealed class CupertinoRadioDartParityTests : IDisposable
         TestGesture gesture = _tester.CreateGesture(PointerDeviceKind.Mouse);
         gesture.AddPointer(_tester.GetCenter(FindRadio()));
         _tester.Pump();
-        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+        MouseCursor? Active() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
         Assert.Equal(SystemMouseCursors.Basic, Active());
 
         PumpRadio(SystemMouseCursors.Forbidden);

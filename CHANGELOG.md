@@ -24,6 +24,13 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: `ScrollBehavior.BuildScrollbar` asserts that the details have a controller (`scroll_configuration.dart`).
 - Fixed: `SemanticsProperties` and custom action misuse asserts in debug mode (`semantics.dart`).
 - Fixed: `RenderView` describes the platform and semantics state as in Dart (`view.dart`).
+- Fixed: `Stack`/`IndexedStack` without a `Directionality` report it as in Dart (`basic.dart`)
+- Fixed: `Viewport`/`ScrollView` explain a missing `Directionality` (`viewport.dart`, `scroll_view.dart`)
+- Fixed: `Table` constructor misuse is a debug `FlutterError`/assert, not `ArgumentException` (`table.dart`)
+- Breaking: `FutureBuilder<T>.DebugRethrowError` is now `FutureBuilder.DebugRethrowError` (`async.dart`)
+- Fixed: `AsyncSnapshot` prints as in Dart and rethrows with the given stack trace (`async.dart`)
+- Fixed: properties whose default is null are hidden when null in diagnostics (`diagnostics.dart`)
+- Fixed: a `SemanticsConfiguration` marked twice by a child delegate asserts (`semantics.dart`)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

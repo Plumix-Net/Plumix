@@ -216,7 +216,8 @@ public abstract class GestureRecognizer : DiagnosticableTree, IGestureArenaMembe
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<object>("debugOwner", DebugOwner, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<object>(
+            "debugOwner", DebugOwner, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     public virtual void Dispose()

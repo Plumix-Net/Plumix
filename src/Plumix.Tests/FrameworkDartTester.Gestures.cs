@@ -578,6 +578,9 @@ internal sealed class TestGesture
 
     public int Pointer { get; }
 
+    /// <summary>1 for a mouse and 0 otherwise, as Dart's <c>TestPointer</c> defaults it.</summary>
+    public int Device => _kind == PointerDeviceKind.Mouse ? 1 : 0;
+
     /// <summary>The pointer's last location.</summary>
     public Offset Location { get; private set; }
 
@@ -592,7 +595,7 @@ internal sealed class TestGesture
             position: location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.removePointer</c>.</summary>
@@ -606,7 +609,7 @@ internal sealed class TestGesture
             position: Location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.down</c>.</summary>
@@ -627,7 +630,7 @@ internal sealed class TestGesture
             buttons: _buttons,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.downWithCustomEvent</c>.</summary>
@@ -673,7 +676,7 @@ internal sealed class TestGesture
                 buttons: _buttons,
                 timestampUtc: Stamp(timeStamp),
                 viewId: _tester.View.ViewId,
-                device: Pointer));
+                device: Device));
         }
         else
         {
@@ -688,7 +691,7 @@ internal sealed class TestGesture
                 position: location,
                 timestampUtc: Stamp(timeStamp),
                 viewId: _tester.View.ViewId,
-                device: Pointer));
+                device: Device));
         }
     }
 
@@ -708,7 +711,7 @@ internal sealed class TestGesture
             position: Location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.cancel</c>.</summary>
@@ -721,7 +724,7 @@ internal sealed class TestGesture
             position: Location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.panZoomStart</c>: begins a trackpad pan/zoom at <paramref name="location"/>.
@@ -745,7 +748,7 @@ internal sealed class TestGesture
             position: location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.panZoomUpdate</c>.</summary>
@@ -768,7 +771,7 @@ internal sealed class TestGesture
             scale: scale,
             rotation: rotation,
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     /// <summary>Dart's <c>TestGesture.panZoomEnd</c>.</summary>
@@ -785,7 +788,7 @@ internal sealed class TestGesture
             position: Location,
             timestampUtc: Stamp(timeStamp),
             viewId: _tester.View.ViewId,
-            device: Pointer));
+            device: Device));
     }
 
     private static DateTime Stamp(TimeSpan timeStamp) => FrameworkDartTester.EventTimeOrigin + timeStamp;

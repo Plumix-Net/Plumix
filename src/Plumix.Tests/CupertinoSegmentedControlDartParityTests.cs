@@ -702,7 +702,7 @@ public sealed class CupertinoSegmentedControlDartParityTests
             TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
             gesture.AddPointer(new Offset(10.0, 10.0));
             tester.PumpAndSettle();
-            MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(gesture.Pointer);
+            MouseCursor? Cursor() => RendererBinding.Instance.MouseTracker.DebugDeviceActiveCursor(1);
             Assert.Equal(SystemMouseCursors.Basic, Cursor());
 
             gesture.MoveTo(tester.GetCenter(Find.Text("A")));

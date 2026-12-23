@@ -128,7 +128,7 @@ public class AnimatedSize : StatefulWidget
                 "reverseDuration",
                 (int?)_reverseDuration?.TotalMilliseconds,
                 unit: "ms",
-                defaultValue: null));
+                defaultValue: DiagnosticsDefaults.NullValue));
         }
     }
 }

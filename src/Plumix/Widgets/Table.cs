@@ -79,63 +79,18 @@ public class Table : RenderObjectWidget
         Key? key = null) : base(key)
     {
         Children = children ?? [];
-        if (defaultVerticalAlignment == TableCellVerticalAlignment.Baseline && textBaseline is null)
+        DebugAssertions.Assert(
+            defaultVerticalAlignment != TableCellVerticalAlignment.Baseline || textBaseline is not null,
+            "textBaseline is required if you specify the defaultVerticalAlignment with "
+            + "TableCellVerticalAlignment.baseline");
+        if (Constants.KDebugMode)
         {
-            throw new ArgumentException(
-                "textBaseline is required if you specify the defaultVerticalAlignment with "
-                + "TableCellVerticalAlignment.baseline",
-                nameof(textBaseline));
-        }
-
-        if (Children.Any(row1 =>
-                row1.Key is not null
-                && Children.Any(row2 => !ReferenceEquals(row1, row2) && Equals(row1.Key, row2.Key))))
-        {
-            throw new ArgumentException(
-                "Two or more TableRow children of this Table had the same key.\n"
-                + "All the keyed TableRow children of a Table must have different Keys.",
-                nameof(children));
-        }
-
-        if (Children.Count > 0)
-        {
-            int cellCount = Children[0].Children.Count;
-            if (Children.Any(row => row.Children.Count != cellCount))
-            {
-                throw new ArgumentException(
-                    "Table contains irregular row lengths.\n"
-                    + "Every TableRow in a Table must have the same number of children, so that every cell is "
-                    + "filled. Otherwise, the table will contain holes.",
-                    nameof(children));
-            }
-
-            if (Children.Any(row => row.Children.Count == 0))
-            {
-                throw new ArgumentException(
-                    "One or more TableRow have no children.\n"
-                    + "Every TableRow in a Table must have at least one child, so there is no empty row.",
-                    nameof(children));
-            }
+            DebugCheckChildren(Children);
         }
 
         _rowDecorations = Children.Any(row => row.Decoration is not null)
             ? [.. Children.Select(row => row.Decoration)]
             : null;
-
-        var flatChildren = Children.SelectMany(row => row.Children).ToArray();
-        var seenKeys = new HashSet<Key>();
-        foreach (Widget child in flatChildren)
-        {
-            if (child.Key is not null && !seenKeys.Add(child.Key))
-            {
-                throw new ArgumentException(
-                    "Two or more cells in this Table contain widgets with the same key.\n"
-                    + "Every widget child of every TableRow in a Table must have different keys. The cells of a "
-                    + "Table are flattened out for processing, so separate cells cannot have duplicate keys even "
-                    + "if they are in different rows.",
-                    nameof(children));
-            }
-        }
 
         ColumnWidths = columnWidths;
         DefaultColumnWidth = defaultColumnWidth ?? new FlexColumnWidth();
@@ -143,6 +98,50 @@ public class Table : RenderObjectWidget
         Border = border;
         DefaultVerticalAlignment = defaultVerticalAlignment;
         TextBaseline = textBaseline;
+    }
+
+    private static void DebugCheckChildren(IReadOnlyList<TableRow> children)
+    {
+        if (children.Any(row1 =>
+                row1.Key is not null
+                && children.Any(row2 => !ReferenceEquals(row1, row2) && Equals(row1.Key, row2.Key))))
+        {
+            throw new FlutterError(
+                "Two or more TableRow children of this Table had the same key.\n"
+                + "All the keyed TableRow children of a Table must have different Keys.");
+        }
+
+        if (children.Count > 0)
+        {
+            int cellCount = children[0].Children.Count;
+            if (children.Any(row => row.Children.Count != cellCount))
+            {
+                throw new FlutterError(
+                    "Table contains irregular row lengths.\n"
+                    + "Every TableRow in a Table must have the same number of children, so that every cell is "
+                    + "filled. Otherwise, the table will contain holes.");
+            }
+
+            if (children.Any(row => row.Children.Count == 0))
+            {
+                throw new FlutterError(
+                    "One or more TableRow have no children.\n"
+                    + "Every TableRow in a Table must have at least one child, so there is no empty row. ");
+            }
+        }
+
+        var seenKeys = new HashSet<Key>();
+        foreach (Widget child in children.SelectMany(row => row.Children))
+        {
+            if (child.Key is not null && !seenKeys.Add(child.Key))
+            {
+                throw new FlutterError(
+                    "Two or more cells in this Table contain widgets with the same key.\n"
+                    + "Every widget child of every TableRow in a Table must have different keys. The cells of a "
+                    + "Table are flattened out for processing, so separate cells cannot have duplicate keys even "
+                    + "if they are in different rows.");
+            }
+        }
     }
 
     /// The rows of the table.
@@ -188,21 +187,28 @@ public class Table : RenderObjectWidget
 
     public override Element CreateElement() => new TableElement(this);
 
-    public override RenderObject CreateRenderObject(BuildContext context) => new RenderTable(
-        columns: ColumnCount,
-        rows: Children.Count,
-        columnWidths: ColumnWidths,
-        defaultColumnWidth: DefaultColumnWidth,
-        textDirection: TextDirection ?? Directionality.Of(context),
-        border: Border,
-        rowDecorations: _rowDecorations,
-        configuration: ImageConfigurationUtils.CreateLocalImageConfiguration(context),
-        defaultVerticalAlignment: DefaultVerticalAlignment,
-        textBaseline: TextBaseline);
+    public override RenderObject CreateRenderObject(BuildContext context)
+    {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(context));
+        return new RenderTable(
+            columns: ColumnCount,
+            rows: Children.Count,
+            columnWidths: ColumnWidths,
+            defaultColumnWidth: DefaultColumnWidth,
+            textDirection: TextDirection ?? Directionality.Of(context),
+            border: Border,
+            rowDecorations: _rowDecorations,
+            configuration: ImageConfigurationUtils.CreateLocalImageConfiguration(context),
+            defaultVerticalAlignment: DefaultVerticalAlignment,
+            textBaseline: TextBaseline);
+    }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
+        DebugAssertions.Assert(WidgetsDebug.DebugCheckHasDirectionality(context));
         var table = (RenderTable)renderObject;
+        DebugAssertions.Assert(table.Columns == ColumnCount);
+        DebugAssertions.Assert(table.Rows == Children.Count);
         table.ColumnWidths = ColumnWidths ?? EmptyColumnWidths;
         table.DefaultColumnWidth = DefaultColumnWidth;
         table.TextDirection = TextDirection ?? Directionality.Of(context);

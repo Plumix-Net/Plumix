@@ -120,8 +120,10 @@ public class Ink : StatefulWidget
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
     {
         base.DebugFillProperties(properties);
-        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>("padding", Padding, defaultValue: null));
-        properties.Add(new DiagnosticsProperty<Decoration>("bg", Decoration, defaultValue: null));
+        properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
+            "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<Decoration>(
+            "bg", Decoration, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     public override State CreateState() => new InkState();
