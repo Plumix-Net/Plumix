@@ -8,166 +8,13 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
-- Android and iOS answer the spell check channel: `DefaultSpellCheckService` works (`SpellCheckPlugin`).
-- Android: other apps' text actions (`ProcessTextPlugin`), stylus handwriting (`ScribePlugin`), mouse cursors.
-- iOS: system undo and redo gestures reach the focused text field (`FlutterUndoManagerPlugin`).
-- `SensitiveContent`, `SensitiveContentService`; Android 15+ hides the view while sharing (`sensitive_content.dart`).
-- Fixed: diagnostics print an object without its own `ToString` as `Instance of 'X'` (`diagnostics.dart`).
-- Fixed: `ToggleButtonsThemeData` lists its text style in diagnostics (`toggle_buttons_theme.dart`).
-- Fixed: `AnimatedIcon` keeps a fractional opacity and paints with the canvas calls of Flutter (`animated_icons.dart`).
-- Fixed: `AdaptiveTextSelectionToolbar` takes null children and buttons (`adaptive_text_selection_toolbar.dart`).
-- Fixed: `CupertinoPicker` semantics keep the current item when the scroll controller is replaced (`picker.dart`).
-- Breaking: `SearchDelegate` re-ported: abstract `BuildLeading`/`BuildActions`, no `IsActive` (search.dart)
-- Breaking: `SearchDelegate.Close(context, result)`, `ShowResults(context)` only (search.dart)
-- Fixed: Escape in a search page pops it with the Dart `_pop`; `maintainState` reaches the route (search.dart)
-- Breaking: the styles of `TextTheme` are nullable, null means not set; no `MaterialTextTheme` (text_theme.dart)
-- Breaking: `Typography(black, white, …)` with five themes is private, use `CopyWith` (typography.dart)
-- Fixed: `TextTheme.Merge`/`Lerp` keep unset styles null (text_theme.dart)
-- Fixed: `NavigationRailThemeData` and `ButtonThemeData` report no unset properties (navigation_rail_theme.dart)
-- Fixed: an invalid `contrastLevel` is an assertion, checked with a tolerance (color_scheme.dart)
-- Breaking: `CharacterActivator` compares by identity, as in Dart (shortcuts.dart)
-- Fixed: `ShortcutRegistry` asserts duplicates and stale entries only in debug; the last binding wins (shortcuts.dart)
-- Fixed: `MenuAnchor`, `MenuBar` and the menu buttons are a strict port: focus, hover, closing (menu_anchor.dart)
-- Breaking: `MenuAnchor.AlignmentOffset` is `Offset?`; menu buttons validate no arguments (menu_anchor.dart)
-- Fixed: menu accelerators and shortcut labels follow the target platform, not `ThemeData.Platform` (menu_anchor.dart)
-- Fixed: `DropdownMenu` asserts its arguments; `MenuHeight` lifts the maximum menu width (dropdown_menu.dart)
-- Breaking: `ThemeData.Adaptations` is `AdaptationMap`, as in Dart (theme_data.dart)
-- Breaking: `FloatingLabelAlignment` is a class with `Start` and `Center`, as in Dart (input_decorator.dart)
-- Fixed: `InputDecorator` asserts slot conflicts and unbounded width, describes its slots (input_decorator.dart)
-- Fixed: the `InputDecorator` border paints from its animations without rebuilding (input_decorator.dart)
-- Breaking: `Navigator` has Dart's one constructor: `initialRoute` is a name, `Pages` is never null (`navigator.dart`).
-- Breaking: `RouteData` is gone; `PushNamed` hands the whole name, query included, to `onGenerateRoute` (`navigator`).
-- Breaking: `RouteListFactory` and `InitialRouteListFactory` take Dart's names (`navigator.dart`, `app.dart`).
-- Fixed: `Navigator` reports wrong `pages` arguments as `FlutterError`s, checks observer ownership (`navigator.dart`).
-- `NavigatorObserver` can be used as is; `Page.CanPop` and `OnPopInvoked` can be overridden (`navigator.dart`).
-- `FormFieldState.Value` and `Widget` for the untyped states of `FormState.Fields` (`form.dart`).
-- `RenderParagraph.TextScaleFactor`, deprecated as in Flutter (`paragraph.dart`).
-- `EditableTextState`, `RenderEditable` selection methods and `AnimationController.Forward` can be overridden.
-- Fixed: popping a typed route with a result of another type throws in debug builds, as in Flutter (`navigator.dart`).
-- Fixed: a page-based route without a transition popped in a transition delegate notifies observers (`navigator.dart`).
-- Fixed: `Restorable*` methods of `Navigator` check their arguments and route builder in debug (`navigator.dart`).
-- Fixed: Dart text of `Navigator.Of` errors, `ToString` of routes and bindings (`navigator.dart`, `routes.dart`).
-- `AppLifecycleListener.Dispose` can be overridden (`app_lifecycle_listener.dart`).
-- Fixed: `Shortcuts`, `ShortcutManager`, `CallbackShortcuts` and the shortcut registry follow Dart (shortcuts.dart)
-- Breaking: `ShortcutRegistryEntry.Registry` is public; registry misuse throws `FlutterError` (shortcuts.dart)
-- Fixed: `FocusNode.Rect`, `Size` and `Offset` use the semantic bounds, not normalized (focus_manager.dart)
-- Fixed: `Focus` leaves the node alone when `canRequestFocus` is not given (focus_scope.dart)
-- Breaking: `RadioGroupRegistry<T>` is an interface; the single-selection check runs after the frame (radio_group.dart)
-- Breaking: `Locale` keeps its subtags, maps deprecated ones, and prints as `en_US` (platform_dispatcher.dart)
-- Fixed: misuse of enum restoration, `RawRadio`, `MediaQueryData`, `RichText` is an assertion, as in Dart
-- Fixed: `Router.Of` without a router throws `FlutterError`; `MagnifierInfo` has a description (router.dart)
-- Fixed: the headless text engine applies bidi embeddings and overrides
-- Fixed: `EditableText` checks its arguments with Dart's asserts, multiline obscured text included (editable_text.dart)
-- Fixed: `EditableTextState.OnFocusReceived` takes the focus the platform gives to a field (editable_text.dart)
-- Fixed: the visible context menu of a text field follows a changed `contextMenuBuilder` (editable_text.dart)
-- Fixed: Alt+Shift+Up/Down stops at the selection base on Apple platforms (text_editing_intents.dart)
-- Fixed: `EditableTextState.BuildTextSpan`, `TextEditingController.Clear` can be overridden (editable_text.dart)
-- Breaking: `TextEditingController.ClearComposing` returns nothing, as in Dart (editable_text.dart)
-- Breaking: `ExtendSelectionToNextWordBoundaryIntent` has no `collapseAtReversal` (text_editing_intents.dart)
-- Breaking: `DefaultSpellCheckService` uses the spell check channel, `PlatformHandler` removed (spell_check.dart)
-- Fixed: `SuggestionSpan`, `SpellCheckResults`, `SpellCheckConfiguration` compare by value (spell_check.dart)
-- Fixed: `RenderObject.Paint` is virtual and paints nothing by default, not abstract (`object.dart`).
-- Breaking: `PageController`, `ScrollController.Position`, `ListView` misuse is a debug assert, as in Dart.
-- Fixed: a `ScrollAction` on a primary controller with several positions explains itself (`scrollable_helpers.dart`).
-- Fixed: `Image` shows the error over a placeholder in debug, follows the invert-colors feature (`image.dart`).
-- Breaking: `RawImage` and `RenderImage` own a clone of the image and dispose it; no size/scale checks (`image.dart`).
-- Breaking: a missing asset throws `FlutterError` naming the key, not `FileNotFoundException` (`asset_bundle.dart`).
-- Added: `RasterImage.DebugGetOpenHandleStackTraces` (`painting.dart`).
-- Fixed: `ToString` of images, simulations and dates does not follow the current culture.
-- Breaking: `ScrollController` has no `physics`; its methods assert it is attached (`scroll_controller.dart`).
-- Breaking: `ScrollController.AnimateTo` requires a curve (`scroll_controller.dart`).
-- Added: `SliverSemantics` takes the individual annotations, as `Semantics` does (`basic.dart`).
-- Fixed: a child of the wrong kind (a sliver in a box) reports Flutter's error in debug mode (`framework.dart`).
-- Fixed: the glow overscroll indicator is rotated and mirrored on the canvas as in Dart (`overscroll_indicator.dart`).
-- Fixed: `ScrollBehavior.BuildScrollbar` asserts that the details have a controller (`scroll_configuration.dart`).
-- Fixed: `SemanticsProperties` and custom action misuse asserts in debug mode (`semantics.dart`).
-- Fixed: `RenderView` describes the platform and semantics state as in Dart (`view.dart`).
-- Fixed: `Stack`/`IndexedStack` without a `Directionality` report it as in Dart (`basic.dart`)
-- Fixed: `Viewport`/`ScrollView` explain a missing `Directionality` (`viewport.dart`, `scroll_view.dart`)
-- Fixed: `Table` constructor misuse is a debug `FlutterError`/assert, not `ArgumentException` (`table.dart`)
-- Breaking: `FutureBuilder<T>.DebugRethrowError` is now `FutureBuilder.DebugRethrowError` (`async.dart`)
-- Fixed: `AsyncSnapshot` prints as in Dart and rethrows with the given stack trace (`async.dart`)
-- Fixed: properties whose default is null are hidden when null in diagnostics (`diagnostics.dart`)
-- Fixed: a `SemanticsConfiguration` marked twice by a child delegate asserts (`semantics.dart`)
-- Fixed: a failed framework assert throws `AssertionError` instead of ending the process in debug builds.
-- Fixed: slotted children move between slots by key; duplicate keys report it (`slotted_render_object_widget.dart`).
-- Breaking: `MultiChildLayoutDelegate` misuse is a debug `FlutterError`, as in Dart (`custom_layout.dart`).
-- Fixed: `RenderListBody` has dry layout, dry and actual baselines; bad constraints explain it (`list_body.dart`).
-- Breaking: `Flow` painting a child twice is a `FlutterError`; opacity is not range checked (`flow.dart`).
-- Breaking: `DisposableBuildContext`, `Transform.Scale` and `ImageIcon` misuse is a debug assert, as in Dart.
-- Added: `ColorFilter.Saturation`; `ChangeNotifier.HasListeners` is virtual; `MethodChannel` can be overridden.
-- Fixed: `State.SetState` can be overridden (`framework.dart`).
-- Breaking: `WidgetStateBorderSide.Lerp` takes and returns `WidgetStateProperty<BorderSide?>?` (`widget_state.dart`).
-- Fixed: menu and search bar sides fade when one end has none (`menu_style.dart`, `search_bar_theme.dart`).
-- Breaking: `ImageConfiguration` uses `Locale` and `TargetPlatform`; `ImageTargetPlatform` is gone.
-- Fixed: images resolve with the locale of `Localizations`, not the current culture (`image.dart`).
-- Fixed: `AssetBundle` prints its identity as in Dart (`asset_bundle.dart`).
-- Fixed: `ImageInfo` has Dart's equality and text; disposed completers report Dart's error (`image_stream.dart`).
-- Breaking: `ImageProvider.LoadImage` takes the decoder; there is no one-argument overload (`image_provider.dart`).
-- Breaking: `ResizeImage` misuse is a debug assert; `ResizeImageKey` has no public members (`image_provider.dart`).
-- Fixed: image providers print as in Dart; image load errors name the provider and its key (`image_provider.dart`).
-- Fixed: undecodable image data is reported as "Invalid image data" on desktop too.
-- Fixed: clamping a clamped or linear `TextScaler` combines the ranges as in Dart (`text_scaler.dart`).
-- Breaking: `TextScaler` misuse is a debug assert, not `ArgumentOutOfRangeException` (`text_scaler.dart`).
-- Fixed: `FadeInImage` no longer rejects sizes and durations Dart accepts (`fade_in_image.dart`).
-- Breaking: UpdateCompositedLayer creates and configures the layer; CreateCompositedLayer is gone (object.dart)
-- Breaking: RenderParagraph takes every setting in its constructor, textDirection is required (paragraph.dart)
-- Breaking: TextParentData.Offset replaces InlineOffset; it is null until the child is laid out (paragraph.dart)
-- Breaking: ClipRect/RRect/RSuperellipse/PathLayer take the clip in the constructor, which may be null (layer.dart)
-- Breaking: ImageFilter.Blur.TileMode is nullable: unspecified means decal, or mirror for a backdrop (painting.dart)
-- Breaking: SemanticsOwner takes onSemanticsUpdate in its constructor (semantics.dart)
-- Breaking: RenderUnconstrainedBox is removed, use RenderConstraintsTransformBox (shifted_box.dart)
-- Added: Add on every render object with a child list (object.dart)
-- Added: SemanticsNode.Tags has a setter, PipelineOwner.NodesNeedingLayout/Paint for subclasses (object.dart)
-- Fixed: ImageFilterConfig describes itself in ToString and accepts any sigma (image_filter_config.dart)
-- Fixed: Mutating a render object outside of the active layout subtree throws in debug mode (object.dart)
-- Fixed: RenderViewport reports when it exceeds its layout cycles (viewport.dart)
-- Fixed: Viewports throw Dart's FlutterErrors for unbounded axes and intrinsic dimensions (viewport.dart)
-- Fixed: ConstraintsTransformBox accepts non-normalized constraints outside of debug mode (shifted_box.dart)
-- Fixed: Table column widths print as in Dart (table.dart)
-- Fixed: HitTestEntry subclasses may override Transform (hit_test.dart)
-- Fixed: The error widget shows an exception's type and message without the stack trace (framework.dart)
-- Fixed: The invalid-constraints error names the function that computed them (object.dart)
-- Breaking: RenderListBody takes `children` as its first parameter, as in Dart (list_body.dart)
-- Fixed: An active ticker at State.Dispose is reported in debug mode instead of being disposed (ticker_provider.dart)
-- Fixed: Starting an active Ticker and misusing AbsorbTicker report Dart's errors in debug mode (ticker.dart)
-- Added: Ticker.DescribeForError and ToString with the creation stack (ticker.dart)
-- Fixed: IconThemeData checks its values with debug asserts, as in Dart (icon_theme_data.dart)
-- Fixed: The magnifier has a dry layout (magnifier.dart)
-- Fixed: An exception in an animation listener is reported and the other listeners still run (listener_helpers.dart)
-- Fixed: An animation listener added twice is called once per change (listener_helpers.dart)
-- Added: AnimationController.NotifyListeners and NotifyStatusListeners for subclasses (listener_helpers.dart)
-- Fixed: The last member of a gesture arena wins in a microtask, also outside pointer events (arena.dart)
-- Fixed: Awaiting a TickerFuture resumes in a microtask, not inside the tick that ended it (ticker.dart)
-- Fixed: A scroll view velocity tracker without samples does not throw in release (velocity_tracker.dart)
-- Fixed: Velocity, VelocityEstimate and tap recognizer strings match Flutter (velocity_tracker.dart, tap.dart)
-- Fixed: Members of Drag have empty default bodies instead of being abstract (drag.dart)
-- Fixed: Pointer resampling restarts its timer in phase with each frame (gestures/binding.dart)
-- Fixed: Strings of simulations and Tolerance match Flutter in every culture (friction_simulation.dart)
-- Added: `SemanticsConfiguration.Copy` is public, as in Dart (semantics.dart)
-- Breaking: `SemanticsConfiguration.IsSelected` is `bool`, not `bool?`, as in Dart (semantics.dart)
-- Fixed: named `SemanticsSortKey`s compare to -1, 0 or 1 (semantics.dart)
-- Fixed: mutating the child list given to a `SemanticsNode` throws in debug (semantics.dart)
-- Fixed: the invisible `SemanticsNode` error describes the nodes and hints at the cause (semantics.dart)
-- Fixed: `SemanticsNode.SendEvent` reports a failing accessibility channel (semantics.dart)
-- Fixed: `SpellOutStringAttribute` and `LocaleStringAttribute` print as in Dart (semantics.dart)
-- Added: `ServicesBinding.ExitApplication` and `AppExitType`; the desktop hosts answer it (services/binding.dart).
-- Fixed: The text input channel is handled, and the engine told so, once the binding exists (services/binding.dart).
-- Fixed: `SuggestionSpan` and `SpellCheckResults` compare by value and print like Dart (services/spell_check.dart).
-- Fixed: License text splits into paragraphs like Dart: `[` blocks, tabs, form feeds (foundation/licenses.dart).
-- Breaking: `LicenseParagraph` is a class; `LicenseEntryWithLineBreaks.PackagesList` is gone, use `Packages`.
-- Breaking: `DoubleProperty.FormatDouble` is now `FoundationDebug.DebugFormatDouble` (foundation/debug.dart).
-- Fixed: `DebugDoublePrecision`, now in `FoundationDebug`, keeps trailing zeros (foundation/debug.dart).
-- Added: `FoundationDebug.DebugAssertAllFoundationVarsUnset` (foundation/debug.dart).
-- Added: `FoundationBasicTypes.LerpDuration` (foundation/basic_types.dart).
-- Added: `RenderObjectToWidgetAdapter` and `RenderObjectToWidgetElement` (widgets/adapter.dart).
-- Fixed: `RenderView.CompositeFrame` can be overridden (rendering/view.dart).
-- Fixed: A 2D viewport whose layout failed detaches all its children on removal (two_dimensional_viewport.dart).
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.
   Intentional differences: `docs/ai/DIVERGENCES.md`. Upgrading: `docs/MIGRATION.md`.
-- Flutter's own tests of the core widgets, Material and Cupertino controls are ported; what they found is fixed.
+- Known gaps: no host embeds native views yet (`AndroidView`, `UiKitView`), iOS has no Scribble (`docs/ai/BACKLOG.md`).
+- Flutter's own framework, Material and Cupertino tests are ported, except goldens and web-only cases; what they
+  found is fixed.
 - The 1.0.0 → 1.11.1 / 1.1.7 re-ports are complete: text fields, page transitions, sheets, pickers, chips, menus,
   search, tabs, sliders, segmented controls, navigation bars.
 - Material 3 Expressive: `RoundedPolygon`, `MaterialShapes`, spring tokens, button size, width and shape variants.
@@ -181,6 +28,20 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: code awaiting a route or dialog result resumes after the pop is complete, not in the middle of it.
 - Fixed: tab views, drag and drop, overlays, tooltips, autocomplete, animated lists, keep-alive, slivers, selection
   boxes and semantics follow Flutter where its tests showed a difference.
+- Android and iOS answer the spell check channel: `DefaultSpellCheckService` works (`SpellCheckPlugin`).
+- Android: other apps' text actions (`ProcessTextPlugin`), stylus handwriting (`ScribePlugin`), mouse cursors.
+- iOS: system undo and redo gestures reach the focused text field (`FlutterUndoManagerPlugin`).
+- `SensitiveContent`; Android 15+ hides the view while the screen is shared (`sensitive_content.dart`).
+- `ServicesBinding.ExitApplication` and `AppExitType`; the desktop hosts answer it (`services/binding.dart`).
+- `SliverSemantics` annotations, `ColorFilter.Saturation`, `RenderObjectToWidgetAdapter`, `LerpDuration`.
+- Members Flutter leaves open can be overridden: `EditableTextState`, `NavigatorObserver`, `Page`, `MethodChannel`.
+- Images, menus, search, shortcuts, `Navigator`, `TextTheme`, spell check and licenses are ported again in full.
+- Fixed: the last member of a gesture arena wins, and an awaited `TickerFuture` resumes, in a microtask as in Dart.
+- Fixed: a throwing animation listener is reported and does not stop the others (`listener_helpers.dart`).
+- Fixed: slotted children move between slots by key (`slotted_render_object_widget.dart`).
+- Fixed: a failed framework assert throws `AssertionError` instead of ending the process in debug builds.
+- Fixed: errors about a missing `Directionality`, unbounded viewports and invalid constraints read as in Flutter.
+- Fixed: text the framework prints (diagnostics, simulations, images) does not depend on the current culture.
 - Breaking: `ContentInsertionConfiguration` takes a `KeyboardInsertedContent` callback (`editable_text.dart`).
 - Breaking: `TextField` re-ported in full: needs a `Material` ancestor, no `onSelectionChanged` (`text_field.dart`).
 - Breaking: `TextFieldCounterBuilder` is `InputCounterWidgetBuilder` and may return null (`text_field.dart`).
@@ -270,6 +131,48 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: `RawTooltip` needs an `Overlay` ancestor, as in Flutter.
 - Breaking: the date pickers' current year keeps the themed `TodayBorder` colour (`date_picker`).
 - Breaking: `TooltipThemeData` `CopyWith`/`Lerp` carry every field (`tooltip_theme.dart`).
+- Breaking: `SearchDelegate` re-ported: abstract `BuildLeading`/`BuildActions`, no `IsActive` (search.dart)
+- Breaking: `SearchDelegate.Close(context, result)`, `ShowResults(context)` only (search.dart)
+- Breaking: the styles of `TextTheme` are nullable, null means not set; no `MaterialTextTheme` (text_theme.dart)
+- Breaking: `Typography(black, white, …)` with five themes is private, use `CopyWith` (typography.dart)
+- Breaking: `CharacterActivator` compares by identity, as in Dart (shortcuts.dart)
+- Breaking: `MenuAnchor.AlignmentOffset` is `Offset?`; menu buttons validate no arguments (menu_anchor.dart)
+- Breaking: `ThemeData.Adaptations` is `AdaptationMap`, as in Dart (theme_data.dart)
+- Breaking: `FloatingLabelAlignment` is a class with `Start` and `Center`, as in Dart (input_decorator.dart)
+- Breaking: `Navigator` has Dart's one constructor: `initialRoute` is a name, `Pages` is never null (`navigator.dart`).
+- Breaking: `RouteData` is gone; `PushNamed` hands the whole name, query included, to `onGenerateRoute` (`navigator`).
+- Breaking: `RouteListFactory` and `InitialRouteListFactory` take Dart's names (`navigator.dart`, `app.dart`).
+- Breaking: `ShortcutRegistryEntry.Registry` is public; registry misuse throws `FlutterError` (shortcuts.dart)
+- Breaking: `RadioGroupRegistry<T>` is an interface; the single-selection check runs after the frame (radio_group.dart)
+- Breaking: `Locale` keeps its subtags, maps deprecated ones, and prints as `en_US` (platform_dispatcher.dart)
+- Breaking: `TextEditingController.ClearComposing` returns nothing, as in Dart (editable_text.dart)
+- Breaking: `ExtendSelectionToNextWordBoundaryIntent` has no `collapseAtReversal` (text_editing_intents.dart)
+- Breaking: `DefaultSpellCheckService` uses the spell check channel, `PlatformHandler` removed (spell_check.dart)
+- Breaking: `PageController`, `ScrollController.Position`, `ListView` misuse is a debug assert, as in Dart.
+- Breaking: `RawImage` and `RenderImage` own a clone of the image and dispose it; no size/scale checks (`image.dart`).
+- Breaking: a missing asset throws `FlutterError` naming the key, not `FileNotFoundException` (`asset_bundle.dart`).
+- Breaking: `ScrollController` has no `physics`; its methods assert it is attached (`scroll_controller.dart`).
+- Breaking: `ScrollController.AnimateTo` requires a curve (`scroll_controller.dart`).
+- Breaking: `FutureBuilder<T>.DebugRethrowError` is now `FutureBuilder.DebugRethrowError` (`async.dart`)
+- Breaking: `MultiChildLayoutDelegate` misuse is a debug `FlutterError`, as in Dart (`custom_layout.dart`).
+- Breaking: `Flow` painting a child twice is a `FlutterError`; opacity is not range checked (`flow.dart`).
+- Breaking: `DisposableBuildContext`, `Transform.Scale` and `ImageIcon` misuse is a debug assert, as in Dart.
+- Breaking: `WidgetStateBorderSide.Lerp` takes and returns `WidgetStateProperty<BorderSide?>?` (`widget_state.dart`).
+- Breaking: `ImageConfiguration` uses `Locale` and `TargetPlatform`; `ImageTargetPlatform` is gone.
+- Breaking: `ImageProvider.LoadImage` takes the decoder; there is no one-argument overload (`image_provider.dart`).
+- Breaking: `ResizeImage` misuse is a debug assert; `ResizeImageKey` has no public members (`image_provider.dart`).
+- Breaking: `TextScaler` misuse is a debug assert, not `ArgumentOutOfRangeException` (`text_scaler.dart`).
+- Breaking: UpdateCompositedLayer creates and configures the layer; CreateCompositedLayer is gone (object.dart)
+- Breaking: RenderParagraph takes every setting in its constructor, textDirection is required (paragraph.dart)
+- Breaking: TextParentData.Offset replaces InlineOffset; it is null until the child is laid out (paragraph.dart)
+- Breaking: ClipRect/RRect/RSuperellipse/PathLayer take the clip in the constructor, which may be null (layer.dart)
+- Breaking: ImageFilter.Blur.TileMode is nullable: unspecified means decal, or mirror for a backdrop (painting.dart)
+- Breaking: SemanticsOwner takes onSemanticsUpdate in its constructor (semantics.dart)
+- Breaking: RenderUnconstrainedBox is removed, use RenderConstraintsTransformBox (shifted_box.dart)
+- Breaking: RenderListBody takes `children` as its first parameter, as in Dart (list_body.dart)
+- Breaking: `SemanticsConfiguration.IsSelected` is `bool`, not `bool?`, as in Dart (semantics.dart)
+- Breaking: `LicenseParagraph` is a class; `LicenseEntryWithLineBreaks.PackagesList` is gone, use `Packages`.
+- Breaking: `DoubleProperty.FormatDouble` is now `FoundationDebug.DebugFormatDouble` (foundation/debug.dart).
 
 ## v3.47.0-preview.3 — 2026-11-23
 - Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks

@@ -30,6 +30,24 @@ full list is in `CHANGELOG.md` under the `Breaking:` prefix.
 | `MaterialTextTheme`; non-null `TextTheme` styles | `TextTheme`; styles are nullable (`textTheme.BodyMedium!`) |
 | `FloatingLabelAlignment` enum | class with the static values `Start` and `Center` |
 | two equal `CharacterActivator`s as one key | they compare by identity: reuse the instance |
+| `new Navigator(initialRouteName: "/a")`; `initialRoute` as a `Route` | `initialRoute: "/a"`; build routes in `onGenerateRoute` or `pages` |
+| `RouteData` | `onGenerateRoute` gets the whole name, query included: parse `settings.Name` |
+| `RadioGroupRegistry<T>` as a base class | an interface |
+| `locale.ToString()` as `en-US` | `en_US`; use `ToLanguageTag()` for `en-US` |
+| `DefaultSpellCheckService.PlatformHandler` | implement `ISpellCheckService`, or answer `SystemChannels.SpellCheck` |
+| `new ExtendSelectionToNextWordBoundaryIntent(..., collapseAtReversal: ...)` | drop the argument |
+| `new ScrollController(physics: ...)` | pass `physics` to the scroll view |
+| `ScrollController.AnimateTo(offset, duration)` | also pass a `curve` |
+| `ImageTargetPlatform`, `ImageConfiguration` with a `CultureInfo` | `TargetPlatform`, `Locale` |
+| `ImageProvider.LoadImage(key)` | `LoadImage(key, decode)` |
+| `new RenderParagraph(text) { ... }` | every setting is a constructor parameter; `textDirection` is required |
+| `TextParentData.InlineOffset` | `Offset`, null before layout |
+| `RenderObject.CreateCompositedLayer` | `UpdateCompositedLayer(oldLayer)` creates and configures the layer |
+| `RenderUnconstrainedBox` | `RenderConstraintsTransformBox` |
+| `ImageFilter.Blur(...).TileMode` as non-null | nullable: null means decal, or mirror for a backdrop |
+| `SemanticsConfiguration.IsSelected` as `bool?` | `bool` |
+| `WidgetStateBorderSide.Lerp(a, b, t)` with sides | takes and returns `WidgetStateProperty<BorderSide?>?` |
+| `FutureBuilder<T>.DebugRethrowError` | `FutureBuilder.DebugRethrowError` |
 
 Behavior to check:
 
@@ -43,6 +61,11 @@ Behavior to check:
 - `new BorderSide()` is a black side of width 1; an empty side is `BorderSide.None`.
 - `RawTooltip` and `Tooltip` need an `Overlay` ancestor.
 - `Theme.Of` without a `Theme` ancestor returns a fallback theme for the current platform.
+- `RawImage` and `RenderImage` dispose the image they are given: pass `image.Clone()` to keep using yours.
+- Popping a typed route with a result of another type throws in debug builds.
+- A missing asset throws `FlutterError`, not `FileNotFoundException`.
+- A state that is disposed with an active `AnimationController` or ticker reports it in debug builds.
+- `EditableText` needs a `MediaQuery` ancestor and `SliverReorderableList` an `Overlay`; debug builds say so.
 
 ## 3.47.0-preview.1
 
