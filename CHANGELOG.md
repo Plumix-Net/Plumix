@@ -18,8 +18,8 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: an invalid `contrastLevel` is an assertion, checked with a tolerance (color_scheme.dart)
 - Breaking: `CharacterActivator` compares by identity, as in Dart (shortcuts.dart)
 - Fixed: `ShortcutRegistry` asserts duplicates and stale entries only in debug; the last binding wins (shortcuts.dart)
-- Fixed: `MenuAnchor`, `MenuBar` and the menu buttons are a strict port: focus, hover, closing, styles (menu_anchor.dart)
-- Breaking: `MenuAnchor.AlignmentOffset` is `Offset?`; menu buttons no longer validate their arguments (menu_anchor.dart)
+- Fixed: `MenuAnchor`, `MenuBar` and the menu buttons are a strict port: focus, hover, closing (menu_anchor.dart)
+- Breaking: `MenuAnchor.AlignmentOffset` is `Offset?`; menu buttons validate no arguments (menu_anchor.dart)
 - Fixed: menu accelerators and shortcut labels follow the target platform, not `ThemeData.Platform` (menu_anchor.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23

@@ -213,7 +213,8 @@ internal class MenuAnchorState : State<MenuAnchor>
 
     internal FocusScopeNode MenuScopeNode { get; } = new();
 
-    protected AnimationController AnimationController => _lazyAnimationController ??= new AnimationController(vsync: this);
+    protected AnimationController AnimationController =>
+        _lazyAnimationController ??= new AnimationController(vsync: this);
 
     internal CurvedAnimation HeightAnimation => _heightAnimation ??= new CurvedAnimation(
         AnimationController,
