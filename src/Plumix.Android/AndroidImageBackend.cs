@@ -121,8 +121,8 @@ internal sealed class AndroidImageBackend : IImageBackend
 
 /// <summary>
 /// The app's Android assets (the AndroidAsset items) as the core's asset source: the app's own assets
-/// (`avares://<app>/<path>`) at `<path>`, another package's (`avares://<package>/<path>`, a Dart
-/// `packages/<package>/<path>` key) at `<package>/<path>`.
+/// (`avares://{app}/{path}`) at `{path}`, another package's (`avares://{package}/{path}`, a Dart
+/// `packages/{package}/{path}` key) at `{package}/{path}`.
 /// </summary>
 internal sealed class AndroidAssetSource(global::Android.Content.Res.AssetManager assets) : IAssetSource
 {

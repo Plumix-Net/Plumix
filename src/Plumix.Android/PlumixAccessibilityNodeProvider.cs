@@ -21,7 +21,7 @@ namespace Plumix.Android;
 /// <summary>Exposes the view's semantics tree to Android accessibility services as virtual views.</summary>
 internal sealed class PlumixAccessibilityNodeProvider : AccessibilityNodeProvider
 {
-    private const int HostViewId = View.NoId;
+    private new const int HostViewId = View.NoId;
     private const int RootNodeId = 0;
 
     // AccessibilityBridge.FIRST_RESOURCE_ID: a custom action's Android id is its framework id plus this.
