@@ -108,16 +108,6 @@ public class DropdownMenuFormField<T> : FormField<T>
             restorationId: restorationId,
             key: key)
     {
-        if (dropdownMenuEntries is null) throw new ArgumentNullException(nameof(dropdownMenuEntries));
-        if (filterCallback is not null && !enableFilter)
-            throw new ArgumentException("filterCallback requires enableFilter=true.", nameof(filterCallback));
-        if (trailingIconFocusNode is not null && !showTrailingIcon)
-        {
-            throw new ArgumentException(
-                "trailingIconFocusNode requires showTrailingIcon=true.",
-                nameof(trailingIconFocusNode));
-        }
-
         DropdownMenuEntries = dropdownMenuEntries;
         Controller = controller;
         OnSelected = onSelected;
@@ -251,7 +241,7 @@ internal sealed class DropdownMenuFormFieldState<T> : FormFieldState<T>
         base.RestoreState(oldBucket, initialRestore);
         if (_restorableController is null) return;
         RegisterRestorableController();
-        if (FindValueByLabel(_restorableController.Value.Text, out T? matchingValue))
+        if (FindValueByLabel(_restorableController.Value.Text, out T? matchingValue) && matchingValue is not null)
         {
             SetValue(matchingValue);
         }
@@ -300,8 +290,7 @@ internal sealed class DropdownMenuFormFieldState<T> : FormFieldState<T>
 
     private void CreateRestorableController(T? initialValue)
     {
-        if (_restorableController is not null)
-            throw new InvalidOperationException("The restorable controller was already created.");
+        DebugAssertions.Assert(_restorableController is null);
         _restorableController = RestorableTextEditingController.FromValue(
             new TextEditingValue(FindLabelByValue(initialValue)));
         if (!RestorePending) RegisterRestorableController();

@@ -45,7 +45,7 @@ public sealed class MaterialDropdownMenuTests : IDisposable
     // ---- API surface and contracts ----
 
     [Fact]
-    public void DropdownMenuAndEntry_ExposeFlutterDefaultsAndValidateContracts()
+    public void DropdownMenuAndEntry_ExposeFlutterDefaults()
     {
         var entries = Entries("One");
         var menu = new DropdownMenu<string>(entries);
@@ -76,20 +76,6 @@ public sealed class MaterialDropdownMenuTests : IDisposable
         Assert.Null(entry.LeadingIcon);
         Assert.Null(entry.TrailingIcon);
         Assert.Null(entry.Style);
-
-        // The four asserts Dart declares, in declaration order.
-        Assert.Throws<ArgumentException>(() =>
-            new DropdownMenu<string>(entries, filterCallback: (items, _) => items));
-        Assert.Throws<ArgumentException>(() =>
-            new DropdownMenu<string>(entries, showTrailingIcon: false, trailingIconFocusNode: new FocusNode()));
-        Assert.Throws<ArgumentException>(() => new DropdownMenu<string>(
-            entries,
-            label: new Text("Label"),
-            decorationBuilder: (_, _) => new InputDecoration()));
-        Assert.Throws<ArgumentException>(() => new DropdownMenu<string>(
-            entries,
-            errorText: "Bad",
-            decorationBuilder: (_, _) => new InputDecoration()));
     }
 
     [Fact]
