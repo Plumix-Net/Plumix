@@ -35,7 +35,7 @@ public sealed class MaterialDropdownTests : IDisposable
         SchedulerBinding.ResetForTests();
         PlatformDefaults.DebugTargetPlatformOverride = _previousPlatform;
     }
-    [Fact]
+    [DebugOnlyFact]
     public void DropdownButtonAndMenuItem_ExposeFlutterDefaultsAndValidateContracts()
     {
         var item = new DropdownMenuItem<string>(new Text("One"), value: "one");
@@ -58,18 +58,18 @@ public sealed class MaterialDropdownTests : IDisposable
         Assert.Equal((AlignmentGeometry)AlignmentDirectional.CenterStart, button.Alignment);
 
         // Dart declares exactly two asserts: a unique matching item, and a minimum item height.
-        Assert.Throws<ArgumentException>(() => new DropdownButton<string>(
+        Assert.Throws<AssertionError>(() => new DropdownButton<string>(
             [
                 new DropdownMenuItem<string>(new Text("A"), value: "same"),
                 new DropdownMenuItem<string>(new Text("B"), value: "same"),
             ],
             _ => { },
             value: "same"));
-        Assert.Throws<ArgumentException>(() => new DropdownButton<string>(
+        Assert.Throws<AssertionError>(() => new DropdownButton<string>(
             [new DropdownMenuItem<string>(new Text("A"), value: "a")],
             _ => { },
             value: "missing"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DropdownButton<string>([item], _ => { }, itemHeight: 47));
+        Assert.Throws<AssertionError>(() => new DropdownButton<string>([item], _ => { }, itemHeight: 47));
         _ = new DropdownButton<string>([item], _ => { }, value: null);
         _ = new DropdownButton<string>(null, null, value: "anything");
     }
@@ -189,8 +189,17 @@ public sealed class MaterialDropdownTests : IDisposable
             FindDescendants<RenderPadding>(harness.RenderView),
             value => value.Padding == EdgeInsets.FromLTRB(16, 0, 4, 0));
         Assert.Empty(UnderlineBorders(harness));
+    }
 
-        BuildErrors.Throws<InvalidOperationException>(() =>
+    [DebugOnlyFact]
+    public void DropdownButton_SelectedItemBuilderMustReturnOneWidgetPerItem()
+    {
+        var items = new DropdownMenuItem<string>[]
+        {
+            new(new Text("Menu one"), value: "one"),
+            new(new Text("Menu two"), value: "two"),
+        };
+        BuildErrors.Throws<AssertionError>(() =>
         {
             using var invalid = new WidgetRenderHarness(Wrap(new DropdownButton<string>(
                 items,
@@ -608,7 +617,7 @@ public sealed class MaterialDropdownTests : IDisposable
         Assert.Equal("one", completion?.Result);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DropdownButtonFormField_ExposesFlutterDefaultsAndValidatesContracts()
     {
         var items = new[] { new DropdownMenuItem<string>(new Text("One"), value: "one") };
@@ -625,11 +634,11 @@ public sealed class MaterialDropdownTests : IDisposable
         // The deprecated `value` parameter still seeds the form value.
         Assert.Equal("one", new DropdownButtonFormField<string>(items, _ => { }, value: "one").InitialValue);
 
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new DropdownButtonFormField<string>(items, _ => { }, initialValue: "missing"));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<AssertionError>(() =>
             new DropdownButtonFormField<string>(items, _ => { }, itemHeight: 47));
-        Assert.Throws<ArgumentException>(() => new DropdownButtonFormField<string>(
+        Assert.Throws<AssertionError>(() => new DropdownButtonFormField<string>(
             items,
             _ => { },
             decoration: new InputDecoration(errorText: "fixed"),

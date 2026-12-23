@@ -92,11 +92,11 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
             "trackColor", TrackColor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<IWidgetStateProperty<Color?>?>(
             "trackBorderColor", TrackBorderColor, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<double?>(
+        properties.Add(new DoubleProperty(
             "crossAxisMargin", CrossAxisMargin, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<double?>(
+        properties.Add(new DoubleProperty(
             "mainAxisMargin", MainAxisMargin, defaultValue: DiagnosticsDefaults.NullValue));
-        properties.Add(new DiagnosticsProperty<double?>(
+        properties.Add(new DoubleProperty(
             "minThumbLength", MinThumbLength, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }

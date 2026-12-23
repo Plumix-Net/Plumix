@@ -50,18 +50,18 @@ public sealed class MaterialScrollbarTests
     [DebugOnlyFact]
     public void RawScrollbar_ValidatesFlutterContracts()
     {
-        Assert.Throws<ArgumentException>(() => new RawScrollbar(
+        Assert.Throws<AssertionError>(() => new RawScrollbar(
             child: new SizedBox(),
             thumbVisibility: false,
             trackVisibility: true));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RawScrollbar(
+        Assert.Throws<AssertionError>(() => new RawScrollbar(
             child: new SizedBox(),
             minThumbLength: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RawScrollbar(
+        Assert.Throws<AssertionError>(() => new RawScrollbar(
             child: new SizedBox(),
             minThumbLength: 10,
             minOverscrollLength: 11));
-        Assert.Throws<ArgumentException>(() => new RawScrollbar(
+        Assert.Throws<AssertionError>(() => new RawScrollbar(
             child: new SizedBox(),
             shape: new RoundedRectangleBorder(borderRadius: Plumix.Rendering.BorderRadius.Circular(4)),
             radius: 4));
@@ -726,7 +726,7 @@ public sealed class MaterialScrollbarTests
             child: new SizedBox()));
         // Dart's `_invokeFrameCallback` reports a throwing post-frame callback through
         // `FlutterError.reportError` rather than letting it escape the frame.
-        InvalidOperationException missing = Assert.IsType<InvalidOperationException>(
+        AssertionError missing = Assert.IsType<AssertionError>(
             PumpAndCaptureReportedError(() => missingControllerHarness.Pump(ViewportSize)));
         Assert.Contains("ScrollController", missing.Message);
 
@@ -977,19 +977,19 @@ public sealed class MaterialScrollbarTests
     [DebugOnlyFact]
     public void ScrollbarPainter_ValidatesPaddingDirectionAndShapeContracts()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ScrollbarPainter(
+        Assert.Throws<AssertionError>(() => new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsets.All(-1)));
         Assert.Throws<FlutterError>(() => new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), padding: EdgeInsetsGeometry.Directional(start: 1)));
         using var painter = new ScrollbarPainter(
             Colors.Crimson, new ConstantAnimation<double>(1), shape: new CircleBorder());
         painter.Update(TestScrollMetrics(0, 0, 560, 240), AxisDirection.Down);
-        Assert.Throws<InvalidOperationException>(() => painter.Paint(
+        Assert.Throws<AssertionError>(() => painter.Paint(
             new PaintingContext(new OffsetLayer()).Canvas, ViewportSize));
-        Assert.Throws<ArgumentException>(() => painter.UpdateThickness(8, Radius.Circular(4)));
+        Assert.Throws<AssertionError>(() => painter.UpdateThickness(8, Radius.Circular(4)));
         painter.TextDirection = TextDirection.Ltr;
         painter.ScrollbarOrientation = ScrollbarOrientation.Top;
-        Assert.Throws<InvalidOperationException>(() => painter.Paint(
+        Assert.Throws<AssertionError>(() => painter.Paint(
             new PaintingContext(new OffsetLayer()).Canvas, ViewportSize));
     }
 

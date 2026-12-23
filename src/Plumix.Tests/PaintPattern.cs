@@ -99,9 +99,13 @@ internal sealed class PaintPattern
         RRect? rrect = null,
         Color? color = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawRRect",
         call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (rrect is { } expected && !RRectNearlyEquals(call.RRect, expected)
                     ? $"rrect {call.RRect} != {expected}"
                     : null));

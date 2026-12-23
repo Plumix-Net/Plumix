@@ -39,14 +39,14 @@ public sealed partial record DataTableThemeData : IDiagnosticable
         MainAxisAlignment? headingRowAlignment = null,
         DataTableSortIconBuilder? sortIconBuilder = null)
     {
-        if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
-            throw new ArgumentException("dataRowHeight cannot be combined with min/max row heights.");
-        dataRowMinHeight ??= dataRowHeight;
-        dataRowMaxHeight ??= dataRowHeight;
-        if (dataRowMinHeight > dataRowMaxHeight)
-        {
-            throw new ArgumentException("Maximum row height must be at least the minimum row height.");
-        }
+        DebugAssertions.Assert(
+            dataRowMinHeight is null || dataRowMaxHeight is null || dataRowMaxHeight >= dataRowMinHeight);
+        DebugAssertions.Assert(
+            dataRowHeight is null || (dataRowMinHeight is null && dataRowMaxHeight is null),
+            $"dataRowHeight ({dataRowHeight}) must not be set if dataRowMinHeight ({dataRowMinHeight}) "
+            + $"or dataRowMaxHeight ({dataRowMaxHeight}) are set.");
+        dataRowMinHeight = dataRowHeight ?? dataRowMinHeight;
+        dataRowMaxHeight = dataRowHeight ?? dataRowMaxHeight;
 
         Decoration = decoration;
         DataRowColor = dataRowColor;
@@ -108,12 +108,12 @@ public sealed partial record DataTableThemeData : IDiagnosticable
         MainAxisAlignment? headingRowAlignment = null,
         DataTableSortIconBuilder? sortIconBuilder = null)
     {
-        if (dataRowHeight.HasValue && (dataRowMinHeight.HasValue || dataRowMaxHeight.HasValue))
-        {
-            throw new ArgumentException("dataRowHeight cannot be combined with min/max row heights.");
-        }
-        dataRowMinHeight ??= dataRowHeight;
-        dataRowMaxHeight ??= dataRowHeight;
+        DebugAssertions.Assert(
+            dataRowHeight is null || (dataRowMinHeight is null && dataRowMaxHeight is null),
+            $"dataRowHeight ({dataRowHeight}) must not be set if dataRowMinHeight ({dataRowMinHeight}) "
+            + $"or dataRowMaxHeight ({dataRowMaxHeight}) are set.");
+        dataRowMinHeight = dataRowHeight ?? dataRowMinHeight;
+        dataRowMaxHeight = dataRowHeight ?? dataRowMaxHeight;
         return new DataTableThemeData(
             decoration: decoration ?? Decoration,
             dataRowColor: dataRowColor ?? DataRowColor,
@@ -166,6 +166,7 @@ public sealed partial record DataTableThemeData : IDiagnosticable
             "dataRowCursor", DataRowCursor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new EnumProperty<MainAxisAlignment>(
             "headingRowAlignment", HeadingRowAlignment, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(ObjectFlagProperty<DataTableSortIconBuilder>.Has("sortIconBuilder", SortIconBuilder));
     }
 }
 
