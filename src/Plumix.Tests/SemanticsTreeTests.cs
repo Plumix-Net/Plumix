@@ -97,7 +97,7 @@ public sealed class SemanticsTreeTests
 
         parent.Absorb(child);
         Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.HitTestBehavior);
-        Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.Clone().HitTestBehavior);
+        Assert.Equal(SemanticsHitTestBehavior.Opaque, parent.Copy().HitTestBehavior);
 
         // A defer child never overwrites a behavior the parent already declares.
         var transparent = new SemanticsConfiguration
@@ -1609,7 +1609,7 @@ public sealed class SemanticsTreeTests
         Assert.True(configuration.TagsChildrenWith(tag));
         Assert.False(configuration.TagsChildrenWith(sameName));
         Assert.Equal("SemanticsTag(group)", tag.ToString());
-        Assert.True(configuration.Clone().TagsChildrenWith(tag));
+        Assert.True(configuration.Copy().TagsChildrenWith(tag));
 
         // Tags belong to the render object that declared them, so absorbing a child never adopts the
         // child's tags.

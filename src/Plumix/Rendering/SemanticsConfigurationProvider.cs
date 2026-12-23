@@ -64,7 +64,7 @@ internal sealed class SemanticsConfigurationProvider
     {
         if (!_isEffectiveConfigWritable)
         {
-            _effectiveConfiguration = Original.Clone();
+            _effectiveConfiguration = Original.Copy();
             _isEffectiveConfigWritable = true;
         }
 

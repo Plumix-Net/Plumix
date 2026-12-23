@@ -17,6 +17,7 @@ public abstract class UpstreamDartTestBase : IDisposable
 {
     private static Stack<Action> s_tearDowns = new();
 
+    private readonly int _outstandingSemanticsHandles = SemanticsBinding.Instance.DebugOutstandingSemanticsHandles;
     private readonly TargetPlatform? _previousPlatform = PlatformDefaults.DebugTargetPlatformOverride;
     private readonly FocusHighlightStrategy _previousStrategy;
     private readonly bool _previousDisableShadows;
@@ -55,6 +56,11 @@ public abstract class UpstreamDartTestBase : IDisposable
             RenderingDebug.DisableShadows = _previousDisableShadows;
             FocusManager.Instance.ResetForTests();
         }
+
+        // flutter_test's _verifySemanticsHandlesWereDisposed.
+        Assert.True(
+            SemanticsBinding.Instance.DebugOutstandingSemanticsHandles <= _outstandingSemanticsHandles,
+            "A SemanticsHandle was active at the end of the test.");
     }
 
     /// <summary>flutter_test's <c>addTearDown</c>: runs after the tree is unmounted.</summary>

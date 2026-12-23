@@ -16,7 +16,7 @@ public sealed class SemanticsEmptyStringTests
     {
         var config = new SemanticsConfiguration();
         Assert.False(config.HasBeenAnnotated);
-        Assert.False(config.Clone().HasBeenAnnotated);
+        Assert.False(config.Copy().HasBeenAnnotated);
         AssertEmpty(config);
 
         var node = new SemanticsNode();
@@ -43,7 +43,7 @@ public sealed class SemanticsEmptyStringTests
         var config = new SemanticsConfiguration();
         SetText(config, slot, string.Empty);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
         AssertEmpty(config);
         Assert.True(config.IsCompatibleWith(new SemanticsConfiguration()));
 
@@ -58,7 +58,7 @@ public sealed class SemanticsEmptyStringTests
     {
         var config = new SemanticsConfiguration { TextDirection = null };
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class SemanticsEmptyStringTests
         SetText(config, slot, string.Empty);
         Assert.Empty(GetAttributedText(config, slot).String);
         Assert.Empty(GetAttributedText(config, slot).Attributes);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class SemanticsEmptyStringTests
         var config = new SemanticsConfiguration();
         SetAttributedText(config, slot, AttributedString.Empty);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
     }
 
     [Fact]

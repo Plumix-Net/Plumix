@@ -236,7 +236,7 @@ public sealed class SemanticsAccessibilityFocusBlockTests
         };
         parent.Absorb(child);
         Assert.Equal(AccessibilityFocusBlockType.BlockSubtree, parent.AccessibilityFocusBlockType);
-        Assert.Equal(AccessibilityFocusBlockType.BlockSubtree, parent.Clone().AccessibilityFocusBlockType);
+        Assert.Equal(AccessibilityFocusBlockType.BlockSubtree, parent.Copy().AccessibilityFocusBlockType);
     }
 
     [Fact]

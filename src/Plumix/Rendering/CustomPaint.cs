@@ -554,7 +554,7 @@ public class RenderCustomPaint : RenderProxyBox
 
         if (properties.Selected is not null)
         {
-            config.IsSelected = properties.Selected;
+            config.IsSelected = properties.Selected.Value;
         }
 
         if (properties.Button is not null)

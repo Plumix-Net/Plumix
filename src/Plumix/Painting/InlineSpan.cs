@@ -54,6 +54,8 @@ public abstract record StringAttribute(TextRange Range)
 public sealed record SpellOutStringAttribute(TextRange Range) : StringAttribute(Range)
 {
     public override StringAttribute Copy(TextRange range) => new SpellOutStringAttribute(range);
+
+    public override string ToString() => $"SpellOutStringAttribute({Range})";
 }
 
 /// A string attribute that tells assistive technologies which locale the covered
@@ -61,6 +63,8 @@ public sealed record SpellOutStringAttribute(TextRange Range) : StringAttribute(
 public sealed record LocaleStringAttribute(TextRange Range, string Locale) : StringAttribute(Range)
 {
     public override StringAttribute Copy(TextRange range) => new LocaleStringAttribute(range, Locale);
+
+    public override string ToString() => $"LocaleStringAttribute({Range}, {Locale})";
 }
 
 /// The textual and semantic label information for an [InlineSpan].

@@ -36,7 +36,11 @@ public sealed class SemanticsRoleChecksDartParityTests
     private static SemanticsConfiguration Tab(bool? selected = false, bool tap = true)
     {
         var config = Config(SemanticsRole.Tab);
-        config.IsSelected = selected;
+        if (selected is { } value)
+        {
+            config.IsSelected = value;
+        }
+
         if (tap)
         {
             config.OnTap = static () => { };
@@ -57,8 +61,9 @@ public sealed class SemanticsRoleChecksDartParityTests
         var blocked = Tab(tap: false);
         blocked.IsBlockingUserActions = true;
         Send(blocked);
-        blocked.IsSelected = null;
-        Reject("A tab needs selected states", blocked);
+        var blockedWithoutState = Tab(selected: null, tap: false);
+        blockedWithoutState.IsBlockingUserActions = true;
+        Reject("A tab needs selected states", blockedWithoutState);
     }
 
     [DebugOnlyFact]

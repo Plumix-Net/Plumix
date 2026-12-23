@@ -76,8 +76,8 @@ public sealed class SemanticsPropertiesTests
 
         Assert.Equal(
             "AttributedString('string1string2', attributes: "
-            + "[SpellOutStringAttribute { Range = TextRange(start: 0, end: 4) }, "
-            + "LocaleStringAttribute { Range = TextRange(start: 7, end: 11), Locale = es-MX }])",
+            + "[SpellOutStringAttribute(TextRange(start: 0, end: 4)), "
+            + "LocaleStringAttribute(TextRange(start: 7, end: 11), es-MX)])",
             value.ToString());
     }
 
@@ -387,7 +387,7 @@ public sealed class SemanticsPropertiesTests
             AttributedLabel = new AttributedString("l", [new SpellOutStringAttribute(new TextRange(0, 1))]),
         };
 
-        SemanticsConfiguration clone = config.Clone();
+        SemanticsConfiguration clone = config.Copy();
 
         Assert.Equal("id", clone.Identifier);
         Assert.Equal(3, clone.HeadingLevel);
@@ -413,10 +413,8 @@ public sealed class SemanticsPropertiesTests
         Assert.True(config.Flags.HasFlag(SemanticsFlags.HasRequiredState));
         Assert.True(config.Flags.HasFlag(SemanticsFlags.IsRequired));
 
-        config.IsSelected = null;
         config.IsExpanded = null;
         config.IsRequired = null;
-        Assert.False(config.Flags.HasFlag(SemanticsFlags.HasSelectedState));
         Assert.False(config.Flags.HasFlag(SemanticsFlags.HasExpandedState));
         Assert.False(config.Flags.HasFlag(SemanticsFlags.HasRequiredState));
     }
@@ -507,7 +505,7 @@ public sealed class SemanticsPropertiesTests
             new AttributedString("text", [new SpellOutStringAttribute(new TextRange(0, 1))]));
         Assert.True(attributed.IsInteresting);
         Assert.Equal(
-            "\"text\" [SpellOutStringAttribute { Range = TextRange(start: 0, end: 1) }]",
+            "\"text\" [SpellOutStringAttribute(TextRange(start: 0, end: 1))]",
             attributed.ValueToString());
         Assert.Equal("\"plain\"", new AttributedStringProperty("l", new AttributedString("plain")).ValueToString());
         Assert.Equal("null", new AttributedStringProperty("l", null).ValueToString());

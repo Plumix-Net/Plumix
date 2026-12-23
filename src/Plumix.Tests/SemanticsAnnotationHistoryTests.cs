@@ -42,7 +42,7 @@ public sealed class SemanticsAnnotationHistoryTests
         Assert.False(config.HasBeenAnnotated);
         property.SetValue(config, value);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
         var parent = new SemanticsConfiguration();
         parent.Absorb(config);
         Assert.True(parent.HasBeenAnnotated);
@@ -62,12 +62,12 @@ public sealed class SemanticsAnnotationHistoryTests
         object? initial = property.GetValue(config);
         property.SetValue(config, initial);
         Assert.False(config.HasBeenAnnotated);
-        Assert.False(config.Clone().HasBeenAnnotated);
+        Assert.False(config.Copy().HasBeenAnnotated);
         property.SetValue(config, value);
         Assert.True(config.HasBeenAnnotated);
         property.SetValue(config, initial);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class SemanticsAnnotationHistoryTests
         property.SetValue(config, name == "LinkUrl" ? new Uri("https://flutter.dev") : "id");
         property.SetValue(config, null);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class SemanticsAnnotationHistoryTests
         config.AddTagForChildren(new SemanticsTag("tag"));
         config.HintOverrides = null;
         Assert.False(config.HasBeenAnnotated);
-        Assert.False(config.Clone().HasBeenAnnotated);
+        Assert.False(config.Copy().HasBeenAnnotated);
         var parent = new SemanticsConfiguration();
         parent.Absorb(config);
         Assert.False(parent.HasBeenAnnotated);
@@ -113,7 +113,7 @@ public sealed class SemanticsAnnotationHistoryTests
         var config = new SemanticsConfiguration { HintOverrides = new SemanticsHintOverrides() };
         Assert.True(config.HasBeenAnnotated);
         config.HintOverrides = null;
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
         Assert.True(new SemanticsConfiguration { LocaleForSubtree = new Locale("en") }.HasBeenAnnotated);
     }
 
@@ -126,7 +126,7 @@ public sealed class SemanticsAnnotationHistoryTests
         config.Flags = SemanticsFlags.None;
         Assert.Equal(SemanticsActions.None, config.Actions);
         Assert.True(config.HasBeenAnnotated);
-        Assert.True(config.Clone().HasBeenAnnotated);
+        Assert.True(config.Copy().HasBeenAnnotated);
 
         config = new SemanticsConfiguration();
         config.AddCustomActionHandler(new CustomSemanticsAction("custom"), static () => { });
@@ -181,7 +181,7 @@ public sealed class SemanticsAnnotationHistoryTests
         var config = new SemanticsConfiguration();
         for (int i = 0; i < 3; i++)
         {
-            config = config.Clone();
+            config = config.Copy();
             Assert.False(config.HasBeenAnnotated);
             Assert.True(config.IsCompatibleWith(new SemanticsConfiguration { Role = SemanticsRole.Region }));
         }

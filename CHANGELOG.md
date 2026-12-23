@@ -86,6 +86,13 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Fixed: Members of Drag have empty default bodies instead of being abstract (drag.dart)
 - Fixed: Pointer resampling restarts its timer in phase with each frame (gestures/binding.dart)
 - Fixed: Strings of simulations and Tolerance match Flutter in every culture (friction_simulation.dart)
+- Added: `SemanticsConfiguration.Copy` is public, as in Dart (semantics.dart)
+- Breaking: `SemanticsConfiguration.IsSelected` is `bool`, not `bool?`, as in Dart (semantics.dart)
+- Fixed: named `SemanticsSortKey`s compare to -1, 0 or 1 (semantics.dart)
+- Fixed: mutating the child list given to a `SemanticsNode` throws in debug (semantics.dart)
+- Fixed: the invisible `SemanticsNode` error describes the nodes and hints at the cause (semantics.dart)
+- Fixed: `SemanticsNode.SendEvent` reports a failing accessibility channel (semantics.dart)
+- Fixed: `SpellOutStringAttribute` and `LocaleStringAttribute` print as in Dart (semantics.dart)
 
 ## v3.47.0 (Plumix.Material 1.11.1, Plumix.Cupertino 1.1.7) — 2026-12-23
 - First release without `-preview`: the ports match Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7.

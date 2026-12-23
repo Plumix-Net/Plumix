@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Plumix.Foundation;
 using Plumix.UI;
 
 // Dart parity source: flutter/packages/flutter/lib/src/semantics/semantics.dart
@@ -102,7 +103,28 @@ public partial class SemanticsNode
         ArgumentNullException.ThrowIfNull(semanticsEvent);
         if (Attached)
         {
-            SemanticsService.SendEvent(semanticsEvent with { NodeId = Id });
+            _ = SendAsync(semanticsEvent with { NodeId = Id });
+        }
+    }
+
+    private async Task SendAsync(SemanticsEvent semanticsEvent)
+    {
+        try
+        {
+            await SemanticsService.SendNodeEvent(semanticsEvent);
+        }
+        catch (Exception error)
+        {
+            FlutterError.ReportError(new FlutterErrorDetails(
+                exception: error,
+                stack: error.StackTrace,
+                library: "semantics library",
+                context: new ErrorDescription("while sending accessibility event"),
+                informationCollector: () =>
+                [
+                    new DiagnosticsProperty<SemanticsEvent>("event", semanticsEvent),
+                    new DiagnosticsProperty<SemanticsNode>("node", this),
+                ]));
         }
     }
 
