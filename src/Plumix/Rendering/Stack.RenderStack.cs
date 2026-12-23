@@ -217,34 +217,38 @@ public class RenderStack : RenderBox,
         }
     }
 
-    protected static double GetIntrinsicDimension(
-        RenderStack stack,
+    /// <summary>Helper function for calculating the intrinsics metrics of a Stack.</summary>
+    public static double GetIntrinsicDimension(
+        RenderBox? firstChild,
         Func<RenderBox, double> mainChildSizeGetter)
     {
         double extent = 0.0;
-        for (RenderBox? child = stack.FirstChild; child != null; child = stack.ChildAfter(child))
+        RenderBox? child = firstChild;
+        while (child is not null)
         {
             var childParentData = (StackParentData)child.parentData!;
             if (!childParentData.IsPositioned)
             {
                 extent = Math.Max(extent, mainChildSizeGetter(child));
             }
+
+            child = childParentData.nextSibling;
         }
 
         return extent;
     }
 
     protected override double ComputeMinIntrinsicWidth(double height) =>
-        GetIntrinsicDimension(this, child => child.GetMinIntrinsicWidth(height));
+        GetIntrinsicDimension(FirstChild, child => child.GetMinIntrinsicWidth(height));
 
     protected override double ComputeMaxIntrinsicWidth(double height) =>
-        GetIntrinsicDimension(this, child => child.GetMaxIntrinsicWidth(height));
+        GetIntrinsicDimension(FirstChild, child => child.GetMaxIntrinsicWidth(height));
 
     protected override double ComputeMinIntrinsicHeight(double width) =>
-        GetIntrinsicDimension(this, child => child.GetMinIntrinsicHeight(width));
+        GetIntrinsicDimension(FirstChild, child => child.GetMinIntrinsicHeight(width));
 
     protected override double ComputeMaxIntrinsicHeight(double width) =>
-        GetIntrinsicDimension(this, child => child.GetMaxIntrinsicHeight(width));
+        GetIntrinsicDimension(FirstChild, child => child.GetMaxIntrinsicHeight(width));
 
     private protected BoxConstraints NonPositionedConstraintsFor(BoxConstraints constraints) => Fit switch
     {
@@ -323,7 +327,7 @@ public class RenderStack : RenderBox,
         return result;
     }
 
-    protected static double? BaselineForChild(
+    internal static double? BaselineForChild(
         RenderBox child,
         BoxConstraints nonPositionedConstraints,
         Size stackSize,
@@ -374,7 +378,12 @@ public class RenderStack : RenderBox,
         }
     }
 
-    protected static bool LayoutPositionedChild(
+    /// <summary>
+    /// Lays out the positioned <paramref name="child"/> according to <paramref name="alignment"/>
+    /// within a Stack of <paramref name="size"/>.
+    /// </summary>
+    /// <returns>Whether the child has visual overflow.</returns>
+    public static bool LayoutPositionedChild(
         RenderBox child,
         StackParentData childParentData,
         Size size,

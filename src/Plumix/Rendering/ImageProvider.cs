@@ -654,7 +654,10 @@ public class MemoryImage : ImageProvider<MemoryImage>, IEquatable<MemoryImage>
 
     public bool Equals(MemoryImage? other)
     {
-        return other is not null && ReferenceEquals(Bytes, other.Bytes) && Scale.Equals(other.Scale);
+        return other is not null
+               && other.GetType() == GetType()
+               && ReferenceEquals(Bytes, other.Bytes)
+               && Scale.Equals(other.Scale);
     }
 
     public override bool Equals(object? obj) => Equals(obj as MemoryImage);

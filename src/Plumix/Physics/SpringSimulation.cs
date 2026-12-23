@@ -1,3 +1,4 @@
+using Plumix.Widgets;
 // Dart parity source: flutter/packages/flutter/lib/src/physics/spring_simulation.dart
 
 namespace Plumix.Physics;
@@ -26,10 +27,7 @@ public class SpringDescription
     {
         TimeSpan effectiveDuration = duration ?? TimeSpan.FromMilliseconds(500);
         int milliseconds = (int)effectiveDuration.TotalMilliseconds;
-        if (milliseconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration), "Duration must be positive");
-        }
+        DebugAssertions.Assert(milliseconds > 0, "Duration must be positive");
 
         double durationInSeconds = milliseconds / MillisecondsPerSecond;
         const double mass = 1.0;

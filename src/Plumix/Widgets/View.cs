@@ -789,7 +789,8 @@ internal sealed class MultiChildComponentElement : Element
                 new FlutterError(
                 [
                     new ErrorSummary(
-                        $"The Element for {ToStringShort()} cannot be inserted into slot \"{slot}\" "
+                        $"The Element for {ToStringShort()} cannot be inserted into slot "
+                        + $"\"{Diagnostics.DescribeValue(slot)}\" "
                         + "of its ancestor. "),
                     new ErrorDescription(
                         "The ownership chain for the Element in question was:\n  " + DebugGetCreatorChain(10)),

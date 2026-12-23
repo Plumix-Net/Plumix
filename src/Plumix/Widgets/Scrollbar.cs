@@ -519,9 +519,9 @@ public class ScrollbarPainter : CustomPainter, IListenable
         base.Dispose();
     }
 
-    public void AddListener(Action listener) => _repaint.AddListener(listener);
+    public override void AddListener(Action listener) => _repaint.AddListener(listener);
 
-    public void RemoveListener(Action listener) => _repaint.RemoveListener(listener);
+    public override void RemoveListener(Action listener) => _repaint.RemoveListener(listener);
 
     public void NotifyListeners() => _repaint.NotifyListeners();
 

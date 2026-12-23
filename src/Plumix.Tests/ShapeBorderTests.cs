@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Xunit;
@@ -37,7 +38,7 @@ public sealed class ShapeBorderTests
         Assert.Equal(10.0, outside.StrokeOffset);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void BorderSide_CanMergeAndMergeFollowTheSourceTable()
     {
         var green2 = new BorderSide(Green, 2.0);
@@ -54,7 +55,7 @@ public sealed class ShapeBorderTests
         Assert.Equal(BorderSide.None, BorderSide.Merge(BorderSide.None, BorderSide.None));
         Assert.Equal(green2, BorderSide.Merge(BorderSide.None, green2));
         Assert.Equal(new BorderSide(Green, 5.0), BorderSide.Merge(green2, green3));
-        Assert.Throws<ArgumentException>(() => BorderSide.Merge(green2, blue2));
+        Assert.Throws<AssertionError>(() => BorderSide.Merge(green2, blue2));
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public sealed class ShapeBorderTests
             Border.Lerp(Border.All(Green, 10.0), Border.All(Green, 20.0), 0.5));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Border_PaintRejectsNonUniformRadiusAndStrokeAlign()
     {
         var harness = new PaintProbe();
@@ -189,7 +190,7 @@ public sealed class ShapeBorderTests
             right: new BorderSide(Green, 2.0, BorderStyle.Solid, BorderSide.StrokeAlignCenter),
             bottom: new BorderSide(Green, 2.0),
             left: new BorderSide(Green, 2.0));
-        Assert.Throws<InvalidOperationException>(() => mixedAlign.Paint(
+        Assert.Throws<FlutterError>(() => mixedAlign.Paint(
             harness.Context.Canvas,
             Rect.FromLTWH(0, 0, 40, 40),
             TextDirection.Ltr,
@@ -197,7 +198,7 @@ public sealed class ShapeBorderTests
             null));
 
         var mixedColors = new Border(top: new BorderSide(Green, 2.0), bottom: new BorderSide(Blue, 2.0));
-        Assert.Throws<InvalidOperationException>(() => mixedColors.Paint(
+        Assert.Throws<FlutterError>(() => mixedColors.Paint(
             harness.Context.Canvas,
             Rect.FromLTWH(0, 0, 40, 40),
             TextDirection.Ltr,

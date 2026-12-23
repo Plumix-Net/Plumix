@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix;
 using Plumix.Rendering;
 using Plumix.UI;
@@ -23,15 +24,15 @@ public sealed class RawMenuAnchorTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MenuController_DetachedOperationsMatchSourceAsymmetry()
     {
         var controller = new MenuController();
 
         Assert.False(controller.IsOpen);
         controller.Close();
-        Assert.Throws<InvalidOperationException>(() => controller.Open());
-        Assert.Throws<InvalidOperationException>(controller.CloseChildren);
+        Assert.Throws<AssertionError>(() => controller.Open());
+        Assert.Throws<AssertionError>(controller.CloseChildren);
     }
 
     [Fact]
@@ -338,7 +339,7 @@ public sealed class RawMenuAnchorTests : IDisposable
         Assert.Equal([false, true], seen);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Anchor_DetachesItsControllerWhenTheStateIsDisposed()
     {
         var controller = new MenuController();
@@ -354,7 +355,7 @@ public sealed class RawMenuAnchorTests : IDisposable
         harness.Dispose();
 
         Assert.False(controller.IsOpen);
-        Assert.Throws<InvalidOperationException>(controller.CloseChildren);
+        Assert.Throws<AssertionError>(controller.CloseChildren);
     }
 
     [Fact]

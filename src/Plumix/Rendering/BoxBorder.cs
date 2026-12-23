@@ -1,3 +1,5 @@
+using Plumix.Widgets;
+using Plumix.Foundation;
 using Plumix.UI;
 using Path = Plumix.UI.Path;
 
@@ -117,16 +119,24 @@ public abstract record BoxBorder : ShapeBorder
                 BorderSide.Lerp(visual.Bottom, directional.Bottom, t));
         }
 
-        throw new InvalidOperationException(
-            "BoxBorder.Lerp can only interpolate Border and BorderDirectional classes.\n"
-            + $"BoxBorder.Lerp() was called with two objects of type {a?.GetType().Name} and "
-            + $"{b?.GetType().Name}:\n  {a}\n  {b}\n"
-            + "However, only Border and BorderDirectional classes are supported by this method.\n"
-            + "For a more general interpolation method, consider using ShapeBorder.Lerp instead.");
+        throw new FlutterError(
+        [
+            new ErrorSummary("BoxBorder.lerp can only interpolate Border and BorderDirectional classes."),
+            new ErrorDescription(
+                "BoxBorder.lerp() was called with two objects of type "
+                + $"{Diagnostics.DescribeType(a!.GetType())} and {Diagnostics.DescribeType(b!.GetType())}:\n"
+                + $"  {a}\n"
+                + $"  {b}\n"
+                + "However, only Border and BorderDirectional classes are supported by this method."),
+            new ErrorHint("For a more general interpolation method, consider using ShapeBorder.lerp instead."),
+        ]);
     }
 
     public override Path GetInnerPath(Rect rect, TextDirection? textDirection = null)
     {
+        DebugAssertions.Assert(
+            textDirection is not null,
+            "The textDirection argument to BoxBorder.getInnerPath must not be null.");
         var path = new Path();
         path.AddRect(Dimensions.Resolve(textDirection ?? TextDirection.Ltr).DeflateRect(rect));
         return path;
@@ -134,6 +144,9 @@ public abstract record BoxBorder : ShapeBorder
 
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
     {
+        DebugAssertions.Assert(
+            textDirection is not null,
+            "The textDirection argument to BoxBorder.getOuterPath must not be null.");
         var path = new Path();
         path.AddRect(rect);
         return path;
@@ -216,11 +229,10 @@ public abstract record BoxBorder : ShapeBorder
                 borderRect = (borderRadius ?? BorderRadius.Zero).ToRRect(rect);
                 break;
             case BoxShape.Circle:
-                if (borderRadius is not null)
-                {
-                    throw new InvalidOperationException(
-                        "A circle cannot have a border radius. Remove either the shape or the borderRadius argument.");
-                }
+                DebugAssertions.Assert(
+                    borderRadius is null,
+                    "A circle cannot have a border radius. Remove either the shape or the borderRadius "
+                    + "argument.");
 
                 double circleRadius = ShortestSide(rect) / 2.0;
                 borderRect = RRect.FromRectAndRadius(
@@ -418,12 +430,10 @@ public sealed record Border : BoxBorder
                     switch (shape)
                     {
                         case BoxShape.Circle:
-                            if (borderRadius is not null)
-                            {
-                                throw new InvalidOperationException(
-                                    "A circle cannot have a border radius. Remove either the shape or the "
-                                    + "borderRadius argument.");
-                            }
+                            DebugAssertions.Assert(
+                                borderRadius is null,
+                                "A circle cannot have a border radius. Remove either the shape or the borderRadius "
+                                + "argument.");
 
                             PaintUniformBorderWithCircle(canvas, rect, Top);
                             break;
@@ -467,33 +477,53 @@ public sealed record Border : BoxBorder
             return;
         }
 
-        if (hasHairlineBorder && borderRadius is { } hairlineRadius && hairlineRadius != BorderRadius.Zero)
+        if (Constants.KDebugMode)
         {
-            throw new InvalidOperationException(
-                "A hairline border like `BorderSide(width: 0.0, style: BorderStyle.solid)` can only be drawn when "
-                + "BorderRadius is zero or null.");
+            DebugCheckCanPaintNonUniform(hasHairlineBorder, borderRadius, shape);
         }
 
-        if (borderRadius is { } uniformRadius && uniformRadius != BorderRadius.Zero)
+        BorderPainting.PaintBorder(canvas, rect, Top, Right, Bottom, Left);
+    }
+
+    private void DebugCheckCanPaintNonUniform(bool hasHairlineBorder, BorderRadius? borderRadius, BoxShape shape)
+    {
+        bool hasRadius = borderRadius is { } radius && radius != BorderRadius.Zero;
+        DebugAssertions.Assert(
+            !hasHairlineBorder || !hasRadius,
+            "A hairline border like `BorderSide(width: 0.0, style: BorderStyle.solid)` can only be drawn when "
+            + "BorderRadius is zero or null.");
+        DiagnosticsNode[] notUniform =
+        [
+            new ErrorDescription("The following is not uniform:"),
+            .. ColorIsUniform ? (DiagnosticsNode[])[] : [new ErrorDescription("BorderSide.color")],
+        ];
+        if (hasRadius)
         {
-            throw new InvalidOperationException(
-                "A borderRadius can only be given on borders with uniform colors.");
+            throw new FlutterError(
+            [
+                new ErrorSummary("A borderRadius can only be given on borders with uniform colors."),
+                .. notUniform,
+            ]);
         }
 
         if (shape != BoxShape.Rectangle)
         {
-            throw new InvalidOperationException(
-                "A Border can only be drawn as a circle on borders with uniform colors.");
+            throw new FlutterError(
+            [
+                new ErrorSummary("A Border can only be drawn as a circle on borders with uniform colors."),
+                .. notUniform,
+            ]);
         }
 
         if (!StrokeAlignIsUniform || Top.StrokeAlign != BorderSide.StrokeAlignInside)
         {
-            throw new InvalidOperationException(
-                "A Border can only draw strokeAlign different than BorderSide.strokeAlignInside on borders with "
-                + "uniform colors.");
+            throw new FlutterError(
+            [
+                new ErrorSummary(
+                    "A Border can only draw strokeAlign different than BorderSide.strokeAlignInside on borders "
+                    + "with uniform colors."),
+            ]);
         }
-
-        BorderPainting.PaintBorder(canvas, rect, Top, Right, Bottom, Left);
     }
 
     public override string ToString()
@@ -713,12 +743,10 @@ public sealed record BorderDirectional : BoxBorder
                     switch (shape)
                     {
                         case BoxShape.Circle:
-                            if (borderRadius is not null)
-                            {
-                                throw new InvalidOperationException(
-                                    "A circle cannot have a border radius. Remove either the shape or the "
-                                    + "borderRadius argument.");
-                            }
+                            DebugAssertions.Assert(
+                                borderRadius is null,
+                                "A circle cannot have a border radius. Remove either the shape or the borderRadius "
+                                + "argument.");
 
                             PaintUniformBorderWithCircle(canvas, rect, Top);
                             break;
@@ -742,13 +770,10 @@ public sealed record BorderDirectional : BoxBorder
             return;
         }
 
-        if (textDirection is null)
-        {
-            throw new InvalidOperationException(
-                "Non-uniform BorderDirectional objects require a TextDirection when painting.");
-        }
-
-        (BorderSide left, BorderSide right) = textDirection == TextDirection.Rtl
+        DebugAssertions.Assert(
+            textDirection is not null,
+            "Non-uniform BorderDirectional objects require a TextDirection when painting.");
+        (BorderSide left, BorderSide right) = textDirection!.Value == TextDirection.Rtl
             ? (End, Start)
             : (Start, End);
 
@@ -772,31 +797,19 @@ public sealed record BorderDirectional : BoxBorder
             return;
         }
 
-        if (hasHairlineBorder && borderRadius is { } hairlineRadius && hairlineRadius != BorderRadius.Zero)
-        {
-            throw new InvalidOperationException(
-                "A side like `BorderSide(width: 0.0, style: BorderStyle.solid)` can only be drawn when BorderRadius "
-                + "is zero or null.");
-        }
-
-        if (borderRadius is not null)
-        {
-            throw new InvalidOperationException(
-                "A borderRadius can only be given for borders with uniform colors.");
-        }
-
-        if (shape != BoxShape.Rectangle)
-        {
-            throw new InvalidOperationException(
-                "A Border can only be drawn as a circle on borders with uniform colors.");
-        }
-
-        if (!StrokeAlignIsUniform || Top.StrokeAlign != BorderSide.StrokeAlignInside)
-        {
-            throw new InvalidOperationException(
-                "A Border can only draw strokeAlign different than strokeAlignInside on borders with uniform "
-                + "colors.");
-        }
+        DebugAssertions.Assert(
+            !hasHairlineBorder || borderRadius is null || borderRadius == BorderRadius.Zero,
+            "A side like `BorderSide(width: 0.0, style: BorderStyle.solid)` can only be drawn when BorderRadius is "
+            + "zero or null.");
+        DebugAssertions.Assert(
+            borderRadius is null,
+            "A borderRadius can only be given for borders with uniform colors.");
+        DebugAssertions.Assert(
+            shape == BoxShape.Rectangle,
+            "A Border can only be drawn as a circle on borders with uniform colors.");
+        DebugAssertions.Assert(
+            StrokeAlignIsUniform && Top.StrokeAlign == BorderSide.StrokeAlignInside,
+            "A Border can only draw strokeAlign different than strokeAlignInside on borders with uniform colors.");
 
         BorderPainting.PaintBorder(canvas, rect, Top, right, Bottom, left);
     }

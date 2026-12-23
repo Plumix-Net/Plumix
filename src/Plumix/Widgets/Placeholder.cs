@@ -23,9 +23,11 @@ internal sealed class PlaceholderPainter : CustomPainter
     {
         var paint = new Paint { Color = Color, Style = PaintingStyle.Stroke, StrokeWidth = StrokeWidth };
         var rect = Offset.Zero & size;
-        canvas.DrawRect(rect, paint);
-        canvas.DrawLine(rect.TopRight, rect.BottomLeft, paint);
-        canvas.DrawLine(rect.TopLeft, rect.BottomRight, paint);
+        var path = new Plumix.UI.Path();
+        path.AddRect(rect);
+        path.AddPolygon([rect.TopRight, rect.BottomLeft], close: false);
+        path.AddPolygon([rect.TopLeft, rect.BottomRight], close: false);
+        canvas.DrawPath(path, paint);
     }
 
     public override bool ShouldRepaint(CustomPainter oldDelegate)

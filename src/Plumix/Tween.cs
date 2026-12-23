@@ -189,6 +189,11 @@ public class Tween<T> : Animatable<T>
                 b.Top + ((e.Top - b.Top) * t),
                 b.Right + ((e.Right - b.Right) * t),
                 b.Bottom + ((e.Bottom - b.Bottom) * t)),
+            Alignment b when end is Alignment e => Alignment.Lerp(b, e, t),
+            AlignmentDirectional b when end is AlignmentDirectional e => AlignmentDirectional.Lerp(b, e, t),
+            // Dart's Alignment and AlignmentDirectional have `-`, AlignmentGeometry itself has not.
+            AlignmentGeometry { IsMixed: false } b when end is AlignmentGeometry { IsMixed: false } e
+                && b.IsDirectional == e.IsDirectional => AlignmentGeometry.Lerp(b, e, t),
             TimeSpan b when end is TimeSpan e => b + TimeSpan.FromTicks((long)Math.Round((e - b).Ticks * t)),
             int b when end is int e => ThrowIntLerp(b, e, t),
             _ => ThrowUnsupportedLerp(),

@@ -930,7 +930,7 @@ public sealed class MaterialNavigationSurfacesTests
             TextDirection.Ltr,
             new MediaQuery(
                 new MediaQueryData(Size: new Size(420, 320)),
-                new Theme(theme, child)));
+                new Theme(theme, Overlay.Wrap(child))));
 
     private static Widget BarHost(Widget bar) => new Column(children: [new Expanded(new SizedBox()), bar]);
 

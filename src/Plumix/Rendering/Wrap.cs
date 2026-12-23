@@ -1,6 +1,8 @@
+using System.Diagnostics;
+using Plumix.Foundation;
 using Plumix.Painting;
 using Plumix.UI;
-using Plumix.Foundation;
+using Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/rendering/wrap.dart
 
@@ -157,29 +159,279 @@ public class RenderWrap : RenderBox,
         }
     }
 
-    protected override void PerformLayout()
+    private bool DebugHasNecessaryDirections()
+    {
+        string type = Diagnostics.DescribeType(GetType());
+        bool horizontal = Direction == Axis.Horizontal;
+        if (FirstChild is not null && !ReferenceEquals(LastChild, FirstChild) && horizontal)
+        {
+            // i.e. there's more than one child
+            DebugAssertions.Assert(
+                TextDirection is not null,
+                $"Horizontal {type} with multiple children has a null textDirection, so the layout order is "
+                + "undefined.");
+        }
+
+        if (Alignment is WrapAlignment.Start or WrapAlignment.End && horizontal)
+        {
+            DebugAssertions.Assert(
+                TextDirection is not null,
+                $"Horizontal {type} with alignment {Diagnostics.DescribeValue(Alignment)} has a null "
+                + "textDirection, so the alignment cannot be resolved.");
+        }
+
+        if (RunAlignment is WrapAlignment.Start or WrapAlignment.End && !horizontal)
+        {
+            DebugAssertions.Assert(
+                TextDirection is not null,
+                $"Vertical {type} with runAlignment {Diagnostics.DescribeValue(RunAlignment)} has a null "
+                + "textDirection, so the alignment cannot be resolved.");
+        }
+
+        if (CrossAxisAlignment is WrapCrossAlignment.Start or WrapCrossAlignment.End && !horizontal)
+        {
+            DebugAssertions.Assert(
+                TextDirection is not null,
+                $"Vertical {type} with crossAxisAlignment {Diagnostics.DescribeValue(CrossAxisAlignment)} has a "
+                + "null textDirection, so the alignment cannot be resolved.");
+        }
+
+        return true;
+    }
+
+    protected override double ComputeMinIntrinsicWidth(double height)
+    {
+        return Direction == Axis.Horizontal
+            ? MaxOverChildren(child => child.GetMinIntrinsicWidth(double.PositiveInfinity))
+            : GetDryLayout(new BoxConstraints(MaxHeight: height)).Width;
+    }
+
+    protected override double ComputeMaxIntrinsicWidth(double height)
+    {
+        return Direction == Axis.Horizontal
+            ? SumOverChildren(child => child.GetMaxIntrinsicWidth(double.PositiveInfinity))
+            : GetDryLayout(new BoxConstraints(MaxHeight: height)).Width;
+    }
+
+    protected override double ComputeMinIntrinsicHeight(double width)
+    {
+        return Direction == Axis.Horizontal
+            ? GetDryLayout(new BoxConstraints(MaxWidth: width)).Height
+            : MaxOverChildren(child => child.GetMinIntrinsicHeight(double.PositiveInfinity));
+    }
+
+    protected override double ComputeMaxIntrinsicHeight(double width)
+    {
+        return Direction == Axis.Horizontal
+            ? GetDryLayout(new BoxConstraints(MaxWidth: width)).Height
+            : SumOverChildren(child => child.GetMaxIntrinsicHeight(double.PositiveInfinity));
+    }
+
+    private double MaxOverChildren(Func<RenderBox, double> extent)
+    {
+        double result = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            result = Math.Max(result, extent(child));
+        }
+
+        return result;
+    }
+
+    private double SumOverChildren(Func<RenderBox, double> extent)
+    {
+        double result = 0.0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            result += extent(child);
+        }
+
+        return result;
+    }
+
+    protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline) =>
+        _container.DefaultComputeDistanceToHighestActualBaseline(baseline);
+
+    protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
     {
         if (FirstChild is null)
         {
-            Size = Constraints.Smallest;
+            return null;
+        }
+
+        BoxConstraints childConstraints = Direction == Axis.Horizontal
+            ? new BoxConstraints(MaxWidth: constraints.MaxWidth)
+            : new BoxConstraints(MaxHeight: constraints.MaxHeight);
+
+        (AxisSize childrenAxisSize, List<RunMetrics> runMetrics) = ComputeRuns(
+            constraints,
+            ChildLayoutHelper.DryLayoutChild);
+        AxisSize containerAxisSize = childrenAxisSize.ApplyConstraints(constraints, Direction);
+
+        BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
+        PositionChildren(
+            runMetrics,
+            childrenAxisSize,
+            containerAxisSize,
+            (offset, child) => baselineOffset = baselineOffset.MinOf(
+                new BaselineOffset(child.GetDryBaseline(childConstraints, baseline)) + offset.Dy),
+            child => child.GetDryLayout(childConstraints));
+        return baselineOffset.Offset;
+    }
+
+    protected override Size ComputeDryLayout(BoxConstraints constraints)
+    {
+        bool horizontal = Direction == Axis.Horizontal;
+        BoxConstraints childConstraints = horizontal
+            ? new BoxConstraints(MaxWidth: constraints.MaxWidth)
+            : new BoxConstraints(MaxHeight: constraints.MaxHeight);
+        double mainAxisLimit = horizontal ? constraints.MaxWidth : constraints.MaxHeight;
+
+        double mainAxisExtent = 0.0;
+        double crossAxisExtent = 0.0;
+        double runMainAxisExtent = 0.0;
+        double runCrossAxisExtent = 0.0;
+        int childCount = 0;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            AxisSize childSize = AxisSize.FromSize(
+                ChildLayoutHelper.DryLayoutChild(child, childConstraints),
+                Direction);
+            // There must be at least one child before we move on to the next run.
+            if (childCount > 0 && runMainAxisExtent + childSize.MainAxisExtent + Spacing > mainAxisLimit)
+            {
+                mainAxisExtent = Math.Max(mainAxisExtent, runMainAxisExtent);
+                crossAxisExtent += runCrossAxisExtent + RunSpacing;
+                runMainAxisExtent = 0.0;
+                runCrossAxisExtent = 0.0;
+                childCount = 0;
+            }
+
+            runMainAxisExtent += childSize.MainAxisExtent;
+            runCrossAxisExtent = Math.Max(runCrossAxisExtent, childSize.CrossAxisExtent);
+            if (childCount > 0)
+            {
+                runMainAxisExtent += Spacing;
+            }
+
+            childCount += 1;
+        }
+
+        crossAxisExtent += runCrossAxisExtent;
+        mainAxisExtent = Math.Max(mainAxisExtent, runMainAxisExtent);
+
+        return constraints.Constrain(new AxisSize(mainAxisExtent, crossAxisExtent).ToSize(Direction));
+    }
+
+    protected override void PerformLayout()
+    {
+        BoxConstraints constraints = Constraints;
+        Debug.Assert(DebugHasNecessaryDirections());
+        if (FirstChild is null)
+        {
+            Size = constraints.Smallest;
             _hasVisualOverflow = false;
             return;
         }
 
-        List<WrapRun> runs = ComputeRuns();
-        double childrenMainExtent = runs.Max(run => run.MainExtent);
-        double childrenCrossExtent = runs.Sum(run => run.CrossExtent)
-                                     + (RunSpacing * Math.Max(0, runs.Count - 1));
-        Size = Constraints.Constrain(ToSize(childrenMainExtent, childrenCrossExtent));
-
-        double containerMainExtent = GetMainExtent(Size);
-        double containerCrossExtent = GetCrossExtent(Size);
-        _hasVisualOverflow = childrenMainExtent > containerMainExtent
-                             || childrenCrossExtent > containerCrossExtent;
-
-        PositionChildren(runs, childrenMainExtent, childrenCrossExtent);
+        (AxisSize childrenAxisSize, List<RunMetrics> runMetrics) = ComputeRuns(
+            constraints,
+            ChildLayoutHelper.LayoutChild);
+        AxisSize containerAxisSize = childrenAxisSize.ApplyConstraints(constraints, Direction);
+        Size = containerAxisSize.ToSize(Direction);
+        AxisSize freeAxisSize = containerAxisSize - childrenAxisSize;
+        _hasVisualOverflow = freeAxisSize.MainAxisExtent < 0.0 || freeAxisSize.CrossAxisExtent < 0.0;
+        PositionChildren(
+            runMetrics,
+            freeAxisSize,
+            containerAxisSize,
+            static (offset, child) => ((WrapParentData)child.parentData!).offset = offset,
+            static child => child.Size);
     }
 
+    private (AxisSize ChildrenSize, List<RunMetrics> RunMetrics) ComputeRuns(
+        BoxConstraints constraints,
+        ChildLayouter layoutChild)
+    {
+        bool horizontal = Direction == Axis.Horizontal;
+        BoxConstraints childConstraints = horizontal
+            ? new BoxConstraints(MaxWidth: constraints.MaxWidth)
+            : new BoxConstraints(MaxHeight: constraints.MaxHeight);
+        double mainAxisLimit = horizontal ? constraints.MaxWidth : constraints.MaxHeight;
+
+        bool flipMainAxis = AreAxesFlipped().FlipMainAxis;
+        var runMetrics = new List<RunMetrics>();
+
+        RunMetrics? currentRun = null;
+        AxisSize childrenAxisSize = AxisSize.Empty;
+        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
+        {
+            AxisSize childSize = AxisSize.FromSize(layoutChild(child, childConstraints), Direction);
+            RunMetrics? newRun = currentRun is null
+                ? new RunMetrics(child, childSize)
+                : currentRun.TryAddingNewChild(child, childSize, flipMainAxis, Spacing, mainAxisLimit);
+            if (newRun is not null)
+            {
+                runMetrics.Add(newRun);
+                childrenAxisSize += currentRun?.AxisSize.Flipped ?? AxisSize.Empty;
+                currentRun = newRun;
+            }
+        }
+
+        double totalRunSpacing = RunSpacing * (runMetrics.Count - 1);
+        childrenAxisSize += new AxisSize(totalRunSpacing, 0.0) + currentRun!.AxisSize.Flipped;
+        return (childrenAxisSize.Flipped, runMetrics);
+    }
+
+    private void PositionChildren(
+        List<RunMetrics> runMetrics,
+        AxisSize freeAxisSize,
+        AxisSize containerAxisSize,
+        Action<Offset, RenderBox> positionChild,
+        Func<RenderBox, Size> getChildSize)
+    {
+        double crossAxisFreeSpace = Math.Max(0.0, freeAxisSize.CrossAxisExtent);
+
+        (bool flipMainAxis, bool flipCrossAxis) = AreAxesFlipped();
+        double effectiveCrossAlignment = ResolveCrossAlignment(flipCrossAxis);
+        (double runLeadingSpace, double runBetweenSpace) = DistributeSpace(
+            RunAlignment,
+            crossAxisFreeSpace,
+            RunSpacing,
+            runMetrics.Count,
+            flipCrossAxis);
+
+        double runCrossAxisOffset = runLeadingSpace;
+        IEnumerable<RunMetrics> runs = flipCrossAxis ? Enumerable.Reverse(runMetrics) : runMetrics;
+        foreach (RunMetrics run in runs)
+        {
+            double runCrossAxisExtent = run.AxisSize.CrossAxisExtent;
+            double mainAxisFreeSpace = Math.Max(
+                0.0,
+                containerAxisSize.MainAxisExtent - run.AxisSize.MainAxisExtent);
+            (double childLeadingSpace, double childBetweenSpace) = DistributeSpace(
+                Alignment,
+                mainAxisFreeSpace,
+                Spacing,
+                run.ChildCount,
+                flipMainAxis);
+
+            double childMainAxisOffset = childLeadingSpace;
+            int remainingChildCount = run.ChildCount;
+            for (RenderBox? child = run.LeadingChild;
+                 child is not null && remainingChildCount > 0;
+                 child = flipMainAxis ? ChildBefore(child) : ChildAfter(child), remainingChildCount -= 1)
+            {
+                AxisSize childSize = AxisSize.FromSize(getChildSize(child), Direction);
+                double childCrossAxisOffset =
+                    effectiveCrossAlignment * (runCrossAxisExtent - childSize.CrossAxisExtent);
+                positionChild(ToOffset(childMainAxisOffset, runCrossAxisOffset + childCrossAxisOffset), child);
+                childMainAxisOffset += childSize.MainAxisExtent + childBetweenSpace;
+            }
+
+            runCrossAxisOffset += runCrossAxisExtent + runBetweenSpace;
+        }
+    }
 
     private readonly LayerHandle<ClipRectLayer> _clipRectLayer = new();
 
@@ -197,7 +449,7 @@ public class RenderWrap : RenderBox,
             _clipRectLayer.Layer = context.PushClipRect(
                 NeedsCompositing,
                 offset,
-                (new Offset(0, 0) & Size),
+                Offset.Zero & Size,
                 DefaultPaint,
                 ClipBehavior,
                 _clipRectLayer.Layer);
@@ -220,7 +472,6 @@ public class RenderWrap : RenderBox,
     {
         for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
         {
-            WrapParentData parentData = (WrapParentData)child.parentData!;
             visitor(child);
         }
     }
@@ -250,93 +501,6 @@ public class RenderWrap : RenderBox,
     void IRenderObjectContainer.Remove(RenderObject child)
     {
         Remove((RenderBox)child);
-    }
-
-    private List<WrapRun> ComputeRuns()
-    {
-        BoxConstraints childConstraints = Direction == Axis.Horizontal
-            ? new BoxConstraints(MaxWidth: Constraints.MaxWidth)
-            : new BoxConstraints(MaxHeight: Constraints.MaxHeight);
-        double mainAxisLimit = Direction == Axis.Horizontal ? Constraints.MaxWidth : Constraints.MaxHeight;
-        bool flipMainAxis = AreAxesFlipped().FlipMainAxis;
-        var runs = new List<WrapRun>();
-        WrapRun? currentRun = null;
-
-        for (RenderBox? child = FirstChild; child is not null; child = ChildAfter(child))
-        {
-            child.Layout(childConstraints, parentUsesSize: true);
-            double childMainExtent = GetMainExtent(child.Size);
-            double childCrossExtent = GetCrossExtent(child.Size);
-
-            if (currentRun is not null
-                && currentRun.ChildCount > 0
-                && currentRun.MainExtent + Spacing + childMainExtent > mainAxisLimit)
-            {
-                runs.Add(currentRun);
-                currentRun = null;
-            }
-
-            if (currentRun is null)
-            {
-                currentRun = new WrapRun(child, childMainExtent, childCrossExtent);
-            }
-            else
-            {
-                currentRun.Add(child, childMainExtent, childCrossExtent, Spacing, flipMainAxis);
-            }
-        }
-
-        if (currentRun is not null)
-        {
-            runs.Add(currentRun);
-        }
-
-        return runs;
-    }
-
-    private void PositionChildren(
-        IReadOnlyList<WrapRun> runs,
-        double childrenMainExtent,
-        double childrenCrossExtent)
-    {
-        (bool flipMainAxis, bool flipCrossAxis) = AreAxesFlipped();
-        double containerMainExtent = GetMainExtent(Size);
-        double containerCrossExtent = GetCrossExtent(Size);
-        double crossAxisFreeSpace = Math.Max(0, containerCrossExtent - childrenCrossExtent);
-        (double runLeadingSpace, double runBetweenSpace) = DistributeSpace(
-            RunAlignment,
-            crossAxisFreeSpace,
-            RunSpacing,
-            runs.Count,
-            flipCrossAxis);
-        double runCrossOffset = runLeadingSpace;
-        IEnumerable<WrapRun> visualRuns = flipCrossAxis ? runs.Reverse() : runs;
-        double crossAlignment = ResolveCrossAlignment(flipCrossAxis);
-
-        foreach (WrapRun run in visualRuns)
-        {
-            double mainAxisFreeSpace = Math.Max(0, containerMainExtent - run.MainExtent);
-            (double childLeadingSpace, double childBetweenSpace) = DistributeSpace(
-                Alignment,
-                mainAxisFreeSpace,
-                Spacing,
-                run.ChildCount,
-                flipMainAxis);
-            double childMainOffset = childLeadingSpace;
-            RenderBox? child = run.LeadingChild;
-
-            for (int index = 0; index < run.ChildCount && child is not null; index++)
-            {
-                double childCrossOffset = crossAlignment * (run.CrossExtent - GetCrossExtent(child.Size));
-                ((WrapParentData)child.parentData!).offset = ToOffset(
-                    childMainOffset,
-                    runCrossOffset + childCrossOffset);
-                childMainOffset += GetMainExtent(child.Size) + childBetweenSpace;
-                child = flipMainAxis ? ChildBefore(child) : ChildAfter(child);
-            }
-
-            runCrossOffset += run.CrossExtent + runBetweenSpace;
-        }
     }
 
     private (bool FlipMainAxis, bool FlipCrossAxis) AreAxesFlipped()
@@ -383,11 +547,6 @@ public class RenderWrap : RenderBox,
         };
     }
 
-    private double GetMainExtent(Size size) => Direction == Axis.Horizontal ? size.Width : size.Height;
-    private double GetCrossExtent(Size size) => Direction == Axis.Horizontal ? size.Height : size.Width;
-    private Size ToSize(double mainExtent, double crossExtent) => Direction == Axis.Horizontal
-        ? new Size(mainExtent, crossExtent)
-        : new Size(crossExtent, mainExtent);
     private Offset ToOffset(double mainOffset, double crossOffset) => Direction == Axis.Horizontal
         ? new Offset(mainOffset, crossOffset)
         : new Offset(crossOffset, mainOffset);
@@ -403,35 +562,64 @@ public class RenderWrap : RenderBox,
         MarkNeedsLayout();
     }
 
-    private sealed class WrapRun
+    // Dart: _AxisSize. A size that uses the wrap's main axis and cross axis as its coordinate axes.
+    private readonly record struct AxisSize(double MainAxisExtent, double CrossAxisExtent)
     {
-        public WrapRun(RenderBox child, double mainExtent, double crossExtent)
-        {
-            LeadingChild = child;
-            MainExtent = mainExtent;
-            CrossExtent = crossExtent;
-            ChildCount = 1;
-        }
+        public static readonly AxisSize Empty = new(0.0, 0.0);
 
-        public RenderBox LeadingChild { get; private set; }
-        public double MainExtent { get; private set; }
-        public double CrossExtent { get; private set; }
-        public int ChildCount { get; private set; }
+        public static AxisSize FromSize(Size size, Axis direction) => direction == Axis.Horizontal
+            ? new AxisSize(size.Width, size.Height)
+            : new AxisSize(size.Height, size.Width);
 
-        public void Add(
+        public AxisSize Flipped => new(CrossAxisExtent, MainAxisExtent);
+
+        public Size ToSize(Axis direction) => direction == Axis.Horizontal
+            ? new Size(MainAxisExtent, CrossAxisExtent)
+            : new Size(CrossAxisExtent, MainAxisExtent);
+
+        public AxisSize ApplyConstraints(BoxConstraints constraints, Axis direction) =>
+            FromSize(constraints.Constrain(ToSize(direction)), direction);
+
+        public static AxisSize operator +(AxisSize a, AxisSize b) =>
+            new(a.MainAxisExtent + b.MainAxisExtent, Math.Max(a.CrossAxisExtent, b.CrossAxisExtent));
+
+        public static AxisSize operator -(AxisSize a, AxisSize b) =>
+            new(a.MainAxisExtent - b.MainAxisExtent, a.CrossAxisExtent - b.CrossAxisExtent);
+    }
+
+    // Dart: _RunMetrics.
+    private sealed class RunMetrics(RenderBox leadingChild, AxisSize axisSize)
+    {
+        public AxisSize AxisSize { get; private set; } = axisSize;
+
+        public int ChildCount { get; private set; } = 1;
+
+        public RenderBox LeadingChild { get; private set; } = leadingChild;
+
+        // Look ahead, creates a new run if incorporating the child would exceed the allowed line width.
+        public RunMetrics? TryAddingNewChild(
             RenderBox child,
-            double mainExtent,
-            double crossExtent,
+            AxisSize childSize,
+            bool flipMainAxis,
             double spacing,
-            bool flipMainAxis)
+            double maxMainExtent)
         {
-            MainExtent += spacing + mainExtent;
-            CrossExtent = Math.Max(CrossExtent, crossExtent);
-            ChildCount++;
+            bool needsNewRun =
+                AxisSize.MainAxisExtent + childSize.MainAxisExtent + spacing - maxMainExtent
+                > Constants.PrecisionErrorTolerance;
+            if (needsNewRun)
+            {
+                return new RunMetrics(child, childSize);
+            }
+
+            AxisSize += childSize + new AxisSize(spacing, 0.0);
+            ChildCount += 1;
             if (flipMainAxis)
             {
                 LeadingChild = child;
             }
+
+            return null;
         }
     }
 

@@ -888,7 +888,7 @@ public sealed class MaterialSnackBarTests : IDisposable
                 new MediaQueryData(
                     Size: surface ?? new Size(600, 240),
                     AccessibleNavigation: accessibleNavigation),
-                new Theme(theme, child)));
+                new Theme(theme, Overlay.Wrap(child))));
 
     private static void Tap(RenderView renderView, Offset position, int pointer)
     {

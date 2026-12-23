@@ -2237,7 +2237,11 @@ public class StatefulElement : ComponentElement
         _state ?? throw new InvalidOperationException(
             $"{ToStringShort()} has been unmounted and no longer has a State.");
 
-    public override Widget Build() => State.Build(this);
+    public override Widget Build()
+    {
+        State.RunOnBuild();
+        return State.Build(this);
+    }
 
     public override void Reassemble()
     {

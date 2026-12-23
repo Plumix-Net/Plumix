@@ -13,9 +13,9 @@ public abstract class Intent : Diagnosticable
     public static DoNothingIntent DoNothing { get; } = new();
 }
 
-public abstract class FlutterAction
+public abstract class FlutterAction : Diagnosticable
 {
-    private readonly List<System.Action<FlutterAction>> _listeners = [];
+    private readonly ObserverList<System.Action<FlutterAction>> _listeners = new();
 
     public abstract Type IntentType { get; }
 
@@ -52,10 +52,7 @@ public abstract class FlutterAction
     public virtual void AddActionListener(System.Action<FlutterAction> listener)
     {
         ArgumentNullException.ThrowIfNull(listener);
-        if (!_listeners.Contains(listener))
-        {
-            _listeners.Add(listener);
-        }
+        _listeners.Add(listener);
     }
 
     public virtual void RemoveActionListener(System.Action<FlutterAction> listener)
@@ -65,10 +62,44 @@ public abstract class FlutterAction
 
     protected internal virtual void NotifyActionListeners()
     {
+        // Make a local copy so that a listener can unregister while the list is
+        // being iterated over.
         foreach (System.Action<FlutterAction> listener in _listeners.ToArray())
         {
-            listener(this);
+            try
+            {
+                if (_listeners.Contains(listener))
+                {
+                    listener(this);
+                }
+            }
+            catch (Exception exception)
+            {
+                FlutterError.ReportError(new FlutterErrorDetails(
+                    exception,
+                    library: "widgets library",
+                    context: new ErrorDescription($"while dispatching notifications for {GetType().Name}"),
+                    informationCollector: Constants.KDebugMode
+                        ? () =>
+                        [
+                            new DiagnosticsProperty<FlutterAction>(
+                                $"The {GetType().Name} sending notification was",
+                                this,
+                                style: DiagnosticsTreeStyle.ErrorProperty),
+                        ]
+                        : null));
+            }
         }
+    }
+
+    /// Dart's `Action._debugCanHandleIntent`.
+    internal bool DebugCanHandleIntent(Type intentType)
+    {
+        DebugAssertions.Assert(
+            IntentType.IsAssignableFrom(intentType),
+            $"An Intent of type {intentType.Name} cannot be handled by {GetType().Name}: "
+            + $"the Intent must be of a subtype of {IntentType.Name}.");
+        return true;
     }
 
     internal abstract KeyEventResult ToKeyEventResultObject(Intent intent, object? invokeResult);
@@ -189,17 +220,16 @@ public class CallbackAction<TIntent> : FlutterAction<TIntent> where TIntent : In
     public override object? Invoke(TIntent intent) => OnInvoke(intent);
 }
 
-public class ActionDispatcher
+public class ActionDispatcher : Diagnosticable
 {
     public virtual object? InvokeAction(FlutterAction action, Intent intent, BuildContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(intent);
         BuildContext? target = ResolveContext(context);
-        if (!action.IsEnabledObject(intent, target))
-        {
-            throw new InvalidOperationException("Action must be enabled when InvokeAction is called.");
-        }
+        DebugAssertions.Assert(
+            !Constants.KDebugMode || action.IsEnabledObject(intent, target),
+            "Action must be enabled when calling InvokeAction");
 
         return action.InvokeObject(intent, target);
     }
@@ -371,7 +401,7 @@ public class Actions : StatefulWidget
     {
         foreach ((InheritedElement element, ActionsScope scope) in VisitScopes(context))
         {
-            if (!scope.ActionsMap.TryGetValue(intentType, out FlutterAction? action))
+            if (GetActionForIntent(scope, intentType) is not { } action)
             {
                 continue;
             }
@@ -394,7 +424,7 @@ public class Actions : StatefulWidget
     {
         foreach ((InheritedElement _, ActionsScope scope) in VisitScopes(context))
         {
-            if (scope.ActionsMap.TryGetValue(intentType, out FlutterAction? action))
+            if (GetActionForIntent(scope, intentType) is { } action)
             {
                 return action;
             }
@@ -403,23 +433,11 @@ public class Actions : StatefulWidget
         return null;
     }
 
-    /// <summary>
-    /// Like <see cref="MaybeFind(BuildContext, Intent)"/>, but skips mappings whose action is disabled and
-    /// keeps walking. Used where a widget delegates an intent to the handler that would have received it.
-    /// </summary>
-    internal static FlutterAction? MaybeFindEnabled(BuildContext context, Intent intent)
+    private static FlutterAction? GetActionForIntent(ActionsScope scope, Type intentType)
     {
-        Type intentType = intent.GetType();
-        foreach ((InheritedElement _, ActionsScope scope) in VisitScopes(context))
-        {
-            if (scope.ActionsMap.TryGetValue(intentType, out FlutterAction? action)
-                && action.IsEnabledObject(intent, context))
-            {
-                return action;
-            }
-        }
-
-        return null;
+        FlutterAction? mappedAction = scope.ActionsMap.GetValueOrDefault(intentType);
+        mappedAction?.DebugCanHandleIntent(intentType);
+        return mappedAction;
     }
 
     public static ActionDispatcher Of(BuildContext context)
@@ -450,7 +468,7 @@ public class Actions : StatefulWidget
         Type intentType = intent.GetType();
         foreach ((InheritedElement _, ActionsScope scope) in VisitScopes(context))
         {
-            if (!scope.ActionsMap.TryGetValue(intentType, out FlutterAction? action))
+            if (GetActionForIntent(scope, intentType) is not { } action)
             {
                 continue;
             }
@@ -462,7 +480,19 @@ public class Actions : StatefulWidget
                 : null;
         }
 
-        throw new InvalidOperationException($"Unable to find an action for {intentType.Name}.");
+        if (Constants.KDebugMode)
+        {
+            throw new FlutterError(
+                $"Unable to find an action for an Intent with type {intentType.Name} in an Actions widget in "
+                + "the given context.\n"
+                + "Actions.Invoke() was unable to find an Actions widget that contained a mapping for the "
+                + "given intent, or the intent type isn't the same as the type argument to Invoke (which is "
+                + $"{typeof(TIntent).Name} - try supplying a type argument to Invoke if one was not given)\n"
+                + $"The context used was:\n  {context}\n"
+                + $"The intent type requested was:\n  {intentType.Name}");
+        }
+
+        return null;
     }
 
     public static object? MaybeInvoke<TIntent>(BuildContext context, TIntent intent) where TIntent : Intent
@@ -471,7 +501,7 @@ public class Actions : StatefulWidget
         Type intentType = intent.GetType();
         foreach ((InheritedElement _, ActionsScope scope) in VisitScopes(context))
         {
-            if (!scope.ActionsMap.TryGetValue(intentType, out FlutterAction? action))
+            if (GetActionForIntent(scope, intentType) is not { } action)
             {
                 continue;
             }
@@ -488,12 +518,19 @@ public class Actions : StatefulWidget
 
     private static IEnumerable<(InheritedElement Element, ActionsScope Scope)> VisitScopes(BuildContext context)
     {
-        for (Element? ancestor = ((Element)context).Parent; ancestor != null; ancestor = ancestor.Parent)
+        if (!context.Mounted)
         {
-            if (ancestor is InheritedElement { Widget: ActionsScope scope } inheritedElement)
-            {
-                yield return (inheritedElement, scope);
-            }
+            yield break;
+        }
+
+        InheritedElement? element = context.GetElementForInheritedWidgetOfExactType<ActionsScope>();
+        while (element != null)
+        {
+            yield return (element, (ActionsScope)element.Widget);
+
+            // The parent is needed here because GetElementForInheritedWidgetOfExactType returns the
+            // element itself if it happens to be of the correct type.
+            element = element.Parent?.GetElementForInheritedWidgetOfExactType<ActionsScope>();
         }
     }
 
@@ -606,9 +643,19 @@ internal sealed class ActionsScope : InheritedWidget
     public override bool UpdateShouldNotify(InheritedWidget oldWidget)
     {
         var oldScope = (ActionsScope)oldWidget;
-        return !ReferenceEquals(oldScope.ActionsMap, ActionsMap)
+        return oldScope.Version != Version
                || !ReferenceEquals(oldScope.Dispatcher, Dispatcher)
-               || oldScope.Version != Version;
+               || !MapEquals(oldScope.ActionsMap, ActionsMap);
+    }
+
+    private static bool MapEquals(
+        IReadOnlyDictionary<Type, FlutterAction> a,
+        IReadOnlyDictionary<Type, FlutterAction> b)
+    {
+        return ReferenceEquals(a, b)
+               || (a.Count == b.Count
+                   && a.All(entry => b.TryGetValue(entry.Key, out FlutterAction? other)
+                                     && Equals(entry.Value, other)));
     }
 }
 
@@ -980,6 +1027,14 @@ internal abstract class OverridableActionBase<TIntent> : ContextAction<TIntent>
     /// The [BuildContext] used to find the override of this action.
     protected BuildContext LookupContext { get; }
 
+    // When one of these is true, this action throws an assertion error when the override calls the
+    // matching member of this action while the override is already being asked from within it.
+    private protected bool DebugAssertMutuallyRecursive { get; set; }
+
+    private bool _debugAssertIsActionEnabledMutuallyRecursive;
+    private bool _debugAssertIsEnabledMutuallyRecursive;
+    private bool _debugAssertConsumeKeyMutuallyRecursive;
+
     public override bool IsActionEnabled
     {
         get
@@ -1001,19 +1056,28 @@ internal abstract class OverridableActionBase<TIntent> : ContextAction<TIntent>
 
     public override bool IsEnabled(TIntent intent, BuildContext? context)
     {
+        DebugAssertions.Assert(!_debugAssertIsEnabledMutuallyRecursive, nameof(_debugAssertIsEnabledMutuallyRecursive));
+        _debugAssertIsEnabledMutuallyRecursive = Constants.KDebugMode;
         FlutterAction? overrideAction = GetOverrideAction(intent);
+        overrideAction?.DebugCanHandleIntent(intent.GetType());
         overrideAction?.UpdateCallingAction(DefaultAction);
         bool returnValue = (overrideAction ?? DefaultAction).IsEnabledObject(intent, context);
         overrideAction?.UpdateCallingAction(null);
+        _debugAssertIsEnabledMutuallyRecursive = false;
         return returnValue;
     }
 
     public override bool ConsumesKey(TIntent intent)
     {
+        DebugAssertions.Assert(
+            !_debugAssertConsumeKeyMutuallyRecursive,
+            nameof(_debugAssertConsumeKeyMutuallyRecursive));
+        _debugAssertConsumeKeyMutuallyRecursive = Constants.KDebugMode;
         FlutterAction? overrideAction = GetOverrideAction(intent);
         overrideAction?.UpdateCallingAction(DefaultAction);
         bool consumes = (overrideAction ?? DefaultAction).ConsumesKeyObject(intent);
         overrideAction?.UpdateCallingAction(null);
+        _debugAssertConsumeKeyMutuallyRecursive = false;
         return consumes;
     }
 
@@ -1034,9 +1098,12 @@ internal abstract class OverridableActionBase<TIntent> : ContextAction<TIntent>
         TIntent intent,
         BuildContext? context)
     {
+        DebugAssertions.Assert(!DebugAssertMutuallyRecursive, nameof(DebugAssertMutuallyRecursive));
+        DebugAssertMutuallyRecursive = Constants.KDebugMode;
         overrideAction.UpdateCallingAction(DefaultAction);
         object? returnValue = overrideAction.InvokeObject(intent, context);
         overrideAction.UpdateCallingAction(null);
+        DebugAssertMutuallyRecursive = false;
         return returnValue;
     }
 
@@ -1046,15 +1113,27 @@ internal abstract class OverridableActionBase<TIntent> : ContextAction<TIntent>
         FlutterAction? overrideAction = declareDependency
             ? Actions.MaybeFindDependingOn(LookupContext, intentType)
             : Actions.MaybeFindWithoutDependingOn(LookupContext, intentType);
-        return ReferenceEquals(overrideAction, this) ? null : overrideAction;
+        DebugAssertions.Assert(!ReferenceEquals(overrideAction, this));
+        return overrideAction;
     }
 
     private bool IsOverrideActionEnabled(FlutterAction overrideAction)
     {
+        DebugAssertions.Assert(
+            !_debugAssertIsActionEnabledMutuallyRecursive,
+            nameof(_debugAssertIsActionEnabledMutuallyRecursive));
+        _debugAssertIsActionEnabledMutuallyRecursive = Constants.KDebugMode;
         overrideAction.UpdateCallingAction(DefaultAction);
         bool isOverrideEnabled = overrideAction.IsActionEnabledObject;
         overrideAction.UpdateCallingAction(null);
+        _debugAssertIsActionEnabledMutuallyRecursive = false;
         return isOverrideEnabled;
+    }
+
+    public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+    {
+        base.DebugFillProperties(properties);
+        properties.Add(new DiagnosticsProperty<FlutterAction<TIntent>>("defaultAction", DefaultAction));
     }
 }
 
@@ -1095,14 +1174,20 @@ internal sealed class OverridableContextAction<TIntent> : OverridableActionBase<
         TIntent intent,
         BuildContext? context)
     {
+        DebugAssertions.Assert(context != null);
+        DebugAssertions.Assert(!DebugAssertMutuallyRecursive, nameof(DebugAssertMutuallyRecursive));
+        DebugAssertMutuallyRecursive = Constants.KDebugMode;
+        overrideAction.DebugCanHandleIntent(intent.GetType());
+
         // Wrap the default action together with the calling context, in case overrideAction is
         // not a ContextAction and so has no access to the calling BuildContext.
         var wrappedDefault = new ContextActionToActionAdapter<TIntent>(
-            context ?? throw new ArgumentNullException(nameof(context)),
+            context!,
             DefaultContextAction);
         overrideAction.UpdateCallingAction(wrappedDefault);
         object? returnValue = overrideAction.InvokeObject(intent, context);
         overrideAction.UpdateCallingAction(null);
+        DebugAssertMutuallyRecursive = false;
         return returnValue;
     }
 

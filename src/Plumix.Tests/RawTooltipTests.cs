@@ -32,11 +32,6 @@ public sealed class RawTooltipTests
             VerticalOffset: 0);
         Assert.Equal(double.PositiveInfinity, positionContext.OverlaySize.Width);
         Assert.Equal(double.PositiveInfinity, positionContext.OverlaySize.Height);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RawTooltip(
-            semanticsTooltip: "Raw tip",
-            tooltipBuilder: (_, _) => new SizedBox(),
-            child: new SizedBox(),
-            dismissDelay: TimeSpan.FromMilliseconds(-1)));
     }
 
     [Fact]

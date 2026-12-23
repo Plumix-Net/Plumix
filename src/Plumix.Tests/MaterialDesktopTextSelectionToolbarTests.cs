@@ -622,7 +622,7 @@ public sealed class MaterialDesktopTextSelectionToolbarTests : IDisposable
                             DefaultMaterialLocalizations.Delegate,
                             DefaultCupertinoLocalizations.Delegate,
                         ],
-                        child: new Directionality(TextDirection.Ltr, child)))));
+                        child: new Directionality(TextDirection.Ltr, Overlay.Wrap(child))))));
     }
 
     private static SemanticsNode? FindSemantics(SemanticsNode? node, Func<SemanticsNode, bool> predicate)

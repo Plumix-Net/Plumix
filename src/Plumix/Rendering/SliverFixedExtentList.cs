@@ -275,7 +275,7 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
         if (trailingChildWithLayout is null)
         {
             RenderBox first = FirstChild!;
-            first.Layout(ChildConstraintsForIndex(constraints, IndexOf(first)), parentUsesSize: true);
+            first.Layout(ChildConstraintsForIndex(constraints, IndexOf(first)));
             SetChildGeometry(first, IndexToLayoutOffset(DeprecatedExtraItemExtent, firstIndex));
             trailingChildWithLayout = first;
         }
@@ -298,7 +298,7 @@ public abstract class RenderSliverFixedExtentBoxAdaptor : RenderSliverMultiBoxAd
             }
             else
             {
-                child.Layout(ChildConstraintsForIndex(constraints, index), parentUsesSize: true);
+                child.Layout(ChildConstraintsForIndex(constraints, index));
             }
 
             trailingChildWithLayout = child;

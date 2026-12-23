@@ -37,7 +37,7 @@ public sealed class MaterialAutocompleteTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructors_ExposeFlutterDefaultsAndValidateSplitFieldContract()
     {
         Func<TextEditingValue, IEnumerable<string>> optionsBuilder = value => Options;
@@ -47,15 +47,15 @@ public sealed class MaterialAutocompleteTests : IDisposable
         Assert.NotNull(autocomplete.FieldViewBuilder);
         Assert.Equal("value", autocomplete.DisplayStringForOption("value"));
 
-        Assert.Throws<ArgumentException>(() => new RawAutocomplete<string>(
+        Assert.Throws<AssertionError>(() => new RawAutocomplete<string>(
             optionsViewBuilder: (_, _, _) => new SizedBox(),
             optionsBuilder: optionsBuilder));
-        Assert.Throws<ArgumentException>(() => new RawAutocomplete<string>(
+        Assert.Throws<AssertionError>(() => new RawAutocomplete<string>(
             optionsViewBuilder: (_, _, _) => new SizedBox(),
             optionsBuilder: optionsBuilder,
             fieldViewBuilder: (_, _, _, _) => new SizedBox(),
             focusNode: new FocusNode()));
-        Assert.Throws<ArgumentException>(() => new RawAutocomplete<string>(
+        Assert.Throws<AssertionError>(() => new RawAutocomplete<string>(
             optionsViewBuilder: (_, _, _) => new SizedBox(),
             optionsBuilder: optionsBuilder,
             fieldViewBuilder: (_, _, _, _) => new SizedBox(),
@@ -110,7 +110,7 @@ public sealed class MaterialAutocompleteTests : IDisposable
                 optionsBuilder: value => Options,
                 textEditingController: controller,
                 focusNode: focusNode,
-                fieldViewBuilder: (_, _, _, _) => new Text("custom-field"),
+                fieldViewBuilder: (_, _, node, _) => new Focus(focusNode: node, child: new Text("custom-field")),
                 optionsViewBuilder: (_, _, options) => new Text($"custom-options:{options.Count()}"))))));
         harness.Pump(new Size(480, 320));
 
@@ -121,9 +121,9 @@ public sealed class MaterialAutocompleteTests : IDisposable
         Assert.Same(focusNode, raw.FocusNode);
         Assert.Equal(OptionsViewOpenDirection.Down, raw.OptionsViewOpenDirection);
 
-        // The custom field view never attaches the node, so it needs an explicit parent before it
-        // can take focus (Dart defers `requestFocus()` on an unparented node until it is reparented).
-        FocusManager.Instance.RequestFocus(focusNode);
+        // The options are computed when the controller changes, which this field never does by itself.
+        focusNode.RequestFocus();
+        controller.Text = "a";
         harness.Pump(new Size(480, 320));
         Assert.NotNull(FindParagraph(harness.RenderView, "custom-options:6"));
     }
@@ -514,11 +514,8 @@ public sealed class MaterialAutocompleteTests : IDisposable
         var controller = new TextEditingController();
         var focusNode = new FocusNode();
         int dismissals = 0;
-        Widget navigator = new Navigator(new BuilderPageRoute(_ => new Autocomplete<string>(
-            optionsBuilder: value => Options,
-            textEditingController: controller,
-            focusNode: focusNode)));
-        navigator = new Actions(
+        // The route has its own (disabled) DismissIntent action, so the outer handler sits inside of it.
+        Widget navigator = new Navigator(new BuilderPageRoute(_ => new Actions(
             new Dictionary<Type, FlutterAction>
             {
                 [typeof(DismissIntent)] = new CallbackAction<DismissIntent>(_ =>
@@ -527,7 +524,11 @@ public sealed class MaterialAutocompleteTests : IDisposable
                     return null;
                 }),
             },
-            navigator);
+            new Autocomplete<string>(
+                optionsBuilder: value => Options,
+                textEditingController: controller,
+                focusNode: focusNode))));
+        navigator = new Shortcuts(shortcuts: WidgetsApp.DefaultShortcuts, child: navigator);
         using var harness = new WidgetRenderHarness(Wrap(navigator));
         harness.Pump(new Size(480, 320));
         focusNode.RequestFocus();

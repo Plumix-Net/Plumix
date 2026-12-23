@@ -325,7 +325,7 @@ public sealed class MaterialTextSelectionControlsTests : IDisposable
                 new MediaQueryData(),
                 new Directionality(
                     TextDirection.Ltr,
-                    new Builder(context => MaterialTextSelectionControls.Instance.BuildToolbar(
+                    Overlay.Wrap(new Builder(context => MaterialTextSelectionControls.Instance.BuildToolbar(
                         context,
                         globalEditableRegion: Rect.FromLTWH(10, 40, 200, 60),
                         textLineHeight: 14,
@@ -337,7 +337,7 @@ public sealed class MaterialTextSelectionControlsTests : IDisposable
                         ],
                         @delegate: @delegate,
                         clipboardStatus: clipboardStatus,
-                        lastSecondaryTapDownPosition: null))))));
+                        lastSecondaryTapDownPosition: null)))))));
 #pragma warning restore CS0618
     }
 

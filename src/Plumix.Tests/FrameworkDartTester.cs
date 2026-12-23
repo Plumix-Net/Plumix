@@ -30,6 +30,7 @@ internal sealed partial class FrameworkDartTester : IDisposable
     private readonly BuildOwner _owner = TestBuildOwner.Create();
     private readonly FlutterExceptionHandler? _previousOnError;
     private readonly List<FlutterErrorDetails> _unexpected = [];
+    private readonly Stack<Action> _tearDowns = [];
     private readonly Action _drawFrame;
     private FlutterErrorDetails? _pending;
     private TimeSpan _clock;
@@ -77,6 +78,8 @@ internal sealed partial class FrameworkDartTester : IDisposable
         // flutter_test's postTest ends every test with ServicesBinding.resetInternalState: no lifecycle
         // state and frames enabled. A host detached by an earlier test must not disable this one's frames.
         SchedulerBinding.Instance.ResetInternalState();
+        // AutomatedTestWidgetsFlutterBinding.runTest gives every test its own semantics ids from 1.
+        SemanticsNode.DebugResetSemanticsIdCounter();
         WidgetsBinding.Instance.ResetLifecycleStateForTests();
         _timers = fakeGestureTimers ? new FakeGestureTimers() : null;
         Size size = logicalSize ?? new Size(800, 600);
@@ -382,6 +385,20 @@ internal sealed partial class FrameworkDartTester : IDisposable
     public static string IgnoringHashCodes(string value) => Regex.Replace(value, "#[0-9a-fA-F]{5}", "#00000");
 
     /// <summary>
+    /// flutter_test's <c>addTearDown</c>: runs <paramref name="tearDown"/> once the tree is replaced, the last
+    /// one added first.
+    /// </summary>
+    public void AddTearDown(Action tearDown) => _tearDowns.Push(tearDown);
+
+    private void RunTearDowns()
+    {
+        while (_tearDowns.TryPop(out Action? tearDown))
+        {
+            tearDown();
+        }
+    }
+
+    /// <summary>
     /// Ends the test the way <c>TestWidgetsFlutterBinding</c> does: the tree is replaced and unmounted,
     /// then an exception that was reported and never taken fails the test, and so does a timer still
     /// pending on the fake clock (<c>AutomatedTestWidgetsFlutterBinding._verifyInvariants</c>).
@@ -404,7 +421,6 @@ internal sealed partial class FrameworkDartTester : IDisposable
             try
             {
                 PumpWidget(new SizedBox(key: new UniqueKey()));
-                _root.UnmountRoot();
                 EventLoop.FlushMicrotasks();
             }
             catch (Exception)
@@ -412,7 +428,27 @@ internal sealed partial class FrameworkDartTester : IDisposable
                 // Teardown of a deliberately broken tree may fail; the test's own assertions already ran.
             }
 
+            // As in Dart, the view outlives the tear-downs, which may still send pointer events to it.
+            bool hasTearDowns = _tearDowns.Count > 0;
             pendingTimers = _timers?.PendingTimers ?? [];
+            try
+            {
+                RunTearDowns();
+            }
+            finally
+            {
+                try
+                {
+                    _root.UnmountRoot();
+                    EventLoop.FlushMicrotasks();
+                }
+                catch (Exception)
+                {
+                    // As above.
+                }
+            }
+
+            pendingTimers = hasTearDowns ? pendingTimers : _timers?.PendingTimers ?? [];
         }
         finally
         {

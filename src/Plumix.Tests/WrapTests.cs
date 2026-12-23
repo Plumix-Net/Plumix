@@ -16,6 +16,7 @@ public sealed class WrapTests
         var wrap = new RenderWrap(
             spacing: 10,
             runSpacing: 5,
+            textDirection: TextDirection.Ltr,
             alignment: WrapAlignment.Center,
             runAlignment: WrapAlignment.Center);
         wrap.AddAll([first, second, third]);

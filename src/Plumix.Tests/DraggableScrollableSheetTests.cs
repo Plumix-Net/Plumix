@@ -34,24 +34,24 @@ public sealed class DraggableScrollableSheetTests
         Assert.True(sheet.ShouldCloseOnMinExtent);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(-0.1, 0.5, 1.0)] // minChildSize < 0
     [InlineData(0.25, 0.5, 1.1)] // maxChildSize > 1
     [InlineData(0.6, 0.5, 1.0)] // minChildSize > initialChildSize
     [InlineData(0.25, 0.9, 0.8)] // initialChildSize > maxChildSize
     public void Constructor_RejectsOutOfOrderSizes(double minSize, double initialSize, double maxSize)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DraggableScrollableSheet(
+        Assert.Throws<AssertionError>(() => new DraggableScrollableSheet(
             builder: (_, _) => new SizedBox(),
             minChildSize: minSize,
             initialChildSize: initialSize,
             maxChildSize: maxSize));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RejectsNonPositiveSnapAnimationDuration()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DraggableScrollableSheet(
+        Assert.Throws<AssertionError>(() => new DraggableScrollableSheet(
             builder: (_, _) => new SizedBox(),
             snapAnimationDuration: TimeSpan.Zero));
     }
@@ -78,7 +78,7 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(150.0, collapsed.SheetBoxHeight(), 3);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(0.6)]
     [InlineData(1.0)]
     public void Drag_MovesTheSheetByTheDraggedPixelsForAnyMaxChildSize(double maxChildSize)
@@ -195,20 +195,20 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(new[] { 0.25, 0.5, 1.0 }, harness.Extent.SnapSizes);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     [InlineData(new[] { 0.9 })] // above maxChildSize
     [InlineData(new[] { 0.1 })] // below minChildSize
     [InlineData(new[] { 0.6, 0.6, 0.8 })] // not strictly ascending
     public void SnapSizes_InvalidTargetsThrow(double[] snapSizes)
     {
-        BuildErrors.Throws<ArgumentOutOfRangeException>(() =>
+        BuildErrors.Throws<AssertionError>(() =>
             new SheetHarness(snap: true, snapSizes: snapSizes, maxChildSize: 0.8).Dispose());
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SnapSizes_ErrorMessagePointsAtTheInvalidEntry()
     {
-        var error = BuildErrors.Throws<ArgumentOutOfRangeException>(() =>
+        var error = BuildErrors.Throws<AssertionError>(() =>
             new SheetHarness(snap: true, snapSizes: [0.5, 0.4], maxChildSize: 1.0).Dispose());
 
         Assert.Contains(">>> 0.4 <<<", error.Message, StringComparison.Ordinal);
@@ -362,12 +362,12 @@ public sealed class DraggableScrollableSheetTests
         Assert.Empty(harness.Notifications);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Notification_RejectsExtentsOutsideTheReportedRange()
     {
         using var harness = new SheetHarness();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DraggableScrollableNotification(
+        Assert.Throws<AssertionError>(() => new DraggableScrollableNotification(
             extent: 1.2,
             minExtent: 0.25,
             maxExtent: 1.0,
@@ -377,18 +377,18 @@ public sealed class DraggableScrollableSheetTests
 
     // ---------- Controller ----------
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_IsNotAttachedBeforeTheSheetIsMounted()
     {
         var controller = new DraggableScrollableController();
 
         Assert.False(controller.IsAttached);
-        Assert.Throws<InvalidOperationException>(() => controller.Size);
-        Assert.Throws<InvalidOperationException>(() => controller.Pixels);
-        Assert.Throws<InvalidOperationException>(() => controller.JumpTo(0.5));
-        Assert.Throws<InvalidOperationException>(() => controller.PixelsToSize(0));
-        Assert.Throws<InvalidOperationException>(() => controller.SizeToPixels(0));
-        Assert.Throws<InvalidOperationException>(() => controller.Reset());
+        Assert.Throws<AssertionError>(() => controller.Size);
+        Assert.Throws<AssertionError>(() => controller.Pixels);
+        Assert.Throws<AssertionError>(() => controller.JumpTo(0.5));
+        Assert.Throws<AssertionError>(() => controller.PixelsToSize(0));
+        Assert.Throws<AssertionError>(() => controller.SizeToPixels(0));
+        Assert.Throws<AssertionError>(() => controller.Reset());
     }
 
     [Fact]
@@ -416,18 +416,18 @@ public sealed class DraggableScrollableSheetTests
         Assert.Equal(0.25, harness.Controller.Size, 6);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_RejectsSizesOutsideTheUnitRangeAndAZeroDuration()
     {
         using var harness = new SheetHarness();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => harness.Controller.JumpTo(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => harness.Controller.JumpTo(1.1));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(() => harness.Controller.JumpTo(-1));
+        Assert.Throws<AssertionError>(() => harness.Controller.JumpTo(1.1));
+        Assert.Throws<AssertionError>(
             () => harness.Controller.AnimateTo(-1, TimeSpan.FromMilliseconds(100), Curves.Linear));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => harness.Controller.AnimateTo(1.1, TimeSpan.FromMilliseconds(100), Curves.Linear));
-        Assert.Throws<ArgumentOutOfRangeException>(
+        Assert.Throws<AssertionError>(
             () => harness.Controller.AnimateTo(0.5, TimeSpan.Zero, Curves.Linear));
     }
 
@@ -569,12 +569,12 @@ public sealed class DraggableScrollableSheetTests
         Assert.False(controller.IsAttached);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Controller_CannotBeAttachedToTwoSheetsAtOnce()
     {
         using var harness = new SheetHarness();
 
-        BuildErrors.Throws<InvalidOperationException>(() =>
+        BuildErrors.Throws<AssertionError>(() =>
             new SheetHarness(controller: harness.Controller).Dispose());
     }
 

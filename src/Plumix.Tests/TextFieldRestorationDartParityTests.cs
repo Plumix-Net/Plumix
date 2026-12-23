@@ -287,31 +287,34 @@ public sealed class TextFieldRestorationDartParityTests : IDisposable
     public void CupertinoField_NonemptyOwnedControllerKeepsStateAliveUntilClearedOrDeactivated()
     {
         using var tester = new FrameworkDartTester();
-        var handles = new List<KeepAliveHandle>();
+        var handles = new List<IListenable>();
+        var released = new HashSet<IListenable>();
         tester.PumpWidget(Wrap(new NotificationListener<KeepAliveNotification>(
             onNotification: notification =>
             {
-                handles.Add(notification.Handle);
+                IListenable handle = notification.Handle;
+                handles.Add(handle);
+                handle.AddListener(() => released.Add(handle));
                 return true;
             },
             child: Field(1))));
         tester.PumpAndSettle();
         Assert.Empty(handles);
         Editor(tester).Controller.Text = "keep";
-        Assert.False(Assert.Single(handles).IsReleased);
+        Assert.DoesNotContain(Assert.Single(handles), released);
         Editor(tester).Controller.Clear();
-        Assert.True(handles[0].IsReleased);
+        Assert.Contains(handles[0], released);
         Editor(tester).Controller.Text = "again";
         Assert.Equal(2, handles.Count);
-        Assert.False(handles[1].IsReleased);
+        Assert.DoesNotContain(handles[1], released);
         tester.PumpAndSettle();
         tester.RestartAndRestore();
         tester.PumpAndSettle();
-        Assert.True(handles[1].IsReleased);
+        Assert.Contains(handles[1], released);
         Assert.Equal(3, handles.Count);
-        Assert.False(handles[2].IsReleased);
+        Assert.DoesNotContain(handles[2], released);
         tester.PumpWidget(new SizedBox());
-        Assert.True(handles[2].IsReleased);
+        Assert.Contains(handles[2], released);
         Assert.Null(tester.TakeException());
     }
 

@@ -950,7 +950,7 @@ public sealed class MaterialChipTests : IDisposable
                 new Theme(
                     theme,
                     new global::Plumix.Material.Material(
-                        child: new Align(alignment: Alignment.Center, child: child)))));
+                        child: Overlay.Wrap(new Align(alignment: Alignment.Center, child: child))))));
         return MaterialLocalizationsTesting.Localized(result, localizations);
     }
 

@@ -1,3 +1,5 @@
+using Plumix.Rendering;
+using Plumix.Widgets;
 
 namespace Plumix.UI;
 
@@ -16,10 +18,7 @@ public sealed record PredictiveBackEvent
         SwipeEdge swipeEdge,
         Offset? touchOffset = null)
     {
-        if (!double.IsFinite(progress) || progress is < 0.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(progress));
-        }
+        DebugAssertions.Assert(progress is >= 0.0 and <= 1.0, "progress >= 0.0 && progress <= 1.0");
 
         Progress = progress;
         SwipeEdge = swipeEdge;
@@ -40,6 +39,9 @@ public sealed record PredictiveBackEvent
         ArgumentNullException.ThrowIfNull(map);
         double progress = Convert.ToDouble(map["progress"]);
         int edge = Convert.ToInt32(map["swipeEdge"]);
+        ArgumentOutOfRangeException.ThrowIfNegative(edge, "swipeEdge");
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(edge, (int)SwipeEdge.Right, "swipeEdge");
+        var swipeEdge = (SwipeEdge)edge;
         Offset? touchOffset = null;
         if (map.TryGetValue("touchOffset", out object? rawTouchOffset)
             && rawTouchOffset is IReadOnlyList<object?> values
@@ -50,7 +52,12 @@ public sealed record PredictiveBackEvent
 
         return new PredictiveBackEvent(
             progress,
-            edge == 1 ? SwipeEdge.Right : SwipeEdge.Left,
+            swipeEdge,
             touchOffset);
     }
+
+    public override string ToString() =>
+        $"PredictiveBackEvent{{touchOffset: {TouchOffset?.ToString() ?? "null"}, "
+        + $"progress: {DartFormat.Number(Progress)}, "
+        + $"swipeEdge: SwipeEdge.{(SwipeEdge == SwipeEdge.Left ? "left" : "right")}}}";
 }

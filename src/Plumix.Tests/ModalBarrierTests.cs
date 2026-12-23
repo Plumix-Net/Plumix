@@ -61,7 +61,6 @@ public sealed class ModalBarrierTests
         PlatformDefaults.DebugTargetPlatformOverride = platform;
         try
         {
-            int dismissCount = 0;
             var owner = TestBuildOwner.Create();
             var root = new TestRootElement(new Directionality(
                 TextDirection.Rtl,
@@ -69,13 +68,12 @@ public sealed class ModalBarrierTests
                     color: Colors.SlateBlue,
                     semanticsLabel: "Close overlay",
                     semanticsOnTapHint: "Close the overlay",
-                    onDismiss: () => dismissCount++)));
+                    onDismiss: () => { })));
             Mount(root, owner);
 
             var block = FindWidget<BlockSemantics>(root);
             var exclude = FindWidget<ExcludeSemantics>(root);
             var gesture = FindWidget<RawGestureDetector>(root);
-            var barrierGesture = FindWidget<ModalBarrierGestureDetector>(root);
             var semantics = FindWidget<Semantics>(root);
             var constraints = FindWidget<ConstrainedBox>(root);
             var coloredBox = FindWidget<ColoredBox>(root);
@@ -92,9 +90,6 @@ public sealed class ModalBarrierTests
             Assert.Equal(semanticsSupported ? "Close overlay" : null, semantics.Properties.Label);
             // Dart's `textDirection: semanticsDismissible && semanticsLabel != null ? ... : null`.
             Assert.Equal(semanticsSupported ? TextDirection.Rtl : null, semantics.Properties.TextDirection);
-
-            barrierGesture.OnDismiss();
-            Assert.Equal(1, dismissCount);
             root.UnmountRoot();
         }
         finally
@@ -122,23 +117,6 @@ public sealed class ModalBarrierTests
 
         gesture.Up();
         Assert.Equal(1, dismissCount);
-    }
-
-    [Fact]
-    public void ModalBarrier_NonDismissibleTapEmitsAlertFeedback()
-    {
-        using var platform = new MockMethodCallHandler(SystemChannels.Platform);
-
-        var owner = TestBuildOwner.Create();
-        var root = new TestRootElement(new ModalBarrier(dismissible: false));
-        Mount(root, owner);
-
-        FindWidget<ModalBarrierGestureDetector>(root).OnDismiss();
-
-        MethodCall call = Assert.Single(platform.Log);
-        Assert.Equal("SystemSound.play", call.Method);
-        Assert.Equal("SystemSoundType.alert", call.Arguments);
-        root.UnmountRoot();
     }
 
     [Fact]

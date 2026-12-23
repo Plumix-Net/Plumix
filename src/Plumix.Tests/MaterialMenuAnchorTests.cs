@@ -93,15 +93,15 @@ public sealed class MaterialMenuAnchorTests
         }
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void MenuController_UnattachedOperationsMatchFlutterContract()
     {
         var controller = new MenuController();
 
         Assert.False(controller.IsOpen);
         controller.Close();
-        Assert.Throws<InvalidOperationException>(() => controller.Open(new Offset(12.0, 24.0)));
-        Assert.Throws<InvalidOperationException>(controller.CloseChildren);
+        Assert.Throws<AssertionError>(() => controller.Open(new Offset(12.0, 24.0)));
+        Assert.Throws<AssertionError>(controller.CloseChildren);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class MaterialMenuAnchorTests
         Assert.Equal(600.0, customPadding.MaxHeight);
     }
 
-    [Theory]
+    [DebugOnlyTheory]
     // Flutter's "menu alignment and offset in LTR": anchor (328, 14, 472, 62), menu 274 x 112.
     [InlineData(-1.0, 1.0, 328.0, 62.0)]
     [InlineData(-1.0, -1.0, 328.0, 14.0)]

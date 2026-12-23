@@ -122,7 +122,7 @@ public readonly record struct AlignmentGeometry
     /// </summary>
     internal bool IsDirectional { get; }
 
-    private bool IsMixed { get; }
+    internal bool IsMixed { get; }
 
     /// <summary>
     /// Whether resolving this value needs a text direction, mirroring the assert Dart's

@@ -92,9 +92,10 @@ internal sealed partial class FrameworkDartTester
     public TestGesture StartGesture(
         Offset downLocation,
         PointerDeviceKind kind,
-        PointerButtons buttons = PointerButtons.Primary)
+        PointerButtons buttons = PointerButtons.Primary,
+        int? pointer = null)
     {
-        TestGesture gesture = CreateGesture(kind, buttons);
+        TestGesture gesture = CreateGesture(kind, buttons, pointer);
         if (kind == PointerDeviceKind.Trackpad)
         {
             gesture.PanZoomStart(downLocation);

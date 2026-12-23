@@ -111,7 +111,7 @@ public sealed class SliverGroupTests
         Assert.Equal(new Offset(100, -30), ((SliverPhysicalParentData)longChild.parentData!).PaintOffset);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RenderSliverCrossAxisGroup_RejectsConstrainedChildrenThatExhaustExtent()
     {
         using var renderErrors = RenderErrorRethrowScope.Enter();
@@ -123,7 +123,7 @@ public sealed class SliverGroupTests
         ((SliverPhysicalParentData)first.parentData!).CrossAxisFlex = 0;
         ((SliverPhysicalParentData)second.parentData!).CrossAxisFlex = 0;
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<FlutterError>(() =>
             group.Layout(CreateConstraints(crossAxisExtent: 100), parentUsesSize: true));
     }
 

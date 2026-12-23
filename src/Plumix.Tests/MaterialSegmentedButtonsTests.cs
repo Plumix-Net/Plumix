@@ -684,7 +684,7 @@ public sealed class MaterialSegmentedButtonsTests
                 new MediaQueryData(Size: new Size(360, 220)),
                 new Theme(
                     theme,
-                    new Align(alignment: Alignment.TopLeft, child: child))));
+                    Overlay.Wrap(new Align(alignment: Alignment.TopLeft, child: child)))));
 
     private static void Tap(RenderView view, Offset point, int pointer)
     {

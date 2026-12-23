@@ -7,8 +7,6 @@ namespace Plumix.Widgets;
 
 // Dart parity source: flutter/packages/flutter/lib/src/widgets/overlay.dart
 
-public delegate Widget OverlayWidgetBuilder(BuildContext context);
-
 public delegate Widget OverlayChildLayoutBuilder(
     BuildContext context,
     OverlayChildLayoutInfo info);
@@ -37,14 +35,14 @@ public class OverlayPortalController
 
     public string? DebugLabel { get; }
 
-    public bool IsShowing => _attachTarget?.ZOrderIndex is not null || _zOrderIndex is not null;
+    public bool IsShowing => _attachTarget is { } state ? state.ZOrderIndex is not null : _zOrderIndex is not null;
 
     public void Show()
     {
         long zOrderIndex = Interlocked.Increment(ref _wallTime);
-        if (_attachTarget is not null)
+        if (_attachTarget is { } state)
         {
-            _attachTarget.Show(zOrderIndex);
+            state.Show(zOrderIndex);
         }
         else
         {
@@ -54,12 +52,13 @@ public class OverlayPortalController
 
     public void Hide()
     {
-        if (_attachTarget is not null)
+        if (_attachTarget is { } state)
         {
-            _attachTarget.Hide();
+            state.Hide();
         }
         else
         {
+            DebugAssertions.Assert(_zOrderIndex is not null);
             _zOrderIndex = null;
         }
     }
@@ -92,10 +91,12 @@ public class OverlayPortalController
 
     internal void Attach(OverlayPortalState state)
     {
-        if (_attachTarget is { Mounted: true } && !ReferenceEquals(_attachTarget, state))
+        if (Constants.KDebugMode
+            && !ReferenceEquals(_attachTarget, state)
+            && _attachTarget is { Mounted: true, Context: Element { DebugIsActive: true } })
         {
-            throw new InvalidOperationException(
-                $"{this} is already attached to another active OverlayPortal.");
+            throw new AssertionError(
+                $"Failed to attach {this} to {state}. It is already attached to {_attachTarget}.");
         }
 
         _attachTarget = state;
@@ -266,6 +267,9 @@ internal sealed class OverlayPortalState : State<OverlayPortal>
 
     internal void Show(long zOrderIndex)
     {
+        DebugAssertions.Assert(
+            SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks,
+            "OverlayPortalController.show() should not be called during build.");
         SetState(() => _zOrderIndex = zOrderIndex);
         _locationCache?.DebugMarkLocationInvalid();
         _locationCache = null;
@@ -273,6 +277,7 @@ internal sealed class OverlayPortalState : State<OverlayPortal>
 
     internal void Hide()
     {
+        DebugAssertions.Assert(SchedulerBinding.Instance.SchedulerPhase != SchedulerPhase.PersistentCallbacks);
         SetState(() => _zOrderIndex = null);
         _locationCache?.DebugMarkLocationInvalid();
         _locationCache = null;
@@ -333,7 +338,7 @@ internal sealed class OverlayPortalState : State<OverlayPortal>
         Widget child)
     {
         MediaQueryData? portalData = MediaQuery.MaybeOf(portalContext);
-        MediaQueryData? overlayData = overlayContext.GetInheritedWidgetOfExactType<MediaQuery>()?.Data;
+        MediaQueryData? overlayData = MediaQuery.MaybeOf(overlayContext);
         if (portalData is null || overlayData is null)
         {
             return child;
@@ -591,17 +596,17 @@ internal sealed class OverlayEntryLocationList
     internal bool Contains(OverlayEntryLocation entry) => ReferenceEquals(entry.List, this);
 }
 
+/// <summary>A place in an <see cref="Overlay"/> that can contain a widget.</summary>
 public class OverlayEntry : IListenable, IDisposable
 {
     private OverlayState? _overlay;
-    private bool _disposed;
+    private bool _disposedByOwner;
     private bool _opaque;
     private bool _maintainState;
-    private OverlayEntryWidgetState? _widgetState;
-    private readonly List<Action> _listeners = [];
+    private ValueNotifier<OverlayEntryWidgetState?>? _overlayEntryStateNotifier = new(null);
 
     public OverlayEntry(
-        OverlayWidgetBuilder builder,
+        WidgetBuilder builder,
         bool opaque = false,
         bool maintainState = false,
         bool canSizeOverlay = false)
@@ -616,23 +621,21 @@ public class OverlayEntry : IListenable, IDisposable
         }
     }
 
-    public OverlayWidgetBuilder Builder { get; }
+    public WidgetBuilder Builder { get; }
 
     public bool Opaque
     {
         get => _opaque;
         set
         {
-            ThrowIfDisposed();
+            DebugAssertions.Assert(!_disposedByOwner);
             if (_opaque == value)
             {
                 return;
             }
 
-            // Settable before insertion: a route stamps its opacity while installing, before the navigator
-            // hands its entries to the overlay.
             _opaque = value;
-            _overlay?.MarkDirty();
+            _overlay?.DidChangeEntryOpacity();
         }
     }
 
@@ -641,44 +644,49 @@ public class OverlayEntry : IListenable, IDisposable
         get => _maintainState;
         set
         {
-            ThrowIfDisposed();
+            DebugAssertions.Assert(!_disposedByOwner);
             if (_maintainState == value)
             {
                 return;
             }
 
-            RequireOverlay();
             _maintainState = value;
-            _overlay!.MarkDirty();
+            DebugAssertions.Assert(_overlay is not null);
+            _overlay!.DidChangeEntryOpacity();
         }
     }
 
     public bool CanSizeOverlay { get; }
 
-    public bool Mounted => _widgetState is not null;
+    public bool Mounted => _overlayEntryStateNotifier?.Value is not null;
 
     /// <summary>The state of the widget built for this entry, and the owner of the sorted list of
     /// overlay children hosted on it.</summary>
-    /// <remarks>Flutter's <c>OverlayEntry._overlayEntryStateNotifier</c>.</remarks>
-    internal OverlayEntryWidgetState? WidgetState => _widgetState;
+    internal OverlayEntryWidgetState? WidgetState => _overlayEntryStateNotifier?.Value;
 
-    /// <summary>Whether this entry currently belongs to an overlay.</summary>
-    internal bool IsInserted => _overlay is not null;
-
-    internal OverlayState? Owner => _overlay;
-
-    internal event Action? Changed;
-
-    public void MarkNeedsBuild()
+    /// <remarks>Flutter's <c>OverlayEntry._overlay</c>.</remarks>
+    internal OverlayState? Owner
     {
-        ThrowIfDisposed();
-        Changed?.Invoke();
+        get => _overlay;
+        set => _overlay = value;
     }
+
+    /// <remarks>Flutter's <c>OverlayEntry._key</c>: it lets the entry's widget keep its state when the
+    /// entry moves to another overlay.</remarks>
+    internal LabeledGlobalKey<OverlayEntryWidgetState> Key { get; } = new(null);
+
+    public void AddListener(Action listener)
+    {
+        DebugAssertions.Assert(!_disposedByOwner);
+        _overlayEntryStateNotifier?.AddListener(listener);
+    }
+
+    public void RemoveListener(Action listener) => _overlayEntryStateNotifier?.RemoveListener(listener);
 
     public void Remove()
     {
-        ThrowIfDisposed();
-        RequireOverlay();
+        DebugAssertions.Assert(_overlay is not null, "An OverlayEntry should be removed only once.");
+        DebugAssertions.Assert(!_disposedByOwner);
         OverlayState overlay = _overlay!;
         _overlay = null;
         if (!overlay.Mounted)
@@ -689,93 +697,58 @@ public class OverlayEntry : IListenable, IDisposable
         overlay.Remove(this);
     }
 
-    public void AddListener(Action listener)
+    public void MarkNeedsBuild()
     {
-        ThrowIfDisposed();
-        ArgumentNullException.ThrowIfNull(listener);
-        _listeners.Add(listener);
-    }
-
-    public void RemoveListener(Action listener)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _listeners.Remove(listener);
+        DebugAssertions.Assert(!_disposedByOwner);
+        Key.CurrentState?.MarkNeedsBuild();
     }
 
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        if (_overlay is not null)
-        {
-            throw new InvalidOperationException("An OverlayEntry must be removed before it is disposed.");
-        }
-
+        DebugAssertions.Assert(!_disposedByOwner);
+        DebugAssertions.Assert(
+            _overlay is null,
+            "An OverlayEntry must first be removed from the Overlay before dispose is called.");
         if (Constants.KDebugMode)
         {
             FoundationDebug.DebugMaybeDispatchDisposed(this);
         }
-        _disposed = true;
+
+        _disposedByOwner = true;
         if (!Mounted)
         {
-            ReleaseListeners();
+            // If we're still mounted when disposed, then this will be disposed in
+            // DidUnmount, to allow notifications to occur until the entry is
+            // unmounted.
+            DisposeNotifier();
         }
     }
 
-    internal void Attach(OverlayState overlay)
-    {
-        ThrowIfDisposed();
-        if (_overlay is not null)
-        {
-            throw new InvalidOperationException("The OverlayEntry is already present in an Overlay.");
-        }
-
-        _overlay = overlay;
-    }
+    public override string ToString() =>
+        $"{Diagnostics.DescribeIdentity(this)}(opaque: {Diagnostics.DescribeValue(Opaque)}; "
+        + $"maintainState: {Diagnostics.DescribeValue(MaintainState)}){(_disposedByOwner ? "(DISPOSED)" : "")}";
 
     internal void SetWidgetState(OverlayEntryWidgetState? state)
     {
-        if (ReferenceEquals(_widgetState, state))
+        if (_overlayEntryStateNotifier is { } notifier)
         {
-            return;
-        }
-
-        _widgetState = state;
-        foreach (Action listener in _listeners.ToArray())
-        {
-            listener();
-        }
-
-        if (state is null && _disposed)
-        {
-            ReleaseListeners();
+            notifier.Value = state;
         }
     }
 
-    private void RequireOverlay()
+    internal void DidUnmount()
     {
-        if (_overlay is null)
+        DebugAssertions.Assert(!Mounted);
+        if (_disposedByOwner)
         {
-            throw new InvalidOperationException("The OverlayEntry is not present in an Overlay.");
+            DisposeNotifier();
         }
     }
 
-    private void ReleaseListeners()
+    private void DisposeNotifier()
     {
-        Changed = null;
-        _listeners.Clear();
-    }
-
-    private void ThrowIfDisposed()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        _overlayEntryStateNotifier?.Dispose();
+        _overlayEntryStateNotifier = null;
     }
 }
 
@@ -788,11 +761,6 @@ public class Overlay : StatefulWidget
         Key? key = null) : base(key)
     {
         InitialEntries = initialEntries ?? [];
-        if (InitialEntries.Count != InitialEntries.Distinct().Count())
-        {
-            throw new ArgumentException("Overlay initial entries must be unique.", nameof(initialEntries));
-        }
-
         ClipBehavior = clipBehavior;
         AlwaysSizeToContent = alwaysSizeToContent;
     }
@@ -825,16 +793,25 @@ public class Overlay : StatefulWidget
         OverlayState? result = MaybeOf(context, rootOverlay);
         if (Constants.KDebugMode && result is null)
         {
-            var information = new List<DiagnosticsNode>
-            {
-                new ErrorSummary("No Overlay widget found."),
+            bool hiddenByBoundary = LookupBoundary.DebugIsHidingAncestorStateOfType<OverlayState>(context);
+            List<DiagnosticsNode> information =
+            [
+                new ErrorSummary(
+                    $"No Overlay widget found{(hiddenByBoundary ? " within the closest LookupBoundary" : "")}."),
+                .. hiddenByBoundary
+                    ? (DiagnosticsNode[])
+                    [
+                        new ErrorDescription(
+                            "There is an ancestor Overlay widget, but it is hidden by a LookupBoundary."),
+                    ]
+                    : [],
                 new ErrorDescription(
-                    $"{debugRequiredFor?.GetType().Name ?? "Some"} widgets require an Overlay widget "
-                    + "ancestor for correct operation."),
+                    $"{(debugRequiredFor is null ? "Some" : Diagnostics.DescribeType(debugRequiredFor.GetType()))} "
+                    + "widgets require an Overlay widget ancestor for correct operation."),
                 new ErrorHint(
                     "The most common way to add an Overlay to an application is to include a MaterialApp, "
                     + "CupertinoApp or Navigator widget in the runApp() call."),
-            };
+            ];
             if (debugRequiredFor is not null)
             {
                 information.Add(new DiagnosticsProperty<Widget>(
@@ -852,12 +829,10 @@ public class Overlay : StatefulWidget
         return result ?? throw new InvalidOperationException("No Overlay ancestor was found.");
     }
 
-    public static OverlayState? MaybeOf(BuildContext context, bool rootOverlay = false)
-    {
-        return rootOverlay
-            ? context.FindRootAncestorStateOfType<OverlayState>()
-            : context.FindAncestorStateOfType<OverlayState>();
-    }
+    public static OverlayState? MaybeOf(BuildContext context, bool rootOverlay = false) => RenderTheaterMarker.MaybeOf(
+        context,
+        targetRootOverlay: rootOverlay,
+        createDependency: false)?.EntryState.Widget.OverlayState;
 
     public override State CreateState() => new OverlayState();
 }
@@ -866,31 +841,103 @@ public class OverlayState : State<Overlay>
 {
     private readonly List<OverlayEntry> _entries = [];
 
-    private Overlay CurrentWidget => (Overlay)StateWidget;
-
     public IReadOnlyList<OverlayEntry> Entries => _entries;
 
     public override void InitState()
     {
         base.InitState();
-        foreach (OverlayEntry entry in CurrentWidget.InitialEntries)
+        InsertAll(Widget.InitialEntries);
+    }
+
+    private int InsertionIndex(OverlayEntry? below, OverlayEntry? above)
+    {
+        DebugAssertions.Assert(above is null || below is null);
+        if (below is not null)
         {
-            entry.Attach(this);
-            _entries.Add(entry);
+            return _entries.IndexOf(below);
         }
+
+        if (above is not null)
+        {
+            return _entries.IndexOf(above) + 1;
+        }
+
+        return _entries.Count;
+    }
+
+    private void DebugCheckCanInsertEntry(OverlayEntry entry)
+    {
+        if (!Constants.KDebugMode)
+        {
+            return;
+        }
+
+        DiagnosticsNode[] operandsInformation =
+        [
+            new DiagnosticsProperty<OverlayEntry>(
+                "The OverlayEntry was",
+                entry,
+                style: DiagnosticsTreeStyle.ErrorProperty),
+            new DiagnosticsProperty<OverlayState>(
+                "The Overlay the OverlayEntry was trying to insert to was",
+                this,
+                style: DiagnosticsTreeStyle.ErrorProperty),
+        ];
+
+        if (!Mounted)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary("Attempted to insert an OverlayEntry to an already disposed Overlay."),
+                .. operandsInformation,
+            ]);
+        }
+
+        OverlayState? currentOverlay = entry.Owner;
+        var currentOverlayInformation = new DiagnosticsProperty<OverlayState>(
+            "The OverlayEntry's current Overlay was",
+            currentOverlay,
+            style: DiagnosticsTreeStyle.ErrorProperty);
+        var hint = new ErrorHint(
+            "Consider calling remove on the OverlayEntry before inserting it to a different Overlay, "
+            + "or switching to the OverlayPortal API to avoid manual OverlayEntry management.");
+        if (_entries.Contains(entry))
+        {
+            bool inconsistentOverlayState = !ReferenceEquals(currentOverlay, this);
+            throw new FlutterError(
+            [
+                new ErrorSummary("The specified entry is already present in the target Overlay."),
+                .. operandsInformation,
+                .. inconsistentOverlayState
+                    ? (DiagnosticsNode[])
+                    [
+                        new ErrorHint("This could be an error in the Flutter framework."),
+                        currentOverlayInformation,
+                    ]
+                    : [hint],
+            ]);
+        }
+
+        if (currentOverlay is null)
+        {
+            return;
+        }
+
+        throw new FlutterError(
+        [
+            new ErrorSummary("The specified entry is already present in a different Overlay."),
+            .. operandsInformation,
+            currentOverlayInformation,
+            hint,
+        ]);
     }
 
     public void Insert(OverlayEntry entry, OverlayEntry? below = null, OverlayEntry? above = null)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-        if (below is not null && above is not null)
-        {
-            throw new ArgumentException("Only one of below and above may be specified.");
-        }
-
-        int index = ResolveInsertionIndex(below, above);
-        entry.Attach(this);
-        SetState(() => _entries.Insert(index, entry));
+        DebugVerifyInsertPosition(above, below);
+        DebugCheckCanInsertEntry(entry);
+        entry.Owner = this;
+        SetState(() => _entries.Insert(InsertionIndex(below, above), entry));
     }
 
     public void InsertAll(
@@ -898,23 +945,10 @@ public class OverlayState : State<Overlay>
         OverlayEntry? below = null,
         OverlayEntry? above = null)
     {
-        ArgumentNullException.ThrowIfNull(entries);
-        if (below is not null && above is not null)
-        {
-            throw new ArgumentException("Only one of below and above may be specified.");
-        }
-
-        if (entries.Count != entries.Distinct().Count())
-        {
-            throw new ArgumentException("Overlay entries must be unique.", nameof(entries));
-        }
-
+        DebugVerifyInsertPosition(above, below);
         foreach (OverlayEntry entry in entries)
         {
-            if (entry.Owner is not null)
-            {
-                throw new InvalidOperationException("An entry is already present in an Overlay.");
-            }
+            DebugCheckCanInsertEntry(entry);
         }
 
         if (entries.Count == 0)
@@ -922,13 +956,38 @@ public class OverlayState : State<Overlay>
             return;
         }
 
-        int index = ResolveInsertionIndex(below, above);
         foreach (OverlayEntry entry in entries)
         {
-            entry.Attach(this);
+            DebugAssertions.Assert(entry.Owner is null);
+            entry.Owner = this;
         }
 
-        SetState(() => _entries.InsertRange(index, entries));
+        SetState(() => _entries.InsertRange(InsertionIndex(below, above), entries));
+    }
+
+    private void DebugVerifyInsertPosition(
+        OverlayEntry? above,
+        OverlayEntry? below,
+        IReadOnlyList<OverlayEntry>? newEntries = null)
+    {
+        if (!Constants.KDebugMode)
+        {
+            return;
+        }
+
+        DebugAssertions.Assert(
+            above is null || below is null,
+            "Only one of `above` and `below` may be specified.");
+        string scope = newEntries is null ? "" : " and in the `newEntriesList`";
+        bool IsPresent(OverlayEntry entry) => ReferenceEquals(entry.Owner, this)
+                                              && _entries.Contains(entry)
+                                              && (newEntries?.Contains(entry) ?? true);
+        DebugAssertions.Assert(
+            above is null || IsPresent(above),
+            $"The provided entry used for `above` must be present in the Overlay{scope}.");
+        DebugAssertions.Assert(
+            below is null || IsPresent(below),
+            $"The provided entry used for `below` must be present in the Overlay{scope}.");
     }
 
     public void Rearrange(
@@ -936,95 +995,75 @@ public class OverlayState : State<Overlay>
         OverlayEntry? below = null,
         OverlayEntry? above = null)
     {
-        ArgumentNullException.ThrowIfNull(newEntries);
-        ValidatePositionArguments(below, above);
-        if (newEntries.Count == 0)
+        DebugVerifyInsertPosition(above, below, newEntries: newEntries);
+        if (Constants.KDebugMode)
+        {
+            DebugAssertions.Assert(
+                newEntries.All(entry => entry.Owner is null || ReferenceEquals(entry.Owner, this)),
+                "One or more of the specified entries are already present in another Overlay.");
+            DebugAssertions.Assert(
+                newEntries.All(entry => _entries.IndexOf(entry) == _entries.LastIndexOf(entry)),
+                "One or more of the specified entries are specified multiple times.");
+        }
+
+        if (newEntries.Count == 0 || _entries.SequenceEqual(newEntries))
         {
             return;
         }
 
-        if (newEntries.Count != newEntries.Distinct().Count())
-        {
-            throw new ArgumentException("Overlay entries must be unique.", nameof(newEntries));
-        }
-
-        if (below is not null && !newEntries.Contains(below))
-        {
-            throw new ArgumentException("The below entry must be present in newEntries.", nameof(below));
-        }
-
-        if (above is not null && !newEntries.Contains(above))
-        {
-            throw new ArgumentException("The above entry must be present in newEntries.", nameof(above));
-        }
-
+        List<OverlayEntry> old = _entries.Except(newEntries).ToList();
         foreach (OverlayEntry entry in newEntries)
         {
-            if (entry.Owner is not null && !ReferenceEquals(entry.Owner, this))
-            {
-                throw new InvalidOperationException("An entry is already present in another Overlay.");
-            }
-        }
-
-        if (_entries.SequenceEqual(newEntries))
-        {
-            return;
-        }
-
-        var oldEntries = _entries.Where(entry => !newEntries.Contains(entry)).ToList();
-        foreach (OverlayEntry entry in newEntries)
-        {
-            if (entry.Owner is null)
-            {
-                entry.Attach(this);
-            }
+            entry.Owner ??= this;
         }
 
         SetState(() =>
         {
             _entries.Clear();
             _entries.AddRange(newEntries);
-            int insertionIndex = ResolveInsertionIndex(below, above);
-            _entries.InsertRange(insertionIndex, oldEntries);
+            _entries.InsertRange(InsertionIndex(below, above), old);
         });
     }
 
+    /// <summary>
+    /// (DEBUG ONLY) Check whether a given entry is visible (i.e., not behind an opaque entry).
+    /// </summary>
     public bool DebugIsVisible(OverlayEntry entry)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-        int entryIndex = _entries.IndexOf(entry);
-        if (entryIndex < 0)
+        bool result = false;
+        DebugAssertions.Assert(_entries.Contains(entry));
+        if (Constants.KDebugMode)
         {
-            throw new ArgumentException("The entry is not present in this Overlay.", nameof(entry));
-        }
-
-        for (int index = _entries.Count - 1; index > entryIndex; index--)
-        {
-            if (_entries[index].Opaque)
+            for (int i = _entries.Count - 1; i > 0; i -= 1)
             {
-                return false;
+                OverlayEntry candidate = _entries[i];
+                if (ReferenceEquals(candidate, entry))
+                {
+                    result = true;
+                    break;
+                }
+
+                if (candidate.Opaque)
+                {
+                    break;
+                }
             }
         }
 
-        return true;
+        return result;
     }
 
     internal void Remove(OverlayEntry entry)
     {
-        if (!_entries.Remove(entry))
+        _entries.Remove(entry);
+        if (SchedulerBinding.Instance.SchedulerPhase == SchedulerPhase.PersistentCallbacks)
         {
-            return;
+            SchedulerBinding.Instance.AddPostFrameCallback(_ => MarkDirty());
         }
-
-        if (global::Plumix.SchedulerBinding.Instance.SchedulerPhase
-            == global::Plumix.SchedulerPhase.PersistentCallbacks)
+        else
         {
-            // OverlayEntry.remove is legal during build; Dart defers only the dirty notification.
-            global::Plumix.SchedulerBinding.Instance.AddPostFrameCallback(_ => MarkDirty());
-            return;
+            MarkDirty();
         }
-
-        MarkDirty();
     }
 
     internal void MarkDirty()
@@ -1035,19 +1074,27 @@ public class OverlayState : State<Overlay>
         }
     }
 
+    internal void DidChangeEntryOpacity()
+    {
+        // We use the opacity of the entry in our build function, which means
+        // our state has changed.
+        SetState(static () => { });
+    }
+
     public override Widget Build(BuildContext context)
     {
+        // This list is filled backwards and then reversed below before
+        // it is added to the tree.
+        var children = new List<Widget>();
         bool onstage = true;
         int onstageCount = 0;
-        var children = new List<Widget>();
         for (int index = _entries.Count - 1; index >= 0; index--)
         {
             OverlayEntry entry = _entries[index];
             if (onstage)
             {
                 onstageCount += 1;
-                children.Add(BuildEntry(entry, tickerEnabled: true));
-
+                children.Add(new OverlayEntryWidget(key: entry.Key, overlayState: this, entry: entry));
                 if (entry.Opaque)
                 {
                     onstage = false;
@@ -1055,59 +1102,20 @@ public class OverlayState : State<Overlay>
             }
             else if (entry.MaintainState)
             {
-                children.Add(BuildEntry(entry, tickerEnabled: false));
+                children.Add(new OverlayEntryWidget(
+                    key: entry.Key,
+                    overlayState: this,
+                    entry: entry,
+                    tickerEnabled: false));
             }
         }
 
         children.Reverse();
         return new OverlayTheater(
             skipCount: children.Count - onstageCount,
-            clipBehavior: CurrentWidget.ClipBehavior,
-            alwaysSizeToContent: CurrentWidget.AlwaysSizeToContent,
+            clipBehavior: Widget.ClipBehavior,
+            alwaysSizeToContent: Widget.AlwaysSizeToContent,
             children: children);
-    }
-
-    private static Widget BuildEntry(OverlayEntry entry, bool tickerEnabled)
-    {
-        // The theater's children change position (and count) as entries go offstage, so the entry's own
-        // identity has to key the widget or an element would be re-targeted onto another entry. Dart
-        // spells this `entry._key`, a GlobalKey it owns.
-        return new OverlayEntryWidget(entry, tickerEnabled, key: new ObjectKey(entry));
-    }
-
-    private int ResolveInsertionIndex(OverlayEntry? below, OverlayEntry? above)
-    {
-        if (below is not null)
-        {
-            int index = _entries.IndexOf(below);
-            if (index < 0)
-            {
-                throw new ArgumentException("The below entry is not present in this Overlay.", nameof(below));
-            }
-
-            return index;
-        }
-
-        if (above is not null)
-        {
-            int index = _entries.IndexOf(above);
-            if (index < 0)
-            {
-                throw new ArgumentException("The above entry is not present in this Overlay.", nameof(above));
-            }
-
-            return index + 1;
-        }
-
-        return _entries.Count;
-    }
-
-    private static void ValidatePositionArguments(OverlayEntry? below, OverlayEntry? above)
-    {
-        if (below is not null && above is not null)
-        {
-            throw new ArgumentException("Only one of below and above may be specified.");
-        }
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -1170,11 +1178,7 @@ internal sealed class WrappingOverlayState : State<WrappingOverlay>
 
     public override void Dispose()
     {
-        if (_entry!.Owner is not null)
-        {
-            _entry.Remove();
-        }
-
+        _entry!.Remove();
         _entry.Dispose();
         _entry = null;
         base.Dispose();
@@ -1189,11 +1193,8 @@ internal sealed class OverlayTheater : MultiChildRenderObjectWidget
         Clip clipBehavior,
         bool alwaysSizeToContent) : base(children)
     {
-        if (skipCount < 0 || skipCount > children.Count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(skipCount));
-        }
-
+        DebugAssertions.Assert(skipCount >= 0);
+        DebugAssertions.Assert(children.Count >= skipCount);
         SkipCount = skipCount;
         ClipBehavior = clipBehavior;
         AlwaysSizeToContent = alwaysSizeToContent;
@@ -1209,11 +1210,8 @@ internal sealed class OverlayTheater : MultiChildRenderObjectWidget
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        Alignment alignment = Directionality.Of(context) == TextDirection.Rtl
-            ? Alignment.TopRight
-            : Alignment.TopLeft;
         return new RenderOverlayTheater(
-            alignment,
+            Directionality.Of(context),
             SkipCount,
             ClipBehavior,
             AlwaysSizeToContent);
@@ -1222,9 +1220,7 @@ internal sealed class OverlayTheater : MultiChildRenderObjectWidget
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
         var theater = (RenderOverlayTheater)renderObject;
-        theater.Alignment = Directionality.Of(context) == TextDirection.Rtl
-            ? Alignment.TopRight
-            : Alignment.TopLeft;
+        theater.TextDirection = Directionality.Of(context);
         theater.SkipCount = SkipCount;
         theater.ClipBehavior = ClipBehavior;
         theater.AlwaysSizeToContent = AlwaysSizeToContent;
@@ -1749,13 +1745,20 @@ internal sealed class OverlayTheaterElement : MultiChildRenderObjectElement
 
 internal sealed class OverlayEntryWidget : StatefulWidget
 {
-    public OverlayEntryWidget(OverlayEntry entry, bool tickerEnabled, Key? key = null) : base(key)
+    public OverlayEntryWidget(
+        Key key,
+        OverlayEntry entry,
+        OverlayState overlayState,
+        bool tickerEnabled = true) : base(key)
     {
         Entry = entry;
+        OverlayState = overlayState;
         TickerEnabled = tickerEnabled;
     }
 
     public OverlayEntry Entry { get; }
+
+    public OverlayState OverlayState { get; }
 
     public bool TickerEnabled { get; }
 
@@ -1769,8 +1772,6 @@ internal sealed class OverlayEntryWidgetState : State<OverlayEntryWidget>
     /// <remarks>Flutter's <c>_OverlayEntryWidgetState._sortedTheaterSiblings</c>, created lazily and
     /// dropped wholesale on dispose rather than unlinked entry by entry.</remarks>
     private OverlayEntryLocationList? _sortedTheaterSiblings;
-
-    private OverlayEntryWidget CurrentWidget => (OverlayEntryWidget)StateWidget;
 
     internal RenderOverlayTheater Theater => _theater
         ?? throw new InvalidOperationException("An OverlayEntry must be built inside an Overlay.");
@@ -1786,45 +1787,44 @@ internal sealed class OverlayEntryWidgetState : State<OverlayEntryWidget>
     public override void InitState()
     {
         base.InitState();
-        CurrentWidget.Entry.Changed += HandleEntryChanged;
-        CurrentWidget.Entry.SetWidgetState(this);
-        _theater = Context.FindAncestorRenderObjectOfType<RenderOverlayTheater>()
-                   ?? throw new InvalidOperationException("An OverlayEntry must be built inside an Overlay.");
+        Widget.Entry.SetWidgetState(this);
+        _theater = Context.FindAncestorRenderObjectOfType<RenderOverlayTheater>()!;
+        DebugAssertions.Assert(_sortedTheaterSiblings is null);
     }
 
     public override void DidUpdateWidget(OverlayEntryWidget oldWidget)
     {
         base.DidUpdateWidget(oldWidget);
-        var oldEntryWidget = (OverlayEntryWidget)oldWidget;
-        if (ReferenceEquals(oldEntryWidget.Entry, CurrentWidget.Entry))
-        {
-            return;
-        }
 
-        oldEntryWidget.Entry.Changed -= HandleEntryChanged;
-        oldEntryWidget.Entry.SetWidgetState(null);
-        CurrentWidget.Entry.Changed += HandleEntryChanged;
-        CurrentWidget.Entry.SetWidgetState(this);
+        // OverlayState's build method always returns a RenderObjectWidget OverlayTheater,
+        // so it's safe to assume that state equality implies render object equality.
+        DebugAssertions.Assert(ReferenceEquals(oldWidget.Entry, Widget.Entry));
+        if (!ReferenceEquals(oldWidget.OverlayState, Widget.OverlayState))
+        {
+            RenderOverlayTheater newTheater = Context.FindAncestorRenderObjectOfType<RenderOverlayTheater>()!;
+            DebugAssertions.Assert(!ReferenceEquals(_theater, newTheater));
+            _theater = newTheater;
+        }
     }
 
     public override void Dispose()
     {
-        CurrentWidget.Entry.Changed -= HandleEntryChanged;
-        CurrentWidget.Entry.SetWidgetState(null);
+        Widget.Entry.SetWidgetState(null);
+        Widget.Entry.DidUnmount();
         _sortedTheaterSiblings = null;
         base.Dispose();
     }
 
-    public override Widget Build(BuildContext context)
-    {
-        // The `Builder` is what lets the entry's own builder read the marker below.
-        return new TickerMode(
-            enabled: CurrentWidget.TickerEnabled,
-            child: new RenderTheaterMarker(
-                theater: Theater,
-                entryState: this,
-                child: new Builder(entryContext => CurrentWidget.Entry.Builder(entryContext))));
-    }
+    public override Widget Build(BuildContext context) => new TickerMode(
+        enabled: Widget.TickerEnabled,
+        child: new RenderTheaterMarker(
+            theater: Theater,
+            entryState: this,
+            // Use a Builder so that the entry's builder can have access to RenderTheaterMarker.Of.
+            child: new Builder(Widget.Entry.Builder)));
+
+    // The state that changed is in the builder.
+    internal void MarkNeedsBuild() => SetState(static () => { });
 
     /// <remarks>
     /// Flutter's <c>_OverlayEntryWidgetState._add</c>: a backwards scan from the tail, inserting after
@@ -1884,14 +1884,6 @@ internal sealed class OverlayEntryWidgetState : State<OverlayEntryWidget>
             {
                 yield return renderBox;
             }
-        }
-    }
-
-    private void HandleEntryChanged()
-    {
-        if (Mounted)
-        {
-            SetState(static () => { });
         }
     }
 }

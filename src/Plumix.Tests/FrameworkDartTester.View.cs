@@ -224,6 +224,9 @@ internal sealed class FrameworkDartTestBinding
     /// <summary>Dart's <c>binding.pipelineOwner</c>: the owner of the test view's tree.</summary>
     public PipelineOwner PipelineOwner => _tester.RenderView.Owner!;
 
+    /// <summary>Dart's <c>binding.hasScheduledFrame</c>.</summary>
+    public bool HasScheduledFrame => SchedulerBinding.Instance.HasScheduledFrame;
+
     /// <summary>Dart's <c>binding.defaultBinaryMessenger</c>.</summary>
     public BinaryMessenger DefaultBinaryMessenger => ServicesBinding.Instance.DefaultBinaryMessenger;
 
@@ -267,4 +270,11 @@ internal static class FakeViewPadding
         double top = 0.0,
         double right = 0.0,
         double bottom = 0.0) => new(left, top, right, bottom);
+}
+
+/// <summary>multi_view_testing.dart's <c>FakeView</c>: a second view that looks like another one.</summary>
+internal static class FakeView
+{
+    public static FlutterView Create(TestFlutterView view, int viewId = 100) =>
+        new(view.PhysicalSize, view.DevicePixelRatio, viewId);
 }

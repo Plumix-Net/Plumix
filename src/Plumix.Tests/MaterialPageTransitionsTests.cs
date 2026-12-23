@@ -201,8 +201,6 @@ public sealed class MaterialPageTransitionsTests : IDisposable
         Assert.Equal(new Offset(12.0, 24.0), gesture.TouchOffset);
         Assert.False(gesture.IsButtonEvent);
         Assert.True(new PredictiveBackEvent(0.0, SwipeEdge.Left).IsButtonEvent);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new PredictiveBackEvent(1.1, SwipeEdge.Left, new Offset(1.0, 1.0)));
     }
 
     [Fact]

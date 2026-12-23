@@ -170,15 +170,17 @@ public class GlobalObjectKey<T>(object value) : GlobalKey<T> where T : State
     public object Value { get; } = value;
 
     // Dart compares with `identical(other.value, value)` and hashes `identityHashCode(value)`, so the
-    // key follows one instance, not the value's Equals/GetHashCode.
+    // key follows one instance, not the value's Equals/GetHashCode. Numbers, booleans and enums are
+    // identical by value in Dart; here every boxing makes another instance, so those use Equals.
     public override bool Equals(object? obj)
     {
         return obj is GlobalObjectKey<T> other
             && other.GetType() == GetType()
-            && ReferenceEquals(other.Value, Value);
+            && (ReferenceEquals(other.Value, Value) || (Value is ValueType && Value.Equals(other.Value)));
     }
 
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Value);
+    public override int GetHashCode() =>
+        Value is ValueType ? Value.GetHashCode() : RuntimeHelpers.GetHashCode(Value);
 
     /// <summary>
     /// Ports Dart's `GlobalObjectKey.toString`: the key's own type plus the identity of its value,

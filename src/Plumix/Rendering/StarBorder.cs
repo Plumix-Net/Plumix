@@ -6,7 +6,7 @@ namespace Plumix.Rendering;
 // Dart parity source: flutter/packages/flutter/lib/src/painting/star_border.dart
 
 /// A border that fits a star or polygon-shaped border within the rectangle of the widget it is applied to.
-public sealed record StarBorder : OutlinedBorder
+public record StarBorder : OutlinedBorder
 {
     private const double RadiansToDegrees = 180.0 / Math.PI;
     private const double DegreesToRadians = Math.PI / 180.0;
@@ -128,13 +128,13 @@ public sealed record StarBorder : OutlinedBorder
     }
 
     public StarBorder CopyWith(
-        BorderSide? side,
-        double? points,
-        double? innerRadiusRatio,
-        double? pointRounding,
-        double? valleyRounding,
-        double? rotation,
-        double? squash)
+        BorderSide? side = null,
+        double? points = null,
+        double? innerRadiusRatio = null,
+        double? pointRounding = null,
+        double? valleyRounding = null,
+        double? rotation = null,
+        double? squash = null)
     {
         return new StarBorder(
             side ?? Side,
@@ -329,9 +329,10 @@ public sealed record StarBorder : OutlinedBorder
         return $"StarBorder({Side}, points: {Points}, innerRadiusRatio: {InnerRadiusRatio})";
     }
 
-    public bool Equals(StarBorder? other)
+    public virtual bool Equals(StarBorder? other)
     {
         return other is not null
+               && other.EqualityContract == EqualityContract
                && other.Side == Side
                && other.Points == Points
                && other.StoredInnerRadiusRatio == StoredInnerRadiusRatio

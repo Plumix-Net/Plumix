@@ -189,6 +189,15 @@ public abstract class State : Diagnosticable, ITickerProvider
         Element = null!;
     }
 
+    internal void RunOnBuild() => OnBuild();
+
+    /// <summary>
+    /// What a Dart state mixin does in its <c>build</c>, which the state's own <c>build</c> calls first.
+    /// </summary>
+    private protected virtual void OnBuild()
+    {
+    }
+
     /// <summary>Dart's <c>StatefulElement._firstBuild</c> calling <c>state.initState()</c>.</summary>
     internal void RunInitState()
     {

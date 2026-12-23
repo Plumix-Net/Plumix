@@ -13,6 +13,12 @@ public enum TileMode
 
 public abstract record ImageFilter
 {
+    /// <summary>The filter without its <c>ImageFilter.</c> prefix, as a composition prints its parts.</summary>
+    public abstract string DebugShortDescription { get; }
+
+    /// <summary>Dart's <c>ImageFilter.toString</c>.</summary>
+    public override string ToString() => $"ImageFilter.{DebugShortDescription}";
+
     public sealed record Blur : ImageFilter
     {
         public Blur(
@@ -44,6 +50,12 @@ public abstract record ImageFilter
         public TileMode TileMode { get; }
 
         public Rect? Bounds { get; }
+
+        public override string DebugShortDescription =>
+            $"blur({DartFormat.Number(SigmaX)}, {DartFormat.Number(SigmaY)}, {DiagnosticEnum(TileMode)}"
+            + $"{(Bounds is null ? "" : $", bounds: {Bounds}")})";
+
+        public override string ToString() => base.ToString();
     }
 
     public sealed record Matrix : ImageFilter
@@ -76,6 +88,18 @@ public abstract record ImageFilter
         public IReadOnlyList<double> Values { get; }
 
         public FilterQuality FilterQuality { get; }
+
+        public override string DebugShortDescription =>
+            $"matrix([{string.Join(", ", Values.Select(DartFormat.Number))}], "
+            + $"FilterQuality.{DiagnosticEnum(FilterQuality)})";
+
+        public override string ToString() => base.ToString();
+
+        // Dart compares the matrix entries.
+        public bool Equals(Matrix? other) =>
+            other is not null && FilterQuality == other.FilterQuality && Values.SequenceEqual(other.Values);
+
+        public override int GetHashCode() => HashValues(Values, FilterQuality);
     }
 
     public sealed record ColorMatrix : ImageFilter
@@ -96,6 +120,15 @@ public abstract record ImageFilter
         }
 
         public IReadOnlyList<double> Values { get; }
+
+        public override string DebugShortDescription =>
+            $"matrix([{string.Join(", ", Values.Select(DartFormat.Number))}])";
+
+        public override string ToString() => $"ColorFilter.{DebugShortDescription}";
+
+        public bool Equals(ColorMatrix? other) => other is not null && Values.SequenceEqual(other.Values);
+
+        public override int GetHashCode() => HashValues(Values, FilterQuality.None);
     }
 
     public sealed record Dilate : ImageFilter
@@ -111,6 +144,11 @@ public abstract record ImageFilter
         public double RadiusX { get; }
 
         public double RadiusY { get; }
+
+        public override string DebugShortDescription =>
+            $"dilate({DartFormat.Number(RadiusX)}, {DartFormat.Number(RadiusY)})";
+
+        public override string ToString() => base.ToString();
     }
 
     public sealed record Erode : ImageFilter
@@ -126,6 +164,11 @@ public abstract record ImageFilter
         public double RadiusX { get; }
 
         public double RadiusY { get; }
+
+        public override string DebugShortDescription =>
+            $"erode({DartFormat.Number(RadiusX)}, {DartFormat.Number(RadiusY)})";
+
+        public override string ToString() => base.ToString();
     }
 
     public sealed record Compose : ImageFilter
@@ -139,6 +182,29 @@ public abstract record ImageFilter
         public ImageFilter Outer { get; }
 
         public ImageFilter Inner { get; }
+
+        public override string DebugShortDescription =>
+            $"{Inner.DebugShortDescription} -> {Outer.DebugShortDescription}";
+
+        public override string ToString() => $"ImageFilter.compose(source -> {DebugShortDescription} -> result)";
+    }
+
+    private static string DiagnosticEnum(Enum value)
+    {
+        string name = value.ToString();
+        return char.ToLowerInvariant(name[0]) + name[1..];
+    }
+
+    private static int HashValues(IReadOnlyList<double> values, FilterQuality filterQuality)
+    {
+        var hash = new HashCode();
+        hash.Add(filterQuality);
+        foreach (double value in values)
+        {
+            hash.Add(value);
+        }
+
+        return hash.ToHashCode();
     }
 
     private static void ValidateRadius(double radius, string parameterName)

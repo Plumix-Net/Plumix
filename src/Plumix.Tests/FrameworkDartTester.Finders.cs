@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Plumix.Foundation;
 using Plumix.Gestures;
 using Plumix.Material;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -142,18 +143,15 @@ internal sealed partial class FrameworkDartTester
         gesture.Up();
     }
 
-    /// <summary>Dart's <c>tester.press(finder)</c>: a down at the single match's center, no pump.</summary>
-    public TestGesture Press(
-        Finder finder,
-        PointerButtons buttons = PointerButtons.Primary,
-        PointerDeviceKind kind = PointerDeviceKind.Touch) =>
-        StartGesture(GetCenter(SingleElement(finder, "press")), kind, buttons);
-
     /// <summary>
     /// Dart's <c>tester.ensureVisible(finder)</c>: scrolls the single match into view, no pump.
     /// </summary>
     public void EnsureVisible(Finder finder) =>
         EventLoop.RunAsync(() => Scrollable.EnsureVisible(SingleElement(finder, "ensureVisible")));
+
+    /// <summary>Dart's <c>tester.trackpadFling(finder, offset, speed)</c>.</summary>
+    public void TrackpadFling(Finder finder, Offset offset, double speed) =>
+        TrackpadFling(SingleElement(finder, "trackpadFling"), offset, speed);
 
     /// <summary>
     /// Dart's <c>tester.longPress(finder)</c>: down, <c>pump(kLongPressTimeout + kPressTimeout)</c>, up.
@@ -272,6 +270,13 @@ internal abstract class Finder
         FrameworkDartTester target = tester ?? FrameworkDartTester.RequireCurrent();
         return FindInCandidates(AllCandidates(target)).ToList();
     }
+
+    /// <summary>
+    /// Dart's <c>finder.hitTestable(at:)</c>: the matches a hit test at their <paramref name="at"/> point
+    /// (the center by default) reaches.
+    /// </summary>
+    public Finder HitTestable(Alignment? at = null) => new IndexFinder(this, "hit-testable", elements =>
+        elements.Where(element => FrameworkDartTester.RequireCurrent().IsHitTestable(element, at ?? Alignment.Center)));
 
     /// <summary>The number of matches.</summary>
     public int Count => Evaluate().Count;
@@ -414,7 +419,7 @@ internal sealed class AncestorFinder(Finder of, Finder matching, bool matchRoot)
 /// <c>Find.Descendant(of: ..., matching: ...)</c>, ... Every finder skips offstage elements unless
 /// <c>skipOffstage: false</c>.
 /// </summary>
-internal static class Find
+internal static partial class Find
 {
     /// <summary>
     /// Dart's <c>find.text(text, findRichText:)</c>: <see cref="Text"/> widgets whose data (or span's plain
@@ -602,7 +607,7 @@ internal static class Find
 /// flutter_test's finder matchers: <c>expect(finder, findsOneWidget)</c> is
 /// <c>Finds.OneWidget(finder)</c>, and so on.
 /// </summary>
-internal static class Finds
+internal static partial class Finds
 {
     /// <summary><c>findsOneWidget</c> / <c>findsOne</c>.</summary>
     public static void OneWidget(Finder finder) => Check(finder, count => count == 1, "exactly one matching candidate");

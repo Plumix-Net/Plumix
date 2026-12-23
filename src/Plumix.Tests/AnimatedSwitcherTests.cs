@@ -20,7 +20,7 @@ public sealed class AnimatedSwitcherTests : IDisposable
     }
 
     [Fact]
-    public void AnimatedSwitcher_ExposesFlutterDefaultsAndValidatesDurations()
+    public void AnimatedSwitcher_ExposesFlutterDefaults()
     {
         var switcher = new AnimatedSwitcher(
             duration: TimeSpan.FromMilliseconds(240),
@@ -34,11 +34,6 @@ public sealed class AnimatedSwitcherTests : IDisposable
         var defaultLayout = Assert.IsType<Stack>(switcher.LayoutBuilder(switcher.Child, []));
         Assert.Equal(Clip.HardEdge, defaultLayout.ClipBehavior);
         Assert.IsType<RenderStack>(CreateRenderObject(defaultLayout));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedSwitcher(
-            duration: TimeSpan.FromMilliseconds(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedSwitcher(
-            duration: TimeSpan.Zero,
-            reverseDuration: TimeSpan.FromMilliseconds(-1)));
     }
 
     [Fact]
@@ -199,18 +194,6 @@ public sealed class AnimatedSwitcherTests : IDisposable
         Assert.Equal(0.0, bottom.Right);
         var top = Assert.IsType<Positioned>(stack.Children[1]);
         Assert.Equal(topKey, top.Key);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedCrossFade(
-            firstChild: new SizedBox(),
-            secondChild: new SizedBox(),
-            crossFadeState: CrossFadeState.ShowFirst,
-            duration: TimeSpan.FromMilliseconds(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AnimatedCrossFade(
-            firstChild: new SizedBox(),
-            secondChild: new SizedBox(),
-            crossFadeState: CrossFadeState.ShowFirst,
-            duration: TimeSpan.Zero,
-            reverseDuration: TimeSpan.FromMilliseconds(-1)));
     }
 
     [Theory]

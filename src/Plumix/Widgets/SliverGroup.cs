@@ -125,8 +125,22 @@ public class SliverMainAxisGroup : MultiChildRenderObjectWidget
 
     public IReadOnlyList<Widget> Slivers { get; }
 
+    public override Element CreateElement() => new SliverMainAxisGroupElement(this);
+
     public override RenderObject CreateRenderObject(BuildContext context)
     {
         return new RenderSliverMainAxisGroup();
+    }
+}
+
+internal sealed class SliverMainAxisGroupElement(SliverMainAxisGroup widget) : MultiChildRenderObjectElement(widget)
+{
+    public override void DebugVisitOnstageChildren(Action<Element> visitor)
+    {
+        foreach (Element element in Children.Where(static element =>
+                     ((RenderSliver)element.RenderObject!).Geometry!.Visible).ToList())
+        {
+            visitor(element);
+        }
     }
 }

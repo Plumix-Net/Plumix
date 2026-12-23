@@ -95,24 +95,15 @@ public class RawAutocomplete<T> : StatefulWidget
     {
         OptionsViewBuilder = optionsViewBuilder ?? throw new ArgumentNullException(nameof(optionsViewBuilder));
         OptionsBuilder = optionsBuilder ?? throw new ArgumentNullException(nameof(optionsBuilder));
-        if (fieldViewBuilder is null
-            && (key is not GlobalKey || focusNode is null || textEditingController is null))
-        {
-            throw new ArgumentException(
-                "Pass a fieldViewBuilder, or provide a GlobalKey, FocusNode, and TextEditingController for a separate field.",
-                nameof(fieldViewBuilder));
-        }
-
-        if ((focusNode is null) != (textEditingController is null))
-        {
-            throw new ArgumentException("focusNode and textEditingController must either both be provided or both be null.");
-        }
-
-        if (textEditingController is not null && initialValue.HasValue)
-        {
-            throw new ArgumentException("textEditingController and initialValue cannot both be provided.", nameof(initialValue));
-        }
-
+        DebugAssertions.Assert(
+            fieldViewBuilder is not null
+            || (key is not null && focusNode is not null && textEditingController is not null),
+            "Pass in a fieldViewBuilder, or otherwise create a separate field and pass in the FocusNode, "
+            + "TextEditingController, and a key. Use the key with RawAutocomplete.OnFieldSubmitted.");
+        DebugAssertions.Assert((focusNode is null) == (textEditingController is null));
+        DebugAssertions.Assert(
+            !(textEditingController is not null && initialValue.HasValue),
+            "textEditingController and initialValue cannot be simultaneously defined.");
         OptionsViewOpenDirection = optionsViewOpenDirection;
         DisplayStringForOption = displayStringForOption ?? DefaultStringForOption;
         FieldViewBuilder = fieldViewBuilder;
@@ -166,453 +157,144 @@ public class RawAutocomplete<T> : StatefulWidget
 
 internal sealed class RawAutocompleteState<T> : State<RawAutocomplete<T>>
 {
+    // The number of options to scroll by "page", such as when using the page
+    // up/down keys.
     private const int PageSize = 4;
-    private const double MinimumOptionsHeight = 48.0;
-    private readonly OverlayPortalController _optionsViewController = new("RawAutocomplete");
+
+    // A big enough height for about one item in the default
+    // Autocomplete.optionsViewBuilder. The assumption is that the user likely
+    // wants the list of options to move to stay on the screen rather than get any
+    // smaller than this. Allows Autocomplete to work when it has very little
+    // screen height available (as in b/317115348) by positioning itself on top of
+    // the field, while in other cases to size itself based on the height under
+    // the field.
+    private const double MinUsableHeight = 48.0;
+
+    private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> AppleShortcuts = BuildShortcuts(apple: true);
+    private static readonly IReadOnlyDictionary<ShortcutActivator, Intent> NonAppleShortcuts =
+        BuildShortcuts(apple: false);
+
+    private readonly OverlayPortalController _optionsViewController = new("_RawAutocompleteState");
     private readonly ValueNotifier<int> _highlightedOptionIndex = new(0);
-    private TextEditingController? _textEditingController;
-    private FocusNode? _focusNode;
-    private bool _ownsTextEditingController;
-    private bool _ownsFocusNode;
+
     private bool _hasFocus;
     private bool _selecting;
+    private TextEditingController? _internalTextEditingController;
+    private FocusNode? _internalFocusNode;
+    private Dictionary<Type, FlutterAction>? _actionMap;
     private IReadOnlyList<T> _options = [];
+
+    // C# has no nullable form of an unconstrained T, so "no selection" is a separate flag.
     private T? _selection;
+    private bool _hasSelection;
+
+    // Set the initial value to null so when this widget gets focused for the first
+    // time it will try to run the options view builder.
     private string? _lastFieldText;
+
+    // Assigning an ID to every call of OnChangedField is necessary to avoid a
+    // situation where _options is updated by an older call when multiple
+    // OnChangedField calls are running simultaneously.
     private int _onChangedCallId;
-    private FlutterAction? _previousDismissAction;
-    private BuildContext? _previousDismissContext;
 
-    private RawAutocomplete<T> Current => (RawAutocomplete<T>)StateWidget;
-
-    internal IReadOnlyList<T> Options => _options;
-
-    internal ValueNotifier<int> HighlightedOptionIndex => _highlightedOptionIndex;
-
-    public override void InitState()
+    private TextEditingController TextEditingController
     {
-        AttachTextEditingController(Current.TextEditingController, Current.InitialValue);
-        AttachFocusNode(Current.FocusNode);
-        _hasFocus = _focusNode!.HasFocus;
-        if (_hasFocus)
+        get
         {
-            SchedulerBinding.Instance.AddPostFrameCallback(timestamp =>
+            if (Widget.TextEditingController is { } external)
             {
-                EventLoop.RunAsync(() => UpdateOptionsAsync());
-            });
+                return external;
+            }
+
+            if (_internalTextEditingController is null)
+            {
+                _internalTextEditingController = new TextEditingController();
+                _internalTextEditingController.AddListener(OnChangedField);
+            }
+
+            return _internalTextEditingController;
         }
     }
 
-    public override void DidUpdateWidget(RawAutocomplete<T> oldWidget)
+    private FocusNode FocusNode
     {
-        var old = (RawAutocomplete<T>)oldWidget;
-        if (!ReferenceEquals(old.TextEditingController, Current.TextEditingController))
+        get
         {
-            DetachTextEditingController();
-            AttachTextEditingController(Current.TextEditingController, Current.InitialValue);
-            _lastFieldText = null;
-        }
+            if (Widget.FocusNode is { } external)
+            {
+                return external;
+            }
 
-        if (!ReferenceEquals(old.FocusNode, Current.FocusNode))
-        {
-            DetachFocusNode();
-            AttachFocusNode(Current.FocusNode);
-            _hasFocus = _focusNode!.HasFocus;
-        }
+            if (_internalFocusNode is null)
+            {
+                _internalFocusNode = new FocusNode();
+                _internalFocusNode.AddListener(OnFocusChange);
+            }
 
+            return _internalFocusNode;
+        }
     }
 
-    public override void Dispose()
+    private Dictionary<Type, FlutterAction> ActionMap => _actionMap ??= new Dictionary<Type, FlutterAction>
     {
-        HideOptions();
-        DetachFocusNode();
-        DetachTextEditingController();
-        _highlightedOptionIndex.Dispose();
+        [typeof(AutocompletePreviousOptionIntent)] =
+            HighlightAction<AutocompletePreviousOptionIntent>(() => _highlightedOptionIndex.Value - 1),
+        [typeof(AutocompleteNextOptionIntent)] =
+            HighlightAction<AutocompleteNextOptionIntent>(() => _highlightedOptionIndex.Value + 1),
+        [typeof(AutocompleteFirstOptionIntent)] = HighlightAction<AutocompleteFirstOptionIntent>(() => 0),
+        [typeof(AutocompleteLastOptionIntent)] =
+            HighlightAction<AutocompleteLastOptionIntent>(() => _options.Count - 1),
+        [typeof(AutocompleteNextPageOptionIntent)] =
+            HighlightAction<AutocompleteNextPageOptionIntent>(() => _highlightedOptionIndex.Value + PageSize),
+        [typeof(AutocompletePreviousPageOptionIntent)] =
+            HighlightAction<AutocompletePreviousPageOptionIntent>(() => _highlightedOptionIndex.Value - PageSize),
+        [typeof(DismissIntent)] = new CallbackAction<DismissIntent>(HideOptions),
+    };
 
-        base.Dispose();
-    }
+    private bool CanShowOptionsView => FocusNode.HasFocus && _options.Count > 0;
 
-    public override Widget Build(BuildContext context)
+    private AutocompleteCallbackAction<TIntent> HighlightAction<TIntent>(Func<int> index) where TIntent : Intent =>
+        new(
+            _ =>
+            {
+                HighlightOption(index());
+                return null;
+            },
+            () => CanShowOptionsView);
+
+    private static Dictionary<ShortcutActivator, Intent> BuildShortcuts(bool apple) => new()
     {
-        Widget field = Current.FieldViewBuilder?.Invoke(
-                           context,
-                           _textEditingController!,
-                           _focusNode!,
-                           OnFieldSubmitted)
-                       ?? new SizedBox(width: double.PositiveInfinity, height: 0.0);
-        field = new Actions(BuildActions(context), field);
-        field = new Shortcuts(BuildShortcuts(), field);
-        field = new TextFieldTapRegion(field);
-        return OverlayPortal.WithLayoutBuilder(
-            controller: _optionsViewController,
-            overlayChildBuilder: BuildOptionsView,
-            child: field);
-    }
+        [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new AutocompletePreviousOptionIntent(),
+        [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new AutocompleteNextOptionIntent(),
+        [new SingleActivator(LogicalKeyboardKey.PageUp)] = new AutocompletePreviousPageOptionIntent(),
+        [new SingleActivator(LogicalKeyboardKey.PageDown)] = new AutocompleteNextPageOptionIntent(),
+        [new SingleActivator(LogicalKeyboardKey.ArrowUp, control: !apple, meta: apple)] =
+            new AutocompleteFirstOptionIntent(),
+        [new SingleActivator(LogicalKeyboardKey.ArrowDown, control: !apple, meta: apple)] =
+            new AutocompleteLastOptionIntent(),
+    };
 
-    internal void OnFieldSubmitted()
+    private void OnFocusChange()
     {
-        if (!_optionsViewController.IsShowing || _options.Count == 0)
+        if (FocusNode.HasFocus != _hasFocus)
         {
-            return;
+            _hasFocus = FocusNode.HasFocus;
+            // Gaining focus can open the options view (if there are options). Losing
+            // focus always closes it.
+            UpdateOptionsViewVisibility();
         }
-
-        Select(_options[_highlightedOptionIndex.Value]);
-    }
-
-    private Widget BuildOptionsView(
-        BuildContext context,
-        OverlayChildLayoutInfo layoutInfo)
-    {
-        if (Matrix4.TryInvert(layoutInfo.ChildPaintTransform) is not { } overlayToField)
-        {
-            return new SizedBox();
-        }
-
-        MediaQueryData mediaQuery = MediaQuery.Of(context);
-        Rect usableOverlayRect = DeflateRect(
-            DeflateRect(
-                (Offset.Zero & layoutInfo.OverlaySize),
-                mediaQuery.ViewInsets),
-            mediaQuery.Padding);
-        Rect overlayRectInField = TransformRect(overlayToField, usableOverlayRect);
-        double spaceAbove = -overlayRectInField.Top;
-        double spaceBelow = overlayRectInField.Bottom - layoutInfo.ChildSize.Height;
-        bool opensUp = Current.OptionsViewOpenDirection switch
-        {
-            OptionsViewOpenDirection.Up => true,
-            OptionsViewOpenDirection.MostSpace => spaceAbove > spaceBelow,
-            _ => false,
-        };
-        double availableHeight = opensUp ? spaceAbove : spaceBelow;
-        double boundingHeight = Math.Max(availableHeight, MinimumOptionsHeight);
-        double originY = opensUp
-            ? overlayRectInField.Top
-            : overlayRectInField.Bottom - boundingHeight;
-
-        // Exclude the options overlay from the ambient focus traversal tree. Options are navigated
-        // by arrow keys (via the widget's own shortcuts) and selected via Enter or tap, so they do
-        // not participate in TAB traversal; without this, TAB from the field would detour into
-        // focusable items in the overlay instead of advancing to the next form field.
-        Widget options = new AutocompleteHighlightedOption(
-            _highlightedOptionIndex,
-            new ExcludeFocus(new Builder(optionsContext => Current.OptionsViewBuilder(
-                optionsContext,
-                Select,
-                _options))));
-        options = new TextFieldTapRegion(options);
-        options = new Align(
-            child: options,
-            alignment: opensUp
-                ? AlignmentDirectional.BottomStart
-                : AlignmentDirectional.TopStart);
-        options = new ConstrainedBox(
-            new BoxConstraints(
-                MinWidth: layoutInfo.ChildSize.Width,
-                MaxWidth: layoutInfo.ChildSize.Width,
-                MinHeight: boundingHeight,
-                MaxHeight: boundingHeight),
-            options);
-        options = new Align(
-            child: options,
-            alignment: Alignment.TopLeft,
-            widthFactor: 1.0,
-            heightFactor: 1.0);
-        options = new Transform(
-            Matrix4.TranslationValues(0.0, originY, 0.0),
-            options);
-        return new Transform(layoutInfo.ChildPaintTransform, options);
-    }
-
-    private void HandleFocusChange()
-    {
-        bool hasFocus = _focusNode?.HasFocus == true;
-        if (_hasFocus == hasFocus)
-        {
-            return;
-        }
-
-        _hasFocus = hasFocus;
-        if (hasFocus && _lastFieldText is null)
-        {
-            EventLoop.RunAsync(() => UpdateOptionsAsync());
-            return;
-        }
-
-        UpdateOptionsViewVisibility();
-    }
-
-    private void HandleControllerChanged()
-    {
-        EventLoop.RunAsync(() => UpdateOptionsAsync());
-    }
-
-    private async Task UpdateOptionsAsync()
-    {
-        if (_selecting || _textEditingController is null)
-        {
-            return;
-        }
-
-        TextEditingValue value = _textEditingController.Value;
-        bool shouldUpdateOptions = !string.Equals(value.Text, _lastFieldText, StringComparison.Ordinal);
-        if (shouldUpdateOptions)
-        {
-            _onChangedCallId += 1;
-        }
-
-        _lastFieldText = value.Text;
-        int callId = _onChangedCallId;
-        IEnumerable<T> result = await Current.OptionsBuilder(value);
-        if (!Mounted || callId != _onChangedCallId || !shouldUpdateOptions)
-        {
-            return;
-        }
-
-        IReadOnlyList<T> options = result?.ToArray() ?? [];
-        if (_options.Count == 0 != (options.Count == 0))
-        {
-            AnnounceSemantics(options.Count > 0);
-        }
-
-        _options = options;
-        UpdateHighlight(_highlightedOptionIndex.Value);
-        if (_selection is not null
-            && !string.Equals(value.Text, Current.DisplayStringForOption(_selection), StringComparison.Ordinal))
-        {
-            _selection = default;
-        }
-
-        UpdateOptionsViewVisibility();
     }
 
     private void UpdateOptionsViewVisibility()
     {
-        if (_focusNode?.HasFocus == true && _options.Count > 0)
+        if (CanShowOptionsView)
         {
-            ShowOptions();
+            _optionsViewController.Show();
         }
-        else
-        {
-            HideOptions();
-        }
-    }
-
-    private void ShowOptions()
-    {
-        _optionsViewController.Show();
-    }
-
-    private void HideOptions()
-    {
-        if (_optionsViewController.IsShowing)
+        else if (_optionsViewController.IsShowing)
         {
             _optionsViewController.Hide();
         }
-    }
-
-    private void Select(T nextSelection)
-    {
-        if (EqualityComparer<T?>.Default.Equals(nextSelection, _selection))
-        {
-            return;
-        }
-
-        _selecting = true;
-        _selection = nextSelection;
-        string selectionString = Current.DisplayStringForOption(nextSelection);
-        _textEditingController!.Value = new TextEditingValue(
-            selectionString,
-            TextSelection.Collapsed(selectionString.Length));
-        _lastFieldText = selectionString;
-        Current.OnSelected?.Invoke(nextSelection);
-        HideOptions();
-        _selecting = false;
-    }
-
-    private IReadOnlyDictionary<ShortcutActivator, Intent> BuildShortcuts()
-    {
-        bool apple = PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS;
-        return new Dictionary<ShortcutActivator, Intent>
-        {
-            [new SingleActivator(LogicalKeyboardKey.ArrowUp)] = new AutocompletePreviousOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.ArrowDown)] = new AutocompleteNextOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.PageUp)] = new AutocompletePreviousPageOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.PageDown)] = new AutocompleteNextPageOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.ArrowUp, control: !apple, meta: apple)] =
-                new AutocompleteFirstOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.ArrowDown, control: !apple, meta: apple)] =
-                new AutocompleteLastOptionIntent(),
-            [new SingleActivator(LogicalKeyboardKey.Escape)] = new DismissIntent(),
-        };
-    }
-
-    private KeyEventResult HandleKeyEvent(FocusNode node, KeyEvent @event)
-    {
-        if (@event is not KeyDownEvent)
-        {
-            return KeyEventResult.Ignored;
-        }
-
-        LogicalKeyboardKey key = @event.LogicalKey;
-        if (key.Equals(LogicalKeyboardKey.Escape))
-        {
-            if (!_optionsViewController.IsShowing)
-            {
-                var intent = new DismissIntent();
-                if (_previousDismissAction?.IsEnabledObject(intent, _previousDismissContext) != true)
-                {
-                    return KeyEventResult.Ignored;
-                }
-
-                object? result = _previousDismissAction.InvokeObject(intent, _previousDismissContext);
-                return _previousDismissAction.ToKeyEventResultObject(intent, result);
-            }
-
-            HideOptions();
-            return KeyEventResult.Handled;
-        }
-
-        if (_focusNode?.HasFocus != true || _options.Count == 0)
-        {
-            return KeyEventResult.Ignored;
-        }
-
-        if (key.Equals(LogicalKeyboardKey.ArrowUp))
-        {
-            HighlightOption(HardwareKeyboard.Instance.IsMetaPressed || HardwareKeyboard.Instance.IsControlPressed
-                ? 0
-                : _highlightedOptionIndex.Value - 1);
-            return KeyEventResult.Handled;
-        }
-
-        if (key.Equals(LogicalKeyboardKey.ArrowDown))
-        {
-            HighlightOption(HardwareKeyboard.Instance.IsMetaPressed || HardwareKeyboard.Instance.IsControlPressed
-                ? _options.Count - 1
-                : _highlightedOptionIndex.Value + 1);
-            return KeyEventResult.Handled;
-        }
-
-        if (key.Equals(LogicalKeyboardKey.PageUp))
-        {
-            HighlightOption(_highlightedOptionIndex.Value - PageSize);
-            return KeyEventResult.Handled;
-        }
-
-        if (key.Equals(LogicalKeyboardKey.PageDown))
-        {
-            HighlightOption(_highlightedOptionIndex.Value + PageSize);
-            return KeyEventResult.Handled;
-        }
-
-        return KeyEventResult.Ignored;
-    }
-
-    private IReadOnlyDictionary<Type, FlutterAction> BuildActions(BuildContext context)
-    {
-        // Skip disabled handlers (a non-dismissible ModalRoute maps DismissIntent but keeps it disabled) so
-        // Escape reaches the handler that would have received it without the autocomplete portal.
-        FlutterAction? previousDismissAction = Actions.MaybeFindEnabled(context, new DismissIntent());
-        _previousDismissAction = previousDismissAction;
-        _previousDismissContext = context;
-        return new Dictionary<Type, FlutterAction>
-        {
-            [typeof(AutocompletePreviousOptionIntent)] =
-                NavigationAction<AutocompletePreviousOptionIntent>(-1),
-            [typeof(AutocompleteNextOptionIntent)] =
-                NavigationAction<AutocompleteNextOptionIntent>(1),
-            [typeof(AutocompleteFirstOptionIntent)] =
-                NavigationAction<AutocompleteFirstOptionIntent>(int.MinValue),
-            [typeof(AutocompleteLastOptionIntent)] =
-                NavigationAction<AutocompleteLastOptionIntent>(int.MaxValue),
-            [typeof(AutocompletePreviousPageOptionIntent)] =
-                NavigationAction<AutocompletePreviousPageOptionIntent>(-PageSize),
-            [typeof(AutocompleteNextPageOptionIntent)] =
-                NavigationAction<AutocompleteNextPageOptionIntent>(PageSize),
-            [typeof(DismissIntent)] = new AutocompleteDismissAction(
-                this,
-                previousDismissAction,
-                context),
-        };
-    }
-
-    private FlutterAction NavigationAction<TIntent>(int delta) where TIntent : Intent
-    {
-        return new AutocompleteNavigationAction<TIntent>(
-            () => _focusNode?.HasFocus == true && _options.Count > 0,
-            () =>
-            {
-                int index = delta switch
-                {
-                    int.MinValue => 0,
-                    int.MaxValue => _options.Count - 1,
-                    _ => _highlightedOptionIndex.Value + delta,
-                };
-                HighlightOption(index);
-            });
-    }
-
-    private void HighlightOption(int index)
-    {
-        UpdateHighlight(index);
-        UpdateOptionsViewVisibility();
-    }
-
-    private void UpdateHighlight(int index)
-    {
-        _highlightedOptionIndex.Value = _options.Count == 0
-            ? 0
-            : Math.Clamp(index, 0, _options.Count - 1);
-    }
-
-    private void AttachTextEditingController(TextEditingController? external, TextEditingValue? initialValue)
-    {
-        _textEditingController = external ?? TextEditingController.FromValue(initialValue);
-        _ownsTextEditingController = external is null;
-        _textEditingController.AddListener(HandleControllerChanged);
-    }
-
-    private void DetachTextEditingController()
-    {
-        if (_textEditingController is null)
-        {
-            return;
-        }
-
-        _textEditingController.RemoveListener(HandleControllerChanged);
-        if (_ownsTextEditingController)
-        {
-            _textEditingController.Dispose();
-        }
-
-        _textEditingController = null;
-        _ownsTextEditingController = false;
-    }
-
-    private void AttachFocusNode(FocusNode? external)
-    {
-        _focusNode = external ?? new FocusNode();
-        _ownsFocusNode = external is null;
-        _focusNode.AddListener(HandleFocusChange);
-        _focusNode.AddKeyEventHandler(HandleKeyEvent);
-    }
-
-    private void DetachFocusNode()
-    {
-        if (_focusNode is null)
-        {
-            return;
-        }
-
-        _focusNode.RemoveListener(HandleFocusChange);
-        _focusNode.RemoveKeyEventHandler(HandleKeyEvent);
-        if (_ownsFocusNode)
-        {
-            _focusNode.Dispose();
-        }
-
-        _focusNode = null;
-        _ownsFocusNode = false;
     }
 
     private void AnnounceSemantics(bool resultsAvailable)
@@ -650,83 +332,268 @@ internal sealed class RawAutocompleteState<T> : State<RawAutocomplete<T>>
         }
     }
 
-    private static Rect DeflateRect(Rect rect, EdgeInsets insets)
-    {
-        double left = rect.Left + insets.Left;
-        double top = rect.Top + insets.Top;
-        double right = Math.Max(left, rect.Right - insets.Right);
-        double bottom = Math.Max(top, rect.Bottom - insets.Bottom);
-        return Rect.FromLTWH(left, top, right - left, bottom - top);
-    }
+    // Called when the text editing controller changes.
+    private void OnChangedField() => EventLoop.RunAsync(OnChangedFieldAsync);
 
-    private static Rect TransformRect(Matrix4 transform, Rect rect)
+    private async Task OnChangedFieldAsync()
     {
-        Rect transformed = MatrixUtils.TransformRect(transform, rect);
-        return Rect.FromLTWH(
-            transformed.Left,
-            transformed.Top,
-            Math.Max(0, transformed.Width),
-            Math.Max(0, transformed.Height));
-    }
-
-    private sealed class AutocompleteNavigationAction<TIntent> : FlutterAction<TIntent> where TIntent : Intent
-    {
-        private readonly Func<bool> _isEnabled;
-        private readonly Action _invoke;
-
-        public AutocompleteNavigationAction(Func<bool> isEnabled, Action invoke)
+        // During a selection, changes to the field text should not trigger
+        // options update.
+        if (_selecting)
         {
-            _isEnabled = isEnabled;
-            _invoke = invoke;
+            return;
         }
 
-        public override bool IsEnabled(TIntent intent) => _isEnabled();
+        TextEditingValue value = TextEditingController.Value;
 
-        public override object? Invoke(TIntent intent)
+        // Makes sure that options change only when content of the field changes.
+        bool shouldUpdateOptions = false;
+        if (value.Text != _lastFieldText)
         {
-            _invoke();
+            shouldUpdateOptions = true;
+            _onChangedCallId += 1;
+        }
+
+        _lastFieldText = value.Text;
+        int callId = _onChangedCallId;
+        Task<IEnumerable<T>> pendingOptions = Widget.OptionsBuilder(value);
+        if (pendingOptions.IsCompleted)
+        {
+            // Dart's await always resumes in a later microtask, even for a value that is ready.
+            await Task.Yield();
+        }
+
+        IEnumerable<T> result = await pendingOptions;
+
+        if (!Mounted)
+        {
+            return;
+        }
+
+        // Makes sure that previous call results do not replace new ones.
+        if (callId != _onChangedCallId || !shouldUpdateOptions)
+        {
+            return;
+        }
+
+        IReadOnlyList<T> options = result as IReadOnlyList<T> ?? result.ToArray();
+        if (_options.Count == 0 != (options.Count == 0))
+        {
+            AnnounceSemantics(options.Count > 0);
+        }
+
+        _options = options;
+        UpdateHighlight(_highlightedOptionIndex.Value);
+        if (_hasSelection && value.Text != Widget.DisplayStringForOption(_selection!))
+        {
+            _selection = default;
+            _hasSelection = false;
+        }
+
+        UpdateOptionsViewVisibility();
+    }
+
+    // Called from fieldViewBuilder when the user submits the field.
+    internal void OnFieldSubmitted()
+    {
+        if (_optionsViewController.IsShowing)
+        {
+            Select(_options[_highlightedOptionIndex.Value]);
+        }
+    }
+
+    // Select the given option and update the widget.
+    private void Select(T nextSelection)
+    {
+        if (_hasSelection && EqualityComparer<T>.Default.Equals(nextSelection, _selection))
+        {
+            return;
+        }
+
+        _selecting = true;
+        _selection = nextSelection;
+        _hasSelection = true;
+        string selectionString = Widget.DisplayStringForOption(nextSelection);
+        TextEditingController.Value = new TextEditingValue(
+            selection: TextSelection.Collapsed(selectionString.Length),
+            text: selectionString);
+        _lastFieldText = selectionString;
+        Widget.OnSelected?.Invoke(nextSelection);
+        if (_optionsViewController.IsShowing)
+        {
+            _optionsViewController.Hide(); // Close the options view after a selection is made.
+        }
+
+        _selecting = false;
+    }
+
+    private void UpdateHighlight(int nextIndex)
+    {
+        _highlightedOptionIndex.Value = _options.Count == 0 ? 0 : Math.Clamp(nextIndex, 0, _options.Count - 1);
+    }
+
+    private void HighlightOption(int index)
+    {
+        DebugAssertions.Assert(CanShowOptionsView);
+        UpdateOptionsViewVisibility();
+        DebugAssertions.Assert(_optionsViewController.IsShowing);
+        UpdateHighlight(index);
+    }
+
+    private object? HideOptions(DismissIntent intent)
+    {
+        if (_optionsViewController.IsShowing)
+        {
+            _optionsViewController.Hide();
             return null;
         }
+
+        return Actions.Invoke(Context, intent);
     }
 
-    private sealed class AutocompleteDismissAction : FlutterAction<DismissIntent>
+    private Widget BuildOptionsView(BuildContext context, OverlayChildLayoutInfo layoutInfo)
     {
-        private readonly RawAutocompleteState<T> _owner;
-        private readonly FlutterAction? _previousAction;
-        private readonly BuildContext _previousActionContext;
-
-        public AutocompleteDismissAction(
-            RawAutocompleteState<T> owner,
-            FlutterAction? previousAction,
-            BuildContext previousActionContext)
+        if (Matrix4.TryInvert(layoutInfo.ChildPaintTransform) is not { } invertTransform)
         {
-            _owner = owner;
-            _previousAction = previousAction;
-            _previousActionContext = previousActionContext;
+            // The child is not visible.
+            return SizedBox.Shrink();
         }
 
-        public override bool IsEnabled(DismissIntent intent)
-        {
-            return _owner._optionsViewController.IsShowing
-                   || _previousAction?.IsEnabledObject(intent, _previousActionContext) == true;
-        }
+        Size fieldSize = layoutInfo.ChildSize;
+        EdgeInsets mediaQueryPadding = MediaQuery.PaddingOf(context);
+        EdgeInsets viewInsets = MediaQuery.ViewInsetsOf(context);
 
-        public override bool ConsumesKey(DismissIntent intent)
-        {
-            return _owner._optionsViewController.IsShowing
-                   || _previousAction?.ConsumesKeyObject(intent) == true;
-        }
+        Rect overlayRect = mediaQueryPadding.DeflateRect(
+            viewInsets.DeflateRect(Offset.Zero & layoutInfo.OverlaySize));
 
-        public override object? Invoke(DismissIntent intent)
+        // This may not work well if the paint transform has rotation in it.
+        // MatrixUtils.TransformRect returns the bounding rect of the rotated overlay
+        // rect.
+        Rect overlayRectInField = MatrixUtils.TransformRect(invertTransform, overlayRect);
+
+        double spaceAbove = -overlayRectInField.Top;
+        double spaceBelow = overlayRectInField.Bottom - fieldSize.Height;
+        bool opensUp = Widget.OptionsViewOpenDirection switch
         {
-            if (_owner._optionsViewController.IsShowing)
+            OptionsViewOpenDirection.Up => true,
+            OptionsViewOpenDirection.MostSpace => spaceAbove > spaceBelow,
+            _ => false,
+        };
+
+        double optionsViewMaxHeight = opensUp ? spaceAbove : spaceBelow;
+        var optionsViewBoundingBox = new Size(fieldSize.Width, Math.Max(optionsViewMaxHeight, MinUsableHeight));
+
+        double originY = opensUp
+            ? overlayRectInField.Top
+            : overlayRectInField.Bottom - optionsViewBoundingBox.Height;
+
+        Matrix4 transform = layoutInfo.ChildPaintTransform.Clone();
+        transform.TranslateByDouble(0.0, originY, 0, 1);
+        return new Transform(
+            transform: transform,
+            child: new Align(
+                alignment: Alignment.TopLeft,
+                child: new ConstrainedBox(
+                    constraints: BoxConstraints.Tight(optionsViewBoundingBox),
+                    child: new Align(
+                        alignment: opensUp ? AlignmentDirectional.BottomStart : AlignmentDirectional.TopStart,
+                        child: new TextFieldTapRegion(
+                            child: new AutocompleteHighlightedOption(
+                                highlightIndexNotifier: _highlightedOptionIndex,
+                                // Exclude the options overlay from the ambient focus
+                                // traversal tree. Autocomplete options are navigated by
+                                // arrow keys (via the widget's own shortcuts) and selected
+                                // via Enter or tap, so they don't participate in TAB
+                                // traversal. Without this, TAB from the field would
+                                // detour into focusable items in the options overlay
+                                // instead of advancing to the next form field.
+                                child: new ExcludeFocus(
+                                    child: new Builder(builder: optionsContext => Widget.OptionsViewBuilder(
+                                        optionsContext,
+                                        Select,
+                                        _options)))))))));
+    }
+
+    public override void InitState()
+    {
+        base.InitState();
+        TextEditingController initialController = Widget.TextEditingController
+            ?? (_internalTextEditingController = TextEditingController.FromValue(Widget.InitialValue));
+        initialController.AddListener(OnChangedField);
+        _hasFocus = FocusNode.HasFocus;
+        Widget.FocusNode?.AddListener(OnFocusChange);
+    }
+
+    public override void DidUpdateWidget(RawAutocomplete<T> oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        if (!ReferenceEquals(oldWidget.TextEditingController, Widget.TextEditingController))
+        {
+            oldWidget.TextEditingController?.RemoveListener(OnChangedField);
+            if (oldWidget.TextEditingController is null)
             {
-                _owner.HideOptions();
-                return null;
+                _internalTextEditingController?.Dispose();
+                _internalTextEditingController = null;
             }
 
-            return _previousAction?.InvokeObject(intent, _previousActionContext);
+            Widget.TextEditingController?.AddListener(OnChangedField);
         }
+
+        // Dart swaps `_updateOptionsViewVisibility` here although initState added `_onFocusChange`, which
+        // leaves that listener on the caller's node; one listener does both jobs without the leak.
+        if (!ReferenceEquals(oldWidget.FocusNode, Widget.FocusNode))
+        {
+            oldWidget.FocusNode?.RemoveListener(OnFocusChange);
+            if (oldWidget.FocusNode is null)
+            {
+                _internalFocusNode?.Dispose();
+                _internalFocusNode = null;
+            }
+
+            Widget.FocusNode?.AddListener(OnFocusChange);
+            _hasFocus = FocusNode.HasFocus;
+        }
+    }
+
+    public override void Dispose()
+    {
+        Widget.TextEditingController?.RemoveListener(OnChangedField);
+        _internalTextEditingController?.Dispose();
+        Widget.FocusNode?.RemoveListener(OnFocusChange);
+        _internalFocusNode?.Dispose();
+        _highlightedOptionIndex.Dispose();
+        base.Dispose();
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        Widget fieldView =
+            Widget.FieldViewBuilder?.Invoke(context, TextEditingController, FocusNode, OnFieldSubmitted)
+            // Horizontally expand to make sure the options view's width won't be zero.
+            ?? new SizedBox(width: double.PositiveInfinity, height: 0.0);
+        return OverlayPortal.WithLayoutBuilder(
+            controller: _optionsViewController,
+            overlayChildBuilder: BuildOptionsView,
+            child: new TextFieldTapRegion(
+                child: new Shortcuts(
+                    shortcuts: PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS
+                        ? AppleShortcuts
+                        : NonAppleShortcuts,
+                    child: new Actions(actions: ActionMap, child: fieldView))));
+    }
+
+    // The enabled state determines whether the action will consume the
+    // key shortcut or let it continue on to the underlying text field.
+    // They should only be enabled when the options are showing so shortcuts
+    // can be used to navigate them.
+    private sealed class AutocompleteCallbackAction<TIntent>(
+        Func<TIntent, object?> onInvoke,
+        Func<bool> isEnabledCallback) : CallbackAction<TIntent>(onInvoke)
+        where TIntent : Intent
+    {
+        public override bool IsEnabled(TIntent intent) => isEnabledCallback();
+
+        public override bool ConsumesKey(TIntent intent) => IsEnabled(intent);
     }
 }
 

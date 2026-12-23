@@ -723,24 +723,29 @@ internal sealed class RouteEntry : RouteTransitionRecord
             Action? listener = null;
             listener = () =>
             {
-                if (entry.Mounted)
-                {
-                    return;
-                }
-
-                entry.RemoveListener(listener!);
+                DebugAssertions.Assert(remaining > 0);
+                DebugAssertions.Assert(!entry.Mounted);
                 remaining -= 1;
+                entry.RemoveListener(listener!);
                 if (remaining != 0)
                 {
                     return;
                 }
 
-                if (!navigator.RemoveEntryWaitingForSubtreeDisposal(this))
+                // This is a listener callback of one of the overlay entries in this route. Disposing the
+                // route also disposes its overlay entries and violates the rule that a change notifier
+                // can't be disposed during its notifying callback.
+                //
+                // Use a microtask to ensure the overlay entries have finished notifying their listeners
+                // before disposing.
+                EventLoop.ScheduleMicrotask(() =>
                 {
-                    return;
-                }
-
-                ForcedDispose();
+                    // A false result means the navigator was disposed first and has disposed the route.
+                    if (navigator.RemoveEntryWaitingForSubtreeDisposal(this))
+                    {
+                        ForcedDispose();
+                    }
+                });
             };
 
             entry.AddListener(listener);

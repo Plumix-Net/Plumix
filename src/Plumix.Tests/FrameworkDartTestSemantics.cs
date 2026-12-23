@@ -31,12 +31,27 @@ internal sealed class TestSemantics(
     int? maxValueLength = null,
     int? currentValueLength = null,
     Uri? linkUrl = null,
-    IReadOnlyList<TestSemantics>? children = null)
+    IReadOnlyList<TestSemantics>? children = null,
+    IReadOnlyCollection<SemanticsTag>? tags = null)
 {
+    /// <summary>The tags upstream tests write down; as in Dart, <see cref="Match"/> does not compare them.</summary>
+    public IReadOnlyCollection<SemanticsTag> Tags { get; } = tags ?? [];
+
     public static readonly Rect FullScreen = Rect.FromLTWH(0, 0, 800, 600);
 
-    public static TestSemantics Root(IReadOnlyList<TestSemantics> children) =>
-        new(id: 0, rect: Rect.FromLTWH(0, 0, 2400, 1800), children: children);
+    public static TestSemantics Root(
+        IReadOnlyList<TestSemantics>? children = null,
+        SemanticsFlags flags = SemanticsFlags.None,
+        SemanticsActions actions = SemanticsActions.None,
+        string label = "",
+        TextDirection? textDirection = null) => new(
+        id: 0,
+        flags: flags,
+        actions: actions,
+        label: label,
+        textDirection: textDirection,
+        rect: Rect.FromLTWH(0, 0, 2400, 1800),
+        children: children);
 
     public static TestSemantics RootChild(
         IReadOnlyList<TestSemantics>? children = null,
@@ -52,7 +67,9 @@ internal sealed class TestSemantics(
         TextSelection? textSelection = null,
         SemanticsInputType inputType = SemanticsInputType.None,
         int? maxValueLength = null,
-        int? currentValueLength = null)
+        int? currentValueLength = null,
+        IReadOnlyCollection<SemanticsTag>? tags = null,
+        string tooltip = "")
     {
         Matrix4 scale = Matrix4.Diagonal3Values(3, 3, 1);
         return new TestSemantics(
@@ -69,7 +86,9 @@ internal sealed class TestSemantics(
             inputType: inputType,
             maxValueLength: maxValueLength,
             currentValueLength: currentValueLength,
-            children: children);
+            children: children,
+            tags: tags,
+            tooltip: tooltip);
     }
 
     internal string? Match(

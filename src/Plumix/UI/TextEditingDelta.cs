@@ -65,27 +65,32 @@ public abstract class TextEditingDelta : Diagnosticable
             End: ReadInt(encoded, "composingExtent", -1));
         var newSelection = new TextSelection(
             BaseOffset: ReadInt(encoded, "selectionBase", -1),
-            ExtentOffset: ReadInt(encoded, "selectionExtent", -1));
+            ExtentOffset: ReadInt(encoded, "selectionExtent", -1),
+            Affinity: ReadString(encoded, "selectionAffinity") == "TextAffinity.upstream"
+                ? TextAffinity.Upstream
+                : TextAffinity.Downstream,
+            IsDirectional: encoded["selectionIsDirectional"] is true);
 
         if (isNonTextUpdate)
         {
-            RequireTextRangeIsValid(newSelection.AsTextRange(), oldText, "selection range");
-            RequireTextRangeIsValid(newComposing, oldText, "composing range");
+            DebugCheckRange(newSelection, oldText, "selection range");
+            DebugCheckRange(newComposing, oldText, "composing range");
             return new TextEditingDeltaNonTextUpdate(oldText, newSelection, newComposing);
         }
 
-        RequireTextRangeIsValid(
+        DebugCheckRange(
             new TextRange(replacementDestinationStart, replacementDestinationEnd),
             oldText,
-            "delta range");
+            "delta range",
+            shown: new TextRange(replacementSourceStart, replacementSourceEnd));
 
         string newText = Replace(
             oldText,
             replacementSource,
             new TextRange(replacementDestinationStart, replacementDestinationEnd));
 
-        RequireTextRangeIsValid(newSelection.AsTextRange(), newText, "selection range");
-        RequireTextRangeIsValid(newComposing, newText, "composing range");
+        DebugCheckRange(newSelection, newText, "selection range");
+        DebugCheckRange(newComposing, newText, "composing range");
 
         bool isEqual = oldText == newText;
 
@@ -214,23 +219,39 @@ public abstract class TextEditingDelta : Diagnosticable
             composing: composing.IsValid ? composing : null);
     }
 
-    /// <summary>Verifies that the given range is within the text: Dart's
+    /// <summary>Verifies that the selection is within the text: Dart's
     /// <c>assert(_debugTextRangeIsValid(...))</c>, so the check only runs in debug builds.</summary>
-    private protected static void RequireTextRangeIsValid(TextRange range, string text, string what)
+    /// <param name="applying">The type of the delta being applied, or null while decoding one.</param>
+    private protected static void DebugCheckRange(
+        TextSelection range,
+        string text,
+        string what,
+        string? applying = null)
     {
-        if (!Constants.KDebugMode || !range.IsValid)
+        DebugCheckRange(range.AsTextRange(), text, what, applying, range);
+    }
+
+    /// <inheritdoc cref="DebugCheckRange(TextSelection, string, string, string?)"/>
+    /// <param name="shown">What the error names in place of <paramref name="range"/>.</param>
+    private protected static void DebugCheckRange(
+        TextRange range,
+        string text,
+        string what,
+        string? applying = null,
+        object? shown = null)
+    {
+        if (!Constants.KDebugMode
+            || !range.IsValid
+            || (range.Start >= 0 && range.Start <= text.Length && range.End >= 0 && range.End <= text.Length))
         {
             return;
         }
 
-        if (range.Start >= 0 && range.Start <= text.Length && range.End >= 0 && range.End <= text.Length)
-        {
-            return;
-        }
-
-        throw new ArgumentOutOfRangeException(
-            nameof(range),
-            $"The {what}: {range} is not within the bounds of text: {text} of length: {text.Length}");
+        shown ??= range;
+        throw new AssertionError(applying is null
+            ? $"The {what}: {shown} is not within the bounds of text: {text} of length: {text.Length}"
+            : $"Applying {applying} failed, the {what}: {shown} is not within the bounds of {text} of length: "
+              + $"{text.Length}");
     }
 
     private static string ReadString(IDictionary json, string key)
@@ -280,10 +301,15 @@ public class TextEditingDeltaInsertion : TextEditingDelta
         // applied to `oldText`, because the connection to the platform text input plugin is
         // asynchronous.
         string newText = OldText;
-        RequireTextRangeIsValid(TextRange.Collapsed(InsertionOffset), newText, "insertionOffset");
+        DebugCheckRange(
+            TextRange.Collapsed(InsertionOffset),
+            newText,
+            "insertionOffset",
+            nameof(TextEditingDeltaInsertion),
+            InsertionOffset);
         newText = Replace(newText, TextInserted, TextRange.Collapsed(InsertionOffset));
-        RequireTextRangeIsValid(Selection.AsTextRange(), newText, "selection range");
-        RequireTextRangeIsValid(Composing, newText, "composing range");
+        DebugCheckRange(Selection, newText, "selection range", nameof(TextEditingDeltaInsertion));
+        DebugCheckRange(Composing, newText, "composing range", nameof(TextEditingDeltaInsertion));
         return Compose(newText, Selection, Composing);
     }
 
@@ -326,10 +352,10 @@ public class TextEditingDeltaDeletion : TextEditingDelta
     public override TextEditingValue Apply(TextEditingValue value)
     {
         string newText = OldText;
-        RequireTextRangeIsValid(DeletedRange, newText, "deletedRange");
+        DebugCheckRange(DeletedRange, newText, "deletedRange", nameof(TextEditingDeltaDeletion));
         newText = Replace(newText, string.Empty, DeletedRange);
-        RequireTextRangeIsValid(Selection.AsTextRange(), newText, "selection range");
-        RequireTextRangeIsValid(Composing, newText, "composing range");
+        DebugCheckRange(Selection, newText, "selection range", nameof(TextEditingDeltaDeletion));
+        DebugCheckRange(Composing, newText, "composing range", nameof(TextEditingDeltaDeletion));
         return Compose(newText, Selection, Composing);
     }
 
@@ -378,10 +404,10 @@ public class TextEditingDeltaReplacement : TextEditingDelta
     public override TextEditingValue Apply(TextEditingValue value)
     {
         string newText = OldText;
-        RequireTextRangeIsValid(ReplacedRange, newText, "replacedRange");
+        DebugCheckRange(ReplacedRange, newText, "replacedRange", nameof(TextEditingDeltaReplacement));
         newText = Replace(newText, ReplacementText, ReplacedRange);
-        RequireTextRangeIsValid(Selection.AsTextRange(), newText, "selection range");
-        RequireTextRangeIsValid(Composing, newText, "composing range");
+        DebugCheckRange(Selection, newText, "selection range", nameof(TextEditingDeltaReplacement));
+        DebugCheckRange(Composing, newText, "composing range", nameof(TextEditingDeltaReplacement));
         return Compose(newText, Selection, Composing);
     }
 
@@ -413,8 +439,8 @@ public class TextEditingDeltaNonTextUpdate : TextEditingDelta
     /// <inheritdoc/>
     public override TextEditingValue Apply(TextEditingValue value)
     {
-        RequireTextRangeIsValid(Selection.AsTextRange(), OldText, "selection range");
-        RequireTextRangeIsValid(Composing, OldText, "composing region");
+        DebugCheckRange(Selection, OldText, "selection range", nameof(TextEditingDeltaNonTextUpdate));
+        DebugCheckRange(Composing, OldText, "composing region", nameof(TextEditingDeltaNonTextUpdate));
         return Compose(OldText, Selection, Composing);
     }
 

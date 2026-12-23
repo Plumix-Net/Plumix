@@ -935,13 +935,13 @@ public class RenderViewport : RenderViewportBase<SliverPhysicalContainerParentDa
     /// Tags every semantics node below a viewport, so the enclosing scroll semantics boundary can tell
     /// that it is looking at viewport children and split them into a scrolling and a non-scrolling pane.
     /// </summary>
-    internal static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
+    public static readonly SemanticsTag UseTwoPaneSemantics = new("RenderViewport.twoPane");
 
     /// <summary>
     /// Tags the semantics nodes of viewport children that must not scroll with the viewport's content,
     /// such as a pinned header. They become siblings of the scrolling node instead of its children.
     /// </summary>
-    internal static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
+    public static readonly SemanticsTag ExcludeFromScrolling = new("RenderViewport.excludeFromScrolling");
 
     /// <summary>The maximum number of layout passes each child may force through a correction.</summary>
     private const int MaxLayoutCyclesPerChild = 10;

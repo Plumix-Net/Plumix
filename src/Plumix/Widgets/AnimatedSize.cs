@@ -19,16 +19,6 @@ public class AnimatedSize : StatefulWidget
         Action? onEnd = null,
         Key? key = null) : base(key)
     {
-        if (duration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration));
-        }
-
-        if (reverseDuration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(reverseDuration));
-        }
-
         Duration = duration;
         Child = child;
         Alignment = alignment;
@@ -56,96 +46,89 @@ public class AnimatedSize : StatefulWidget
 
     private sealed class AnimatedSizeState : State<AnimatedSize>
     {
-        private AnimationController? _controller;
-
-        private AnimatedSize CurrentWidget => (AnimatedSize)StateWidget;
-
-        public override void InitState()
-        {
-            _controller = new AnimationController(duration: CurrentWidget.Duration, vsync: this)
-            {
-                Curve = CurrentWidget.Curve,
-            };
-            _controller.Completed += HandleCompleted;
-        }
-
-        public override void DidUpdateWidget(AnimatedSize oldWidget)
-        {
-            _controller!.Duration = CurrentWidget.Duration;
-            _controller.Curve = CurrentWidget.Curve;
-        }
-
         public override Widget Build(BuildContext context)
         {
             return new AnimatedSizeRenderObjectWidget(
-                controller: _controller!,
-                duration: CurrentWidget.Duration,
-                reverseDuration: CurrentWidget.ReverseDuration,
-                alignment: CurrentWidget.Alignment,
-                clipBehavior: CurrentWidget.ClipBehavior,
-                child: CurrentWidget.Child);
+                alignment: Widget.Alignment,
+                curve: Widget.Curve,
+                duration: Widget.Duration,
+                reverseDuration: Widget.ReverseDuration,
+                vsync: this,
+                clipBehavior: Widget.ClipBehavior,
+                onEnd: Widget.OnEnd,
+                child: Widget.Child);
         }
+    }
 
-        public override void Dispose()
+    // Dart: _AnimatedSize.
+    private sealed class AnimatedSizeRenderObjectWidget : SingleChildRenderObjectWidget
+    {
+        private readonly AlignmentGeometry _alignment;
+        private readonly Curve _curve;
+        private readonly TimeSpan _duration;
+        private readonly TimeSpan? _reverseDuration;
+        private readonly ITickerProvider _vsync;
+        private readonly Clip _clipBehavior;
+        private readonly Action? _onEnd;
+
+        public AnimatedSizeRenderObjectWidget(
+            AlignmentGeometry alignment,
+            Curve curve,
+            TimeSpan duration,
+            TimeSpan? reverseDuration,
+            ITickerProvider vsync,
+            Clip clipBehavior,
+            Action? onEnd,
+            Widget? child) : base(child)
         {
-            _controller!.Completed -= HandleCompleted;
-            _controller.Dispose();
-            _controller = null;
-
-            base.Dispose();
+            _alignment = alignment;
+            _curve = curve;
+            _duration = duration;
+            _reverseDuration = reverseDuration;
+            _vsync = vsync;
+            _clipBehavior = clipBehavior;
+            _onEnd = onEnd;
         }
 
-        private void HandleCompleted() => CurrentWidget.OnEnd?.Invoke();
-    }
-}
+        public override RenderObject CreateRenderObject(BuildContext context)
+        {
+            return new RenderAnimatedSize(
+                alignment: _alignment,
+                duration: _duration,
+                reverseDuration: _reverseDuration,
+                curve: _curve,
+                vsync: _vsync,
+                textDirection: Directionality.MaybeOf(context),
+                clipBehavior: _clipBehavior,
+                onEnd: _onEnd);
+        }
 
-internal sealed class AnimatedSizeRenderObjectWidget : SingleChildRenderObjectWidget
-{
-    public AnimatedSizeRenderObjectWidget(
-        AnimationController controller,
-        TimeSpan duration,
-        TimeSpan? reverseDuration,
-        AlignmentGeometry alignment,
-        Clip clipBehavior,
-        Widget? child,
-        Key? key = null) : base(child, key)
-    {
-        Controller = controller;
-        Duration = duration;
-        ReverseDuration = reverseDuration;
-        Alignment = alignment;
-        ClipBehavior = clipBehavior;
-    }
+        public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
+        {
+            var animatedSize = (RenderAnimatedSize)renderObject;
+            animatedSize.Alignment = _alignment;
+            animatedSize.Duration = _duration;
+            animatedSize.ReverseDuration = _reverseDuration;
+            animatedSize.Curve = _curve;
+            animatedSize.Vsync = _vsync;
+            animatedSize.TextDirection = Directionality.MaybeOf(context);
+            animatedSize.ClipBehavior = _clipBehavior;
+            animatedSize.OnEnd = _onEnd;
+        }
 
-    public AnimationController Controller { get; }
-
-    public TimeSpan Duration { get; }
-
-    public TimeSpan? ReverseDuration { get; }
-
-    public AlignmentGeometry Alignment { get; }
-
-    public Clip ClipBehavior { get; }
-
-    public override RenderObject CreateRenderObject(BuildContext context)
-    {
-        return new RenderAnimatedSize(
-            controller: Controller,
-            duration: Duration,
-            reverseDuration: ReverseDuration,
-            alignment: Alignment,
-            clipBehavior: ClipBehavior,
-            textDirection: Directionality.MaybeOf(context));
-    }
-
-    public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
-    {
-        var animatedSize = (RenderAnimatedSize)renderObject;
-        animatedSize.Controller = Controller;
-        animatedSize.Duration = Duration;
-        animatedSize.ReverseDuration = ReverseDuration;
-        animatedSize.Alignment = Alignment;
-        animatedSize.TextDirection = Directionality.MaybeOf(context);
-        animatedSize.ClipBehavior = ClipBehavior;
+        public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+        {
+            base.DebugFillProperties(properties);
+            properties.Add(new DiagnosticsProperty<AlignmentGeometry>(
+                "alignment",
+                _alignment,
+                defaultValue: AlignmentGeometry.TopCenter));
+            properties.Add(new IntProperty("duration", (int)_duration.TotalMilliseconds, unit: "ms"));
+            properties.Add(new IntProperty(
+                "reverseDuration",
+                (int?)_reverseDuration?.TotalMilliseconds,
+                unit: "ms",
+                defaultValue: null));
+        }
     }
 }

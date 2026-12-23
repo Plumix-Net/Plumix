@@ -557,6 +557,10 @@ internal static class SemanticsMatchers
         }
     }
 
+    /// <summary><c>expect(find.semantics.byLabel(..), matcher)</c>: the finder's single node.</summary>
+    public static void ExpectSemantics(SemanticsFinder finder, SemanticsMatcher matcher) =>
+        ExpectSemantics(finder.Evaluate().Single(), matcher);
+
     /// <summary>
     /// flutter_test's <c>matchesSemantics</c>: the strings given must match, and every flag and action
     /// must be exactly as given (false when not listed). <c>validationResult</c> is always compared.

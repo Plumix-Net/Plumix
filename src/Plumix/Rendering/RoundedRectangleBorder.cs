@@ -259,17 +259,19 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
             Side.StrokeOffset / 2.0);
     }
 
-    public override string ToString()
+    public override string ToString() => Describe("RoundedRectangleBorder");
+
+    internal string Describe(string shape)
     {
         string circularity = (Circularity * 100.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
         if (Eccentricity != 0.0)
         {
             string oval = (Eccentricity * 100.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-            return $"RoundedRectangleBorder({Side}, {BorderRadius}, {circularity}% of the way to being a "
+            return $"{shape}({Side}, {BorderRadius}, {circularity}% of the way to being a "
                    + $"CircleBorder that is {oval}% oval)";
         }
 
-        return $"RoundedRectangleBorder({Side}, {BorderRadius}, {circularity}% of the way to being a CircleBorder)";
+        return $"{shape}({Side}, {BorderRadius}, {circularity}% of the way to being a CircleBorder)";
     }
 
     public bool Equals(RoundedRectangleToCircleBorder? other)
@@ -314,7 +316,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
         canvas.DrawRRect(rrect, paint);
     }
 
-    private Rect AdjustRect(Rect rect)
+    internal Rect AdjustRect(Rect rect)
     {
         if (Circularity == 0.0 || rect.Width == rect.Height)
         {
@@ -335,7 +337,7 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
         }
     }
 
-    private BorderRadius AdjustBorderRadius(Rect rect, TextDirection? textDirection)
+    internal BorderRadius AdjustBorderRadius(Rect rect, TextDirection? textDirection)
     {
         BorderRadius resolvedRadius = BorderRadius.Resolve(textDirection ?? TextDirection.Ltr);
         if (Circularity == 0.0)

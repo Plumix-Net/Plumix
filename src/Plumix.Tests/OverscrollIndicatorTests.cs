@@ -45,18 +45,22 @@ public sealed partial class OverscrollIndicatorTests : IDisposable
         Assert.True(stretch.NotificationPredicate(new ScrollUpdateNotification(Metrics())));
     }
 
-    [Fact]
-    public void StretchEffect_ValidatesStrengthAndResolvesDirectionalOrigin()
+    [DebugOnlyFact]
+    public void StretchEffect_AssertsStrengthIsInRange()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new StretchEffect(
+        Assert.Throws<AssertionError>(() => new StretchEffect(
             axis: Axis.Vertical,
             stretchStrength: -1.01,
             child: new SizedBox()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new StretchEffect(
+        Assert.Throws<AssertionError>(() => new StretchEffect(
             axis: Axis.Vertical,
             stretchStrength: double.NaN,
             child: new SizedBox()));
+    }
 
+    [Fact]
+    public void StretchEffect_ResolvesDirectionalOrigin()
+    {
         using var horizontal = new WidgetRenderHarness(Wrap(
             new StretchEffect(
                 axis: Axis.Horizontal,
@@ -68,7 +72,7 @@ public sealed partial class OverscrollIndicatorTests : IDisposable
 
         Assert.Equal(1.25, transform.DebugTransformMatrix()[0], precision: 6);
         Assert.Equal(1.0, transform.DebugTransformMatrix()[5], precision: 6);
-        Assert.Equal(Alignment.CenterRight, transform.Alignment);
+        Assert.Equal(Alignment.CenterLeft, transform.Alignment!.Value.Resolve(TextDirection.Rtl));
         Assert.Equal(FilterQuality.Medium, transform.FilterQuality);
     }
 
