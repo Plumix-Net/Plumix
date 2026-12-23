@@ -110,6 +110,9 @@ public sealed partial record ScrollbarThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<double?>(
             "minThumbLength", MinThumbLength, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class ScrollbarTheme : InheritedTheme

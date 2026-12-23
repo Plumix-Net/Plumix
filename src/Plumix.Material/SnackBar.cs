@@ -69,12 +69,9 @@ public class SnackBarAction : StatefulWidget
     {
         Label = label ?? throw new ArgumentNullException(nameof(label));
         OnPressed = onPressed ?? throw new ArgumentNullException(nameof(onPressed));
-        if (backgroundColor is WidgetStateColor && disabledBackgroundColor is not null)
-        {
-            throw new ArgumentException(
-                "disabledBackgroundColor must not be provided when background color is a WidgetStateColor",
-                nameof(disabledBackgroundColor));
-        }
+        DebugAssertions.Assert(
+            backgroundColor is not WidgetStateColor || disabledBackgroundColor is null,
+            "disabledBackgroundColor must not be provided when background color is a WidgetStateColor");
 
         TextColor = textColor;
         DisabledTextColor = disabledTextColor;
@@ -122,67 +119,63 @@ public class SnackBarAction : StatefulWidget
                 : new SnackBarDefaultsM2(context);
             SnackBarThemeData snackBarTheme = SnackBarTheme.Of(context);
 
-            WidgetStateProperty<Color?> ResolveForegroundColor()
+            WidgetStateColor ResolveForegroundColor()
             {
                 // Dart checks `x is WidgetStateColor` down the chain with `else if`, so a plain
                 // widget color short-circuits the theme/defaults probes and falls through.
                 if (widget.TextColor is WidgetStateColor widgetStateColor)
                 {
-                    return Bridge(widgetStateColor);
+                    return widgetStateColor;
                 }
 
                 if (widget.TextColor is null && snackBarTheme.ActionTextColor is WidgetStateColor themeColor)
                 {
-                    return Bridge(themeColor);
+                    return themeColor;
                 }
 
                 if (widget.TextColor is null
                     && snackBarTheme.ActionTextColor is null
                     && defaults.ActionTextColor is WidgetStateColor defaultColor)
                 {
-                    return Bridge(defaultColor);
+                    return defaultColor;
                 }
 
-                return WidgetStateProperty<Color?>.ResolveWith(states => states.Contains(WidgetState.Disabled)
+                return WidgetStateColor.ResolveWith(states => states.Contains(WidgetState.Disabled)
                     ? widget.DisabledTextColor
                       ?? snackBarTheme.DisabledActionTextColor
                       ?? defaults.DisabledActionTextColor!
-                    : (Color)(widget.TextColor ?? snackBarTheme.ActionTextColor ?? defaults.ActionTextColor!));
+                    : widget.TextColor ?? snackBarTheme.ActionTextColor ?? defaults.ActionTextColor!);
             }
 
-            WidgetStateProperty<Color?> ResolveBackgroundColor()
+            WidgetStateColor ResolveBackgroundColor()
             {
                 if (widget.BackgroundColor is WidgetStateColor widgetStateColor)
                 {
-                    return Bridge(widgetStateColor);
+                    return widgetStateColor;
                 }
 
                 if (snackBarTheme.ActionBackgroundColor is WidgetStateColor themeColor)
                 {
-                    return Bridge(themeColor);
+                    return themeColor;
                 }
 
-                return WidgetStateProperty<Color?>.ResolveWith(states => states.Contains(WidgetState.Disabled)
+                return WidgetStateColor.ResolveWith(states => states.Contains(WidgetState.Disabled)
                     ? widget.DisabledBackgroundColor
                       ?? snackBarTheme.DisabledActionBackgroundColor
                       ?? Colors.Transparent
-                    : (Color)(widget.BackgroundColor ?? snackBarTheme.ActionBackgroundColor
-                        ?? Colors.Transparent));
+                    : widget.BackgroundColor ?? snackBarTheme.ActionBackgroundColor ?? Colors.Transparent);
             }
 
-            WidgetStateProperty<Color?> foregroundColor = ResolveForegroundColor();
+            WidgetStateColor foregroundColor = ResolveForegroundColor();
             return new TextButton(
                 child: new Text(widget.Label),
                 onPressed: _haveTriggeredAction ? null : HandlePressed,
-                style: TextButton.StyleFrom(overlayColor: foregroundColor.Resolve(new HashSet<WidgetState>())) with
+                style: TextButton.StyleFrom(overlayColor: foregroundColor) with
                 {
                     ForegroundColor = foregroundColor,
                     BackgroundColor = ResolveBackgroundColor(),
                 });
         }
-
-        private static WidgetStateProperty<Color?> Bridge(WidgetStateColor color) =>
-            WidgetStateProperty<Color?>.ResolveWith(states => color.Resolve(states));
     }
 }
 
@@ -212,22 +205,11 @@ public class SnackBar : StatefulWidget
         Key? key = null) : base(key)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
-        if (elevation is < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation));
-        }
-
-        if (width is not null && margin is not null)
-        {
-            throw new ArgumentException("Width and margin can not be used together", nameof(width));
-        }
-
-        if (actionOverflowThreshold is < 0.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(actionOverflowThreshold),
-                "Action overflow threshold must be between 0 and 1 inclusive");
-        }
+        DebugAssertions.Assert(elevation is null or >= 0.0);
+        DebugAssertions.Assert(width is null || margin is null, "Width and margin can not be used together");
+        DebugAssertions.Assert(
+            actionOverflowThreshold is null or (>= 0 and <= 1),
+            "Action overflow threshold must be between 0 and 1 inclusive");
 
         BackgroundColor = backgroundColor;
         Elevation = elevation;
@@ -250,7 +232,7 @@ public class SnackBar : StatefulWidget
     }
 
     /// The transition duration a `ScaffoldMessenger` drives a snack bar with.
-    public static TimeSpan TransitionDuration => SnackBarConstants.TransitionDuration;
+    internal static TimeSpan TransitionDuration => SnackBarConstants.TransitionDuration;
 
     /// <summary>Creates an animation controller useful for driving a snack bar's entrance and exit.</summary>
     public static AnimationController CreateAnimationController(
@@ -306,16 +288,6 @@ public class SnackBar : StatefulWidget
     public DismissDirection? DismissDirection { get; }
 
     public Clip ClipBehavior { get; }
-
-    /// Creates the controller a `ScaffoldMessenger` drives its snack bars with.
-    public static AnimationController CreateAnimationController(
-        TimeSpan? duration = null,
-        TimeSpan? reverseDuration = null)
-    {
-        return new AnimationController(
-            duration: duration ?? SnackBarConstants.TransitionDuration,
-            reverseDuration: reverseDuration);
-    }
 
     /// Copies this snack bar with the animation the messenger drives it with.
     public SnackBar WithAnimation(Animation<double> newAnimation, Key? fallbackKey = null)
@@ -441,6 +413,7 @@ public class SnackBar : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            DebugAssertions.Assert(WidgetsDebug.DebugCheckHasMediaQuery(context));
             SnackBar widget = CurrentWidget;
             bool accessibleNavigation = MediaQuery.AccessibleNavigationOf(context);
             ThemeData theme = Theme.Of(context);
@@ -487,7 +460,7 @@ public class SnackBar : StatefulWidget
                                                  : horizontalPadding);
 
             double? width = widget.Width ?? snackBarTheme.Width;
-            ValidateBehavior(widget, snackBarTheme, snackBarBehavior, width);
+            DebugAssertions.Assert(DebugCheckBehavior(widget, snackBarTheme, snackBarBehavior, width));
 
             double actionHorizontalMargin =
                 (widget.Padding?.Resolve(TextDirection.Ltr).Right ?? horizontalPadding) / 2;
@@ -667,7 +640,7 @@ public class SnackBar : StatefulWidget
                 child: new ClipRect(clipBehavior: widget.ClipBehavior, child: snackBarTransition));
         }
 
-        private static void ValidateBehavior(
+        private static bool DebugCheckBehavior(
             SnackBar widget,
             SnackBarThemeData snackBarTheme,
             SnackBarBehavior behavior,
@@ -675,7 +648,7 @@ public class SnackBar : StatefulWidget
         {
             if (behavior == SnackBarBehavior.Floating)
             {
-                return;
+                return true;
             }
 
             string Source() => widget.Behavior is not null
@@ -684,15 +657,11 @@ public class SnackBar : StatefulWidget
                     ? "SnackBarBehavior.fixed was set by the inherited SnackBarThemeData."
                     : "SnackBarBehavior.fixed was set by default.";
 
-            if (widget.Margin is not null)
-            {
-                throw new InvalidOperationException($"Margin can only be used with floating behavior. {Source()}");
-            }
-
-            if (width is not null)
-            {
-                throw new InvalidOperationException($"Width can only be used with floating behavior. {Source()}");
-            }
+            DebugAssertions.Assert(
+                widget.Margin is null,
+                $"Margin can only be used with floating behavior. {Source()}");
+            DebugAssertions.Assert(width is null, $"Width can only be used with floating behavior. {Source()}");
+            return true;
         }
     }
 }

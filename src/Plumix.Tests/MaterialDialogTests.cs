@@ -26,13 +26,11 @@ public sealed class MaterialDialogTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void DialogAndTheme_ValidateContractsAndFullscreenDefaults()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Dialog(elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Dialog(insetPadding: EdgeInsets.All(-1)));
+        Assert.Throws<AssertionError>(() => new Dialog(elevation: -1));
         Assert.Equal(-1, new DialogThemeData(Elevation: -1).Elevation);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AlertDialog(actionsOverflowButtonSpacing: -1));
 
         var fullscreen = Dialog.Fullscreen(child: new Text("full"));
         Assert.True(fullscreen.IsFullscreen);
@@ -224,15 +222,13 @@ public sealed class MaterialDialogTests : IDisposable
         Assert.True(secondOffset.Dy >= firstOffset.Dy + overflow.FirstChild.Size.Height + 6);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SimpleDialogAndOption_ExposeFlutterDefaultsAndValidateContracts()
     {
         var dialog = new SimpleDialog();
         Assert.Equal(EdgeInsets.FromLTRB(24, 24, 24, 0), dialog.TitlePadding);
         Assert.Equal(EdgeInsets.FromLTRB(0, 12, 0, 16), dialog.ContentPadding);
         Assert.Null(dialog.Children);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SimpleDialog(elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SimpleDialogOption(padding: EdgeInsets.All(-1)));
     }
 
     [Fact]

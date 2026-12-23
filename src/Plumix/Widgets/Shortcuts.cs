@@ -203,6 +203,9 @@ public class LogicalKeySet : KeySet<LogicalKeyboardKey>, ShortcutActivator, IDia
         properties.Add(new DiagnosticsProperty<IReadOnlySet<LogicalKeyboardKey>?>(
             "keys", Keys, description: DebugDescribeKeys()));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>

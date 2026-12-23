@@ -1062,4 +1062,7 @@ public class AppLifecycleListener : WidgetsBindingObserver, IDisposable, IDiagno
             "onExitRequested", value: OnExitRequested != null, ifTrue: "onExitRequested"));
         properties.Add(new FlagProperty("onDetach", value: OnDetach != null, ifTrue: "onDetach"));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

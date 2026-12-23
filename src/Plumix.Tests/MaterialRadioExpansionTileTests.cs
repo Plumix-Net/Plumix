@@ -30,10 +30,10 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void RadioListTile_Constructor_ValidatesThreeLineAndRetainsScaleFactor()
     {
-        Assert.Throws<ArgumentException>(() => new RadioListTile<string>(
+        Assert.Throws<AssertionError>(() => new RadioListTile<string>(
             value: "a",
             isThreeLine: true));
         var tile = new RadioListTile<string>(
@@ -269,10 +269,10 @@ public sealed class MaterialRadioExpansionTileTests : IDisposable
         secondFocus.Dispose();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void ExpansionTile_Constructor_RejectsBaselineChildrenAlignment()
     {
-        Assert.Throws<ArgumentException>(() => new ExpansionTile(
+        Assert.Throws<AssertionError>(() => new ExpansionTile(
             title: new Text("Invalid"),
             expandedCrossAxisAlignment: CrossAxisAlignment.Baseline));
     }

@@ -115,6 +115,9 @@ public sealed record NavigationBarThemeData(
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "labelPadding", LabelPadding, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class NavigationBarTheme : InheritedTheme

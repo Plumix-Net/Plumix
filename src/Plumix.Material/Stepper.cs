@@ -120,6 +120,9 @@ public sealed record StepStyle(
         properties.Add(new DiagnosticsProperty<TextStyle?>(
             "indexStyle", IndexStyle, defaultValue: defaultTextTheme.BodyLarge));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public sealed record Step

@@ -140,10 +140,7 @@ public class RadioListTile<T> : StatefulWidget
         bool adaptive,
         Key? key) : base(key)
     {
-        if (isThreeLine == true && subtitle is null)
-        {
-            throw new ArgumentException("RadioListTile with isThreeLine=true requires a subtitle.", nameof(isThreeLine));
-        }
+        DebugAssertions.Assert(isThreeLine != true || subtitle is not null);
 
         Value = value;
         GroupValue = groupValue;
@@ -479,13 +476,9 @@ public class RadioListTile<T> : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
-            if (CurrentWidget.Enabled == true
-                && CurrentWidget.OnChanged is null
-                && _registry is null)
-            {
-                throw new InvalidOperationException(
-                    "An enabled RadioListTile requires onChanged or an ancestor RadioGroup.");
-            }
+            DebugAssertions.Assert(
+                CurrentWidget.Enabled != true || CurrentWidget.OnChanged is not null || _registry is not null,
+                "Radio is enabled but has no RadioListTile.onChange or registry above");
 
             return CurrentWidget.BuildContent(
                 context,

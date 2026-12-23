@@ -13,9 +13,10 @@ namespace Plumix.Tests;
 /// flutter_test's <c>TestRecordingPaintingContext</c>: children and pushed layers paint inline into one
 /// recording canvas, and clips go straight to that canvas.
 /// </summary>
-internal sealed class TestRecordingPaintingContext() : PaintingContext(new OffsetLayer(), default)
+internal sealed class TestRecordingPaintingContext(Canvas? canvas = null)
+    : PaintingContext(new OffsetLayer(), default)
 {
-    private readonly Canvas _canvas = new(new PictureRecorder());
+    private readonly Canvas _canvas = canvas ?? new Canvas(new PictureRecorder());
 
     public override Canvas Canvas => _canvas;
 
@@ -142,12 +143,28 @@ internal sealed class PaintPattern
         RRect? rrect = null,
         Color? color = null,
         PaintingStyle? style = null,
-        double? strokeWidth = null) => Add(
+        double? strokeWidth = null,
+        bool? hasMaskFilter = null) => Add(
         "drawRRect",
         call => Check(call, color, style, strokeWidth)
+                ?? (hasMaskFilter is { } mask && (call.MaskFilter is not null) != mask
+                    ? $"hasMaskFilter {call.MaskFilter is not null} != {mask}"
+                    : null)
                 ?? (rrect is { } expected && !RRectNearlyEquals(call.RRect, expected)
                     ? $"rrect {call.RRect} != {expected}"
                     : null));
+
+    /// <summary>mock_canvas.dart's <c>..drrect(...)</c>: both rounded rectangles are compared exactly.</summary>
+    public PaintPattern DRRect(
+        RRect? outer = null,
+        RRect? inner = null,
+        Color? color = null,
+        PaintingStyle? style = null,
+        double? strokeWidth = null) => Add(
+        "drawDRRect",
+        call => Check(call, color, style, strokeWidth)
+                ?? (outer is { } o && call.RRect != o ? $"outer {call.RRect} != {o}" : null)
+                ?? (inner is { } i && call.InnerRRect != i ? $"inner {call.InnerRRect} != {i}" : null));
 
     // mock_canvas.dart `_RRectPaintPredicate`: edges and radii compared within 0.0001.
     private static bool RRectNearlyEquals(RRect? actual, RRect expected)
@@ -180,15 +197,23 @@ internal sealed class PaintPattern
                 ?? (y is { } ey && call.Center!.Value.Dy != ey ? $"y {call.Center!.Value.Dy} != {ey}" : null)
                 ?? (radius is { } er && call.Radius != er ? $"radius {call.Radius} != {er}" : null));
 
-    /// <summary>mock_canvas.dart's <c>..arc(...)</c>; the canvas records the angles only as a path.</summary>
+    /// <summary>mock_canvas.dart's <c>..arc(...)</c>.</summary>
     public PaintPattern Arc(
         Rect? rect = null,
         Color? color = null,
         PaintingStyle? style = null,
         double? strokeWidth = null,
-        StrokeCap? strokeCap = null) => Add(
+        StrokeCap? strokeCap = null,
+        double? startAngle = null,
+        double? sweepAngle = null) => Add(
         "drawArc",
         call => Check(call, color, style, strokeWidth)
+                ?? (startAngle is { } start && Math.Abs(call.StartAngle!.Value - start) > 1e-10
+                    ? $"startAngle {call.StartAngle} != {start}"
+                    : null)
+                ?? (sweepAngle is { } sweep && Math.Abs(call.SweepAngle!.Value - sweep) > 1e-10
+                    ? $"sweepAngle {call.SweepAngle} != {sweep}"
+                    : null)
                 ?? (rect is { } expected && call.Rect != expected ? $"rect {call.Rect} != {expected}" : null)
                 ?? (strokeCap is { } cap && call.Paint?.StrokeCap != cap
                     ? $"strokeCap {call.Paint?.StrokeCap} != {cap}"

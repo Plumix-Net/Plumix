@@ -92,12 +92,7 @@ public class Checkbox : StatefulWidget
         EdgeInsets? markInsets,
         Key? key) : base(key)
     {
-        if (!tristate && value is null)
-        {
-            throw new ArgumentException(
-                "Checkbox value cannot be null when tristate is false.",
-                nameof(value));
-        }
+        DebugAssertions.Assert(tristate || value is not null);
 
         Value = value;
         OnChanged = onChanged;

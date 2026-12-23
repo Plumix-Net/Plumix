@@ -274,4 +274,7 @@ public class MenuStyle : IDiagnosticable
         hash.Add(Alignment);
         return hash.ToHashCode();
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

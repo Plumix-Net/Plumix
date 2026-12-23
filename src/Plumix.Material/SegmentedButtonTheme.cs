@@ -24,6 +24,9 @@ public sealed partial record SegmentedButtonThemeData(
         properties.Add(new DiagnosticsProperty<ButtonStyle?>(
             "style", Style, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class SegmentedButtonTheme : InheritedTheme

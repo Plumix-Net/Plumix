@@ -169,6 +169,9 @@ public sealed partial record TabBarThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<BorderRadius?>(
             "splashBorderRadius", SplashBorderRadius, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>

@@ -35,6 +35,11 @@ public sealed record UnderlineTabIndicator : Decoration
     /// <summary>Locates the selected tab's underline relative to the tab's boundary.</summary>
     public EdgeInsetsGeometry Insets { get; init; }
 
+    /// <summary>Dart's class has no <c>operator ==</c>, so two indicators are equal only when identical.</summary>
+    public bool Equals(UnderlineTabIndicator? other) => ReferenceEquals(this, other);
+
+    public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+
     public override Decoration? LerpFrom(Decoration? a, double t)
     {
         if (a is UnderlineTabIndicator from)
@@ -80,12 +85,7 @@ public sealed record UnderlineTabIndicator : Decoration
 
     internal Rect IndicatorRectFor(Rect rect, TextDirection textDirection)
     {
-        EdgeInsets resolved = Insets.Resolve(textDirection);
-        var indicator = Rect.FromLTWH(
-            rect.Left + resolved.Left,
-            rect.Top + resolved.Top,
-            Math.Max(0.0, rect.Width - resolved.Left - resolved.Right),
-            Math.Max(0.0, rect.Height - resolved.Top - resolved.Bottom));
+        Rect indicator = Insets.Resolve(textDirection).DeflateRect(rect);
         return Rect.FromLTWH(
             indicator.Left,
             indicator.Bottom - BorderSide.Width,

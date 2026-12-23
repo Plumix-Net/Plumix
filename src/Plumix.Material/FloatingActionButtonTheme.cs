@@ -175,6 +175,9 @@ public sealed record FloatingActionButtonThemeData(
         properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
             "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class FloatingActionButtonTheme : InheritedTheme

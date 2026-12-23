@@ -18,28 +18,28 @@ public sealed class MaterialSwitchListTileTests
         GestureBinding.Instance.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RequiresSubtitleForThreeLine()
     {
-        Assert.Throws<ArgumentException>(() => new SwitchListTile(
+        Assert.Throws<AssertionError>(() => new SwitchListTile(
             value: false,
             onChanged: _ => { },
             isThreeLine: true));
-        Assert.Throws<ArgumentException>(() => SwitchListTile.Adaptive(
+        Assert.Throws<AssertionError>(() => SwitchListTile.Adaptive(
             value: false,
             onChanged: _ => { },
             isThreeLine: true));
     }
 
     /// The thumb-image error callbacks require their image, exactly as Flutter's two asserts do.
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_ThumbImageErrorCallbacksRequireTheirImage()
     {
-        Assert.Throws<ArgumentException>(() => new SwitchListTile(
+        Assert.Throws<AssertionError>(() => new SwitchListTile(
             value: false,
             onChanged: _ => { },
             onActiveThumbImageError: (_, _) => { }));
-        Assert.Throws<ArgumentException>(() => new SwitchListTile(
+        Assert.Throws<AssertionError>(() => new SwitchListTile(
             value: false,
             onChanged: _ => { },
             onInactiveThumbImageError: (_, _) => { }));

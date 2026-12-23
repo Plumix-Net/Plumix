@@ -82,9 +82,10 @@ internal sealed partial class FrameworkDartTester
     /// <summary>Dart's <c>tester.createGesture</c>: a pointer that is not down yet.</summary>
     public TestGesture CreateGesture(
         PointerDeviceKind kind = PointerDeviceKind.Touch,
-        PointerButtons buttons = PointerButtons.Primary)
+        PointerButtons buttons = PointerButtons.Primary,
+        int? pointer = null)
     {
-        return new TestGesture(this, Interlocked.Increment(ref _nextGesturePointer), kind, buttons);
+        return new TestGesture(this, pointer ?? Interlocked.Increment(ref _nextGesturePointer), kind, buttons);
     }
 
     /// <summary>Dart's <c>tester.startGesture</c> with a <c>kind</c>.</summary>
@@ -586,8 +587,9 @@ internal sealed class TestGesture
     }
 
     /// <summary>Dart's <c>TestGesture.removePointer</c>.</summary>
-    public void RemovePointer(TimeSpan timeStamp = default)
+    public void RemovePointer(TimeSpan timeStamp = default, Offset? location = null)
     {
+        Location = location ?? Location;
         _isAdded = false;
         Send(new PointerRemovedEvent(
             pointer: Pointer,

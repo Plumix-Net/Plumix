@@ -26,14 +26,14 @@ public sealed class MaterialSnackBarTests : IDisposable
         SchedulerBinding.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SnackBar_ValidatesFlutterAsserts()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Bar(elevation: -1));
-        Assert.Throws<ArgumentException>(() => Bar(width: 200, margin: EdgeInsets.All(8)));
+        Assert.Throws<AssertionError>(() => Bar(elevation: -1));
+        Assert.Throws<AssertionError>(() => Bar(width: 200, margin: EdgeInsets.All(8)));
         foreach (double invalid in new[] { -1.0, -0.0001, 1.000001, 5.0 })
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => Bar(actionOverflowThreshold: invalid));
+            Assert.Throws<AssertionError>(() => Bar(actionOverflowThreshold: invalid));
         }
 
         // Dart drops the asserts Plumix used to add on its own: a zero width and negative insets
@@ -42,12 +42,12 @@ public sealed class MaterialSnackBarTests : IDisposable
         Assert.Equal(EdgeInsets.All(-1), Bar(margin: EdgeInsets.All(-1)).Margin!.Value.Resolve(TextDirection.Ltr));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SnackBarThemeData_ValidatesFlutterAsserts()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SnackBarThemeData(elevation: -1));
-        Assert.Throws<ArgumentException>(() => new SnackBarThemeData(width: 200));
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<AssertionError>(() => new SnackBarThemeData(elevation: -1));
+        Assert.Throws<AssertionError>(() => new SnackBarThemeData(width: 200));
+        Assert.Throws<AssertionError>(
             () => new SnackBarThemeData(width: 200, behavior: SnackBarBehavior.Fixed));
         Assert.Null(new SnackBarThemeData(width: 200, behavior: SnackBarBehavior.Floating).Behavior
             is SnackBarBehavior.Floating
@@ -55,15 +55,15 @@ public sealed class MaterialSnackBarTests : IDisposable
             : "width is allowed with floating behavior");
         foreach (double invalid in new[] { -1.0, -0.0001, 1.000001, 5.0 })
         {
-            Assert.Throws<ArgumentOutOfRangeException>(
+            Assert.Throws<AssertionError>(
                 () => new SnackBarThemeData(actionOverflowThreshold: invalid));
         }
 
         // `disabledBackgroundColor must not be provided when background color is a WidgetStateColor`.
-        Assert.Throws<ArgumentException>(() => new SnackBarThemeData(
+        Assert.Throws<AssertionError>(() => new SnackBarThemeData(
             actionBackgroundColor: WidgetStateColor.ResolveWith(_ => Colors.Red),
             disabledActionBackgroundColor: Colors.Blue));
-        Assert.Throws<ArgumentException>(() => new SnackBarAction(
+        Assert.Throws<AssertionError>(() => new SnackBarAction(
             "UNDO",
             () => { },
             backgroundColor: WidgetStateColor.ResolveWith(_ => Colors.Red),
@@ -139,11 +139,12 @@ public sealed class MaterialSnackBarTests : IDisposable
         Assert.True(Bar(action: Action()).Persist);
         Assert.False(Bar(action: Action(), persist: false).Persist);
 
-        using var controller = SnackBar.CreateAnimationController();
+        using var controller = SnackBar.CreateAnimationController(new TestVSync());
         Assert.Equal(TimeSpan.FromMilliseconds(250), controller.Duration);
         Assert.Null(controller.ReverseDuration);
 
         using var styled = SnackBar.CreateAnimationController(
+            new TestVSync(),
             duration: TimeSpan.FromMilliseconds(400),
             reverseDuration: TimeSpan.FromMilliseconds(90));
         Assert.Equal(TimeSpan.FromMilliseconds(400), styled.Duration);
@@ -649,10 +650,10 @@ public sealed class MaterialSnackBarTests : IDisposable
             Assert.Single(FindWidgets<Dismissible>(explicitBehavior)).Behavior);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void SnackBar_MarginAndWidthRejectFixedBehaviorWithDartsThreeMessages()
     {
-        InvalidOperationException fromConstructor = BuildErrors.Throws<InvalidOperationException>(
+        AssertionError fromConstructor = BuildErrors.Throws<AssertionError>(
             () => Show(ThemeData.Light, Bar(margin: EdgeInsets.All(8), behavior: SnackBarBehavior.Fixed)));
         Assert.Contains("was set in the SnackBar constructor.", fromConstructor.Message, StringComparison.Ordinal);
 
@@ -660,14 +661,14 @@ public sealed class MaterialSnackBarTests : IDisposable
         {
             SnackBarTheme = new SnackBarThemeData(behavior: SnackBarBehavior.Fixed),
         };
-        InvalidOperationException fromTheme = BuildErrors.Throws<InvalidOperationException>(
+        AssertionError fromTheme = BuildErrors.Throws<AssertionError>(
             () => Show(themed, Bar(margin: EdgeInsets.All(8))));
         Assert.Contains(
             "was set by the inherited SnackBarThemeData.",
             fromTheme.Message,
             StringComparison.Ordinal);
 
-        InvalidOperationException byDefault = BuildErrors.Throws<InvalidOperationException>(
+        AssertionError byDefault = BuildErrors.Throws<AssertionError>(
             () => Show(ThemeData.Light, Bar(margin: EdgeInsets.All(8))));
         Assert.Contains("was set by default.", byDefault.Message, StringComparison.Ordinal);
         Assert.Contains("Margin can only be used with floating behavior.", byDefault.Message, StringComparison.Ordinal);
@@ -676,7 +677,7 @@ public sealed class MaterialSnackBarTests : IDisposable
         {
             SnackBarTheme = new SnackBarThemeData(behavior: SnackBarBehavior.Fixed),
         };
-        InvalidOperationException width = BuildErrors.Throws<InvalidOperationException>(
+        AssertionError width = BuildErrors.Throws<AssertionError>(
             () => Show(widthTheme, Bar(width: 200)));
         Assert.Contains("Width can only be used with floating behavior.", width.Message, StringComparison.Ordinal);
     }

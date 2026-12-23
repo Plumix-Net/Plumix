@@ -242,6 +242,8 @@ public class Dismissible : StatefulWidget
 
         public override Widget Build(BuildContext context)
         {
+            base.Build(context); // See AutomaticKeepAliveClientMixin.
+
             Widget? background = CurrentWidget.Background;
             if (CurrentWidget.SecondaryBackground is not null)
             {

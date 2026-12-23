@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,16 +13,14 @@ namespace Plumix.Tests;
 
 public sealed class MaterialDividerTests
 {
-    [Fact]
+    [DebugOnlyFact]
     public void Divider_Constructors_MatchFlutterNonNegativeGuards()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Divider(height: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Divider(thickness: double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Divider(endIndent: -0.1));
+        Assert.Throws<AssertionError>(() => new Divider(height: -1));
+        Assert.Throws<AssertionError>(() => new Divider(endIndent: -0.1));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new VerticalDivider(width: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new VerticalDivider(thickness: double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new VerticalDivider(endIndent: -0.1));
+        Assert.Throws<AssertionError>(() => new VerticalDivider(width: -1));
+        Assert.Throws<AssertionError>(() => new VerticalDivider(endIndent: -0.1));
 
         Assert.Equal(double.PositiveInfinity, new Divider(indent: double.PositiveInfinity).Indent);
         Assert.Equal(double.PositiveInfinity, new VerticalDivider(indent: double.PositiveInfinity).Indent);

@@ -59,13 +59,7 @@ public class Card : StatelessWidget
         bool semanticContainer = true,
         Key? key = null) : base(key)
     {
-        if (elevation.HasValue
-            && (double.IsNaN(elevation.Value)
-                || double.IsInfinity(elevation.Value)
-                || elevation.Value < 0))
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation), "Card elevation must be non-negative and finite.");
-        }
+        DebugAssertions.Assert(elevation is null or >= 0.0);
 
         Variant = variant;
         Color = color;
@@ -235,15 +229,6 @@ public class Card : StatelessWidget
     private double ResolveEffectiveElevation(CardThemeData cardTheme, CardThemeData defaults)
     {
         double effectiveElevation = Elevation ?? cardTheme.Elevation ?? defaults.Elevation ?? 1;
-        if (double.IsNaN(effectiveElevation)
-            || double.IsInfinity(effectiveElevation)
-            || effectiveElevation < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(CardThemeData.Elevation),
-                "Card theme elevation must be non-negative and finite.");
-        }
-
         return effectiveElevation;
     }
 

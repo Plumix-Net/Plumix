@@ -272,7 +272,7 @@ public class SystemContextMenuController : ISystemContextMenuClient, IDiagnostic
     }
 
     /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
-    public override string ToString() => IOSSystemContextMenuItemData.DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 
     /// <summary>Used to release resources when this instance will never be used again.</summary>
     public void Dispose()
@@ -409,14 +409,6 @@ public abstract class IOSSystemContextMenuItemData
         return obj is IOSSystemContextMenuItemData other && other.Title == Title;
     }
 
-    /// <summary>Dart's <c>Diagnosticable.toString</c> for the classes that mix it in.</summary>
-    internal static string DiagnosticableToString(IDiagnosticable self)
-    {
-        return Constants.KDebugMode
-            ? self.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
-            : self.ToStringShort();
-    }
-
     /// <summary>
     /// Dart's <c>Object.hash(title, onPressed)</c>, consistent with delegate equality: equal
     /// delegates share their method and target.
@@ -480,7 +472,7 @@ public sealed class IOSSystemContextMenuItemDataLookUp : IOSSystemContextMenuIte
         properties.Add(new StringProperty("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>A <see cref="IOSSystemContextMenuItemData"/> for the system's built-in search web button.</summary>
@@ -507,7 +499,7 @@ public sealed class IOSSystemContextMenuItemDataSearchWeb : IOSSystemContextMenu
         properties.Add(new StringProperty("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>A <see cref="IOSSystemContextMenuItemData"/> for the system's built-in share button.</summary>
@@ -534,7 +526,7 @@ public sealed class IOSSystemContextMenuItemDataShare : IOSSystemContextMenuItem
         properties.Add(new StringProperty("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>
@@ -601,5 +593,5 @@ public sealed class IOSSystemContextMenuItemDataCustom : IOSSystemContextMenuIte
                    && Equals(other.OnPressed, OnPressed));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

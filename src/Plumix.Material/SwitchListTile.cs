@@ -161,26 +161,9 @@ public class SwitchListTile : StatelessWidget
         bool internalAddSemanticForOnTap,
         Key? key) : base(key)
     {
-        if (activeThumbImage is null && onActiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "SwitchListTile onActiveThumbImageError requires activeThumbImage.",
-                nameof(onActiveThumbImageError));
-        }
-
-        if (inactiveThumbImage is null && onInactiveThumbImageError is not null)
-        {
-            throw new ArgumentException(
-                "SwitchListTile onInactiveThumbImageError requires inactiveThumbImage.",
-                nameof(onInactiveThumbImageError));
-        }
-
-        if (isThreeLine == true && subtitle is null)
-        {
-            throw new ArgumentException(
-                "SwitchListTile with isThreeLine=true requires a subtitle.",
-                nameof(isThreeLine));
-        }
+        DebugAssertions.Assert(activeThumbImage is not null || onActiveThumbImageError is null);
+        DebugAssertions.Assert(inactiveThumbImage is not null || onInactiveThumbImageError is null);
+        DebugAssertions.Assert(isThreeLine != true || subtitle is not null);
 
         SwitchType = switchListTileType;
         ApplyCupertinoTheme = applyCupertinoTheme;

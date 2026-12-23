@@ -67,6 +67,9 @@ public sealed partial record CheckboxThemeData(
         properties.Add(new DiagnosticsProperty<EdgeInsets?>(
             "markInsets", MarkInsets, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class CheckboxTheme : InheritedWidget

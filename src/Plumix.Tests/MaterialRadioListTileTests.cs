@@ -18,14 +18,14 @@ public sealed class MaterialRadioListTileTests
         GestureBinding.Instance.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RequiresSubtitleForThreeLine()
     {
-        Assert.Throws<ArgumentException>(() => new RadioListTile<int>(
+        Assert.Throws<AssertionError>(() => new RadioListTile<int>(
             value: 1,
             onChanged: _ => { },
             isThreeLine: true));
-        Assert.Throws<ArgumentException>(() => RadioListTile<int>.Adaptive(
+        Assert.Throws<AssertionError>(() => RadioListTile<int>.Adaptive(
             value: 1,
             onChanged: _ => { },
             isThreeLine: true));
@@ -75,7 +75,7 @@ public sealed class MaterialRadioListTileTests
 
     /// The `RadioGroup` ancestor and the (deprecated) `groupValue`/`onChanged` pair both drive the
     /// tile; without either, `enabled: true` is a contract error.
-    [Fact]
+    [DebugOnlyFact]
     public void EnabledWithoutOnChangedOrGroup_Throws()
     {
         using var harness = new ListTileControlHarness(new SizedBox());

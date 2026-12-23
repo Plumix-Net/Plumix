@@ -219,14 +219,6 @@ public abstract class IOSSystemContextMenuItem
 
         return obj is IOSSystemContextMenuItem other && other.Title == Title;
     }
-
-    /// <summary>Dart's <c>Diagnosticable.toString</c> for the classes that mix it in.</summary>
-    private protected static string DiagnosticableToString(IDiagnosticable self)
-    {
-        return Constants.KDebugMode
-            ? self.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
-            : self.ToStringShort();
-    }
 }
 
 /// <summary>
@@ -304,7 +296,7 @@ public sealed class IOSSystemContextMenuItemLookUp : IOSSystemContextMenuItem, I
         properties.Add(new DiagnosticsProperty<string>("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>
@@ -337,7 +329,7 @@ public sealed class IOSSystemContextMenuItemSearchWeb : IOSSystemContextMenuItem
         properties.Add(new DiagnosticsProperty<string>("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>
@@ -371,7 +363,7 @@ public sealed class IOSSystemContextMenuItemShare : IOSSystemContextMenuItem, ID
         properties.Add(new StringProperty("title", Title));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>
@@ -431,5 +423,5 @@ public class IOSSystemContextMenuItemCustom : IOSSystemContextMenuItem, IDiagnos
                    && Equals(other.OnPressed, OnPressed));
     }
 
-    public override string ToString() => DiagnosticableToString(this);
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

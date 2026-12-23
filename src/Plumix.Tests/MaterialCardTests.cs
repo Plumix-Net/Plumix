@@ -13,11 +13,11 @@ namespace Plumix.Tests;
 
 public sealed class MaterialCardTests
 {
-    [Fact]
+    [DebugOnlyFact]
     public void Card_Throws_WhenElevationIsNegative()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Card(elevation: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CardThemeData(Elevation: -1));
+        Assert.Throws<AssertionError>(() => new Card(elevation: -1));
+        Assert.Throws<AssertionError>(() => new CardThemeData(Elevation: -1));
     }
 
     [Fact]
@@ -201,10 +201,10 @@ public sealed class MaterialCardTests
         Assert.Equal(6, material.BorderRadius.TopLeft.X);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void CardTheme_RejectsDataCombinedWithLegacyProperties()
     {
-        Assert.Throws<ArgumentException>(() => new CardTheme(
+        Assert.Throws<AssertionError>(() => new CardTheme(
             data: new CardThemeData(),
             color: Colors.Red));
     }

@@ -116,6 +116,9 @@ public sealed partial record PopupMenuThemeData : IDiagnosticable
         properties.Add(new ColorProperty("iconColor", IconColor, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DoubleProperty("iconSize", IconSize, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class PopupMenuTheme : InheritedTheme

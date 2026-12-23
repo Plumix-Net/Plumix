@@ -18,17 +18,17 @@ public sealed class MaterialCheckboxListTileTests
         GestureBinding.Instance.ResetForTests();
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RejectsNullValueWhenNotTristate()
     {
-        Assert.Throws<ArgumentException>(() => new CheckboxListTile(value: null, onChanged: _ => { }));
-        Assert.Throws<ArgumentException>(() => CheckboxListTile.Adaptive(value: null, onChanged: _ => { }));
+        Assert.Throws<AssertionError>(() => new CheckboxListTile(value: null, onChanged: _ => { }));
+        Assert.Throws<AssertionError>(() => CheckboxListTile.Adaptive(value: null, onChanged: _ => { }));
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void Constructor_RequiresSubtitleForThreeLine()
     {
-        Assert.Throws<ArgumentException>(() => new CheckboxListTile(
+        Assert.Throws<AssertionError>(() => new CheckboxListTile(
             value: false,
             onChanged: _ => { },
             isThreeLine: true));

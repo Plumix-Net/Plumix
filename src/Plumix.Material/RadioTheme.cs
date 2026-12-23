@@ -62,6 +62,9 @@ public sealed partial record RadioThemeData(
         properties.Add(new DiagnosticsProperty<WidgetStateProperty<double?>?>(
             "innerRadius", InnerRadius, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class RadioTheme : InheritedWidget

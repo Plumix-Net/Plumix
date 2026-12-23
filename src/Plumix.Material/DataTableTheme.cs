@@ -167,6 +167,9 @@ public sealed partial record DataTableThemeData : IDiagnosticable
         properties.Add(new EnumProperty<MainAxisAlignment>(
             "headingRowAlignment", HeadingRowAlignment, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class DataTableTheme : InheritedWidget

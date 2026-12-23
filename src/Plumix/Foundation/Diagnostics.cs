@@ -32,6 +32,14 @@ public static class Diagnostics
     public static string DescribeIdentity(object? obj)
         => $"{ObjectRuntimeType(obj, "<optimized out>")}#{ShortHash(obj)}";
 
+    /// <summary>
+    /// Dart's <c>Diagnosticable.toString</c>, for the records and classes that implement
+    /// <see cref="IDiagnosticable"/> without deriving from <see cref="Diagnosticable"/>.
+    /// </summary>
+    internal static string DiagnosticableToString(IDiagnosticable self) => Constants.KDebugMode
+        ? self.ToDiagnosticsNode(style: DiagnosticsTreeStyle.SingleLine).ToString(null, DiagnosticLevel.Info)
+        : self.ToStringShort();
+
     /// Framework counterpart of Dart's `objectRuntimeType(object, optimizedValue)`.
     ///
     /// Dart returns `optimizedValue` outside debug builds so obtaining the runtime type does not

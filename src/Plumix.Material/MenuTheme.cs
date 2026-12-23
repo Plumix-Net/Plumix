@@ -73,6 +73,9 @@ public class MenuThemeData : IDiagnosticable
     }
 
     public override int GetHashCode() => HashCode.Combine(Style, SubmenuIcon);
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>

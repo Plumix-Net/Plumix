@@ -30,15 +30,39 @@ public class ExpansibleController : ChangeNotifier
 
     public static ExpansibleController Of(BuildContext context)
     {
-        return MaybeOf(context)
-               ?? throw new InvalidOperationException(
-                   "ExpansibleController.Of() was called with a context that does not contain an Expansible.");
+        ExpansibleController? result = MaybeOf(context);
+        if (Constants.KDebugMode && result is null)
+        {
+            throw new FlutterError(
+            [
+                new ErrorSummary(
+                    "ExpansibleController.of() called with a context that does not contain a Expansible."),
+                new ErrorDescription(
+                    "No Expansible ancestor could be found starting from the context that was passed to "
+                    + "ExpansibleController.of(). "
+                    + "This usually happens when the context provided is from the same StatefulWidget as that "
+                    + "whose build function actually creates the Expansible widget being sought."),
+                new ErrorHint(
+                    "There are several ways to avoid this problem. The simplest is to use a Builder to get a "
+                    + "context that is \"under\" the Expansible. "),
+                new ErrorHint(
+                    "A more efficient solution is to split your build function into several widgets. This "
+                    + "introduces a new context from which you can obtain the Expansible. In this solution, "
+                    + "you would have an outer widget that creates the Expansible populated by instances of "
+                    + "your new inner widgets, and then in these inner widgets you would use "
+                    + "ExpansibleController.of().\n"
+                    + "An other solution is assign a GlobalKey to the Expansible, "
+                    + "then use the key.currentState property to obtain the Expansible rather than "
+                    + "using the ExpansibleController.of() function."),
+                context.DescribeElement("The context used was"),
+            ]);
+        }
+
+        return result!;
     }
 
-    public static ExpansibleController? MaybeOf(BuildContext context)
-    {
-        return context.FindAncestorStateOfType<Expansible.ExpansibleState>()?.Controller;
-    }
+    public static ExpansibleController? MaybeOf(BuildContext context) =>
+        Expansible.ControllerOf(context);
 
     private void SetExpansionState(bool value)
     {
@@ -111,6 +135,9 @@ public class Expansible : StatefulWidget
 
     public override State CreateState() => new ExpansibleState();
 
+    internal static ExpansibleController? ControllerOf(BuildContext context) =>
+        context.FindAncestorStateOfType<ExpansibleState>()?.Widget.Controller;
+
     private static Widget DefaultExpansibleBuilder(
         BuildContext context,
         Widget header,
@@ -122,164 +149,129 @@ public class Expansible : StatefulWidget
             children: [header, body]);
     }
 
-    public sealed class ExpansibleState : State<Expansible>
+    private sealed class ExpansibleState : State<Expansible>
     {
-        private AnimationController? _animation;
+        private AnimationController _animationController = null!;
+        private CurvedAnimation _heightFactor = null!;
 
-        private Expansible CurrentWidget => (Expansible)StateWidget;
+        private TimeSpan Duration => Widget.AnimationStyle?.Duration ?? Widget.Duration;
 
-        internal ExpansibleController Controller => CurrentWidget.Controller;
+        private Curve Curve => Widget.AnimationStyle?.Curve ?? Widget.Curve;
 
-        private TimeSpan EffectiveDuration => CurrentWidget.AnimationStyle?.Duration ?? CurrentWidget.Duration;
-
-        private Curve EffectiveCurve => CurrentWidget.AnimationStyle?.Curve ?? CurrentWidget.Curve;
-
-        private Curve? EffectiveReverseCurve =>
-            CurrentWidget.AnimationStyle?.ReverseCurve ?? CurrentWidget.ReverseCurve;
+        private Curve? ReverseCurve => Widget.AnimationStyle?.ReverseCurve ?? Widget.ReverseCurve;
 
         public override void InitState()
         {
+            base.InitState();
+            _animationController = new AnimationController(duration: Duration, vsync: this);
             bool initiallyExpanded = PageStorage.MaybeOf(Context)?.ReadState(Context) as bool?
-                                     ?? CurrentWidget.Controller.IsExpanded;
-            CreateAnimation(initiallyExpanded ? 1.0 : 0.0);
+                                     ?? Widget.Controller.IsExpanded;
             if (initiallyExpanded)
             {
-                CurrentWidget.Controller.Expand();
+                _animationController.SetValue(1.0);
+                Widget.Controller.Expand();
             }
             else
             {
-                CurrentWidget.Controller.Collapse();
+                Widget.Controller.Collapse();
             }
 
-            CurrentWidget.Controller.AddListener(HandleControllerChanged);
+            var heightFactorTween = new Tween<double>(0.0, 1.0);
+            _heightFactor = new CurvedAnimation(
+                parent: _animationController.Drive(heightFactorTween),
+                curve: Curve,
+                reverseCurve: ReverseCurve);
+            Widget.Controller.AddListener(ToggleExpansion);
         }
 
         public override void DidUpdateWidget(Expansible oldWidget)
         {
-            var oldExpansible = (Expansible)oldWidget;
-            TimeSpan oldDuration = oldExpansible.AnimationStyle?.Duration ?? oldExpansible.Duration;
-            Curve oldCurve = oldExpansible.AnimationStyle?.Curve ?? oldExpansible.Curve;
-            Curve? oldReverseCurve = oldExpansible.AnimationStyle?.ReverseCurve ?? oldExpansible.ReverseCurve;
+            base.DidUpdateWidget(oldWidget);
+            TimeSpan oldDuration = oldWidget.AnimationStyle?.Duration ?? oldWidget.Duration;
+            Curve oldCurve = oldWidget.AnimationStyle?.Curve ?? oldWidget.Curve;
+            Curve? oldReverseCurve = oldWidget.AnimationStyle?.ReverseCurve ?? oldWidget.ReverseCurve;
 
-            if (!ReferenceEquals(oldExpansible.Controller, CurrentWidget.Controller))
+            if (!Equals(Curve, oldCurve))
             {
-                oldExpansible.Controller.RemoveListener(HandleControllerChanged);
-                CurrentWidget.Controller.AddListener(HandleControllerChanged);
-                if (oldExpansible.Controller.IsExpanded != CurrentWidget.Controller.IsExpanded)
+                _heightFactor.Curve = Curve;
+            }
+
+            if (!Equals(ReverseCurve, oldReverseCurve))
+            {
+                _heightFactor.ReverseCurve = ReverseCurve;
+            }
+
+            if (Duration != oldDuration)
+            {
+                _animationController.Duration = Duration;
+            }
+
+            if (!ReferenceEquals(Widget.Controller, oldWidget.Controller))
+            {
+                oldWidget.Controller.RemoveListener(ToggleExpansion);
+                Widget.Controller.AddListener(ToggleExpansion);
+                if (oldWidget.Controller.IsExpanded != Widget.Controller.IsExpanded)
                 {
-                    HandleControllerChanged();
+                    ToggleExpansion();
                 }
-            }
-
-            if (oldDuration != EffectiveDuration)
-            {
-                _animation!.Duration = NormalizeDuration(EffectiveDuration);
-            }
-
-            if (!Equals(oldCurve, EffectiveCurve)
-                || !Equals(oldReverseCurve, EffectiveReverseCurve))
-            {
-                UpdateAnimationCurve();
             }
         }
 
         public override void Dispose()
         {
-            CurrentWidget.Controller.RemoveListener(HandleControllerChanged);
-            DisposeAnimation();
-
+            Widget.Controller.RemoveListener(ToggleExpansion);
+            _animationController.Dispose();
+            _heightFactor.Dispose();
             base.Dispose();
+        }
+
+        private void ToggleExpansion()
+        {
+            SetState(() =>
+            {
+                // Rebuild with the header and the animating body.
+                if (Widget.Controller.IsExpanded)
+                {
+                    _animationController.Forward();
+                }
+                else
+                {
+                    EventLoop.RunAsync(async () =>
+                    {
+                        await _animationController.Reverse();
+                        if (Mounted)
+                        {
+                            // Rebuild without the body.
+                            SetState(() => { });
+                        }
+                    });
+                }
+
+                PageStorage.MaybeOf(Context)?.WriteState(Context, Widget.Controller.IsExpanded);
+            });
         }
 
         public override Widget Build(BuildContext context)
         {
-            var animation = _animation!;
-            bool closed = !CurrentWidget.Controller.IsExpanded && animation.Value <= 0.0001;
-            bool shouldRemoveBody = closed && !CurrentWidget.MaintainState;
+            DebugAssertions.Assert(!_animationController.IsDismissed || !Widget.Controller.IsExpanded);
+            bool closed = !Widget.Controller.IsExpanded && _animationController.IsDismissed;
+            bool shouldRemoveBody = closed && !Widget.MaintainState;
 
-            Widget? retainedBody = shouldRemoveBody
-                ? null
-                : new Offstage(
-                    offstage: closed,
-                    child: new TickerMode(
-                        enabled: !closed,
-                        child: CurrentWidget.BodyBuilder(context, animation)));
-            Widget body = new ClipRect(
-                child: new Align(
-                    alignment: Alignment.TopCenter,
-                    heightFactor: animation.Evaluate(),
-                    child: retainedBody));
-            Widget header = CurrentWidget.HeaderBuilder(context, animation);
-            return CurrentWidget.ExpansibleBuilder(context, header, body, animation);
-        }
+            Widget result = new Offstage(
+                offstage: closed,
+                child: new TickerMode(
+                    enabled: !closed,
+                    child: Widget.BodyBuilder(context, _animationController)));
 
-        private void CreateAnimation(double initialValue)
-        {
-            _animation = new AnimationController(duration: NormalizeDuration(EffectiveDuration), vsync: this);
-            UpdateAnimationCurve();
-            _animation.Changed += HandleAnimationChanged;
-            _animation.Dismissed += HandleAnimationSettled;
-            _animation.Completed += HandleAnimationSettled;
-            _animation.SetValue(initialValue);
-        }
-
-        private void DisposeAnimation()
-        {
-            if (_animation is null)
-            {
-                return;
-            }
-
-            _animation.Changed -= HandleAnimationChanged;
-            _animation.Dismissed -= HandleAnimationSettled;
-            _animation.Completed -= HandleAnimationSettled;
-            _animation.Dispose();
-            _animation = null;
-        }
-
-        private void HandleControllerChanged()
-        {
-            SetState(() =>
-            {
-                UpdateAnimationCurve();
-                if (EffectiveDuration <= TimeSpan.Zero)
+            return new AnimatedBuilder(
+                animation: _animationController.View,
+                builder: (context, child) =>
                 {
-                    _animation!.Stop();
-                    _animation.SetValue(CurrentWidget.Controller.IsExpanded ? 1.0 : 0.0);
-                }
-                else if (CurrentWidget.Controller.IsExpanded)
-                {
-                    _animation!.Forward();
-                }
-                else
-                {
-                    _animation!.Reverse();
-                }
-
-                PageStorage.MaybeOf(Context)?.WriteState(Context, CurrentWidget.Controller.IsExpanded);
-            });
-        }
-
-        private void UpdateAnimationCurve()
-        {
-            _animation!.Curve = CurrentWidget.Controller.IsExpanded
-                ? EffectiveCurve
-                : EffectiveReverseCurve ?? EffectiveCurve;
-        }
-
-        private static TimeSpan NormalizeDuration(TimeSpan duration)
-        {
-            return duration <= TimeSpan.Zero ? TimeSpan.FromMilliseconds(1) : duration;
-        }
-
-        private void HandleAnimationChanged()
-        {
-            SetState(() => { });
-        }
-
-        private void HandleAnimationSettled()
-        {
-            SetState(() => { });
+                    Widget header = Widget.HeaderBuilder(context, _animationController);
+                    Widget body = new ClipRect(child: new Align(heightFactor: _heightFactor.Value, child: child));
+                    return Widget.ExpansibleBuilder(context, header, body, _animationController);
+                },
+                child: shouldRemoveBody ? null : result);
         }
     }
 }

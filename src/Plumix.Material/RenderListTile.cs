@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -379,38 +380,9 @@ internal sealed class RenderListTile : RenderBox, ISlottedRenderObjectContainer
         Size? leadingSize = _leading is null ? null : getSize(_leading, iconConstraints);
         Size? trailingSize = _trailing is null ? null : getSize(_trailing, iconConstraints);
 
-        if (!double.IsFinite(tileWidth))
+        if (Constants.KDebugMode)
         {
-            throw new InvalidOperationException("ListTile requires a bounded width.");
-        }
-        if (tileWidth == 0.0)
-        {
-            BoxConstraints zeroConstraints = BoxConstraints.Tight(new Size());
-            getSize(Title, zeroConstraints);
-            positionChild?.Invoke(Title, default);
-            if (_leading is not null)
-            {
-                getSize(_leading, zeroConstraints);
-                positionChild?.Invoke(_leading, default);
-            }
-            if (_subtitle is not null)
-            {
-                getSize(_subtitle, zeroConstraints);
-                positionChild?.Invoke(_subtitle, default);
-            }
-            if (_trailing is not null)
-            {
-                getSize(_trailing, zeroConstraints);
-                positionChild?.Invoke(_trailing, default);
-            }
-
-            return new ListTileSizes(0.0, zeroConstraints, new Size());
-        }
-        if (tileWidth != 0.0 && (tileWidth == leadingSize?.Width || tileWidth == trailingSize?.Width))
-        {
-            string slot = tileWidth == leadingSize?.Width ? "Leading" : "Trailing";
-            throw new InvalidOperationException(
-                $"{slot} widget consumes the entire tile width (including ListTile.contentPadding).");
+            DebugCheckOverflow(tileWidth, leadingSize, trailingSize);
         }
 
         double titleStart = leadingSize is null
@@ -419,13 +391,9 @@ internal sealed class RenderListTile : RenderBox, ISlottedRenderObjectContainer
         double adjustedTrailingWidth = trailingSize is null
             ? 0.0
             : Math.Max(trailingSize.Value.Width + EffectiveHorizontalTitleGap, 32.0);
-        double textWidth = tileWidth - titleStart - adjustedTrailingWidth;
-        if (textWidth < 0.0)
-        {
-            throw new InvalidOperationException("ListTile leading and trailing widgets leave no width for the title.");
-        }
 
-        BoxConstraints textConstraints = looseConstraints.Tighten(width: textWidth);
+        BoxConstraints textConstraints = looseConstraints.Tighten(
+            width: tileWidth - titleStart - adjustedTrailingWidth);
         double titleHeight = getSize(Title, textConstraints).Height;
         bool isLtr = _textDirection == TextDirection.Ltr;
         double titleY;
@@ -489,6 +457,29 @@ internal sealed class RenderListTile : RenderBox, ISlottedRenderObjectContainer
         }
 
         return new ListTileSizes(titleY, textConstraints, new Size(tileWidth, tileHeight));
+    }
+
+    private static void DebugCheckOverflow(double tileWidth, Size? leadingSize, Size? trailingSize)
+    {
+        string? overflowedWidget = tileWidth == leadingSize?.Width ? "Leading"
+            : tileWidth == trailingSize?.Width ? "Trailing"
+            : null;
+        if (tileWidth == 0.0 || overflowedWidget is null)
+        {
+            return;
+        }
+
+        throw new FlutterError(
+        [
+            new ErrorSummary(
+                $"{overflowedWidget} widget consumes the entire tile width (including ListTile.contentPadding)."),
+            new ErrorDescription(
+                $"Either resize the tile width so that the {overflowedWidget.ToLowerInvariant()} widget plus any "
+                + "content padding do not exceed the tile width, or use a sized widget, or consider replacing "
+                + "ListTile with a custom widget."),
+            new ErrorHint(
+                "See also: https://api.flutter.dev/flutter/material/ListTile-class.html#material.ListTile.4"),
+        ]);
     }
 
     private double ResolveSlotY(double childHeight, double tileHeight, bool isLeading)

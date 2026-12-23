@@ -70,6 +70,9 @@ public sealed record BottomAppBarThemeData(
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(
             "padding", Padding, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 public class BottomAppBarTheme : InheritedTheme

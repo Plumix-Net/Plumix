@@ -341,14 +341,6 @@ public sealed partial record DialogThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<BoxConstraints?>("constraints", Constraints, defaultValue: nullDefault));
     }
 
-    // Dialog itself validates its insets; theme data accepts values without validation, as in Dart.
-    internal static void ValidateInsets(EdgeInsets? value, string parameterName)
-    {
-        if (!value.HasValue) return;
-        var insets = value.Value;
-        if (!double.IsFinite(insets.Left) || !double.IsFinite(insets.Top)
-            || !double.IsFinite(insets.Right) || !double.IsFinite(insets.Bottom)
-            || insets.Left < 0 || insets.Top < 0 || insets.Right < 0 || insets.Bottom < 0)
-            throw new ArgumentOutOfRangeException(parameterName);
-    }
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }

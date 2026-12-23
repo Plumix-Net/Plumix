@@ -43,31 +43,16 @@ public partial class SnackBarThemeData : IDiagnosticable
         Color? disabledActionBackgroundColor = null,
         DismissDirection? dismissDirection = null)
     {
-        if (elevation is < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(elevation));
-        }
-
-        if (width is not null && behavior != SnackBarBehavior.Floating)
-        {
-            throw new ArgumentException(
-                "Width can only be set if behaviour is SnackBarBehavior.floating",
-                nameof(width));
-        }
-
-        if (actionOverflowThreshold is < 0.0 or > 1.0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(actionOverflowThreshold),
-                "Action overflow threshold must be between 0 and 1 inclusive");
-        }
-
-        if (actionBackgroundColor is WidgetStateColor && disabledActionBackgroundColor is not null)
-        {
-            throw new ArgumentException(
-                "disabledBackgroundColor must not be provided when background color is a WidgetStateColor",
-                nameof(disabledActionBackgroundColor));
-        }
+        DebugAssertions.Assert(elevation is null or >= 0.0);
+        DebugAssertions.Assert(
+            width is null || behavior == SnackBarBehavior.Floating,
+            "Width can only be set if behaviour is SnackBarBehavior.floating");
+        DebugAssertions.Assert(
+            actionOverflowThreshold is null or (>= 0 and <= 1),
+            "Action overflow threshold must be between 0 and 1 inclusive");
+        DebugAssertions.Assert(
+            actionBackgroundColor is not WidgetStateColor || disabledActionBackgroundColor is null,
+            "disabledBackgroundColor must not be provided when background color is a WidgetStateColor");
 
         BackgroundColor = backgroundColor;
         ActionTextColor = actionTextColor;
@@ -231,6 +216,9 @@ public partial class SnackBarThemeData : IDiagnosticable
         properties.Add(new DiagnosticsProperty<DismissDirection?>(
             "dismissDirection", DismissDirection, defaultValue: DiagnosticsDefaults.NullValue));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// Applies a snack bar theme to descendant [SnackBar] widgets.

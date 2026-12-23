@@ -631,6 +631,9 @@ public class SerialTapDownDetails : IPositionedGestureDetails, IDiagnosticable
         properties.Add(new IntProperty("buttons", (int?)Buttons));
         properties.Add(new IntProperty("count", Count));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for `GestureSerialTapCancelCallback`, namely the count of the canceled tap.</summary>
@@ -654,6 +657,9 @@ public class SerialTapCancelDetails : IDiagnosticable
         ArgumentNullException.ThrowIfNull(properties);
         properties.Add(new IntProperty("count", Count));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>Details for `GestureSerialTapUpCallback`, such as the tap count within the series.</summary>
@@ -694,6 +700,9 @@ public class SerialTapUpDetails : IPositionedGestureDetails, IDiagnosticable
         properties.Add(new EnumProperty<PointerDeviceKind>("kind", Kind));
         properties.Add(new IntProperty("count", Count));
     }
+
+    /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
+    public override string ToString() => Diagnostics.DiagnosticableToString(this);
 }
 
 /// <summary>
