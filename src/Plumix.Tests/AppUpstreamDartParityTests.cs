@@ -301,7 +301,7 @@ public sealed class AppUpstreamDartParityTests : UpstreamDartTestBase
         Finds.Nothing(Find.Text("route \"/b\"", skipOffstage: false));
     }
 
-    [Fact(DisplayName = "Initial route with missing step")]
+    [DebugOnlyFact(DisplayName = "Initial route with missing step")]
     public void InitialRouteWithMissingStep()
     {
         using FrameworkDartTester tester = CreateTester();

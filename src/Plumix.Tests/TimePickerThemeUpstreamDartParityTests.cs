@@ -165,7 +165,7 @@ public sealed class TimePickerThemeUpstreamDartParityTests : UpstreamDartTestBas
             new RoundedRectangleBorder(borderRadius: BorderRadius.All(Radius.Circular(4.0))),
             dialogMaterial.Shape);
 
-        RenderBox dial = tester.FirstRenderObject<RenderBox>(Find.ByType<CustomPaint>());
+        RenderBox dial = DialRenderBox(tester);
         PaintAssert.Paints(
             dial,
             PaintPattern.Paints
@@ -384,7 +384,7 @@ public sealed class TimePickerThemeUpstreamDartParityTests : UpstreamDartTestBas
         Assert.Equal(timePickerTheme.BackgroundColor, dialogMaterial.Color);
         Assert.Equal(timePickerTheme.Shape, dialogMaterial.Shape);
 
-        RenderBox dial = tester.FirstRenderObject<RenderBox>(Find.ByType<CustomPaint>());
+        RenderBox dial = DialRenderBox(tester);
         PaintAssert.Paints(
             dial,
             PaintPattern.Paints
@@ -759,4 +759,10 @@ public sealed class TimePickerThemeUpstreamDartParityTests : UpstreamDartTestBas
             of: Find.ByType<BorderContainer>(),
             matching: Find.ByWidgetPredicate(w => w is CustomPaint));
     }
+
+    // Dart takes the first CustomPaint of the app, which is the debug banner's and is absent in release builds.
+    private static RenderBox DialRenderBox(FrameworkDartTester tester) =>
+        tester.FirstRenderObject<RenderBox>(Find.Descendant(
+            of: Find.ByType<Dial>(),
+            matching: Find.ByType<CustomPaint>()));
 }

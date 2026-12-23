@@ -941,8 +941,8 @@ internal sealed class MasterDetailFlow : StatefulWidget
         {
             throw new FlutterError(
                 "Master Detail operation requested with a context that does not include a Master Detail Flow.\n"
-                + "The context used to open a detail page from the Master Detail Flow must be that of a widget that is a "
-                + "descendant of a Master Detail Flow widget.");
+                + "The context used to open a detail page from the Master Detail Flow must be that of a widget that is "
+                + "a descendant of a Master Detail Flow widget.");
         }
 
         return new MasterDetailFlowProxy(pageOpener);
