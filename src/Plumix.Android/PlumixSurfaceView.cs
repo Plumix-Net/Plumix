@@ -30,6 +30,7 @@ internal sealed class PlumixSurfaceView : SurfaceView
     private readonly AndroidKeyboardManager _keyboardManager;
     private readonly AndroidAutofill _autofill;
     private string _notifiedText = string.Empty;
+    private bool _usesFramework;
 
     public PlumixSurfaceView(Context context)
         : base(context)
@@ -55,6 +56,7 @@ internal sealed class PlumixSurfaceView : SurfaceView
     protected override void OnAttachedToWindow()
     {
         base.OnAttachedToWindow();
+        _usesFramework = true;
         _plugin.ShowRequested += ShowKeyboard;
         _plugin.HideRequested += HideKeyboard;
         _plugin.ClientChanged += OnClientChanged;
@@ -66,6 +68,19 @@ internal sealed class PlumixSurfaceView : SurfaceView
 
     protected override void OnDetachedFromWindow()
     {
+        ReleaseFramework();
+        base.OnDetachedFromWindow();
+    }
+
+    /// <summary>Stops listening to the process-wide text input plugin and keyboard channel.</summary>
+    public void ReleaseFramework()
+    {
+        if (!_usesFramework)
+        {
+            return;
+        }
+
+        _usesFramework = false;
         _plugin.ShowRequested -= ShowKeyboard;
         _plugin.HideRequested -= HideKeyboard;
         _plugin.ClientChanged -= OnClientChanged;
@@ -73,7 +88,6 @@ internal sealed class PlumixSurfaceView : SurfaceView
         _plugin.AutofillRequested -= _autofill.NotifyViewEntered;
         _plugin.AutofillContextFinished -= _autofill.FinishAutofillContext;
         SystemChannels.Keyboard.SetPlatformMethodCallHandler(null);
-        base.OnDetachedFromWindow();
     }
 
     /// <summary>The virtual-view tree accessibility services read; set by the Activity.</summary>
@@ -85,6 +99,9 @@ internal sealed class PlumixSurfaceView : SurfaceView
 
     /// <summary>The view's pointer input; set by the Activity.</summary>
     public AndroidTouchProcessor? TouchProcessor { get; set; }
+
+    /// <summary>The Activity's back gesture, told which touches the system watches too; set by the Activity.</summary>
+    public AndroidBackGesture? BackGesture { get; set; }
 
     // FlutterView.onHoverEvent: touch exploration goes to the accessibility bridge. An unhandled hover falls
     // through to onGenericMotionEvent, where a mouse or stylus hover reaches the framework.
@@ -104,7 +121,38 @@ internal sealed class PlumixSurfaceView : SurfaceView
             RequestUnbufferedDispatch(e);
         }
 
+        ReportEdgeTouch(e);
         return touchProcessor.OnTouchEvent(e);
+    }
+
+    private void ReportEdgeTouch(MotionEvent e)
+    {
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Down:
+                BackGesture?.TouchDown(e.GetX(), e.GetY(), IsInBackGestureArea(e.GetX()));
+                break;
+            case MotionEventActions.Up:
+                BackGesture?.TouchUp(e.GetX(), e.GetY(), Resources!.DisplayMetrics!.Density, e.EventTime);
+                break;
+            case MotionEventActions.Cancel:
+                BackGesture?.TouchCancelled();
+                break;
+        }
+    }
+
+    // The side strips of gesture navigation; they are empty with navigation buttons.
+    private bool IsInBackGestureArea(double x)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(29) || RootWindowInsets is not { } insets)
+        {
+            return false;
+        }
+
+        global::Android.Graphics.Insets gestures = OperatingSystem.IsAndroidVersionAtLeast(30)
+            ? insets.GetInsets(WindowInsets.Type.SystemGestures())
+            : insets.SystemGestureInsets;
+        return x < gestures.Left || x >= Width - gestures.Right;
     }
 
     // FlutterView.onGenericMotionEvent: mouse and stylus hovers and wheel scrolls.

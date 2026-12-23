@@ -28,6 +28,9 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     // The engine's RestorationChannel outlives an Activity, like the rest of the process-wide backend.
     private static AndroidRestorationChannel? s_restorationChannel;
 
+    // The Activity the process-wide framework runs in: the last one created.
+    private static PlumixActivity? s_current;
+
     private ImpellerHost? _host;
     private AndroidLifecycleChannel? _lifecycle;
     private AndroidAccessibilityFeatures? _accessibilityFeatures;
@@ -37,7 +40,10 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     private AndroidProcessTextPlugin? _processTextPlugin;
     private AndroidScribePlugin? _scribePlugin;
     private AndroidMouseCursorPlugin? _mouseCursorPlugin;
+    private readonly AndroidBackGesture _backGesture = new();
+    private PlumixSurfaceView? _surfaceView;
     private Java.Lang.Object? _backCallback;
+    private bool _backCallbackRegistered;
 
     /// <summary>The app's root widget, created once the backend is installed.</summary>
     protected abstract Widget CreateApp();
@@ -50,6 +56,9 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        // Android may stop and destroy the previous Activity only after this one runs: it lets go of the framework now.
+        s_current?.ReleaseFramework();
+        s_current = this;
         PerfProbe.Enabled = Intent?.GetBooleanExtra("perf", false) == true;
         PerfProbe.Mark("activity-create");
         ImpellerHost.InstallBackend(Assets!, GetType().Assembly.GetName().Name!);
@@ -67,8 +76,10 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         surfaceView.AccessibilityProvider = new PlumixAccessibilityNodeProvider(surfaceView, _host.Accessibility);
         surfaceView.Holder!.AddCallback(this);
         surfaceView.TouchProcessor = _host.TouchProcessor;
+        surfaceView.BackGesture = _backGesture;
         surfaceView.SetOnApplyWindowInsetsListener(new InsetsListener(_host));
         SetContentView(surfaceView);
+        _surfaceView = surfaceView;
         _sensitiveContentChannel = new AndroidSensitiveContentChannel(surfaceView);
         _spellCheckPlugin = AndroidSpellCheckPlugin.Create(this);
         _processTextPlugin = new AndroidProcessTextPlugin(this);
@@ -128,6 +139,13 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
     protected override void OnResume()
     {
         base.OnResume();
+        if (_host is null)
+        {
+            // Another PlumixActivity took the framework over and is gone: start again, from the saved state.
+            Recreate();
+            return;
+        }
+
         _lifecycle?.AppIsResumed();
     }
 
@@ -165,6 +183,11 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
 #pragma warning disable CA1422, CS0672, CS0618 // The prototype keeps the pre-predictive back path.
     public override async void OnBackPressed()
     {
+        if (_backGesture.IsFromHandledTap(SystemClock.UptimeMillis()))
+        {
+            return;
+        }
+
         if (_host is null || !await _host.HandleBackAsync())
         {
             Finish();
@@ -174,7 +197,22 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
 
     protected override void OnDestroy()
     {
+        ReleaseFramework();
+        if (s_current == this)
+        {
+            s_current = null;
+        }
+
+        base.OnDestroy();
+    }
+
+    // Leaves the process-wide framework and its platform channels, once.
+    private void ReleaseFramework()
+    {
         _lifecycle?.AppIsDetached();
+        _lifecycle = null;
+        _surfaceView?.ReleaseFramework();
+        _surfaceView = null;
         _accessibilityFeatures?.Dispose();
         _accessibilityFeatures = null;
         SetFrameworkHandlesBack(false);
@@ -192,7 +230,6 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
         _mouseCursorPlugin = null;
         _host?.Dispose();
         _host = null;
-        base.OnDestroy();
     }
 
     // FlutterActivity.setFrameworkHandlesBack: the back callback is registered only while the framework has a
@@ -205,19 +242,25 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
             return;
         }
 
-        if (handles && _backCallback is null)
+        if (handles == _backCallbackRegistered)
         {
-            _backCallback = OperatingSystem.IsAndroidVersionAtLeast(34)
-                ? new BackAnimationCallback()
-                : new BackInvokedCallback();
-            OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(IOnBackInvokedDispatcher.PriorityDefault,
-                (IOnBackInvokedCallback)_backCallback);
+            return;
         }
-        else if (!handles && _backCallback is IOnBackInvokedCallback callback)
+
+        // One callback for the Activity's lifetime, as in FlutterActivity: Android keeps calling an unregistered one
+        // until its gesture animation ends, and a call into a disposed callback kills the process.
+        _backCallback ??= OperatingSystem.IsAndroidVersionAtLeast(34)
+            ? new BackAnimationCallback(_backGesture)
+            : new BackInvokedCallback(_backGesture);
+        var callback = (IOnBackInvokedCallback)_backCallback;
+        _backCallbackRegistered = handles;
+        if (handles)
+        {
+            OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(IOnBackInvokedDispatcher.PriorityDefault, callback);
+        }
+        else
         {
             OnBackInvokedDispatcher.UnregisterOnBackInvokedCallback(callback);
-            _backCallback.Dispose();
-            _backCallback = null;
         }
     }
 
@@ -230,24 +273,24 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
 
     /// <summary>Android 13: a back press commits the framework's back gesture.</summary>
     [SupportedOSPlatform("android33.0")]
-    private sealed class BackInvokedCallback : Java.Lang.Object, IOnBackInvokedCallback
+    private sealed class BackInvokedCallback(AndroidBackGesture gesture) : Java.Lang.Object, IOnBackInvokedCallback
     {
-        public void OnBackInvoked() => EventLoop.RunAsync(() => WidgetsBinding.Instance.HandleCommitBackGesture());
+        public void OnBackInvoked() => gesture.Invoked(SystemClock.UptimeMillis());
     }
 
     /// <summary>Android 14+: the predictive back gesture's progress goes to the framework.</summary>
     [SupportedOSPlatform("android34.0")]
-    private sealed class BackAnimationCallback : Java.Lang.Object, IOnBackAnimationCallback
+    private sealed class BackAnimationCallback(AndroidBackGesture gesture) : Java.Lang.Object, IOnBackAnimationCallback
     {
         public void OnBackStarted(BackEvent backEvent) =>
-            _ = WidgetsBinding.Instance.HandleStartBackGesture(ToFrameworkEvent(backEvent));
+            gesture.Started(ToFrameworkEvent(backEvent), SystemClock.UptimeMillis());
 
         public void OnBackProgressed(BackEvent backEvent) =>
-            WidgetsBinding.Instance.HandleUpdateBackGestureProgress(ToFrameworkEvent(backEvent));
+            gesture.Progressed(ToFrameworkEvent(backEvent));
 
-        public void OnBackCancelled() => WidgetsBinding.Instance.HandleCancelBackGesture();
+        public void OnBackCancelled() => gesture.Cancelled();
 
-        public void OnBackInvoked() => EventLoop.RunAsync(() => WidgetsBinding.Instance.HandleCommitBackGesture());
+        public void OnBackInvoked() => gesture.Invoked(SystemClock.UptimeMillis());
 
         private static PredictiveBackEvent ToFrameworkEvent(BackEvent backEvent) => new(
             progress: backEvent.Progress,
