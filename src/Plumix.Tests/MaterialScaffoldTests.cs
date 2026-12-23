@@ -3813,13 +3813,13 @@ public sealed class MaterialScaffoldTests
         Assert.Equal(localData, captured);
     }
 
-    [Fact]
+    [DebugOnlyFact]
     public void AppBarTheme_RejectsDataCombinedWithIndividualProperties()
     {
-        Assert.Throws<ArgumentException>(() => new AppBarTheme(
+        Assert.Throws<AssertionError>(() => new AppBarTheme(
             data: new AppBarThemeData(),
             backgroundColor: Colors.Crimson));
-        Assert.Throws<ArgumentException>(() => new AppBarTheme(
+        Assert.Throws<AssertionError>(() => new AppBarTheme(
             color: Colors.Crimson,
             backgroundColor: Colors.CadetBlue));
     }

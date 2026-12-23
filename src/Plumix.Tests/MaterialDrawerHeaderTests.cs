@@ -52,9 +52,6 @@ public sealed class MaterialDrawerHeaderTests
             curve: Curves.EaseOut);
         Assert.Equal(TimeSpan.FromMilliseconds(400), header.Duration);
         Assert.Equal(Curves.EaseOut.Transform(0.3), header.Curve.Transform(0.3));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DrawerHeader(
-            child: null,
-            duration: TimeSpan.FromMilliseconds(-1)));
 
         using var harness = new WidgetRenderHarness(Root(header, ThemeData.Light));
         harness.Pump(new Size(304, 260));
@@ -387,19 +384,6 @@ public sealed class MaterialDrawerHeaderTests
         Assert.Contains(
             FindDescendants<RenderPadding>(harness.RenderView),
             padding => padding.Padding == EdgeInsets.FromLTRB(5.0, 0.0, 3.0, 0.0));
-    }
-
-    [Fact]
-    public void UserAccountsDrawerHeader_ValidatesPictureSizes()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new UserAccountsDrawerHeader(
-            accountName: null,
-            accountEmail: null,
-            currentAccountPictureSize: new Size(-1, 72)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new UserAccountsDrawerHeader(
-            accountName: null,
-            accountEmail: null,
-            otherAccountsPicturesSize: new Size(double.PositiveInfinity, 40)));
     }
 
     private static Widget Root(

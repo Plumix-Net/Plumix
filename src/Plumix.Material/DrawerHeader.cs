@@ -28,11 +28,6 @@ public sealed class DrawerHeader : StatelessWidget
         Padding = padding ?? EdgeInsetsGeometry.FromLTRB(16.0, 16.0, 16.0, 8.0);
         Duration = duration ?? TimeSpan.FromMilliseconds(250);
         Curve = curve ?? Curves.FastOutSlowIn;
-
-        if (Duration < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration));
-        }
     }
 
     public Widget? Child { get; }
@@ -107,8 +102,6 @@ public sealed class UserAccountsDrawerHeader : StatefulWidget
         OtherAccountsPicturesSize = otherAccountsPicturesSize ?? new Size(40, 40);
         OnDetailsPressed = onDetailsPressed;
         ArrowColor = arrowColor ?? Colors.White;
-        ValidateSize(CurrentAccountPictureSize, nameof(currentAccountPictureSize));
-        ValidateSize(OtherAccountsPicturesSize, nameof(otherAccountsPicturesSize));
     }
 
     public Decoration? Decoration { get; }
@@ -123,17 +116,6 @@ public sealed class UserAccountsDrawerHeader : StatefulWidget
     public Color ArrowColor { get; }
 
     public override State CreateState() => new UserAccountsDrawerHeaderState();
-
-    private static void ValidateSize(Size size, string parameterName)
-    {
-        if (!double.IsFinite(size.Width)
-            || !double.IsFinite(size.Height)
-            || size.Width < 0
-            || size.Height < 0)
-        {
-            throw new ArgumentOutOfRangeException(parameterName, "Account picture sizes must be finite and non-negative.");
-        }
-    }
 
     private sealed class UserAccountsDrawerHeaderState : State<UserAccountsDrawerHeader>
     {

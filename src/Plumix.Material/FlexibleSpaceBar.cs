@@ -33,9 +33,7 @@ public sealed class FlexibleSpaceBar : StatefulWidget
         double expandedTitleScale = 1.5,
         Key? key = null) : base(key)
     {
-        if (!double.IsFinite(expandedTitleScale) || expandedTitleScale < 1)
-            throw new ArgumentOutOfRangeException(nameof(expandedTitleScale));
-        ValidateInsets(titlePadding, nameof(titlePadding));
+        DebugAssertions.Assert(expandedTitleScale >= 1);
         Title = title;
         Background = background;
         CenterTitle = centerTitle;
@@ -70,29 +68,6 @@ public sealed class FlexibleSpaceBar : StatefulWidget
         child);
 
     public override State CreateState() => new FlexibleSpaceBarState();
-
-    private static void ValidateInsets(EdgeInsetsGeometry? value, string name)
-    {
-        if (!value.HasValue)
-        {
-            return;
-        }
-
-        EdgeInsetsGeometry insets = value.Value;
-        double[] values =
-        [
-            insets.Left,
-            insets.Top,
-            insets.Right,
-            insets.Bottom,
-            insets.Start,
-            insets.End,
-        ];
-        if (values.Any(static inset => !double.IsFinite(inset) || inset < 0.0))
-        {
-            throw new ArgumentOutOfRangeException(name);
-        }
-    }
 }
 
 internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
@@ -108,15 +83,19 @@ internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
     {
         FlexibleSpaceBar widget = CurrentWidget;
         var settings = FlexibleSpaceBarSettings.Of(context);
-        double deltaExtent = Math.Max(0, settings.MaxExtent - settings.MinExtent);
-        double t = deltaExtent <= 0.0001
-            ? 0
-            : Math.Clamp(1 - ((settings.CurrentExtent - settings.MinExtent) / deltaExtent), 0, 1);
+        double deltaExtent = settings.MaxExtent - settings.MinExtent;
+
+        // 0.0 -> expanded, 1.0 -> collapsed to toolbar. A bar that cannot collapse divides zero by zero here, and
+        // `ClampDouble` turns that NaN into 1.0.
+        double t = BoxConstraints.ClampDouble(
+            1.0 - ((settings.CurrentExtent - settings.MinExtent) / deltaExtent),
+            0.0,
+            1.0);
         var children = new List<Widget>();
 
         if (widget.Background is not null)
         {
-            double fadeStart = deltaExtent <= 0.0001 ? 1.0 : Math.Max(0.0, 1.0 - (56.0 / deltaExtent));
+            double fadeStart = Math.Max(0.0, 1.0 - (56.0 / deltaExtent));
             double opacity = settings.MaxExtent == settings.MinExtent
                 ? 1.0
                 : 1.0 - TransformInterval(fadeStart, 1.0, t);
@@ -177,9 +156,7 @@ internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
                 TextStyle baseStyle = theme.UseMaterial3
                     ? theme.TextTheme.TitleLarge
                     : theme.PrimaryTextTheme.TitleLarge;
-                Color titleColor = baseStyle.Color
-                    ?? throw new InvalidOperationException("FlexibleSpaceBar title style requires a color.");
-                TextStyle titleStyle = baseStyle.CopyWith(color: ApplyOpacity(titleColor, opacity));
+                TextStyle titleStyle = baseStyle.CopyWith(color: baseStyle.Color!.WithOpacity(opacity));
                 bool effectiveCenterTitle = GetEffectiveCenterTitle(widget, theme);
                 double leadingPadding = (settings.HasLeading ?? true) ? 72.0 : 0.0;
                 EdgeInsetsGeometry padding = widget.TitlePadding
@@ -209,8 +186,6 @@ internal sealed class FlexibleSpaceBarState : State<FlexibleSpaceBar>
 
         return new ClipRect(child: new Stack(children: children));
     }
-
-    private static Color ApplyOpacity(Color color, double opacity) => color.WithOpacity(opacity);
 
     private static bool GetEffectiveCenterTitle(FlexibleSpaceBar widget, ThemeData theme)
     {
@@ -327,14 +302,13 @@ public sealed class FlexibleSpaceBarSettings : InheritedWidget
         Widget child,
         Key? key = null) : base(child, key)
     {
-        if (!double.IsFinite(toolbarOpacity) || toolbarOpacity < 0 || toolbarOpacity > 1)
-            throw new ArgumentOutOfRangeException(nameof(toolbarOpacity));
-        if (!double.IsFinite(minExtent) || minExtent < 0) throw new ArgumentOutOfRangeException(nameof(minExtent));
-        if (!double.IsFinite(maxExtent) || maxExtent < minExtent) throw new ArgumentOutOfRangeException(nameof(maxExtent));
-        if (!double.IsFinite(currentExtent) || currentExtent < minExtent || currentExtent > maxExtent)
-        {
-            throw new ArgumentOutOfRangeException(nameof(currentExtent));
-        }
+        DebugAssertions.Assert(minExtent >= 0);
+        DebugAssertions.Assert(maxExtent >= 0);
+        DebugAssertions.Assert(currentExtent >= 0);
+        DebugAssertions.Assert(toolbarOpacity >= 0.0);
+        DebugAssertions.Assert(minExtent <= maxExtent);
+        DebugAssertions.Assert(minExtent <= currentExtent);
+        DebugAssertions.Assert(currentExtent <= maxExtent);
         ToolbarOpacity = toolbarOpacity;
         MinExtent = minExtent;
         MaxExtent = maxExtent;
