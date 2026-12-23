@@ -375,7 +375,7 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
                     {
                         _ = HapticFeedback.MediumImpact();
                         SchedulerBinding.Instance.AddPostFrameCallback(
-                            _ => StartRefreshTask(CurrentWidget.OnRefresh));
+                            _ => StartRefreshTask());
                     }
 
                     return RefreshIndicatorMode.Armed;
@@ -432,14 +432,14 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
             });
     }
 
-    private void StartRefreshTask(RefreshCallback callback)
+    private void StartRefreshTask()
     {
         if (!Mounted)
         {
             return;
         }
 
-        _refreshTask = callback();
+        _refreshTask = CurrentWidget.OnRefresh!();
         EventLoop.RunAsync(() => CompleteRefreshTaskAsync(_refreshTask));
         SetState(() => _hasSliverLayoutExtent = true);
     }
@@ -451,17 +451,18 @@ internal sealed class CupertinoSliverRefreshControlState : State<CupertinoSliver
         {
             await refreshTask;
         }
-        catch
+        finally
         {
-            // Dart's whenComplete transition runs for both successful and failed refresh futures.
+            // Dart's `whenComplete`: runs after a failed refresh too, and the error stays unhandled.
+            if (Mounted)
+            {
+                SetState(() => _refreshTask = null);
+                // Trigger one more transition because by this time, BoxConstraint's
+                // MaxHeight might already be resting at 0 in which case no
+                // calls to TransitionNextState will occur anymore and the
+                // state may be stuck in a non-inactive state.
+                RefreshState = TransitionNextState();
+            }
         }
-
-        if (!Mounted || !ReferenceEquals(_refreshTask, refreshTask))
-        {
-            return;
-        }
-
-        SetState(() => _refreshTask = null);
-        RefreshState = TransitionNextState();
     }
 }
