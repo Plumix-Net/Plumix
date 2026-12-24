@@ -10,6 +10,7 @@ targets; the prerelease label says whether it has reached it yet.
 | Stage | Version | Meaning |
 | --- | --- | --- |
 | Catching up | `X.Y.Z-preview.N` | Port of upstream `X.Y.Z`, not yet at full parity; `N` counts our releases |
+| Release candidate | `X.Y.Z-rc.N` | At parity, being tried out in apps before the stable release; an optional stage |
 | Parity | `X.Y.Z` | Full parity with upstream `X.Y.Z` |
 | Our fixes after parity | `X.Y.Z.N` | Plumix-only fixes; never `X.Y.(Z+1)`, which belongs to upstream's next release |
 
@@ -67,11 +68,11 @@ Steps:
    is not on nuget.org has its tag on origin, then pushes every package with `--skip-duplicate`: lines already
    published are skipped, and lines that depend on each other (Material on core, the F# DSL and the template on
    Material) ship in one run.
-4. Publish a GitHub release on the `v*` tag with the notes from `CHANGELOG.md`; mark a `-preview` as a pre-release.
+4. Publish a GitHub release on the `v*` tag with the notes from `CHANGELOG.md`; mark a `-preview` or `-rc` as a pre-release.
 5. Downstream: bump `NetBench` (`Directory.Packages.props`) and anything that pins these versions.
 
 ## Breaking changes
 
 The major version belongs to upstream, so it cannot signal our breaking changes. While a line is in
-`-preview`, breaking changes are allowed and are called out in `CHANGELOG.md` with a `Breaking:` prefix.
+`-preview` or `-rc`, breaking changes are allowed and are called out in `CHANGELOG.md` with a `Breaking:` prefix.
 After parity, a fourth-segment release must not break the public API; a break waits for the next upstream pin.
