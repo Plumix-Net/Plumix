@@ -14,7 +14,7 @@
     <PropertyGroup>
         <IsPackable>true</IsPackable>
         <PackageId>Plumix.Avalonia</PackageId>
-        <Description>Avalonia host for Plumix — a Flutter-inspired UI framework for .NET. Provides PlumixApplication, the PlumixHost control that shows a widget tree in an Avalonia window, view, browser canvas or Android activity, and conversions between Plumix and Avalonia value types.</Description>
+        <Description>Avalonia host for Plumix — a Flutter-inspired UI framework for .NET. Provides PlumixApplication, the PlumixHost control that shows a widget tree in an Avalonia window, view or browser canvas, and conversions between Plumix and Avalonia value types.</Description>
     </PropertyGroup>
 
     <ItemGroup>

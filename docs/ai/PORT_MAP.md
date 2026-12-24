@@ -14,9 +14,9 @@ A C# file whose marker carries a qualifier such as `(reference)`, `(approximate)
 or `(baseline subset)` is shown with that text — the port is not a strict 1:1 port and is a
 candidate for a tightening pass (see the *Ports with a qualified marker* section).
 
-Flutter checkout used for validation: `/Users/egorozh/Plumix/Plumix/.claude/worktrees/forms/flutter-src`
-`material_ui` package used for validation: version 1.11.1 at `/Users/egorozh/Plumix/Plumix/.claude/worktrees/forms/material-ui-src`
-`cupertino_ui` package used for validation: version 1.1.7 at `/Users/egorozh/Plumix/Plumix/.claude/worktrees/forms/cupertino-ui-src`
+Flutter checkout used for validation: `flutter-src`
+`material_ui` package used for validation: version 1.11.1
+`cupertino_ui` package used for validation: version 1.1.7
 
 ## Index
 
@@ -668,6 +668,7 @@ Either C#-only infrastructure (fine — say so in a header comment) or an undocu
 - `src/Plumix/Accessibility/AccessibilityNode.cs`
 - `src/Plumix/Accessibility/IOSAccessibility.cs`
 - `src/Plumix/Accessibility/WebSemantics.cs`
+- `src/Plumix/AndroidBackGesture.cs`
 - `src/Plumix/AndroidLifecycleChannel.cs`
 - `src/Plumix/AndroidRestorationChannel.cs`
 - `src/Plumix/DesktopLocales.cs`
@@ -847,7 +848,7 @@ Either C#-only infrastructure (fine — say so in a header comment) or an undocu
 
 - Flutter files mapped: 635
 - C# files carrying a marker: 854
-- C# files without a marker: 178
+- C# files without a marker: 179
 - Markers not resolvable in the pinned checkout: 0
 - C# files with a qualified (non-strict) marker: 0
 

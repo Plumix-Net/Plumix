@@ -16,7 +16,6 @@
     <File Path="../AGENTS.md" />
     <File Path="../CHANGELOG.md" />
     <File Path="../README.md" />
-    <File Path="../docs/CUPERTINO_TODO.md" />
     <File Path="../docs/FRAMEWORK_PLAN.md" />
     <File Path="../docs/MIGRATION.md" />
     <File Path="Directory.Build.props" />

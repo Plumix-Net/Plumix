@@ -8,13 +8,12 @@ Use this block as the fastest machine-readable status summary.
 
 ```yaml
 framework_plan_version: 2
-last_updated: 2026-12-23
-north_star: "Flutter-like widget/rendering framework in C# with Avalonia as host infrastructure."
+last_updated: 2026-12-24
+north_star: "Flutter-like widget/rendering framework in C# with thin hosts: Impeller on Android/iOS, Avalonia on desktop/browser."
 current_phase: "Stable release 3.47.0 / material 1.11.1 / cupertino 1.1.7: public API frozen; next is the following upstream pin and host work (docs/ai/BACKLOG.md)."
 latest_release: "3.47.0.2 / material 1.11.1 / cupertino 1.1.7 (2026-12-23); versions follow upstream (docs/VERSIONING.md)"
-flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 (re-port of the 1.0.0 deltas closed 2026-12-23) — see AGENTS.md"
-target_pins: "Flutter 3.47.0; material_ui 1.11.1; cupertino_ui 1.1.7 (src/Versions.props); parity release"
-open_work_outside_controls: "docs/ai/BACKLOG.md (control-level gaps, host-level gaps; the 3.44->3.47 re-port table is down to subsystem-blocked rows)"
+flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 — see AGENTS.md"
+open_work: "docs/ai/BACKLOG.md (control-level and host-level gaps), docs/ai/DIVERGENCES.md"
 status:
   widget_element_state_lifecycle: done
   render_pipeline_layout_paint_compositing_semantics: done
@@ -37,7 +36,7 @@ milestones:
   - { id: M4, title: "Material library rewrite", status: done }
   - { id: M5, title: "Cross-host sample parity and stability", status: done }
   - { id: M6, title: "Cupertino library port", status: done }
-  - { id: RC, title: "API freeze, then parity releases 3.47.0 / material 1.11.1 / cupertino 1.1.7 (Release Candidate section)", status: done }
+  - { id: RC, title: "API freeze, then parity releases 3.47.0 / material 1.11.1 / cupertino 1.1.7", status: done }
 ```
 
 ## Confirmed Done (Repository Baseline)
@@ -66,76 +65,18 @@ milestones:
 remains from those passes is tracked as rows in `docs/ai/DIVERGENCES.md`, qualified markers in
 `docs/ai/PORT_MAP.md` (*Ports with a qualified marker*), and `docs/ai/BACKLOG.md`.
 
-### M5. Cross-Host Sample Parity and Stability
+### M5–M6
 
-`done` (2026-10-27): the Android, iOS and Browser hosts build, and the iOS sample runs AOT-only (Release,
-simulator) through the Bloc counter and its restored named route. The earlier `ExecutionEngineException`
-came from a prebuilt `Plumix.Bloc` bound to renamed framework members; `HostBinaryCompatibilityTests`
-now binds the sample's packages against the in-tree framework.
+`done` (2026-10-27): the Android, iOS and browser hosts build and run the sample; every `cupertino_ui/lib/src/`
+file is a strict port and every Material `.Adaptive` factory composes its Cupertino widget.
 
-Exit criteria:
+### Parity releases
 
-- Desktop, browser, Android, and iOS sample hosts build successfully from the solution.
-- Framework-driven app flow remains identical across hosts.
-- `src/Sample/Plumix.Sample` and `dart_sample` stay in feature/route/module parity.
+`done` (2026-12-23): the public API was frozen and `Plumix 3.47.0`, `Plumix.Material 1.11.1` and
+`Plumix.Cupertino 1.1.7` shipped without `-preview`. A fourth-segment release only fixes; a `Breaking:` entry waits
+for the next upstream pin. Release gates: `docs/VERSIONING.md`.
 
-### M6. Cupertino Library Port
-
-`done` (2026-10-27): every `cupertino_ui/lib/src/` file is a strict port, every Material `.Adaptive`
-factory composes its Cupertino widget as Flutter does, and `SampleCupertinoTabTests` drives the gallery's
-Cupertino tab and `CupertinoApp` shell.
-
-### Release Candidate → parity releases
-
-Status: `done` (2026-12-23). The freeze led straight to the parity releases — `Plumix 3.47.0`, `Plumix.Material 1.11.1`,
-`Plumix.Cupertino 1.1.7` (`docs/VERSIONING.md`). From here a fourth-segment release only fixes; a `Breaking:` entry
-waits for the next upstream pin.
-
-Blockers (all must close):
-
-- M5 and M6 are `done` (met 2026-10-27).
-- Every sample route in `SampleScreenCaptureTests` matches the Dart capture, or its residual
-  difference is a `docs/ai/DIVERGENCES.md` row. (met 2026-10-27: 163 of 164 within Skia AA noise;
-  `/desktop-text-selection-toolbar` is a `DIVERGENCES.md` row).
-- No qualified marker in `docs/ai/PORT_MAP.md` (met 2026-10-27).
-- Control-level gaps (`docs/ai/BACKLOG.md`) that change an existing signature, type or default are
-  closed (met 2026-10-27: state-property slots on `IWidgetStateProperty`, `AnimationController` errors,
-  `PipelineManifold`, `Route.BuildPage`, core `Brightness`, `Timer`). Gaps that only add API may land
-  in a later minor.
-- The public API of `Plumix`, `Plumix.Material` and `Plumix.Cupertino` names no Avalonia type, so a
-  native host can come later without breaking it (met 2026-11-21: framework `Offset`/`Size`/`Rect`,
-  `FontWeight`/`FontLoader`, `RasterImage`, `Shader`, host package `Plumix.Avalonia`;
-  `PublicApiAvaloniaFreeTests`; migration notes in `docs/MIGRATION.md`).
-- The `Plumix` assembly references no `Avalonia*`, `SkiaSharp` or `HarfBuzzSharp` member: drawing is
-  typed command data played back by a host backend, and the Avalonia/Skia backend lives in
-  `Plumix.Avalonia` (product doc `avalonia-free-core.md`, stages 0–3; `HostDependencyBudgetTests` at
-  zero). Met 2026-11-21 (stages 0–3): typed `Canvas` entries with one Avalonia/Skia playback; `Path`
-  fully managed (SkPath data, containment, measurement, perspective clip and a line-for-line port of
-  Skia's PathOps); `Shader`/filters as data; UI thread, images and assets, scene rasterization and text
-  behind internal `IPlatformThread`/`IImageBackend`/`IAssetSource`/`IRenderBackend`/`ITextBackend`;
-  `Plumix.csproj` has no package references. Frame time matches `v1.0.0-preview.5` within noise on a
-  scrolling Material list (allocations about 0.5% higher; numbers in the product doc).
-
-Release gates (on the commit that gets the tag):
-
-- `dotnet build src/Plumix.Ci.slnf -c Debug`; the test suite green in Debug, Profile and Release, and
-  on the newest Avalonia of the major (`AvaloniaTestVersion`); `scripts/check_line_length.sh` clean.
-- `src/Plumix.sln` builds locally, Browser/Android/iOS hosts included.
-- Every gallery route opens without errors on desktop, browser, Android and iOS. Interactive
-  comparisons (`verify-runtime` in `docs/ai/PARITY_MATRIX.md`, *Pending runtime verification* in
-  `docs/ai/BACKLOG.md`) may stay open as known limitations.
-- `python3 scripts/generate_port_map.py` reports no unresolvable markers.
-- `CHANGELOG.md`: `[Unreleased]` collapses under the RC heading, every `Breaking:` item kept by name.
-
-Known limitations (listed in the RC release notes, not blockers):
-
-- `docs/ai/BACKLOG.md` > Host-level gaps: platform views, native spell check, accessibility features and semantics focus on desktop,
-  text spacing overrides, windowing-owner gaps.
-- The upstream re-port row (platform-view hit-test), blocked on platform views.
-- Additive control-level gaps (service extensions).
-- Every row of `docs/ai/DIVERGENCES.md`.
-
-## Backlog Candidates (After M5–M6)
+## Backlog Candidates
 
 - Native accessibility bridges: shipped for every host (Avalonia automation, iOS, browser); gaps in `docs/ai/BACKLOG.md`.
 - Performance instrumentation and frame diagnostics tooling.

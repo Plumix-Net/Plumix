@@ -1,16 +1,11 @@
 # dart_sample
 
-A new Flutter project.
+The reference sample app on real Flutter (Dart). It mirrors `src/Sample/Plumix.Sample` page by page, so a control can be
+compared side by side with the original. Change both samples in the same PR and update `docs/ai/PARITY_MATRIX.md`.
 
-## Getting Started
+```bash
+flutter pub get
+flutter run
+```
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Use the Flutter revision pinned in [`AGENTS.md`](../AGENTS.md) (*Local Reference Paths*).

@@ -10,15 +10,11 @@ Tool-agnostic. Claude Code wraps it as `/port`; in Codex or any other agent, say
 
 Choose without asking. Take the first rule that yields a candidate:
 
-1. `docs/CUPERTINO_TODO.md` > *Foundation* rows top to bottom (they unblock everything else), then
-   *Open controls* smallest size first (**S** before **M** before **L**), then *Partial ports to
-   tighten*. Rows marked "align first" are picked only when nothing else is open, and the request
-   opens by stating the design decision being made.
-2. If that file has nothing left: `docs/ai/DIVERGENCES.md` > *Active Divergences*, pick a row whose
-   close condition no longer needs a missing primitive.
-3. If that is empty too: `docs/ai/PORT_MAP.md` > *Ports with a qualified marker*, pick a file marked
+1. `docs/ai/DIVERGENCES.md` > *Active Divergences*, pick a row whose close condition no longer needs
+   a missing primitive.
+2. If none qualifies: `docs/ai/PORT_MAP.md` > *Ports with a qualified marker*, pick a file marked
    `(approximate)`/`(reference)`/`(adapted)`/subset and tighten it to a strict port.
-4. If none of the above: `docs/ai/BACKLOG.md`, then `docs/FRAMEWORK_PLAN.md` > current milestone.
+3. If that is empty too: `docs/ai/BACKLOG.md`, then `docs/FRAMEWORK_PLAN.md`.
 
 Announce the pick in one line with the reason, then proceed. Do not stop for confirmation — an
 unconfirmed pick that follows this order is the expected behavior.
@@ -39,7 +35,7 @@ Then read only what the task needs: `docs/ai/PORT_MAP.md` row for the control, `
 and the subsystem entry points from `docs/ai/MODULE_INDEX.md`. Do **not** read `PARITY_MATRIX.md`,
 `TEST_MATRIX.md`, `DIVERGENCES.md` or `PORT_MAP.md` end-to-end — grep them for the control name.
 
-If a C# file for the control already exists (Cupertino "partial" rows, qualified markers), diff it
+If a C# file for the control already exists (a qualified marker, an upstream delta), diff it
 against the Dart file top to bottom before writing anything: existing C# is evidence of what was
 done, not a spec, and may be an adapted subset.
 
@@ -97,7 +93,7 @@ scripts/check_line_length.sh
 python3 scripts/generate_port_map.py
 ```
 
-All four must be clean. The test suite runs in ~15 s; there is no reason to skip it.
+All four must be clean. The test suite takes about 5 minutes; there is no reason to skip it.
 
 ## Step 8 — Close the paperwork
 
@@ -105,7 +101,6 @@ Minimal deltas only:
 
 - `CHANGELOG.md` — one line under `[Unreleased]`, per the rules at the top of that file. Prefix
   `Breaking:` if a public default or behavior changed, even when the change moves *toward* Flutter.
-- `docs/CUPERTINO_TODO.md` — delete the row you closed (or downgrade a "partial" row to what is left).
 - `docs/ai/TEST_MATRIX.md`, `docs/ai/PARITY_MATRIX.md` — update the affected rows.
 - `docs/ai/DIVERGENCES.md` — add a row for any unavoidable divergence; remove rows you closed.
 - `docs/ai/BACKLOG.md` — remove items you absorbed; add a row if the iteration ends blocked

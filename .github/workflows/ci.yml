@@ -71,7 +71,7 @@ jobs:
 
       - name: Line length (new/edited lines)
         if: github.event_name == 'pull_request'
-        run: scripts/check_line_length.sh "origin/${{ github.base_ref }}"
+        run: scripts/check_line_length.sh --base "origin/${{ github.base_ref }}"
 
   # ─── Avalonia compatibility ────────────────────────────────────────────────
   # The test job runs on the minimum Avalonia (AvaloniaVersion in src/Directory.Packages.props) —

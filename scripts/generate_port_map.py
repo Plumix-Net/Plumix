@@ -182,10 +182,10 @@ def render(
         "or `(baseline subset)` is shown with that text — the port is not a strict 1:1 port and is a",
         "candidate for a tightening pass (see the *Ports with a qualified marker* section).",
         "",
-        f"Flutter checkout used for validation: `{froot}`" if froot else
+        "Flutter checkout used for validation: `flutter-src`" if froot else
         "Flutter checkout not found — existence of `packages/flutter/...` paths was NOT validated.",
         *(
-            f"`{p}` package used for validation: version {package_version(r)} at `{r}`" if r else
+            f"`{p}` package used for validation: version {package_version(r)}" if r else
             f"`{p}` package root not found — existence of `{p}/...` paths was NOT validated."
             for p, r in proots.items()
         ),

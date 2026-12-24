@@ -1,6 +1,6 @@
 # Versioning
 
-Updated: 2026-12-23. Applies to every NuGet package built from `Plumix` and `Plumix.Packages`.
+Updated: 2026-12-24. Applies to every NuGet package built from `Plumix` and `Plumix.Packages`.
 
 ## Rule
 
@@ -47,6 +47,16 @@ Never pass `-p:Version` to `dotnet pack`: as a global property it restamps every
 
 ## Releasing
 
+Gates, on the commit that gets the tag:
+
+- `dotnet build src/Plumix.Ci.slnf -c Debug`; the test suite green in Debug, Profile and Release, and on the newest
+  Avalonia of the major (`AvaloniaTestVersion`); `scripts/check_line_length.sh` clean.
+- `src/Plumix.sln` builds locally, Browser/Android/iOS hosts included.
+- Gallery routes open without errors on desktop, browser, Android and iOS.
+- `python3 scripts/generate_port_map.py` reports no unresolvable markers.
+
+Steps:
+
 1. Bump the line(s) in `src/Versions.props` and collapse `CHANGELOG.md`; commit.
 2. Tag the commit once per bumped line and push the tags together:
    `git push --atomic origin main v3.47.0 cupertino-v1.1.7 material-v1.11.1`. GitHub creates no events when
@@ -57,7 +67,8 @@ Never pass `-p:Version` to `dotnet pack`: as a global property it restamps every
    is not on nuget.org has its tag on origin, then pushes every package with `--skip-duplicate`: lines already
    published are skipped, and lines that depend on each other (Material on core, the F# DSL and the template on
    Material) ship in one run.
-4. Downstream: bump `NetBench` (`Directory.Packages.props`) and anything that pins these versions.
+4. Publish a GitHub release on the `v*` tag with the notes from `CHANGELOG.md`; mark a `-preview` as a pre-release.
+5. Downstream: bump `NetBench` (`Directory.Packages.props`) and anything that pins these versions.
 
 ## Breaking changes
 

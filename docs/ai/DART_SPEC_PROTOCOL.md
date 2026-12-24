@@ -33,8 +33,7 @@ For control `X`, the extractor reads, in this order:
 4. Any `_<X>DefaultsM3` / `_<X>DefaultsM2` token classes (Material) or private `_k*` constant
    tables and `CupertinoDynamicColor` definitions (Cupertino), wherever they live.
 
-`docs/ai/PORT_MAP.md` resolves the Flutter paths for an already-ported control; `docs/CUPERTINO_TODO.md`
-carries them for controls not yet ported.
+`docs/ai/PORT_MAP.md` resolves the Flutter paths for an already-ported control.
 
 ## Output contract
 

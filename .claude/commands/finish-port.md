@@ -18,7 +18,6 @@ python3 scripts/generate_port_map.py
 Step 8 of `docs/ai/PORT_PLAYBOOK.md` — minimal deltas, no restating rules that live elsewhere:
 
 - `CHANGELOG.md` — one line under `[Unreleased]`; `Breaking:` prefix if a public default or behavior changed.
-- `docs/CUPERTINO_TODO.md` — delete rows for controls now closed (or downgrade a "partial" row to what is left).
 - `docs/ai/TEST_MATRIX.md`, `docs/ai/PARITY_MATRIX.md` — the affected rows only.
 - `docs/ai/DIVERGENCES.md` — add rows for new divergences, remove rows you closed.
 - `docs/FRAMEWORK_PLAN.md` — only on milestone status change (10 KB budget, no completion notes).

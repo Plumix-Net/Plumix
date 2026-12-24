@@ -10,7 +10,6 @@ Related docs:
 - `docs/ai/PARITY_MATRIX.md`
 - `docs/ai/DIVERGENCES.md`
 - `docs/ai/BACKLOG.md`
-- `docs/CUPERTINO_TODO.md`
 
 Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI Semantic Snapshot` block); this file does not duplicate it.
 
@@ -40,7 +39,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   - `src/Plumix.Material/AppBarTheme.cs`
   - `src/Plumix.Material/Scaffold.cs`
   - `src/Plumix.Material/DrawerController.cs`
-  - `src/Plumix.Material/Buttons.cs`
+  - `src/Plumix.Material/ButtonStyleButton.cs`
   - `src/Plumix.Material/ButtonStyle.cs`
   - `src/Plumix.Material/MaterialLocalizations.cs`
 - Then per target control: control file + its theme file + its `src/Plumix.Tests/Material*Tests.cs` + demo pages (`src/Sample/Plumix.Sample/Demos/Material/*`, `dart_sample/lib/demos/material/*`).
@@ -70,7 +69,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
 - AppBar action controls enter through `ActionButtons.cs` + `ActionIconTheme.cs`, with implied-leading integration covered in `MaterialScaffoldTests.cs`.
 - App-bar and drawer shell control state enters through `AppBarTheme.cs` + `DrawerController.cs`; local theme
   precedence and standalone/Scaffold drawer choreography are covered in `MaterialScaffoldTests.cs`.
-- Legacy Material buttons enter through `MaterialButton.cs` + `ButtonTheme.cs`; shared interaction/rendering remains in `Buttons.cs`, with focused coverage in `MaterialLegacyButtonTests.cs`.
+- Legacy Material buttons enter through `MaterialButton.cs` + `ButtonTheme.cs`; the shared `RawMaterialButton` is in `MaterialButton.cs`, with focused coverage in `MaterialLegacyButtonTests.cs`.
 - Drawer header controls enter through `DrawerHeader.cs`, with geometry and account-details behavior covered in `MaterialDrawerHeaderTests.cs`.
 - Transient message controls enter through `SnackBar.cs` + `SnackBarTheme.cs` and `MaterialBanner.cs` +
   `MaterialBannerTheme.cs`; their independent queue/presentation lifecycles live in `ScaffoldMessenger.cs`, with
@@ -103,7 +102,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   rasterizer (`UI/FlowLayers.cs`, `MagnifierFlowLayer`), with focused
   coverage in `MagnifierTests.cs`.
 - Tooltips enter through core `Widgets/RawTooltip.cs` and Material `Tooltip.cs` + `TooltipTheme.cs`; overlay geometry
-  uses `Widgets/Overlay.cs` and `CustomSingleChildLayout.cs`, while hover/touch ownership uses `Widgets/Gestures.cs`,
+  uses `Widgets/Overlay.cs` and `CustomSingleChildLayout.cs`, while hover/touch ownership uses `Widgets/Listener.cs`,
   with focused coverage in `RawTooltipTests.cs` and `MaterialTooltipTests.cs`.
 - Radio grouping enters through core `Widgets/RadioGroup.cs` + `RawRadio.cs`; shared geometry/bidi policy and nested
   group flattening live in `Widgets/FocusTraversal.cs`; Material `Radio.cs` and `RadioListTile.cs` consume the registry
@@ -137,7 +136,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
 - Legacy Material dropdown controls enter through `Dropdown.cs` + `DropdownButtonFormField.cs`; form lifecycle lives in core `Widgets/Form.cs`, selected-size behavior uses core `IndexedStack`, and positioned route/scroll/focus/form behavior is covered by `MaterialDropdownTests.cs`.
 - Modern Material dropdown controls enter through `DropdownMenu.cs` + `DropdownMenuFormField.cs` +
   `DropdownMenuTheme.cs`; cascading controls and accelerators enter through `MenuAnchor.cs` +
-  `MenuAccelerator.cs`, with Alt observation in core `UI/KeyboardEvents.cs` and focus-local dispatch through core
+  `MenuAccelerator.cs`, with Alt observation in core `UI/HardwareKeyboard.cs` and focus-local dispatch through core
   `Widgets/Shortcuts.cs`; filtering/search/controller/form behavior is covered by `MaterialDropdownTests.cs`, and
   accelerator behavior by `MaterialMenuAcceleratorTests.cs`.
 - Disclosure/progress controls enter through `ExpandIcon.cs` + `Stepper.cs`; integration with expansion controls and vertical/horizontal step behavior is covered by `MaterialStepperTests.cs`.
@@ -162,7 +161,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   item animations, separated coordination, and keyed sliver remapping are covered by `AnimatedListTests.cs`.
 - Animated grids enter through core `Widgets/AnimatedGrid.cs`; grid delegate layout, logical/physical index
   translation, incoming/outgoing animations, and keyed sliver remapping are covered by `AnimatedListTests.cs`.
-- Material tabs enter through `src/Plumix.Material/Tabs.cs` + `TabController.cs` + `TabPageSelector.cs` + `TabBarTheme.cs`; page motion lives in core `Widgets/PageView.cs`/`Rendering/PageView.cs`, indicator layout/paint in `RenderTabBar.cs`, and focused coverage in `MaterialTabsTests.cs`.
+- Material tabs enter through `src/Plumix.Material/Tabs.cs` + `TabController.cs` + `TabPageSelector.cs` + `TabBarTheme.cs`; page motion lives in core `Widgets/PageView.cs`/`Rendering/SliverFill.cs`, indicator layout/paint in `Tabs.cs`, and focused coverage in `MaterialTabsTests.cs`.
 - Application shells enter through core `Widgets/App.cs` + `Localizations.cs` and Material `App.cs`; theme motion
   and Material page routing use `Theme.cs` + `ThemeData.cs` + `PageTransitionsTheme.cs`, while route ownership and
   deep-link initial generation live in core `Widgets/Navigation.cs`. Route snapshots and predictive-back dispatch
@@ -177,7 +176,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   every splash/highlight/decoration is an `InkFeature` painted by the nearest `Material` (`Material.cs`), one file per
   Dart file (`InkSplash.cs`, `InkRipple.cs`, `InkSparkle.cs`, `InkHighlight.cs`, `NoSplash.cs`, `Ink.cs`). Coverage:
   `InkWellDartParityTests.cs`, `InkPaintDartParityTests.cs`, `MaterialInkResponseTests.cs`.
-- Material date/time/range pickers enter through `src/Plumix.Material/CalendarDatePicker.cs` + `InputDatePickerFormField.cs` + `DatePickerDialog.cs` + `DateRangePickerDialog.cs` + `TimePickerDialog.cs` + `Date.cs`/`Time.cs` + their theme files; form lifecycle lives in core `Widgets/Form.cs`, dialog presentation uses `Dialog.cs`, localization hooks live in `MaterialLocalizations.cs`, and focused coverage lives in `MaterialDatePickerTests.cs`, `MaterialTimePickerDialogTests.cs`, `MaterialTimePickerRestorationTests.cs` and `MaterialTimePickerThemeTests.cs`. The dial listens to `Painting/SystemFonts.cs` via `flutter/system`; the font-relayout helper lives in `Rendering/RelayoutWhenSystemFontsChange.cs` (sliders use it); host notifications and other consumers remain in `BACKLOG.md`.
+- Material date/time/range pickers enter through `src/Plumix.Material/CalendarDatePicker.cs` + `InputDatePickerFormField.cs` + `DatePickerDialog.cs` + `DateRangePickerDialog.cs` + `TimePickerDialog.cs` + `Date.cs`/`Time.cs` + their theme files; form lifecycle lives in core `Widgets/Form.cs`, dialog presentation uses `Dialog.cs`, localization hooks live in `MaterialLocalizations.cs`, and focused coverage lives in `DatePickerDartParityTests.cs`, `CalendarDatePickerDartParityTests.cs`, `MaterialTimePickerDialogTests.cs`, `MaterialTimePickerRestorationTests.cs` and `MaterialTimePickerThemeTests.cs`. The dial listens to `Painting/SystemFonts.cs` via `flutter/system`; the font-relayout helper lives in `Rendering/RelayoutWhenSystemFontsChange.cs` (sliders use it); host notifications and other consumers remain in `BACKLOG.md`.
 - Primary Tests:
   - `src/Plumix.Tests/MaterialScaffoldTests.cs`
   - `src/Plumix.Tests/MaterialButtonsTests.cs`
@@ -192,7 +191,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
 ### Cupertino Layer
 
 - Goal: strict ports of `cupertino_ui/lib/src/*` into `src/Plumix.Cupertino` (depends only on `Plumix`;
-  Material composes it for `.Adaptive` factories). Work list and per-file status: `docs/CUPERTINO_TODO.md`.
+  Material composes it for `.Adaptive` factories).
 - Read First:
   - `src/Plumix.Cupertino/CupertinoApp.cs` (navigator/router shell, app theme/localizations/selection,
     `CupertinoScrollBehavior`)
@@ -250,7 +249,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   - `src/Plumix.Tests/CupertinoFocusHaloTests.cs`
   - `src/Plumix.Tests/MaterialDesktopTextSelectionToolbarTests.cs`, `MaterialSelectionTests.cs` (toolbar family)
   - Adaptive coverage inside `MaterialCheckboxTests.cs`, `MaterialRadioTests.cs`, `MaterialSwitchTests.cs`,
-    `MaterialSliderTests.cs`, `MaterialCircularProgressIndicatorTests.cs`
+    `SliderDartParityTestsA.cs`, `MaterialCircularProgressIndicatorTests.cs`
 
 ### Runtime and Host
 
@@ -518,7 +517,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   - `src/Plumix/UI/MouseCursor.cs`
   - `src/Plumix/Widgets/MouseRegion.cs`
   - `src/Plumix/Gestures/GestureArena.cs`
-  - `src/Plumix/Widgets/Gestures.cs`
+  - `src/Plumix/Widgets/GestureDetector.cs`, `Listener.cs`
   - `src/Plumix/Widgets/DragTarget.cs`
   - `src/Plumix/Widgets/DragBoundary.cs`
   - `src/Plumix/Widgets/Overlay.cs`
@@ -565,7 +564,7 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   - `src/Plumix/UI/HardwareKeyboard.cs`, `KeyEventManager.cs` (`flutter/keyevent` and key data → `KeyEvent`s)
   - `src/Plumix/UI/RawKeyboard.cs` + `RawKeyboard<Platform>.cs` (deprecated raw events, per-platform payloads),
     `KeyboardMaps.g.cs` (`scripts/generate_keyboard_maps.py`)
-  - `src/Plumix/HostKeyEventMessage.cs` (host: Avalonia key event → the platform's raw key message)
+  - `src/Plumix.Avalonia/HostKeyEventMessage.cs` (host: Avalonia key event → the platform's raw key message)
 - Primary Tests:
   - `src/Plumix.Tests/FocusTests.cs`
   - `src/Plumix.Tests/FocusScopeTests.cs`

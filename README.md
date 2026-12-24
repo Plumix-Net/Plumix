@@ -41,8 +41,9 @@ platform's services, the split Flutter has between framework and engine.
 
 Each package carries the version of the upstream it ports: `Plumix` and the host packages follow the Flutter release
 (3.47.0), `Plumix.Material` follows [`material_ui`](https://pub.dev/packages/material_ui) (1.11.1) and
-`Plumix.Cupertino` follows [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) (1.1.7). A `-preview.N` suffix
-marks a port that has not caught up with that release yet. See [docs/VERSIONING.md](docs/VERSIONING.md).
+`Plumix.Cupertino` follows [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) (1.1.7). A fourth number, as in
+`3.47.0.2`, counts Plumix's own fixes on top. See [docs/VERSIONING.md](docs/VERSIONING.md); upgrading from a preview:
+[docs/MIGRATION.md](docs/MIGRATION.md).
 
 ## Vision
 
@@ -61,7 +62,8 @@ marks a port that has not caught up with that release yet. See [docs/VERSIONING.
 ## Project Tracking
 
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
-- Global implementation status and roadmap: [`docs/FRAMEWORK_PLAN.md`](docs/FRAMEWORK_PLAN.md)
+- Status and roadmap: [`docs/FRAMEWORK_PLAN.md`](docs/FRAMEWORK_PLAN.md)
+- Known differences from Flutter: [`docs/ai/DIVERGENCES.md`](docs/ai/DIVERGENCES.md)
 - AI-oriented context map and workflows: [`docs/ai/MODULE_INDEX.md`](docs/ai/MODULE_INDEX.md)
 - Additional packages: [Plumix.Packages](https://github.com/Plumix-Net/Plumix.Packages)
 
@@ -151,6 +153,4 @@ Prefer classic Flutter style? `StatefulWidget`/`SetState` work from F# too — s
 
 ## Contributing
 
-Plumix is developed AI-first: code contributions are expected to be produced with a frontier coding agent (Claude Opus 4.8, GPT-5.5, or newer). Bug reports and discussions are welcome from everyone. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow, commands, and PR checklist.
-
-Looking for something to work on? [`docs/CUPERTINO_TODO.md`](docs/CUPERTINO_TODO.md) lists the Cupertino widgets that still need porting — pick one, claim it, and send a PR.
+Bug reports and discussions are welcome from everyone. Code is developed AI-first, with a current frontier coding model. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow, open work and the PR checklist.

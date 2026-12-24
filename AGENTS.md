@@ -70,7 +70,6 @@ normative may live only there.
 
 - Historical shipped changes (one line per change; detail is in `git log`): `CHANGELOG.md`
 - Current status + global roadmap: `docs/FRAMEWORK_PLAN.md`
-- Current milestone work list (Cupertino port, per-file status): `docs/CUPERTINO_TODO.md`
 - Open work not tied to one control (upstream re-port deltas, host gaps, blocked iterations): `docs/ai/BACKLOG.md`
 - Module entry points by task: `docs/ai/MODULE_INDEX.md`
 - Flutter file -> C# files/tests/demos (generated; also lists ports whose marker says `(reference)`/`(approximate)`): `docs/ai/PORT_MAP.md`
@@ -98,7 +97,7 @@ normative may live only there.
 3a. `docs/ai/PORT_MAP.md`, `docs/ai/PARITY_MATRIX.md`, `docs/ai/TEST_MATRIX.md` and `docs/ai/DIVERGENCES.md` are lookup tables — grep them for the control/subsystem you are touching, never read them end-to-end.
 3b. Flutter Dart sources over ~800 lines must go through `docs/ai/DART_SPEC_PROTOCOL.md` (separate context, dense spec back) instead of being read into the working context. `input_decorator.dart` alone is 6107 lines.
 4. Expand context proactively when needed to finish the current control in the same request; do not stop at partial parity unless blocked by a concrete missing primitive.
-5. If an iteration ends blocked (unclosed parity with a concrete blocker), add a row to `docs/ai/BACKLOG.md` (what remains, next step, blocker); a divergence gets a row in `docs/ai/DIVERGENCES.md`. Routine closed iterations need only `CHANGELOG.md`, the `docs/CUPERTINO_TODO.md` row and matrix updates.
+5. If an iteration ends blocked (unclosed parity with a concrete blocker), add a row to `docs/ai/BACKLOG.md` (what remains, next step, blocker); a divergence gets a row in `docs/ai/DIVERGENCES.md`. Routine closed iterations need only `CHANGELOG.md` and matrix updates.
 6. If sample behavior changes, update both `src/Sample/Plumix.Sample` and `dart_sample` in the same iteration and reflect status in `docs/ai/PARITY_MATRIX.md` (scope per `docs/ai/INVARIANTS.md` Sample Parity).
 7. Before finishing, update docs with minimal deltas only (`CHANGELOG.md`, `docs/FRAMEWORK_PLAN.md`, and relevant `docs/ai/*` files) and keep `dotnet test src/Plumix.Tests/Plumix.Tests.csproj` green.
 
