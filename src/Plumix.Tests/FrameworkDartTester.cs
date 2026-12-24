@@ -127,7 +127,9 @@ internal sealed partial class FrameworkDartTester : IDisposable
         double seconds = Math.Max(
             FrameClock.CurrentSeconds,
             SchedulerBinding.Instance.CurrentSystemFrameTimeStamp.TotalSeconds);
-        _clock = TimeSpan.FromSeconds(seconds + 1.0);
+        // Whole microseconds, like Dart's clock: the scheduler rounds frame time stamps to them, and a fraction here
+        // could round two frames a microsecond closer together than the test pumped.
+        _clock = TimeSpan.FromMicroseconds(Math.Ceiling((seconds + 1.0) * 1e6));
         GestureBinding.Instance.SamplingClock = new TestSamplingClock(this);
 
         // The Dart binding already has a root element when a test starts, so every pumpWidget goes
