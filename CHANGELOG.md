@@ -10,6 +10,7 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 ## [Unreleased]
 - `AnimationController` asserts in debug that time did not run backwards (`animation_controller.dart`).
 - Frame time stamps are whole microseconds, as in Dart (`scheduler/binding.dart`).
+- Fixed: `Locale.FromCultureInfo` lost a country spelled like its language (`de-DE`, `fr-FR`, `ru-RU`).
 
 ## v3.47.0.2 — 2026-12-23
 - Fixed: Android crashed when a page was popped during a back gesture (a disposed `OnBackAnimationCallback`).

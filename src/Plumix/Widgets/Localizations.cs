@@ -67,18 +67,14 @@ public sealed record Locale
     /// <remarks>Dart's <c>Locale.toLanguageTag()</c>; identical to <see cref="Name"/>.</remarks>
     public string ToLanguageTag() => Name;
 
+    /// <summary>
+    /// The locale of a .NET culture: the language, script and region of its name. Variants are ignored, and the
+    /// invariant culture, which names no language, is <c>en</c>.
+    /// </summary>
     public static Locale FromCultureInfo(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
-        string[] parts = culture.Name.Split('-', StringSplitOptions.RemoveEmptyEntries);
-        string languageCode = parts.Length == 0 ? "en" : parts[0];
-        string? scriptCode = parts.FirstOrDefault(
-            part => part.Length == 4 && part.All(char.IsLetter));
-        string? countryCode = parts.FirstOrDefault(
-            part => part.Length is 2 or 3
-                    && !string.Equals(part, languageCode, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(part, scriptCode, StringComparison.OrdinalIgnoreCase));
-        return new Locale(languageCode, countryCode, scriptCode);
+        return DesktopLocales.ParseLanguageIdentifier(culture.Name) ?? new Locale("en");
     }
 
     public CultureInfo ToCultureInfo()
