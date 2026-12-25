@@ -8,6 +8,8 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
+
+## v3.47.0.4 — 2026-12-25
 - Fixed: on Android 14 a tap near the screen's edge on an app bar's back button closed the page in slow motion.
 
 ## v3.47.0.3 — 2026-12-24

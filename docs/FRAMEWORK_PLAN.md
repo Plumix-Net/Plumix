@@ -8,10 +8,10 @@ Use this block as the fastest machine-readable status summary.
 
 ```yaml
 framework_plan_version: 2
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 north_star: "Flutter-like widget/rendering framework in C# with thin hosts: Impeller on Android/iOS, Avalonia on desktop/browser."
 current_phase: "Stable release 3.47.0 / material 1.11.1 / cupertino 1.1.7: public API frozen; next is the following upstream pin and host work (docs/ai/BACKLOG.md)."
-latest_release: "3.47.0.3 / material 1.11.1 / cupertino 1.1.7 (2026-12-24); versions follow upstream (docs/VERSIONING.md)"
+latest_release: "3.47.0.4 / material 1.11.1 / cupertino 1.1.7 (2026-12-25); versions follow upstream (docs/VERSIONING.md)"
 flutter_pin: "3.47.0 (4cf24164269); material_ui 1.11.1; cupertino_ui 1.1.7 — see AGENTS.md"
 open_work: "docs/ai/BACKLOG.md (control-level and host-level gaps), docs/ai/DIVERGENCES.md"
 status:
