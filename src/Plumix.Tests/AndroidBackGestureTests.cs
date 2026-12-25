@@ -37,6 +37,7 @@ public sealed class AndroidBackGestureTests : IDisposable
     public void ABackWithoutAStartPopsTheRoute_NotTheLastGesturesObserver()
     {
         _gesture.Started(Event, time: 1000);
+        _gesture.Progressed(Event);
         _gesture.Cancelled();
         _log.Clear();
 
@@ -57,27 +58,68 @@ public sealed class AndroidBackGestureTests : IDisposable
         Assert.Empty(_log);
     }
 
+    // Android 14 starts the gesture when the finger lands on the edge, tap or swipe.
     [Fact]
-    public void AGestureStartedBeforeItsTapEndsIsCancelledOnce()
+    public void AGestureStartedUnderATapNeverReachesTheFramework()
+    {
+        _gesture.TouchDown(40, 200, inGestureArea: true);
+        _gesture.Started(Event, time: 990);
+        _gesture.Progressed(Event);
+        _gesture.TouchUp(40, 200, Density, time: 1000);
+        _gesture.Progressed(Event);
+        _gesture.Cancelled();
+        _gesture.Cancelled();
+
+        Assert.Empty(_log);
+    }
+
+    [Fact]
+    public void AGestureStartedUnderATapIsNotCommittedEither()
     {
         _gesture.TouchDown(40, 200, inGestureArea: true);
         _gesture.Started(Event, time: 990);
         _gesture.TouchUp(64, 200, Density, time: 1000);
         _gesture.Invoked(time: 1010);
-        _gesture.Cancelled();
 
-        Assert.Equal(["start", "cancel"], _log);
+        Assert.Empty(_log);
+    }
+
+    [Fact]
+    public void AGestureStartedUnderATouchReachesTheFrameworkOnceTheSystemTakesTheTouch()
+    {
+        _gesture.TouchDown(40, 200, inGestureArea: true);
+        _gesture.Started(Event, time: 990);
+        _gesture.Progressed(Event);
+        Assert.Empty(_log);
+
+        _gesture.TouchCancelled();
+        _gesture.Progressed(Event);
+        _gesture.Invoked(time: 1100);
+
+        Assert.Equal(["start", "update", "commit"], _log);
+    }
+
+    [Fact]
+    public void ASwipeTheAppSawToItsEndStillPops()
+    {
+        _gesture.TouchDown(40, 200, inGestureArea: true);
+        _gesture.Started(Event, time: 990);
+        _gesture.TouchUp(200, 200, Density, time: 1000);
+        _gesture.Invoked(time: 1010);
+
+        Assert.Equal(["pop"], _log);
     }
 
     [Fact]
     public void AndroidsSecondCancelAndLateProgressAreIgnored()
     {
         _gesture.Started(Event, time: 1000);
+        _gesture.Progressed(Event);
         _gesture.Cancelled();
         _gesture.Progressed(Event);
         _gesture.Cancelled();
 
-        Assert.Equal(["start", "cancel"], _log);
+        Assert.Equal(["start", "update", "cancel"], _log);
     }
 
     [Theory]

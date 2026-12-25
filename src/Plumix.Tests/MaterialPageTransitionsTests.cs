@@ -276,6 +276,34 @@ public sealed class MaterialPageTransitionsTests : IDisposable
         root.UnmountRoot();
     }
 
+    // Android 14 starts the back gesture when a finger lands on the edge, where the app bar's back button is.
+    [Fact]
+    public void MaterialPageRoute_PoppedByATapAtTheEdgeRunsTheOrdinaryTransition()
+    {
+        NavigatorState? navigator = null;
+        var root = MountNavigator(new MaterialPageRoute(context =>
+        {
+            navigator ??= Navigator.Of(context);
+            return new SizedBox(width: 20.0, height: 20.0);
+        }));
+        navigator!.Push(new MaterialPageRoute(_ => new SizedBox(width: 20.0, height: 20.0)));
+        Settle(root.TestOwner);
+
+        var gesture = new AndroidBackGesture();
+        gesture.TouchDown(40.0, 200.0, inGestureArea: true);
+        gesture.Started(new PredictiveBackEvent(0.0, SwipeEdge.Left, new Offset(40.0, 200.0)), time: 1000);
+        gesture.TouchUp(40.0, 200.0, devicePixelRatio: 2.75, time: 1010);
+        navigator.Pop();
+        gesture.Cancelled();
+        root.TestOwner.PumpFrame();
+
+        Assert.False(navigator.UserGestureInProgress);
+        Assert.Empty(FindWidgets<PredictiveBackSharedElementPageTransition>(root));
+
+        Settle(root.TestOwner);
+        root.UnmountRoot();
+    }
+
     // Android sends onBackProgressed(0) right after onBackStarted: the dragged value is exactly 1.0, the
     // controller reports Completed, and that must not end the gesture before the user lets go.
     [Fact]
