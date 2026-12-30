@@ -272,6 +272,7 @@ internal sealed class PlumixAccessibilityNodeProvider : AccessibilityNodeProvide
         }
 
         AndroidRect bounds = GlobalBounds(node);
+        SetBoundsInParent(info, node, bounds);
         int[] location = new int[2];
         _view.GetLocationOnScreen(location);
         bounds.Offset(location[0], location[1]);
@@ -422,6 +423,22 @@ internal sealed class PlumixAccessibilityNodeProvider : AccessibilityNodeProvide
                 info.ClassName = "android.view.MenuItem";
                 break;
         }
+    }
+
+    // Android deprecated the property, but ViewRootImpl still invalidates this rectangle when the accessibility focus
+    // leaves a virtual node: without it the focus frame stays where it was first drawn.
+    private void SetBoundsInParent(AccessibilityNodeInfo info, AccessibilityNode node, AndroidRect bounds)
+    {
+        AndroidRect boundsInParent = new(bounds);
+        if (node.Parent is { } parent)
+        {
+            AndroidRect parentBounds = GlobalBounds(parent);
+            boundsInParent.Offset(-parentBounds.Left, -parentBounds.Top);
+        }
+
+#pragma warning disable CS0618, CA1422
+        info.SetBoundsInParent(boundsInParent);
+#pragma warning restore CS0618, CA1422
     }
 
     // ProgressBarRoleConfigurator and SliderRoleConfigurator; the latter reads "40%" as a share of min..max.
@@ -717,6 +734,13 @@ internal sealed class PlumixAccessibilityNodeProvider : AccessibilityNodeProvide
             _previous[node.Id] = now;
             if (before is null)
             {
+                // didChangeLabel: a node without a previous label counts as changed, so a live region that has just
+                // appeared is announced too.
+                if (node.HasFlag(SemanticsFlags.IsLiveRegion) && now.Label.Length > 0)
+                {
+                    SendContentChanged(node.Id, ContentChangeTypes.Subtree);
+                }
+
                 continue;
             }
 
