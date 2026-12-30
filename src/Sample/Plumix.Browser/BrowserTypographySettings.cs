@@ -14,7 +14,7 @@ internal static partial class BrowserTypographySettings
 
     public static async Task InitializeAsync()
     {
-        await JSHost.ImportAsync(Module, "./plumix-typography.js");
+        await JSHost.ImportAsync(Module, "../plumix-typography.js");
         Observe(Changed);
     }
 

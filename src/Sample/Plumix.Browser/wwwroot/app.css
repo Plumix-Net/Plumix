@@ -1,4 +1,10 @@
-﻿/* HTML styles for the splash screen */
+﻿/* The host fills the page: everything inside it is absolutely positioned and gives it no height. */
+#out {
+    position: absolute;
+    inset: 0;
+}
+
+/* HTML styles for the splash screen */
 .avalonia-splash {
     position: absolute;
     height: 100%;

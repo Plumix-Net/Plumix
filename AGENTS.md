@@ -106,6 +106,10 @@ normative may live only there.
 - .NET SDK 11 (projects target `net11.0` and platform-specific TFMs).
 - Avalonia tooling/workloads for browser/mobile targets where applicable; Android builds need JDK 17+
   (`JavaSdkDirectory` selects it), iOS builds need Xcode 27.2.
+- `Plumix.Browser` needs the `wasm-tools` workload (`sudo dotnet workload install wasm-tools`): it links
+  SkiaSharp and HarfBuzz into the WebAssembly runtime. Without it the build only warns that
+  `NativeFileReference` is not linked, and the page stops at the splash with `DllNotFoundException: libSkiaSharp`.
+  Under `dotnet run` one 404 for `hot-reload-settings.json` in the console is the SDK's Hot Reload probe.
 - Python 3 for `scripts/generate_port_map.py` and `scripts/generate_keyboard_keys.py`.
 
 ## Agent Tooling
@@ -197,6 +201,8 @@ Avalonia versions come from `AvaloniaVersion` in `src/Directory.Packages.props`:
 support and compile against. CI also runs the suite with the newest stable Avalonia of that major
 substituted at run time (`-p:AvaloniaTestVersion=$(scripts/latest_avalonia_version.sh)`);
 `HostBinaryCompatibilityTests` binds every Avalonia/SkiaSharp member the shipped assemblies reference.
+`Plumix.Browser` alone overrides it (`BrowserAvaloniaVersion` in its csproj): `net11.0-browser` needs Avalonia
+12.2+, whose SkiaSharp is built for .NET 11's Emscripten.
 
 Platform-specific builds:
 

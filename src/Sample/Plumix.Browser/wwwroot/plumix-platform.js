@@ -5,6 +5,11 @@
 const forcedColors = '(forced-colors: active)';
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
+// `flutter/service_worker`: the page can wait for this event before it starts its service worker.
+export function dispatchFirstFrame() {
+    window.dispatchEvent(new Event('flutter-first-frame'));
+}
+
 // safe_browser_api.dart's vibrate.
 export function vibrate(durationMs) {
     if ('vibrate' in navigator) {

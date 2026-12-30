@@ -3,11 +3,12 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using Plumix;
+using Plumix.UI;
 
 // C#-only infrastructure: the web engine's `flutter/platform` answers and accessibility media queries
 // (engine/src/flutter/lib/web_ui/lib/src/engine/platform_dispatcher.dart: `HapticFeedback.vibrate`,
-// `SystemSound.play`, `SystemNavigator.pop`, `_updateHighContrast`, `_updateReducedMotion`), with the DOM
-// side in wwwroot/plumix-platform.js.
+// `SystemSound.play`, `SystemNavigator.pop`, `flutter/service_worker`, `_updateHighContrast`,
+// `_updateReducedMotion`), with the DOM side in wwwroot/plumix-platform.js.
 internal static partial class BrowserPlatformPlugin
 {
     private const string Module = "plumix-platform";
@@ -20,9 +21,22 @@ internal static partial class BrowserPlatformPlugin
 
     private static readonly Action<bool, bool> AccessibilityChanged = HandleAccessibilityChanged;
 
-    public static async Task InitializeAsync()
+    public static Task ImportAsync() => JSHost.ImportAsync(Module, "../plumix-platform.js");
+
+    /// <summary>Answers the channels the framework uses on its first frame.</summary>
+    /// <remarks>Runs once Avalonia is set up, which the binding needs, and before the app builds its view.</remarks>
+    public static void InitializeChannels()
     {
-        await JSHost.ImportAsync(Module, "./plumix-platform.js");
+        // "Dispatched by the bindings to delay service worker initialization."
+        new MethodChannel("flutter/service_worker").SetPlatformMethodCallHandler(static _ =>
+        {
+            DispatchFirstFrame();
+            return Task.FromResult<object?>(null);
+        });
+    }
+
+    public static void Initialize()
+    {
         PlumixHost.HapticFeedbackHandler = static type => Vibrate(HapticFeedbackDuration(type));
         // "There are no default system sounds on web."
         PlumixHost.SystemSoundHandler = static _ => { };
@@ -49,6 +63,9 @@ internal static partial class BrowserPlatformPlugin
         int features = (highContrast ? HighContrast : 0) | (reducedMotion ? DisableAnimations | ReduceMotion : 0);
         Dispatcher.UIThread.Post(() => PlumixHost.UpdatePlatformAccessibilityFeatures(features, ReportedFeatures));
     }
+
+    [JSImport("dispatchFirstFrame", Module)]
+    private static partial void DispatchFirstFrame();
 
     [JSImport("vibrate", Module)]
     private static partial void Vibrate(int durationMs);

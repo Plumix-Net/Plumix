@@ -20,13 +20,15 @@ internal sealed partial class Program
     private static async Task Main(string[] args)
     {
         await BrowserTextSegmentation.InitializeAsync();
+        await BrowserPlatformPlugin.ImportAsync();
         ReportNavigator();
         await BrowserTypographySettings.InitializeAsync();
         await BuildAvaloniaApp()
-            .WithInterFont()
+            .WithRobotoFont()
+            .AfterSetup(static _ => BrowserPlatformPlugin.InitializeChannels())
             .StartBrowserAppAsync("out");
-        await BrowserPlatformPlugin.InitializeAsync();
-        await JSHost.ImportAsync(LifecycleModule, "./plumix-lifecycle.js");
+        BrowserPlatformPlugin.Initialize();
+        await JSHost.ImportAsync(LifecycleModule, "../plumix-lifecycle.js");
         SubscribeToLifecycle(LifecycleCallback);
         if (Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime { MainView: PlumixHost host })
         {

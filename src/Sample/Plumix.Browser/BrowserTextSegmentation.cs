@@ -9,7 +9,7 @@ internal static partial class BrowserTextSegmentation
 
     public static async Task InitializeAsync()
     {
-        await JSHost.ImportAsync(Module, "./plumix-text-segmentation.js");
+        await JSHost.ImportAsync(Module, "../plumix-text-segmentation.js");
         TextSegmentation.WordBoundaryProvider = GetWordBoundaries;
     }
 

@@ -4,10 +4,19 @@
         <OutputType>Exe</OutputType>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Nullable>enable</Nullable>
+        <!-- The first Avalonia line with net11.0-browser support: it brings a SkiaSharp built for .NET 11's
+             Emscripten. The packages' own minimum stays AvaloniaVersion in Directory.Packages.props. -->
+        <BrowserAvaloniaVersion>12.2.2</BrowserAvaloniaVersion>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia.Browser" />
+        <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Browser" VersionOverride="$(BrowserAvaloniaVersion)" />
+        <PackageReference Include="Avalonia.Fonts.Inter" VersionOverride="$(BrowserAvaloniaVersion)" />
+        <PackageReference Include="Avalonia.Themes.Fluent" VersionOverride="$(BrowserAvaloniaVersion)" />
     </ItemGroup>
 
     <ItemGroup>

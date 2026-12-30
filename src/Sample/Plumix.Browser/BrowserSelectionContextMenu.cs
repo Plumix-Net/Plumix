@@ -20,7 +20,7 @@ internal static partial class BrowserSelectionContextMenu
 
     public static async Task InitializeAsync(PlumixHost host, string containerId)
     {
-        await JSHost.ImportAsync(Module, "./plumix-selection-context-menu.js");
+        await JSHost.ImportAsync(Module, "../plumix-selection-context-menu.js");
         s_viewId = host.RootFlutterView.ViewId;
         Initialize(containerId, HandleMouseDown);
         SystemChannels.ContextMenu.SetPlatformMethodCallHandler(call =>

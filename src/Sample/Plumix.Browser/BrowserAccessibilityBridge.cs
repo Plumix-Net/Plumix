@@ -23,7 +23,7 @@ internal static partial class BrowserAccessibilityBridge
     /// </summary>
     public static async Task AttachAsync(PlumixHost host, string containerId)
     {
-        await JSHost.ImportAsync(ModuleName, "./plumix-semantics.js");
+        await JSHost.ImportAsync(ModuleName, "../plumix-semantics.js");
         s_bridge = host.AccessibilityBridge;
         Initialize(containerId, HandleAction, HandleEnable);
         s_bridge.Committed += HandleCommitted;
