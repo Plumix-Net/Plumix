@@ -16,7 +16,7 @@
     in the commit that is tagged for it.
   -->
   <PropertyGroup>
-    <PlumixVersion>3.50.4</PlumixVersion>
+    <PlumixVersion>3.50.4.1</PlumixVersion>
     <PlumixMaterialVersion>1.14.0.1</PlumixMaterialVersion>
     <PlumixCupertinoVersion>1.1.8.1</PlumixCupertinoVersion>
   </PropertyGroup>
