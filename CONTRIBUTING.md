@@ -20,7 +20,7 @@ Why:
 
 ## Where help is needed
 
-The ports of Flutter 3.47.0, `material_ui` 1.14.0 and `cupertino_ui` 1.1.8 are complete, so there is no list of missing
+The ports of Flutter 3.50.4, `material_ui` 1.14.0 and `cupertino_ui` 1.1.8 are complete, so there is no list of missing
 widgets. Open work:
 
 - **Bugs.** Anything that behaves differently from Flutter and is not in
@@ -56,7 +56,7 @@ Open a [GitHub issue](https://github.com/Plumix-Net/Plumix/issues) with:
 Open an issue first and name the Flutter counterpart, if there is one. Two limits apply:
 
 - Framework logic stays out of the hosts and of Avalonia controls (`docs/ai/INVARIANTS.md`).
-- The public API is stable within the current Flutter pin: a release such as `3.47.0.N` only fixes, and a breaking change
+- The public API is stable within the current Flutter pin: a release such as `3.50.4.N` only fixes, and a breaking change
   waits for the next pin ([`docs/VERSIONING.md`](docs/VERSIONING.md)).
 
 ### Improve docs and samples

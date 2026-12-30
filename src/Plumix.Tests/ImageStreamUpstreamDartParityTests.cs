@@ -17,6 +17,48 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ImageStreamUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Fact(DisplayName = "re-adding a listener while a frame callback is pending does not crash")]
+    public void ReAddingAListenerWhileAFrameCallbackIsPendingDoesNotCrash()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SetUp();
+        var mockCodec = new MockCodec { FrameCountValue = 2, RepetitionCountValue = -1 };
+        var codecCompleter = new TaskCompletionSource<Codec>();
+        ImageStreamCompleter imageStream = new MultiFrameImageStreamCompleter(codec: codecCompleter.Task, scale: 1.0);
+        List<ImageInfo> emittedImages = [];
+        var listener = new ImageStreamListener((image, synchronousCall) => emittedImages.Add(image));
+        imageStream.AddListener(listener);
+        // Mirrors ImageCache keeping the completer alive with zero listeners.
+        ImageStreamCompleterHandle handle = imageStream.KeepAlive();
+
+        codecCompleter.SetResult(mockCodec);
+        tester.Idle();
+
+        // Decoding the first frame schedules a frame callback.
+        mockCodec.CompleteNextFrame(new FrameInfo(TimeSpan.FromMilliseconds(200), _image20x10));
+        tester.Idle();
+        Assert.Equal(1, mockCodec.NumFramesAsked);
+
+        // Before it runs, drop to zero listeners and add one again: decoding restarts, the frame is discarded.
+        imageStream.RemoveListener(listener);
+        imageStream.AddListener(listener);
+        Assert.Equal(2, mockCodec.NumFramesAsked);
+
+        tester.Pump();
+        Assert.Null(tester.TakeException());
+        Assert.Empty(emittedImages);
+
+        mockCodec.CompleteNextFrame(new FrameInfo(TimeSpan.FromMilliseconds(200), _image200x100));
+        tester.Idle();
+        tester.Pump();
+        Assert.Equal(200, Assert.Single(emittedImages).Image.Width);
+
+        handle.Dispose();
+        imageStream.RemoveListener(listener);
+        emittedImages[0].Dispose();
+        PaintingBinding.Instance.ImageCache.Clear();
+    }
+
     private RasterImage _image20x10 = null!;
 
     private RasterImage _image200x100 = null!;

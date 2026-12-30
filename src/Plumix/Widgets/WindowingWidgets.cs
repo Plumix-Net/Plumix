@@ -22,16 +22,16 @@ internal static class WindowWidgetBuilder
 
 /// <summary>A widget that creates a regular window.</summary>
 /// <remarks>
-/// Dart's <c>RegularWindow</c>. The <see cref="Controller"/>'s <see cref="BaseWindowController.RootView"/>
+/// Dart's <c>Window</c>. The <see cref="Controller"/>'s <see cref="BaseWindowController.RootView"/>
 /// hosts <see cref="Child"/>, under a <see cref="WindowScope"/> that exposes the controller. Removing this
 /// widget from the tree does not destroy the window; call <see cref="BaseWindowController.Destroy"/>.
 /// It must be placed where a view may be: the root of the tree (<c>RunWidget</c>), a
 /// <see cref="ViewCollection"/> or a <see cref="ViewAnchor"/>'s view slot.
 /// </remarks>
-public class RegularWindow : StatelessWidget
+public class Window : StatelessWidget
 {
     /// <summary>Creates a regular window widget.</summary>
-    public RegularWindow(RegularWindowController controller, Widget child, Key? key = null) : base(key)
+    public Window(WindowController controller, Widget child, Key? key = null) : base(key)
     {
         Windowing.CheckEnabled();
         Controller = controller ?? throw new ArgumentNullException(nameof(controller));
@@ -39,7 +39,7 @@ public class RegularWindow : StatelessWidget
     }
 
     /// <summary>Controller for this widget.</summary>
-    public RegularWindowController Controller { get; }
+    public WindowController Controller { get; }
 
     /// <summary>The content rendered into this window.</summary>
     public Widget Child { get; }
@@ -48,7 +48,7 @@ public class RegularWindow : StatelessWidget
 }
 
 /// <summary>A widget that creates a dialog window.</summary>
-/// <remarks>Dart's <c>DialogWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
+/// <remarks>Dart's <c>DialogWindow</c>; see <see cref="Window"/> for placement and lifetime.</remarks>
 public class DialogWindow : StatelessWidget
 {
     /// <summary>Creates a dialog window widget.</summary>
@@ -69,7 +69,7 @@ public class DialogWindow : StatelessWidget
 }
 
 /// <summary>A widget that creates a tooltip window.</summary>
-/// <remarks>Dart's <c>TooltipWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
+/// <remarks>Dart's <c>TooltipWindow</c>; see <see cref="Window"/> for placement and lifetime.</remarks>
 public class TooltipWindow : StatelessWidget
 {
     /// <summary>Creates a tooltip window widget.</summary>
@@ -90,7 +90,7 @@ public class TooltipWindow : StatelessWidget
 }
 
 /// <summary>A widget that creates a popup window.</summary>
-/// <remarks>Dart's <c>PopupWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
+/// <remarks>Dart's <c>PopupWindow</c>; see <see cref="Window"/> for placement and lifetime.</remarks>
 public class PopupWindow : StatelessWidget
 {
     /// <summary>Creates a popup window widget.</summary>
@@ -111,7 +111,7 @@ public class PopupWindow : StatelessWidget
 }
 
 /// <summary>A widget that creates a satellite window.</summary>
-/// <remarks>Dart's <c>SatelliteWindow</c>; see <see cref="RegularWindow"/> for placement and lifetime.</remarks>
+/// <remarks>Dart's <c>SatelliteWindow</c>; see <see cref="Window"/> for placement and lifetime.</remarks>
 public class SatelliteWindow : StatelessWidget
 {
     /// <summary>Creates a satellite window widget.</summary>
@@ -146,7 +146,33 @@ public class WindowScope : InheritedModel<object>
     {
         Windowing.CheckEnabled();
         Controller = controller ?? throw new ArgumentNullException(nameof(controller));
+        _isDestroyed = controller.IsDestroyed;
+        if (_isDestroyed)
+        {
+            // A destroyed controller throws from its other getters, so only the destroyed flag is read once
+            // the window is gone; the remaining aspects fall back to defaults.
+            _title = string.Empty;
+            return;
+        }
+
+        _contentSize = controller.ContentSize;
+        _title = TitleOfController(controller);
+        _isActivated = IsActivatedOfController(controller);
+        _isMaximized = IsMaximizedOfController(controller);
+        _isMinimized = IsMinimizedOfController(controller);
+        _isFullscreen = IsFullscreenOfController(controller);
     }
+
+    // A snapshot of the aspect values at construction. The window widgets rebuild this scope with the same
+    // controller whenever it notifies, so comparing the live controller with itself would never detect a
+    // change; the old and the new widget hold independent snapshots instead.
+    private readonly Size _contentSize;
+    private readonly string _title;
+    private readonly bool _isActivated;
+    private readonly bool _isMaximized;
+    private readonly bool _isMinimized;
+    private readonly bool _isFullscreen;
+    private readonly bool _isDestroyed;
 
     /// <summary>The controller associated with this window.</summary>
     public BaseWindowController Controller { get; }
@@ -160,6 +186,7 @@ public class WindowScope : InheritedModel<object>
         Maximized,
         Minimized,
         Fullscreen,
+        Destroyed,
     }
 
     /// <summary>The <see cref="BaseWindowController"/> of the closest <see cref="WindowScope"/>.</summary>
@@ -228,11 +255,19 @@ public class WindowScope : InheritedModel<object>
             ? IsFullscreenOfController(controller)
             : null;
 
+    /// <summary>Whether the window's native window is destroyed.</summary>
+    public static bool IsDestroyedOf(BuildContext context) =>
+        OfCore(context, WindowControllerAspect.Destroyed).IsDestroyed;
+
+    /// <summary>Whether the window is destroyed, or <see langword="null"/> without a window scope.</summary>
+    public static bool? MaybeIsDestroyedOf(BuildContext context) =>
+        MaybeOfCore(context, WindowControllerAspect.Destroyed)?.IsDestroyed;
+
     private static string TitleOfController(BaseWindowController controller)
     {
         return controller switch
         {
-            RegularWindowController regular => regular.Title,
+            WindowController regular => regular.Title,
             DialogWindowController dialog => dialog.Title,
             TooltipWindowController => string.Empty,
             PopupWindowController => string.Empty,
@@ -245,7 +280,7 @@ public class WindowScope : InheritedModel<object>
     {
         return controller switch
         {
-            RegularWindowController regular => regular.IsActivated,
+            WindowController regular => regular.IsActivated,
             DialogWindowController dialog => dialog.IsActivated,
             TooltipWindowController => false,
             PopupWindowController popup => popup.IsActivated,
@@ -258,17 +293,17 @@ public class WindowScope : InheritedModel<object>
     {
         return controller switch
         {
-            RegularWindowController regular => regular.IsMinimized,
+            WindowController regular => regular.IsMinimized,
             DialogWindowController dialog => dialog.IsMinimized,
             _ => false,
         };
     }
 
     private static bool IsMaximizedOfController(BaseWindowController controller) =>
-        controller is RegularWindowController regular && regular.IsMaximized;
+        controller is WindowController regular && regular.IsMaximized;
 
     private static bool IsFullscreenOfController(BaseWindowController controller) =>
-        controller is RegularWindowController regular && regular.IsFullscreen;
+        controller is WindowController regular && regular.IsFullscreen;
 
     private static BaseWindowController OfCore(BuildContext context, WindowControllerAspect? aspect = null)
     {
@@ -304,56 +339,38 @@ public class WindowScope : InheritedModel<object>
             new ErrorHint(
                 "No WindowScope ancestor could be found starting from the context "
                 + "that was passed to WindowScope.of(). This can happen because the "
-                + "context used is not a descendant of a RegularWindow widget, which introduces "
+                + "context used is not a descendant of a Window widget, which introduces "
                 + "a WindowScope."),
         ]);
     }
 
-    public override bool UpdateShouldNotify(InheritedWidget oldWidget) =>
-        !ReferenceEquals(Controller, ((WindowScope)oldWidget).Controller);
+    public override bool UpdateShouldNotify(InheritedWidget oldWidget)
+    {
+        var old = (WindowScope)oldWidget;
+        return !ReferenceEquals(Controller, old.Controller)
+               || _contentSize != old._contentSize
+               || _title != old._title
+               || _isActivated != old._isActivated
+               || _isMaximized != old._isMaximized
+               || _isMinimized != old._isMinimized
+               || _isFullscreen != old._isFullscreen
+               || _isDestroyed != old._isDestroyed;
+    }
 
     protected override bool UpdateShouldNotifyDependent(
         InheritedModel<object> oldWidget,
         IReadOnlySet<object> dependencies)
     {
-        BaseWindowController oldController = ((WindowScope)oldWidget).Controller;
+        var old = (WindowScope)oldWidget;
         return dependencies.Any(dependency => dependency is WindowControllerAspect aspect && aspect switch
         {
-            WindowControllerAspect.ContentSize => Controller.ContentSize != oldController.ContentSize,
-            WindowControllerAspect.Title => Controller switch
-            {
-                RegularWindowController regular => regular.Title != ((RegularWindowController)oldController).Title,
-                DialogWindowController dialog => dialog.Title != ((DialogWindowController)oldController).Title,
-                SatelliteWindowController satellite =>
-                    satellite.Title != ((SatelliteWindowController)oldController).Title,
-                _ => false,
-            },
-            WindowControllerAspect.Activated => Controller switch
-            {
-                RegularWindowController regular =>
-                    regular.IsActivated != ((RegularWindowController)oldController).IsActivated,
-                DialogWindowController dialog =>
-                    dialog.IsActivated != ((DialogWindowController)oldController).IsActivated,
-                PopupWindowController popup =>
-                    popup.IsActivated != ((PopupWindowController)oldController).IsActivated,
-                SatelliteWindowController satellite =>
-                    satellite.IsActivated != ((SatelliteWindowController)oldController).IsActivated,
-                _ => false,
-            },
-            WindowControllerAspect.Maximized => Controller is RegularWindowController regular
-                                               && regular.IsMaximized
-                                               != ((RegularWindowController)oldController).IsMaximized,
-            WindowControllerAspect.Minimized => Controller switch
-            {
-                RegularWindowController regular =>
-                    regular.IsMinimized != ((RegularWindowController)oldController).IsMinimized,
-                DialogWindowController dialog =>
-                    dialog.IsMinimized != ((DialogWindowController)oldController).IsMinimized,
-                _ => false,
-            },
-            WindowControllerAspect.Fullscreen => Controller is RegularWindowController regular
-                                                && regular.IsFullscreen
-                                                != ((RegularWindowController)oldController).IsFullscreen,
+            WindowControllerAspect.ContentSize => _contentSize != old._contentSize,
+            WindowControllerAspect.Title => _title != old._title,
+            WindowControllerAspect.Activated => _isActivated != old._isActivated,
+            WindowControllerAspect.Maximized => _isMaximized != old._isMaximized,
+            WindowControllerAspect.Minimized => _isMinimized != old._isMinimized,
+            WindowControllerAspect.Fullscreen => _isFullscreen != old._isFullscreen,
+            WindowControllerAspect.Destroyed => _isDestroyed != old._isDestroyed,
             _ => false,
         });
     }
@@ -458,24 +475,25 @@ public class WindowEntry
 }
 
 /// <summary>
-/// Introduces a <see cref="WindowRegistry"/> and renders every window registered in it.
+/// Renders the windows of an application at its root, and introduces the <see cref="WindowRegistry"/> its
+/// descendants add windows to.
 /// </summary>
 /// <remarks>
-/// Dart's <c>WindowManager</c>, which <see cref="WidgetsApp"/> inserts when
-/// <see cref="Features.IsWindowingEnabled"/>. Inside a view the registered windows are the view slot of a
-/// <see cref="ViewAnchor"/> over <see cref="Child"/>; outside any view they form a
-/// <see cref="ViewCollection"/> and <see cref="Child"/> is not rendered.
+/// Dart's <c>WindowManager</c>: the widget to hand to <c>RunWidget</c>. It builds a
+/// <see cref="ViewCollection"/> of the registered windows, so it must be placed outside any view.
 /// </remarks>
 public class WindowManager : StatefulWidget
 {
-    /// <summary>Creates a window manager over <paramref name="child"/>.</summary>
-    public WindowManager(Widget child, Key? key = null) : base(key)
+    /// <summary>
+    /// Creates a window manager; <paramref name="initialWindows"/> are registered when it is created.
+    /// </summary>
+    public WindowManager(IReadOnlyList<WindowEntry> initialWindows, Key? key = null) : base(key)
     {
-        Child = child ?? throw new ArgumentNullException(nameof(child));
+        InitialWindows = initialWindows ?? throw new ArgumentNullException(nameof(initialWindows));
     }
 
-    /// <summary>The widget below this one in the tree.</summary>
-    public Widget Child { get; }
+    /// <summary>The initial windows to be registered and managed by this window manager.</summary>
+    public IReadOnlyList<WindowEntry> InitialWindows { get; }
 
     public override State CreateState() => new WindowManagerState();
 
@@ -484,33 +502,23 @@ public class WindowManager : StatefulWidget
         // Dart's field initializer: creating the state throws while windowing is disabled.
         private readonly WindowRegistry _registry = new();
 
+        public override void InitState()
+        {
+            base.InitState();
+            foreach (WindowEntry entry in Widget.InitialWindows)
+            {
+                _registry.Register(entry);
+            }
+        }
+
         public override Widget Build(BuildContext context)
         {
-            if (!Features.IsWindowingEnabled)
-            {
-                return Widget.Child;
-            }
-
             return new WindowRegistryScope(
                 registry: _registry,
                 child: new ListenableBuilder(
                     listenable: _registry,
-                    child: Widget.Child,
-                    builder: (builderContext, child) =>
-                    {
-                        List<Widget> subViews = _registry.Windows
-                            .Select(entry => BuildWindow(entry, builderContext))
-                            .ToList();
-                        FlutterView? view = View.MaybeOf(builderContext);
-                        if (view is null)
-                        {
-                            return new ViewCollection(subViews);
-                        }
-
-                        return new ViewAnchor(
-                            view: subViews.Count > 0 ? new ViewCollection(subViews) : null,
-                            child: child!);
-                    }));
+                    builder: (builderContext, _) => new ViewCollection(
+                        _registry.Windows.Select(entry => BuildWindow(entry, builderContext)).ToList())));
         }
 
         private static Widget BuildWindow(WindowEntry entry, BuildContext context)
@@ -518,7 +526,7 @@ public class WindowManager : StatefulWidget
             return entry.Controller switch
             {
                 DialogWindowController dialog => new DialogWindow(dialog, entry.Builder(context)),
-                RegularWindowController regular => new RegularWindow(regular, entry.Builder(context)),
+                WindowController window => new Window(window, entry.Builder(context)),
                 TooltipWindowController tooltip => new TooltipWindow(tooltip, entry.Builder(context)),
                 PopupWindowController popup => new PopupWindow(popup, entry.Builder(context)),
                 SatelliteWindowController satellite => new SatelliteWindow(satellite, entry.Builder(context)),

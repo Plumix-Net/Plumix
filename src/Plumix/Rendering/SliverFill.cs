@@ -271,9 +271,13 @@ public class RenderSliverFillRemainingAndOverscroll : RenderSliverSingleBoxAdapt
     {
         SliverConstraints constraints = Constraints;
         double extent = Math.Max(0.0, constraints.ViewportMainAxisExtent - constraints.PrecedingScrollExtent);
+        // The maxExtent includes any overscrolled area. When overscrolling past this sliver, the viewport clamps
+        // RemainingPaintExtent to the viewport extent and delivers the overscrolled distance as this sliver's
+        // ScrollOffset, so the ScrollOffset term is needed for the stretched child to still reach the viewport's
+        // trailing edge.
         double maxExtent = Math.Max(
             0.0,
-            constraints.RemainingPaintExtent - Math.Min(constraints.Overlap, 0.0));
+            constraints.RemainingPaintExtent - Math.Min(constraints.Overlap, 0.0) + constraints.ScrollOffset);
 
         if (Child != null)
         {
@@ -299,6 +303,36 @@ public class RenderSliverFillRemainingAndOverscroll : RenderSliverSingleBoxAdapt
         if (Child != null)
         {
             SetChildParentData(Child, constraints, Geometry);
+        }
+    }
+    protected override void SetChildParentData(
+        RenderObject child,
+        SliverConstraints constraints,
+        SliverGeometry geometry)
+    {
+        base.SetChildParentData(child, constraints, geometry);
+        if (child is not RenderBox { HasSize: true } box)
+        {
+            return;
+        }
+
+        // A child stretched into the overscroll area is larger than the ScrollExtent, so for reversed axis directions
+        // it must be anchored by its actual size to keep its leading edge glued to the viewport's edge.
+        var childParentData = (SliverPhysicalParentData)child.parentData!;
+        switch (ScrollDirectionUtils.ApplyGrowthDirectionToAxisDirection(
+                    constraints.AxisDirection,
+                    constraints.GrowthDirection))
+        {
+            case AxisDirection.Up:
+                childParentData.PaintOffset = new Offset(
+                    0.0,
+                    geometry.PaintExtent + constraints.ScrollOffset - box.Size.Height);
+                break;
+            case AxisDirection.Left:
+                childParentData.PaintOffset = new Offset(
+                    geometry.PaintExtent + constraints.ScrollOffset - box.Size.Width,
+                    0.0);
+                break;
         }
     }
 }

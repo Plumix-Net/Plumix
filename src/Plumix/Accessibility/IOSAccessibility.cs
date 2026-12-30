@@ -133,8 +133,16 @@ internal static class IOSSemanticsObject
                || node.Label.Length > 0
                || node.Value.Length > 0
                || node.Hint.Length > 0
-               || (node.Actions & ~AccessibilityNode.ScrollActions) != SemanticsActions.None;
+               || (node.Actions & ~ScrollableActions) != SemanticsActions.None;
     }
+
+    /// <summary>
+    /// The engine's <c>ScrollableSemanticsActions</c>: since iOS 27 the scroll-to-offset action does not make a
+    /// node an element of its own either.
+    /// </summary>
+    private static SemanticsActions ScrollableActions => OperatingSystem.IsIOSVersionAtLeast(27)
+        ? AccessibilityNode.ScrollActions | SemanticsActions.ScrollToOffset
+        : AccessibilityNode.ScrollActions;
 
     /// <summary><c>accessibilityLabel</c>: the label, then the tooltip on its own line.</summary>
     public static string? Label(AccessibilityNode node)

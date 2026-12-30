@@ -676,6 +676,7 @@ public class FocusableActionDetector : StatefulWidget
         Action<bool>? onFocusChange = null,
         MouseCursor? mouseCursor = null,
         bool includeFocusSemantics = true,
+        bool? skipTraversal = null,
         Key? key = null) : base(key)
     {
         Child = child ?? throw new ArgumentNullException(nameof(child));
@@ -691,6 +692,7 @@ public class FocusableActionDetector : StatefulWidget
         OnFocusChange = onFocusChange;
         MouseCursor = mouseCursor ?? Plumix.UI.MouseCursor.Defer;
         IncludeFocusSemantics = includeFocusSemantics;
+        SkipTraversal = skipTraversal;
     }
 
     public bool Enabled { get; }
@@ -702,6 +704,9 @@ public class FocusableActionDetector : StatefulWidget
     public bool DescendantsAreFocusable { get; }
 
     public bool DescendantsAreTraversable { get; }
+
+    /// <summary>Whether focus traversal skips the node; null defers to <see cref="FocusNode"/>.</summary>
+    public bool? SkipTraversal { get; }
 
     public IReadOnlyDictionary<Type, FlutterAction>? Actions { get; }
 
@@ -776,6 +781,7 @@ public class FocusableActionDetector : StatefulWidget
                     autofocus: Current.Autofocus,
                     descendantsAreFocusable: Current.DescendantsAreFocusable,
                     descendantsAreTraversable: Current.DescendantsAreTraversable,
+                    skipTraversal: Current.SkipTraversal,
                     canRequestFocus: CanRequestFocus,
                     onFocusChange: HandleFocusChange,
                     includeSemantics: Current.IncludeFocusSemantics,

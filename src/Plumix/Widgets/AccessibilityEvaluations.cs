@@ -7,6 +7,29 @@ using Plumix.UI;
 
 namespace Plumix.Widgets;
 
+/// <summary>The kinds of <see cref="AccessibilityEvaluation"/>.</summary>
+/// <remarks>Flutter's <c>@internal</c> <c>AccessibilityEvaluationType</c>. Do not use in production.</remarks>
+public enum AccessibilityEvaluationType
+{
+    /// <summary>See <see cref="MinimumTapTargetEvaluation"/>.</summary>
+    MinimumTapTarget,
+
+    /// <summary>See <see cref="LabeledTapTargetEvaluation"/>.</summary>
+    LabeledTapTarget,
+
+    /// <summary>See <see cref="MinimumTextContrastEvaluation"/>.</summary>
+    MinimumTextContrast,
+
+    /// <summary>See <see cref="MinimumNonTextContrastEvaluation"/>.</summary>
+    MinimumNonTextContrast,
+
+    /// <summary>See <see cref="UnlabeledLeafNodeEvaluation"/>.</summary>
+    UnlabeledLeafNode,
+
+    /// <summary>See <see cref="TitleEvaluation"/>.</summary>
+    Title,
+}
+
 /// <summary>A violation of a semantics node.</summary>
 /// <remarks>
 /// Flutter's <c>@internal</c> <c>Violation</c>. Do not use in production: Flutter will make breaking
@@ -50,39 +73,16 @@ public class EvaluationResult
 /// </remarks>
 public abstract class AccessibilityEvaluation
 {
-    private const string KAccessibilityEvaluationsDisabledErrorMessage =
-        "Accessibility evaluations APIs are not enabled.\n"
-        + "\n"
-        + "Accessibility evaluations APIs are currently experimental. Do not use accessibility evaluations "
-        + "APIs in\n"
-        + "production applications or plugins published to pub.dev.\n"
-        + "\n"
-        + "To try experimental accessibility evaluations APIs:\n"
-        + "1. Switch to Flutter's main release channel.\n"
-        + "2. Turn on the accessibility evaluations feature flag. (See flutter config --help)\n";
-
     /// <summary>Creates an accessibility evaluation.</summary>
     protected AccessibilityEvaluation()
     {
     }
 
     /// <summary>Evaluates the widget tree of <paramref name="binding"/> for accessibility violations.</summary>
-    /// <exception cref="NotSupportedException">
-    /// Dart's <c>UnsupportedError</c>, thrown synchronously when
-    /// <see cref="Features.IsAccessibilityEvaluationsEnabled"/> is off.
-    /// </exception>
-    public ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
-    {
-        if (!Features.IsAccessibilityEvaluationsEnabled)
-        {
-            throw new NotSupportedException(KAccessibilityEvaluationsDisabledErrorMessage);
-        }
+    public abstract ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding);
 
-        return EvaluateCore(binding);
-    }
-
-    /// <remarks>Dart's library-private <c>_evaluate</c>.</remarks>
-    private protected abstract ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding);
+    /// <summary>The kind of this evaluation, which service extensions name it by.</summary>
+    public abstract AccessibilityEvaluationType Type { get; }
 
     /// <remarks>
     /// Dart's <c>binding.renderViews</c>: Plumix's <see cref="WidgetsBinding"/> is not a
@@ -93,6 +93,19 @@ public abstract class AccessibilityEvaluation
 
     private protected static SemanticsNode RootSemanticsNodeOf(RenderView view) =>
         view.Owner!.SemanticsOwner!.RootNode!;
+
+    /// <summary>The roots of the views that have a semantics tree.</summary>
+    private protected static IEnumerable<(RenderView View, SemanticsNode Root)> SemanticsRootsOf(
+        WidgetsBinding binding)
+    {
+        foreach (RenderView view in RenderViewsOf(binding))
+        {
+            if (view.Owner?.SemanticsOwner?.RootNode is { } root)
+            {
+                yield return (view, root);
+            }
+        }
+    }
 
     private protected static bool HasFlag(SemanticsFlags flags, SemanticsFlags flag) =>
         (flags & flag) != SemanticsFlags.None;
@@ -118,6 +131,9 @@ public abstract class AccessibilityEvaluation
 /// <remarks>Flutter's <c>@internal</c> <c>MinimumTapTargetEvaluation</c>. Do not use in production.</remarks>
 public class MinimumTapTargetEvaluation : AccessibilityEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.MinimumTapTarget;
+
     /// <summary>
     /// The gap between the semantics node and the boundary of its scrollable or of the view below which
     /// the node counts as touching that boundary.
@@ -133,12 +149,12 @@ public class MinimumTapTargetEvaluation : AccessibilityEvaluation
     /// <summary>The minimum allowed size of a tappable node.</summary>
     public Size Size { get; }
 
-    private protected override ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding)
+    public override ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
     {
         var violations = new List<Violation>();
-        foreach (RenderView view in RenderViewsOf(binding))
+        foreach ((RenderView view, SemanticsNode root) in SemanticsRootsOf(binding))
         {
-            violations.AddRange(Traverse(view.FlutterView, RootSemanticsNodeOf(view)));
+            violations.AddRange(Traverse(view.FlutterView, root));
         }
 
         return ValueTask.FromResult(new EvaluationResult(violations));
@@ -244,17 +260,20 @@ public class MinimumTapTargetEvaluation : AccessibilityEvaluation
 /// <remarks>Flutter's <c>@internal</c> <c>LabeledTapTargetEvaluation</c>. Do not use in production.</remarks>
 public class LabeledTapTargetEvaluation : AccessibilityEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.LabeledTapTarget;
+
     /// <summary>Creates a new <see cref="LabeledTapTargetEvaluation"/>.</summary>
     public LabeledTapTargetEvaluation()
     {
     }
 
-    private protected override ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding)
+    public override ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
     {
         var violations = new List<Violation>();
-        foreach (RenderView view in RenderViewsOf(binding))
+        foreach ((_, SemanticsNode root) in SemanticsRootsOf(binding))
         {
-            violations.AddRange(Traverse(RootSemanticsNodeOf(view)));
+            violations.AddRange(Traverse(root));
         }
 
         return ValueTask.FromResult(new EvaluationResult(violations));
@@ -308,7 +327,7 @@ public abstract class ContrastEvaluation : AccessibilityEvaluation
     {
     }
 
-    private protected override async ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding)
+    public override async ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
     {
         var violations = new List<Violation>();
         foreach (RenderView renderView in RenderViewsOf(binding))
@@ -433,6 +452,9 @@ public abstract class ContrastEvaluation : AccessibilityEvaluation
 /// <remarks>Flutter's <c>@internal</c> <c>MinimumTextContrastEvaluation</c>. Do not use in production.</remarks>
 public class MinimumTextContrastEvaluation : ContrastEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.MinimumTextContrast;
+
     /// <summary>The minimum text size considered large for contrast checking.</summary>
     /// <remarks>Defined by http://www.w3.org/TR/UNDERSTANDING-WCAG20/visual-audio-contrast-contrast.html.</remarks>
     public const int KLargeTextMinimumSize = 18;
@@ -638,6 +660,9 @@ public class MinimumTextContrastEvaluation : ContrastEvaluation
 /// <remarks>Flutter's <c>@internal</c> <c>MinimumNonTextContrastEvaluation</c>. Do not use in production.</remarks>
 public class MinimumNonTextContrastEvaluation : ContrastEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.MinimumNonTextContrast;
+
     /// <summary>The minimum contrast ratio for non-text controls.</summary>
     /// <remarks>Defined by https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html.</remarks>
     private const double KMinimumRatioNonText = 3.0;
@@ -799,6 +824,9 @@ internal sealed class ContrastReport
 /// <remarks>Flutter's <c>@internal</c> <c>UnlabeledLeafNodeEvaluation</c>. Do not use in production.</remarks>
 public class UnlabeledLeafNodeEvaluation : AccessibilityEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.UnlabeledLeafNode;
+
     /// <summary>
     /// Dart's private top-level <c>_scrollingActions</c>: the actions that do not by themselves make a node
     /// important for accessibility.
@@ -815,12 +843,12 @@ public class UnlabeledLeafNodeEvaluation : AccessibilityEvaluation
     {
     }
 
-    private protected override ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding)
+    public override ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
     {
         var violations = new List<Violation>();
-        foreach (RenderView view in RenderViewsOf(binding))
+        foreach ((_, SemanticsNode root) in SemanticsRootsOf(binding))
         {
-            violations.AddRange(Traverse(RootSemanticsNodeOf(view)));
+            violations.AddRange(Traverse(root));
         }
 
         return ValueTask.FromResult(new EvaluationResult(violations));
@@ -921,12 +949,15 @@ public class UnlabeledLeafNodeEvaluation : AccessibilityEvaluation
 /// <remarks>Flutter's <c>@internal</c> <c>TitleEvaluation</c>. Do not use in production.</remarks>
 public class TitleEvaluation : AccessibilityEvaluation
 {
+    /// <inheritdoc />
+    public override AccessibilityEvaluationType Type => AccessibilityEvaluationType.Title;
+
     /// <summary>Creates a new <see cref="TitleEvaluation"/>.</summary>
     public TitleEvaluation()
     {
     }
 
-    private protected override ValueTask<EvaluationResult> EvaluateCore(WidgetsBinding binding)
+    public override ValueTask<EvaluationResult> Evaluate(WidgetsBinding binding)
     {
         var violations = new List<Violation>();
         if (binding.RootElement is { } rootElement && !HasTitleWidget(rootElement))

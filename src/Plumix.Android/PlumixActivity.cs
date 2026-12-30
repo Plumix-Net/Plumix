@@ -300,7 +300,7 @@ public abstract class PlumixActivity : Activity, ISurfaceHolderCallback
 
     // FlutterActivity.configureStatusBarForFullscreenFlutterExperience, before Android 11: the app lays out
     // behind a translucent status bar and receives the bars as insets.
-    private static void ConfigureStatusBarForFullscreen(Window window)
+    private static void ConfigureStatusBarForFullscreen(global::Android.Views.Window window)
     {
         window.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
 #pragma warning disable CA1422, CS0618 // The pre-Android 11 status bar colour and layout flags.

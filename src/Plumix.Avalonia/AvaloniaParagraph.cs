@@ -93,7 +93,7 @@ internal sealed class AvaloniaParagraph : Paragraph
 
     public override double Width => _width;
     public override double Height => _height;
-    public override double LongestLine => _lines.Count == 0 ? 0 : _lines.Max(line => line.Native.Width);
+    public override double LongestLine => _lines.Count == 0 ? 0 : _lines.Max(line => line.Width);
     public override double MinIntrinsicWidth => _minIntrinsicWidth ??= MeasureIntrinsic(0);
     public override double MaxIntrinsicWidth => _maxIntrinsicWidth ??= MeasureIntrinsic(double.PositiveInfinity);
     public override double AlphabeticBaseline => _lines.Count == 0 ? 0 : _lines[0].Baseline;
@@ -288,8 +288,10 @@ internal sealed class AvaloniaParagraph : Paragraph
             double height = Math.Round(ascent + descent, MidpointRounding.AwayFromZero);
             double metricsDescent = _content.Style.StrutStyle?.ForceStrutHeight == true && _strutBox is { } rawStrut
                 ? rawStrut.Descent : descent;
-            _lines.Add(new ParagraphLine(native, top, ascent, descent, unscaledAscent,
-                unscaledDescent, height, textAscent, textDescent, reportedAscent, reportedDescent, metricsDescent));
+            var line = new ParagraphLine(native, top, ascent, descent, unscaledAscent,
+                unscaledDescent, height, textAscent, textDescent, reportedAscent, reportedDescent, metricsDescent);
+            _lines.Add(line);
+            AppendSoftHyphen(line);
             top += height;
 
             void Accumulate(ResolvedTextStyle style, TextMetrics metrics, GlyphTypeface? face = null)
@@ -324,6 +326,42 @@ internal sealed class AvaloniaParagraph : Paragraph
         }
 
         _height = top;
+    }
+
+    /// SkParagraph's `TextLine::createSoftHyphen`: a line that breaks on a soft hyphen ends with a hyphen shaped in
+    /// that character's style. It is appended after line breaking, so it only moves the aligned line.
+    private void AppendSoftHyphen(ParagraphLine line)
+    {
+        TextLine native = line.Native;
+        int end = native.FirstTextSourceIndex + native.Length;
+        if (!_content.Style.RendersSoftHyphens || native.NewLineLength > 0 || native.HasCollapsed
+            || end <= native.FirstTextSourceIndex || end >= Text.Length || Text[end - 1] != UnicodeText.SoftHyphen)
+        {
+            return;
+        }
+
+        ResolvedTextStyle style = _content.StyleAt(end - 1);
+        bool rtl = _content.TextDirection == TextDirection.Rtl;
+        ShapedTextRun hyphen = _shaping!.ShapeHyphen(
+            style, ParagraphTextSource.CreateRunProperties(style), rtl ? (sbyte)1 : (sbyte)0);
+        double width = hyphen.Size.Width;
+        double shift = rtl ? width : 0.0;
+        if (double.IsFinite(_width))
+        {
+            // The formatter aligned the line without its hyphen; a line the hyphen makes too wide starts at the edge.
+            double left = ResolveTextAlignment() switch
+            {
+                TextAlignment.Right => Math.Max(0.0, _width - native.Width - width),
+                TextAlignment.Center => Math.Max(0.0, (_width - native.Width - width) / 2.0),
+                _ => native.Start,
+            };
+            shift += left - native.Start;
+        }
+
+        line.Hyphen = hyphen;
+        line.HyphenStyle = style;
+        line.Shift = shift;
+        line.HyphenLeft = rtl ? line.Left : line.Start + native.Width;
     }
 
     private static (double Ascent, double Descent) PlaceholderMetrics(
@@ -409,7 +447,11 @@ internal sealed class AvaloniaParagraph : Paragraph
                 }
 
                 Rect rect = runBounds.Rectangle.ToPlumix();
-                var part = Rect.FromLTWH(rect.Left, line.Baseline + delta - ascent, rect.Width, ascent + descent);
+                var part = Rect.FromLTWH(
+                    rect.Left + line.Shift,
+                    line.Baseline + delta - ascent,
+                    rect.Width,
+                    ascent + descent);
                 clusterBounds = clusterBounds is { } previous ? previous.ExpandToInclude(part) : part;
                 direction ??= bounds.FlowDirection == FlowDirection.RightToLeft ? TextDirection.Rtl : TextDirection.Ltr;
             }
@@ -484,7 +526,7 @@ internal sealed class AvaloniaParagraph : Paragraph
             return new TextPosition(0);
         }
 
-        CharacterHit hit = line.Native.GetCharacterHitFromDistance(offset.Dx);
+        CharacterHit hit = line.Native.GetCharacterHitFromDistance(offset.Dx - line.Shift);
         return new TextPosition(Math.Clamp(hit.FirstCharacterIndex + hit.TrailingLength, 0, Text.Length),
             hit.TrailingLength > 0 ? TextAffinity.Upstream : TextAffinity.Downstream);
     }
@@ -499,8 +541,8 @@ internal sealed class AvaloniaParagraph : Paragraph
             return boxes;
         }
 
-        double left = _lines.Count == 0 ? 0 : _lines.Min(line => line.Native.Start);
-        double right = _lines.Count == 0 ? 0 : _lines.Max(line => line.Native.Start + line.Native.Width);
+        double left = _lines.Count == 0 ? 0 : _lines.Min(line => line.Left);
+        double right = _lines.Count == 0 ? 0 : _lines.Max(line => line.Left + line.Width);
         for (int index = 0; index < _lines.Count; index++)
         {
             ParagraphLine line = _lines[index];
@@ -644,7 +686,7 @@ internal sealed class AvaloniaParagraph : Paragraph
         return new LineMetrics(line.Native.NewLineLength > 0 || index == _lines.Count - 1,
             line.ReportedAscent, line.ReportedDescent, line.ReportedAscent,
             Math.Round(line.ReportedAscent + line.ReportedDescent, MidpointRounding.AwayFromZero),
-            line.Native.Width, line.Native.Start, line.Top + line.Height - line.MetricsDescent, index);
+            line.Width, line.Left, line.Top + line.Height - line.MetricsDescent, index);
     }
 
     public override IReadOnlyList<LineMetrics> ComputeLineMetrics() =>
@@ -675,7 +717,7 @@ internal sealed class AvaloniaParagraph : Paragraph
             // decorations. A later span's shadow must never cover an earlier span's foreground.
             for (int phase = 0; phase < 4; phase++)
             {
-                double x = line.Native.Start;
+                double x = line.Start;
                 foreach (TextRun run in line.Native.TextRuns)
                 {
                     if (run is ShapedTextRun shaped)
@@ -689,6 +731,14 @@ internal sealed class AvaloniaParagraph : Paragraph
                     }
 
                     x += run is DrawableTextRun drawable ? drawable.Size.Width : 0;
+                }
+
+                if (line.Hyphen is { } hyphen)
+                {
+                    canvas.Save();
+                    canvas.Translate(line.HyphenLeft, line.Baseline - hyphen.Baseline);
+                    PaintGlyphs(canvas, hyphen, line.HyphenStyle!, phase, outlines);
+                    canvas.Restore();
                 }
             }
         }
@@ -778,6 +828,26 @@ internal sealed class AvaloniaParagraph : Paragraph
         double ReportedAscent, double ReportedDescent, double MetricsDescent)
     {
         internal double Baseline => Top + Ascent;
+
+        /// The hyphen of a line that breaks on a soft hyphen, after the line's text (before it, visually, in a
+        /// right-to-left paragraph).
+        internal ShapedTextRun? Hyphen { get; set; }
+
+        internal ResolvedTextStyle? HyphenStyle { get; set; }
+
+        internal double HyphenLeft { get; set; }
+
+        /// How far the hyphen moves the line's text from where the formatter aligned it.
+        internal double Shift { get; set; }
+
+        /// The left edge of the line's text.
+        internal double Start => Native.Start + Shift;
+
+        /// The left edge of the line, its hyphen included.
+        internal double Left => Hyphen is { } hyphen && (hyphen.BidiLevel & 1) != 0
+            ? Start - hyphen.Size.Width : Start;
+
+        internal double Width => Native.Width + (Hyphen?.Size.Width ?? 0.0);
     }
 }
 

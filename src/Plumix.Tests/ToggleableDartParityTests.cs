@@ -1,3 +1,4 @@
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -10,6 +11,25 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ToggleableDartParityTests
 {
+    [Fact]
+    public void Toggleable_ReactionAnimationDurationIsReadWhenTheStateInitializes()
+    {
+        using var tester = new FrameworkDartTester();
+        tester.PumpWidget(new TestWidgetsApp(home: new TestToggleable()));
+        Assert.Equal(
+            TimeSpan.FromMilliseconds(100),
+            tester.State<TestToggleableState>(Find.ByType<TestToggleable>()).ReactionController.Duration);
+
+        Key key = new ValueKey<string>("toggleable");
+        tester.PumpWidget(new TestWidgetsApp(home: new TestToggleable(TimeSpan.FromMilliseconds(250), key)));
+        TestToggleableState state = tester.State<TestToggleableState>(Find.ByType<TestToggleable>());
+        Assert.Equal(TimeSpan.FromMilliseconds(250), state.ReactionController.Duration);
+
+        tester.PumpWidget(new TestWidgetsApp(home: new TestToggleable(TimeSpan.FromMilliseconds(400), key)));
+        Assert.Same(state, tester.State<TestToggleableState>(Find.ByType<TestToggleable>()));
+        Assert.Equal(TimeSpan.FromMilliseconds(250), state.ReactionController.Duration);
+    }
+
     [Fact]
     public void ToggleablePainter_ExistsInWidgetLayer()
     {
@@ -49,8 +69,11 @@ public sealed class ToggleableDartParityTests
         }
     }
 
-    private sealed class TestToggleable : StatefulWidget
+    private sealed class TestToggleable(TimeSpan? reactionAnimationDuration = null, Key? key = null)
+        : StatefulWidget(key)
     {
+        public TimeSpan? ReactionAnimationDuration { get; } = reactionAnimationDuration;
+
         public override State CreateState() => new TestToggleableState();
     }
 
@@ -61,6 +84,8 @@ public sealed class ToggleableDartParityTests
         public override Action<bool?>? OnChanged => value => _value = value;
 
         public override bool Tristate => true;
+
+        public override TimeSpan? ReactionAnimationDuration => Widget.ReactionAnimationDuration;
 
         public override bool? Value => _value;
 

@@ -703,11 +703,6 @@ public class WidgetsApp : StatefulWidget
                              "WidgetsApp requires routing when builder is not specified.");
             }
 
-            if (Features.IsWindowingEnabled)
-            {
-                result = new WindowManager(child: result);
-            }
-
             if (CurrentWidget.TextStyle != null)
             {
                 result = new DefaultTextStyle(CurrentWidget.TextStyle, result);
@@ -864,7 +859,11 @@ public class WidgetsApp : StatefulWidget
             return Uri.UnescapeDataString(path + query + fragment);
         }
 
-        private Widget? BuildRouting()
+        private Widget? BuildRouting() => BuildRouterOrNavigator() is { } routing
+            ? new FocusScope(debugLabel: "Navigator Scope", autofocus: true, child: routing)
+            : null;
+
+        private Widget? BuildRouterOrNavigator()
         {
             if (RouterHost is not null)
             {
@@ -880,22 +879,19 @@ public class WidgetsApp : StatefulWidget
                 CurrentWidget.OnGenerateInitialRoutes == null
                     ? null
                     : (_, routeName) => CurrentWidget.OnGenerateInitialRoutes(routeName);
-            return new FocusScope(
-                debugLabel: "Navigator Scope",
-                autofocus: true,
-                child: new Navigator(
-                    clipBehavior: Clip.None,
-                    restorationScopeId: "nav",
-                    key: CurrentWidget.NavigatorKey ?? _navigatorKey,
-                    initialRoute: InitialRouteName,
-                    onGenerateRoute: GenerateRoute,
-                    onGenerateInitialRoutes: initialRouteFactory,
-                    onUnknownRoute: UnknownRoute,
-                    observers: CurrentWidget.NavigatorObservers,
-                    routeTraversalEdgeBehavior: Constants.KIsWeb
-                        ? TraversalEdgeBehavior.LeaveFlutterView
-                        : TraversalEdgeBehavior.ParentScope,
-                    reportsRouteUpdateToEngine: true));
+            return new Navigator(
+                clipBehavior: Clip.None,
+                restorationScopeId: "nav",
+                key: CurrentWidget.NavigatorKey ?? _navigatorKey,
+                initialRoute: InitialRouteName,
+                onGenerateRoute: GenerateRoute,
+                onGenerateInitialRoutes: initialRouteFactory,
+                onUnknownRoute: UnknownRoute,
+                observers: CurrentWidget.NavigatorObservers,
+                routeTraversalEdgeBehavior: Constants.KIsWeb
+                    ? TraversalEdgeBehavior.LeaveFlutterView
+                    : TraversalEdgeBehavior.ParentScope,
+                reportsRouteUpdateToEngine: true);
         }
 
         private bool UsesNavigator =>

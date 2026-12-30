@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CoreGraphics;
 using Foundation;
 using ObjCRuntime;
@@ -27,6 +28,13 @@ internal sealed class IosAccessibilityBridge : IDisposable
     private readonly IOSAccessibilityNotifier _notifier = new();
     private readonly WeakReference<PlumixViewController> _viewController;
     private readonly Func<IosTextInputView?> _textInputView;
+    private NSObject? _installedContainer;
+
+    /// <summary>
+    /// Since iOS 27 VoiceOver only scrolls implicitly inside a container that is a real scroll view, so a scrollable
+    /// lists its children itself, and hidden elements report their own frame.
+    /// </summary>
+    public static bool ScrollViewsAreContainers { get; } = OperatingSystem.IsIOSVersionAtLeast(27);
 
     public IosAccessibilityBridge(
         AccessibilityBridge bridge, PlumixViewController viewController, UIView view,
@@ -121,16 +129,12 @@ internal sealed class IosAccessibilityBridge : IDisposable
             element.NodeUpdated(node);
         }
 
-        if (Bridge.Root is { } root && ObjectFor(root) is { } rootObject)
+        // UpdateAccessibilityElementsForCurrentView: the root's container, which a change of the root's kind replaces.
+        NSObject? rootContainer = ObjectFor(Bridge.Root)?.AccessibilityContainer;
+        if (!ReferenceEquals(rootContainer, _installedContainer) || GetAccessibilityElements(View) is null)
         {
-            if (GetAccessibilityElements(View) is null)
-            {
-                SetAccessibilityElements(View, NSArray.FromNSObjects(rootObject.Container));
-            }
-        }
-        else
-        {
-            SetAccessibilityElements(View, null);
+            _installedContainer = rootContainer;
+            SetAccessibilityElements(View, rootContainer is null ? null : NSArray.FromNSObjects(rootContainer));
         }
 
         foreach (SemanticsElement element in _objects.Values)
@@ -179,6 +183,7 @@ internal sealed class IosAccessibilityBridge : IDisposable
 
         _objects.Clear();
         _notifier.Reset();
+        _installedContainer = null;
         SetAccessibilityElements(View, null);
     }
 
@@ -313,7 +318,7 @@ internal class SemanticsElement : UIAccessibilityElement
         set { }
     }
 
-    // A hidden node keeps UIKit's own frame; any other the node rect through the transforms.
+    // Before iOS 27 a hidden node keeps UIKit's own frame; any other the node rect through the transforms.
     public override CGRect AccessibilityFrame
     {
         get
@@ -323,7 +328,9 @@ internal class SemanticsElement : UIAccessibilityElement
                 return CGRect.Empty;
             }
 
-            return node.HasFlag(SemanticsFlags.IsHidden) ? base.AccessibilityFrame : GlobalRect(node);
+            return !IosAccessibilityBridge.ScrollViewsAreContainers && node.HasFlag(SemanticsFlags.IsHidden)
+                ? base.AccessibilityFrame
+                : GlobalRect(node);
         }
 
         set => base.AccessibilityFrame = value;
@@ -448,9 +455,25 @@ internal class SemanticsElement : UIAccessibilityElement
     }
 
     // _accessibilityHitTest:withEvent: (search:): the deepest focusable node under the point, children in hit-test
-    // order first.
+    // order first. Since iOS 27 the point is in the view's own space.
     [Export("_accessibilityHitTest:withEvent:")]
-    public NSObject? AccessibilityHitTest(CGPoint point, UIEvent? evt) => Node is { } node ? Search(node, point) : null;
+    public NSObject? AccessibilityHitTest(CGPoint point, UIEvent? evt)
+    {
+        if (Node is not { } node)
+        {
+            return null;
+        }
+
+        if (!IosAccessibilityBridge.ScrollViewsAreContainers)
+        {
+            return Search(node, point);
+        }
+
+        CGPoint globalPoint = UIAccessibility
+            .ConvertFrameToScreenCoordinates(new CGRect(point, CGSize.Empty), Owner.View)
+            .Location;
+        return SearchVisible(node, globalPoint);
+    }
 
     protected CGRect GlobalRect(AccessibilityNode node) => Owner.ConvertRectToGlobal(node, node.Rect);
 
@@ -466,6 +489,26 @@ internal class SemanticsElement : UIAccessibilityElement
         }
 
         return GlobalRect(node).Contains(point) && IOSSemanticsObject.IsFocusable(node) ? NativeAccessibility : null;
+    }
+
+    // search: since iOS 27: a node outside the point hides its children, and hidden elements, which now report a frame
+    // for VoiceOver's linear navigation, cannot take the focus by touch.
+    private NSObject? SearchVisible(AccessibilityNode node, CGPoint point)
+    {
+        if (!GlobalRect(node).Contains(point))
+        {
+            return null;
+        }
+
+        foreach (AccessibilityNode child in node.ChildrenInHitTestOrder)
+        {
+            if (Owner.ObjectFor(child)?.SearchVisible(child, point) is { } result)
+            {
+                return result;
+            }
+        }
+
+        return !node.HasFlag(SemanticsFlags.IsHidden) && IsAccessibilityElement ? NativeAccessibility : null;
     }
 
     // createAttributedStringFromString:withAttributes: locale and spell-out ranges as speech attributes.
@@ -569,12 +612,52 @@ internal sealed class ScrollableSemanticsElement : SemanticsElement
 
     public override NSObject NativeAccessibility => _scrollView;
 
+    public override bool IsAccessibilityElement
+    {
+        get => !(IosAccessibilityBridge.ScrollViewsAreContainers && HasChildren) && base.IsAccessibilityElement;
+        set { }
+    }
+
+    // UIKit sees the scroll view in place of this object, so only a node with children, or the root, is asked for its
+    // container here.
+    public override NSObject? AccessibilityContainer
+    {
+        get => IosAccessibilityBridge.ScrollViewsAreContainers
+            ? Node is null ? null : _scrollView
+            : base.AccessibilityContainer;
+        set { }
+    }
+
+    internal bool HasChildren => Node?.HasChildren == true;
+
     internal int ChildCount => Node?.Children.Count ?? 0;
+
+    /// <summary>The container of the scroll view itself: the parent's, or the view for the root.</summary>
+    internal NSObject? ScrollViewContainer => Node is not { } node
+        ? null
+        : ReferenceEquals(node, Owner.Bridge.Root)
+            ? Owner.View
+            : Owner.ObjectFor(node.Parent)?.AccessibilityContainer;
+
+    /// <summary>What a container lists for the child: its own container when it has children.</summary>
+    internal NSObject? ChildElementAt(nint index)
+    {
+        if (Node is not { } node || index < 0 || index >= node.Children.Count)
+        {
+            return null;
+        }
+
+        AccessibilityNode child = node.Children[(int)index];
+        SemanticsElement? element = Owner.ObjectFor(child);
+        return child.HasChildren ? element?.AccessibilityContainer : element?.NativeAccessibility;
+    }
+
+    internal CGPoint ConvertToView(CGPoint point) => _scrollView.ConvertPointToView(point, Owner.View);
 
     internal bool IsVoiceOverRunning => UIAccessibility.IsVoiceOverRunning;
 
-    // UIKit treats the scroll view as scrollable when its content is bigger than its frame and it is an element; the
-    // content offset then decides which scroll directions are offered.
+    // UIKit treats the scroll view as scrollable when its content is bigger than its frame and it is an element, or the
+    // container of its children; the content offset then decides which scroll directions are offered.
     public override void AccessibilityBridgeDidFinishUpdate()
     {
         if (Node is not { } node)
@@ -672,6 +755,11 @@ internal sealed class SemanticsScrollView : UIScrollView
                 return false;
             }
 
+            if (IosAccessibilityBridge.ScrollViewsAreContainers && semanticsObject.HasChildren)
+            {
+                return false;
+            }
+
             if (semanticsObject.IsVoiceOverRunning)
             {
                 return semanticsObject.AccessibilityLabel is { Length: > 0 };
@@ -737,10 +825,52 @@ internal sealed class SemanticsScrollView : UIScrollView
     public override void AccessibilityElementDidLoseFocus() => SemanticsObject?.AccessibilityElementDidLoseFocus();
 
     [Export("accessibilityContainer")]
-    public NSObject? AccessibilityContainerValue => SemanticsObject?.AccessibilityContainer;
+    public NSObject? AccessibilityContainerValue => IosAccessibilityBridge.ScrollViewsAreContainers
+        ? SemanticsObject?.ScrollViewContainer
+        : SemanticsObject?.AccessibilityContainer;
 
     [Export("accessibilityElementCount")]
     public nint AccessibilityElementCount() => SemanticsObject?.ChildCount ?? 0;
+
+    [Export("accessibilityElementAtIndex:")]
+    public NSObject? GetAccessibilityElementAt(nint index) => IosAccessibilityBridge.ScrollViewsAreContainers
+        ? SemanticsObject?.ChildElementAt(index)
+        : Runtime.GetNSObject(ObjCSuper.Send(SuperHandle, Selector.GetHandle("accessibilityElementAtIndex:"), index));
+
+    [Export("indexOfAccessibilityElement:")]
+    public nint GetIndexOfAccessibilityElement(NSObject element)
+    {
+        if (!IosAccessibilityBridge.ScrollViewsAreContainers)
+        {
+            return ObjCSuper.Send(SuperHandle, Selector.GetHandle("indexOfAccessibilityElement:"), element.Handle);
+        }
+
+        if (SemanticsObject is { } semanticsObject)
+        {
+            for (int i = 0; i < semanticsObject.ChildCount; i++)
+            {
+                if (ReferenceEquals(semanticsObject.ChildElementAt(i), element))
+                {
+                    return i;
+                }
+            }
+        }
+
+        return nint.MaxValue; // NSNotFound.
+    }
+
+    [Export("_accessibilityHitTest:withEvent:")]
+    public NSObject? AccessibilityHitTest(CGPoint point, UIEvent? evt)
+    {
+        if (IosAccessibilityBridge.ScrollViewsAreContainers)
+        {
+            return SemanticsObject is { } semanticsObject
+                ? semanticsObject.AccessibilityHitTest(semanticsObject.ConvertToView(point), evt)
+                : null;
+        }
+
+        return Runtime.GetNSObject(ObjCSuper.SendHitTest(this, SuperHandle, point, evt));
+    }
 
     private sealed class ScrollDelegate(SemanticsScrollView owner) : UIScrollViewDelegate
     {
@@ -750,6 +880,39 @@ internal sealed class SemanticsScrollView : UIScrollView
 
         public override void DecelerationEnded(UIScrollView scrollView) => owner.IsDoingSystemScrolling = false;
     }
+}
+
+/// <summary>Calls to UIKit's own implementation of accessibility methods .NET for iOS does not bind.</summary>
+internal static class ObjCSuper
+{
+    private const string HitTestSelector = "_accessibilityHitTest:withEvent:";
+
+    [DllImport("/usr/lib/libobjc.dylib", EntryPoint = "objc_msgSendSuper")]
+    public static extern nint Send(NativeHandle super, NativeHandle selector, nint argument);
+
+    [DllImport("/usr/lib/libobjc.dylib", EntryPoint = "objc_msgSendSuper")]
+    private static extern nint Send(NativeHandle super, NativeHandle selector, CGPoint point, NativeHandle evt);
+
+    /// <summary>[super _accessibilityHitTest:withEvent:], or null where UIKit has no such method.</summary>
+    public static nint SendHitTest(NSObject receiver, NativeHandle super, CGPoint point, UIEvent? evt)
+    {
+        var selector = new Selector(HitTestSelector);
+        Class? superclass = receiver.Class.SuperClass is { } handle ? new Class(handle.Handle) : null;
+        if (superclass is null || !InstancesRespondToSelector(superclass, selector))
+        {
+            return 0;
+        }
+
+        nint result = Send(super, selector.Handle, point, evt?.Handle ?? NativeHandle.Zero);
+        GC.KeepAlive(evt);
+        return result;
+    }
+
+    private static bool InstancesRespondToSelector(Class type, Selector selector) =>
+        ClassRespondsToSelector(type.Handle, selector.Handle) != 0;
+
+    [DllImport("/usr/lib/libobjc.dylib", EntryPoint = "class_respondsToSelector")]
+    private static extern byte ClassRespondsToSelector(NativeHandle type, NativeHandle selector);
 }
 
 /// <summary>Lists a node and then its children: the engine's SemanticsObjectContainer.</summary>
@@ -771,10 +934,10 @@ internal sealed class SemanticsContainer : UIAccessibilityElement
         set { }
     }
 
-    // The container's frame is never used; the engine reports the screen's bounds.
+    // The container's frame is never used; the engine reports the bounds of the screen the view is on.
     public override CGRect AccessibilityFrame
     {
-        get => UIScreen.MainScreen.Bounds;
+        get => (_owner.View.Window?.WindowScene?.Screen ?? UIScreen.MainScreen).Bounds;
         set { }
     }
 
@@ -838,7 +1001,7 @@ internal sealed class SemanticsContainer : UIAccessibilityElement
 
             if ((!children[i].HasChildren && ReferenceEquals(child.NativeAccessibility, element))
                 || (children[i].HasChildren
-                    && ReferenceEquals(ContainerOf(child.NativeAccessibility), element)))
+                    && ReferenceEquals(child.AccessibilityContainer, element)))
             {
                 return i + 1;
             }
@@ -850,11 +1013,9 @@ internal sealed class SemanticsContainer : UIAccessibilityElement
     public override bool AccessibilityScroll(UIAccessibilityScrollDirection direction) =>
         _element.AccessibilityScroll(direction);
 
-    private static NSObject? ContainerOf(NSObject nativeAccessibility) =>
-        nativeAccessibility switch
-        {
-            SemanticsElement element => element.AccessibilityContainer,
-            SemanticsScrollView scrollView => scrollView.AccessibilityContainerValue,
-            _ => null,
-        };
+    [Export("_accessibilityHitTest:withEvent:")]
+    public NSObject? AccessibilityHitTest(CGPoint point, UIEvent? evt) =>
+        IosAccessibilityBridge.ScrollViewsAreContainers
+            ? _element.AccessibilityHitTest(point, evt)
+            : Runtime.GetNSObject(ObjCSuper.SendHitTest(this, SuperHandle, point, evt));
 }

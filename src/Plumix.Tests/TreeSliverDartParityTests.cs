@@ -11,6 +11,60 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TreeSliverDartParityTests
 {
+    [Theory(DisplayName = "Animating node clips children below its trailing edge")]
+    [InlineData("First", 40.0)]
+    [InlineData("Second", 80.0)]
+    public void AnimatingNodeClipsItsChildrenBelowItsTrailingEdge(string node, double clipTop)
+    {
+        using var tester = new FrameworkDartTester();
+        var controller = new TreeSliverController();
+        List<TreeSliverNode<string>> tree =
+        [
+            new TreeSliverNode<string>("First", children: [new("First:0"), new("First:1")]),
+            new TreeSliverNode<string>("Second", children: [new("Second:0"), new("Second:1")]),
+        ];
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new CustomScrollView(
+                slivers:
+                [
+                    new TreeSliver<string>(
+                        tree: tree,
+                        controller: controller,
+                        treeRowExtentBuilder: (_, _) => 40.0,
+                        toggleAnimationStyle: new AnimationStyle(
+                            Curve: Curves.Linear,
+                            Duration: TimeSpan.FromSeconds(1))),
+                ])));
+
+        controller.ToggleNode(controller.GetNodeFor(node)!);
+        tester.Pump();
+        tester.Pump(TimeSpan.FromMilliseconds(500));
+
+        var context = new ClipTopsPaintingContext();
+        tester.RenderObject<RenderTreeSliver>(Find.ByType<TreeSliver<string>>()).Paint(context, Offset.Zero);
+        Assert.NotEmpty(context.ClipTops);
+        Assert.Contains(clipTop, context.ClipTops);
+        Assert.DoesNotContain(0.0, context.ClipTops);
+    }
+
+    private sealed class ClipTopsPaintingContext() : PaintingContext(new OffsetLayer(), default)
+    {
+        public List<double> ClipTops { get; } = [];
+
+        public override ClipRectLayer? PushClipRect(
+            bool needsCompositing,
+            Offset offset,
+            Rect clipRect,
+            PaintingContextCallback painter,
+            Clip clipBehavior = Clip.HardEdge,
+            ClipRectLayer? oldLayer = null)
+        {
+            ClipTops.Add(offset.Dy + clipRect.Top);
+            return null;
+        }
+    }
+
     // widgets/sliver_tree_test.dart: simpleNodeSet.
     private static List<TreeSliverNode<string>> SimpleNodeSet() =>
     [

@@ -325,7 +325,9 @@ public sealed record LinearGradient : Gradient
 
     public override LinearGradient WithOpacity(double opacity)
     {
-        return new LinearGradient(ColorsWithOpacity(Colors, opacity), Begin, End, Stops, TileMode, Transform);
+        // Dart's radial and sweep gradients still round the alpha to 8 bits (`withOpacity`).
+        List<Color> colors = [.. Colors.Select(color => color.WithValues(alpha: opacity))];
+        return new LinearGradient(colors, Begin, End, Stops, TileMode, Transform);
     }
 
     public override LinearGradient FromColor(Color color)

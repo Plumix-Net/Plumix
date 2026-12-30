@@ -17,6 +17,51 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ViewUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Theory(DisplayName = "ViewFocusEvent direction decides whether the focused child is kept")]
+    [InlineData(ViewFocusDirection.Undefined, "b")]
+    [InlineData(ViewFocusDirection.Forward, "a")]
+    public void ViewFocusEventDirectionDecidesTheFocusedChild(ViewFocusDirection direction, string focused)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var nodeA = new FocusNode(debugLabel: "a");
+        var nodeB = new FocusNode(debugLabel: "b");
+        AddTearDown(nodeA.Dispose);
+        AddTearDown(nodeB.Dispose);
+        FlutterView view = null!;
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new Column(
+                children:
+                [
+                    new Focus(focusNode: nodeA, child: new Text("a")),
+                    new Focus(focusNode: nodeB, child: new Text("b")),
+                    new Builder(builder: context =>
+                    {
+                        view = View.Of(context);
+                        return SizedBox.Shrink();
+                    }),
+                ])));
+
+        // Focus leaves the view, which parks it on the root scope.
+        tester.PlatformDispatcher.OnViewFocusChange(new ViewFocusEvent(
+            viewId: view.ViewId,
+            state: ViewFocusState.Unfocused,
+            direction: ViewFocusDirection.Undefined));
+        tester.Pump();
+        Assert.True(FocusManager.Instance.RootScope.HasPrimaryFocus);
+
+        // A screen reader focuses the control and the view in the same frame.
+        nodeB.RequestFocus();
+        tester.PlatformDispatcher.OnViewFocusChange(new ViewFocusEvent(
+            viewId: view.ViewId,
+            state: ViewFocusState.Focused,
+            direction: direction));
+        tester.Pump();
+
+        Assert.Equal(focused == "a", nodeA.HasPrimaryFocus);
+        Assert.Equal(focused == "b", nodeB.HasPrimaryFocus);
+    }
+
     private Color _green = new Color(0xff00ff00);
 
     [Fact(DisplayName = "Widgets running with pumpWidget can find View")]

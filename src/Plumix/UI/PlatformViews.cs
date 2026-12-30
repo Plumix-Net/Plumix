@@ -616,7 +616,13 @@ internal sealed class AndroidMotionEventConverter
 
     internal AndroidMotionEvent? ToAndroidMotionEvent(PointerEvent @event)
     {
-        List<int> pointers = PointerPositions.Keys.ToList();
+        // Android orders the pointers within a MotionEvent by Android pointer id, and the engine pairs the
+        // coordinates sent from here with the pointers of the original MotionEvent by array position.
+        // `PointerPositions` is keyed by Flutter pointer in insertion order, which stops matching Android's
+        // order as soon as a released Android pointer id is recycled by `HandlePointerDownEvent`. The action
+        // index and the batching check below are relative to this order as well.
+        // See https://github.com/flutter/flutter/issues/191105.
+        List<int> pointers = PointerPositions.Keys.OrderBy(pointer => PointerProperties[pointer].Id).ToList();
         int pointerIdx = pointers.IndexOf(@event.Pointer);
         int numPointers = pointers.Count;
 
@@ -1102,6 +1108,9 @@ public class SurfaceAndroidViewController : AndroidViewController
 
     private protected override Task SendDisposeMessage() => _internals.SendDisposeMessage(viewId: ViewId);
 
+    /// <inheritdoc />
+    public override Task RejectGesture(int? gestureId = null) => _internals.RejectGesture(ViewId, gestureId);
+
     private protected override Task<Size> SendResizeMessage(Size size) =>
         _internals.SetSize(size, viewId: ViewId, viewState: State);
 
@@ -1148,6 +1157,9 @@ public class ExpensiveAndroidViewController : AndroidViewController
     public override bool RequiresViewComposition => _internals.RequiresViewComposition;
 
     private protected override Task SendDisposeMessage() => _internals.SendDisposeMessage(viewId: ViewId);
+
+    /// <inheritdoc />
+    public override Task RejectGesture(int? gestureId = null) => _internals.RejectGesture(ViewId, gestureId);
 
     private protected override Task<Size> SendResizeMessage(Size size) =>
         _internals.SetSize(size, viewId: ViewId, viewState: State);
@@ -1201,6 +1213,9 @@ public class HybridAndroidViewController : AndroidViewController
     public override bool RequiresViewComposition => _internals.RequiresViewComposition;
 
     private protected override Task SendDisposeMessage() => _internals.SendDisposeMessage(viewId: ViewId);
+
+    /// <inheritdoc />
+    public override Task RejectGesture(int? gestureId = null) => _internals.RejectGesture(ViewId, gestureId);
 
     private protected override Task<Size> SendResizeMessage(Size size) =>
         _internals.SetSize(size, viewId: ViewId, viewState: State);
@@ -1271,6 +1286,9 @@ public class TextureAndroidViewController : AndroidViewController
     public override bool RequiresViewComposition => _internals.RequiresViewComposition;
 
     private protected override Task SendDisposeMessage() => _internals.SendDisposeMessage(viewId: ViewId);
+
+    /// <inheritdoc />
+    public override Task RejectGesture(int? gestureId = null) => _internals.RejectGesture(ViewId, gestureId);
 
     private protected override Task<Size> SendResizeMessage(Size size)
     {
@@ -1367,6 +1385,20 @@ internal abstract class AndroidViewControllerInternals
     internal abstract Task SetOffset(Offset offset, int viewId, AndroidPlatformViewState viewState);
 
     internal abstract Task SendDisposeMessage(int viewId);
+
+    internal virtual Task RejectGesture(int viewId, int? gestureId) =>
+        SystemChannels.PlatformViews.InvokeMethod<object>("rejectGesture", RejectGestureArguments(viewId, gestureId));
+
+    private protected static Dictionary<string, object?> RejectGestureArguments(int viewId, int? gestureId)
+    {
+        var arguments = new Dictionary<string, object?> { ["id"] = viewId };
+        if (gestureId is { } id)
+        {
+            arguments["gestureId"] = id;
+        }
+
+        return arguments;
+    }
 }
 
 // An AndroidViewController implementation for views whose contents are displayed via a texture rather
@@ -1493,6 +1525,9 @@ internal sealed class Hybrid2AndroidViewControllerInternals : AndroidViewControl
             "dispose",
             new Dictionary<string, object?> { ["id"] = viewId, ["hybrid"] = true });
     }
+
+    internal override Task RejectGesture(int viewId, int? gestureId) =>
+        SystemChannels.PlatformViews2.InvokeMethod<object>("rejectGesture", RejectGestureArguments(viewId, gestureId));
 
     internal static async Task<bool> CheckIfSurfaceControlEnabled()
     {
@@ -1657,4 +1692,16 @@ public abstract class PlatformViewController
 
     /// <summary>Clears the view's focus on the platform side.</summary>
     public abstract Task ClearFocus();
+
+    /// <summary>
+    /// Informs the platform view that Flutter has won the gesture arena for an active touch sequence.
+    /// </summary>
+    /// <remarks>
+    /// On Android this is a latency hint: subsequent touch move events request unbuffered dispatch on the native
+    /// view, which removes touch lag during framework-driven gestures (such as a parent scroll view's drag). On
+    /// other platforms it is a no-op; iOS rejects touches through
+    /// <see cref="DarwinPlatformViewController.RejectGesture"/>. <paramref name="gestureId"/> identifies the
+    /// rejected gesture by the embedder id of its pointer down event.
+    /// </remarks>
+    public virtual Task RejectGesture(int? gestureId = null) => Task.CompletedTask;
 }

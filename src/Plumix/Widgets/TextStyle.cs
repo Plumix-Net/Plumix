@@ -31,6 +31,9 @@ public class TextStyle : Diagnosticable, IEquatable<TextStyle>
         "Cannot provide both a backgroundColor and a background\n"
         + "The backgroundColor argument is just a shorthand for \"background: Paint()..color = color\".";
 
+    // Dart's `_kTextStyleHeightNaNWarning`.
+    private const string HeightNaNWarning = "TextStyle.height must not be NaN.";
+
     private readonly IReadOnlyList<string>? _fontFamilyFallback;
     private readonly string? _package;
 
@@ -77,6 +80,7 @@ public class TextStyle : Diagnosticable, IEquatable<TextStyle>
             throw new AssertionError(ColorBackgroundWarning);
         }
 
+        DebugAssertions.Assert(Height is not { } value || !double.IsNaN(value), HeightNaNWarning);
         this.Inherit = Inherit;
         this.Color = Color;
         this.BackgroundColor = BackgroundColor;
@@ -743,13 +747,15 @@ public class TextStyle : Diagnosticable, IEquatable<TextStyle>
         FontWeight? fontWeight = null,
         FontStyle? fontStyle = null,
         double? height = null,
-        StrutStyle? strutStyle = null)
+        StrutStyle? strutStyle = null,
+        Hyphens? hyphens = null)
     {
         if (Constants.KDebugMode && maxLines is <= 0)
         {
             throw new AssertionError("maxLines == null || maxLines > 0");
         }
 
+        DebugAssertions.Assert(height is not { } value || !double.IsNaN(value), HeightNaNWarning);
         TextScaler scaler = textScaler ?? TextScaler.NoScaling;
         TextLeadingDistribution? leadingDistribution = LeadingDistribution;
         TextHeightBehavior? effectiveTextHeightBehavior = textHeightBehavior
@@ -780,7 +786,8 @@ public class TextStyle : Diagnosticable, IEquatable<TextStyle>
                     ForceStrutHeight: strutStyle.ForceStrutHeight),
             MaxLines: maxLines,
             Ellipsis: ellipsis,
-            Locale: locale);
+            Locale: locale,
+            Hyphens: hyphens);
     }
 
     /// Describe the difference between this style and another, in terms of how much damage it will

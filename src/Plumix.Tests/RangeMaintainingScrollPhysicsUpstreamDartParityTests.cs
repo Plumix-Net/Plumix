@@ -320,7 +320,7 @@ public sealed class RangeMaintainingScrollPhysicsUpstreamDartParityTests : Upstr
         drag2.Up();
 
         // verify there's a ballistic animation from overscroll
-        Assert.Equal(9, tester.PumpAndSettle());
+        Assert.Equal(8, tester.PumpAndSettle());
     }
 
     private sealed class ExpandingBox : StatefulWidget

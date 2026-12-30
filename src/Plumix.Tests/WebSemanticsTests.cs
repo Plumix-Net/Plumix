@@ -259,10 +259,68 @@ public sealed class WebSemanticsTests : IDisposable
         WebSemanticsElement route = Describe("route");
         Assert.Equal(WebSemanticsRole.Route, route.Role);
         Assert.Equal("route", route.Attributes["aria-label"]);
-        Assert.False(route.Attributes.ContainsKey("role"));
+        Assert.Equal("region", route.Attributes["role"]);
         WebSemanticsElement dialog = Describe("dialog");
         Assert.Equal("dialog", dialog.Attributes["role"]);
         Assert.Equal("true", dialog.Attributes["aria-modal"]);
+    }
+
+    // 'omits role from SemanticRoute when ... does not have a label' and the menu container tests.
+    [Fact]
+    public void OmitsRolesBetweenAMenuAndItsItems()
+    {
+        _harness.Pump(new Column(children:
+        [
+            new Semantics(
+                container: true,
+                identifier: "route",
+                scopesRoute: true,
+                explicitChildNodes: true,
+                child: Leaf()),
+            new Semantics(
+                container: true,
+                role: SemanticsRole.Menu,
+                explicitChildNodes: true,
+                child: new Semantics(
+                    container: true,
+                    identifier: "scrollable",
+                    explicitChildNodes: true,
+                    child: new SingleChildScrollView(
+                        child: new Semantics(
+                            container: true, role: SemanticsRole.MenuItem, label: "item", child: Leaf())))),
+        ]));
+
+        AccessibilityNode route = WebSemantics.AllNodes(_harness.Bridge).Single(node => node.Identifier == "route");
+        Assert.Equal(WebSemanticsRole.Route, WebSemantics.RoleOf(route));
+        Assert.False(WebSemantics.Describe(route).Attributes.ContainsKey("role"));
+
+        AccessibilityNode item = _harness.Find("item");
+        int between = 0;
+        for (AccessibilityNode? node = item.Parent; node!.Data.Role != SemanticsRole.Menu; node = node.Parent)
+        {
+            between++;
+            Assert.Equal("none", WebSemantics.Describe(node).Attributes["role"]);
+        }
+
+        Assert.True(between > 0);
+    }
+
+    // 'honors isAccessibilityFocusBlocked'.
+    [Fact]
+    public void HidesNodesAssistiveTechnologiesMustNotFocus()
+    {
+        _harness.Pump(new Semantics(
+            container: true,
+            label: "blocked",
+            focusable: true,
+            accessibilityFocusBlockType: AccessibilityFocusBlockType.BlockNode,
+            child: Leaf()));
+
+        WebSemanticsElement element = Describe("blocked");
+        Assert.Equal("true", element.Attributes["aria-hidden"]);
+        Assert.False(element.Attributes.ContainsKey("role"));
+        Assert.Null(element.Text);
+        Assert.False(element.Focusable);
     }
 
     [Fact]

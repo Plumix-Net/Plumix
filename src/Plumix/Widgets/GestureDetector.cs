@@ -216,7 +216,7 @@ public class GestureDetector : StatelessWidget
 
     /// <summary>
     /// Accepted but not wired to the recognizer: Dart's `GestureDetector.build` neither gates on nor
-    /// assigns `onTapMove` at Flutter 3.47.0, so a detector configured only with it creates no tap
+    /// assigns `onTapMove` at Flutter 3.50.4, so a detector configured only with it creates no tap
     /// recognizer. Use <see cref="TapGestureRecognizer.OnTapMove"/> through
     /// <see cref="RawGestureDetector"/> instead.
     /// </summary>

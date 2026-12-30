@@ -18,6 +18,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+    <!-- The host's windows are Avalonia's; the framework's Window widget has the same name. -->
+    <Using Include="Avalonia.Controls.Window" Alias="Window" />
+  </ItemGroup>
+
+  <ItemGroup>
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Avalonia.Skia" />
         <PackageReference Include="SkiaSharp" />

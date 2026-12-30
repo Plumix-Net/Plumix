@@ -469,17 +469,15 @@ public class ScrollableState : RestorationState<Scrollable>, IScrollContext
 
         ScrollPhysics? newPhysics = current.Physics ?? current.ScrollBehavior?.GetScrollPhysics(Context);
         ScrollPhysics? oldPhysics = oldWidget.Physics ?? oldWidget.ScrollBehavior?.GetScrollPhysics(Context);
-        do
+        if (newPhysics?.GetType() != oldPhysics?.GetType())
         {
-            if (newPhysics?.GetType() != oldPhysics?.GetType())
-            {
-                return true;
-            }
-
-            newPhysics = newPhysics?.Parent;
-            oldPhysics = oldPhysics?.Parent;
+            return true;
         }
-        while (newPhysics is not null || oldPhysics is not null);
+
+        if (newPhysics is not null && oldPhysics is not null && newPhysics.ShouldUpdate(oldPhysics))
+        {
+            return true;
+        }
 
         return current.Controller?.GetType() != oldWidget.Controller?.GetType();
     }

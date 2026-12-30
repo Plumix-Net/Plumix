@@ -254,6 +254,36 @@ public class SemanticsData : Diagnosticable, IEquatable<SemanticsData>
     /// <remarks>Flutter's <c>SemanticsData.hasAction</c>.</remarks>
     public bool HasAction(SemanticsActions action) => (Actions & action) != SemanticsActions.None;
 
+    /// <summary>Returns a JSON-encodable description of this data.</summary>
+    /// <remarks>Flutter's <c>SemanticsData.toJson</c>.</remarks>
+    public Dictionary<string, object?> ToJson()
+    {
+        var json = new Dictionary<string, object?>
+        {
+            ["label"] = Label,
+            ["value"] = Value,
+            ["hint"] = Hint,
+            ["tooltip"] = Tooltip,
+            ["increasedValue"] = IncreasedValue,
+            ["decreasedValue"] = DecreasedValue,
+            ["flags"] = FlagNamesInDartOrder.Where(entry => HasFlag(entry.Flag)).Select(entry => entry.Name).ToList(),
+            ["actions"] = DescribeEnumFlags(Actions).ToList(),
+            ["rect"] = new Dictionary<string, double>
+            {
+                ["left"] = Rect.Left,
+                ["top"] = Rect.Top,
+                ["width"] = Rect.Width,
+                ["height"] = Rect.Height,
+            },
+        };
+        if (Transform is { } transform)
+        {
+            json["transform"] = transform.Storage.ToList();
+        }
+
+        return json;
+    }
+
     /// <inheritdoc />
     public override string ToStringShort() => Diagnostics.ObjectRuntimeType(this, nameof(SemanticsData));
 

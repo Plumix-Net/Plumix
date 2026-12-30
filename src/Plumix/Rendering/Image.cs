@@ -24,6 +24,7 @@ public class RenderImage : RenderBox
     private bool _invertColors;
     private bool _isAntiAlias;
     private FilterQuality _filterQuality;
+    private BlendMode _blendMode;
     private Alignment? _resolvedAlignment;
     private bool? _flipHorizontally;
 
@@ -44,7 +45,8 @@ public class RenderImage : RenderBox
         TextDirection? textDirection = null,
         bool invertColors = false,
         bool isAntiAlias = false,
-        FilterQuality filterQuality = FilterQuality.Medium)
+        FilterQuality filterQuality = FilterQuality.Medium,
+        BlendMode blendMode = BlendMode.SrcOver)
     {
         _image = image;
         DebugImageLabel = debugImageLabel;
@@ -63,6 +65,7 @@ public class RenderImage : RenderBox
         _invertColors = invertColors;
         _isAntiAlias = isAntiAlias;
         _filterQuality = filterQuality;
+        _blendMode = blendMode;
     }
 
     public RasterImage? Image
@@ -314,6 +317,24 @@ public class RenderImage : RenderBox
         }
     }
 
+    /// <summary>
+    /// Combines the image with the destination when painting onto the canvas; forwarded to <c>paintImage</c>.
+    /// </summary>
+    public BlendMode BlendMode
+    {
+        get => _blendMode;
+        set
+        {
+            if (value == _blendMode)
+            {
+                return;
+            }
+
+            _blendMode = value;
+            MarkNeedsPaint();
+        }
+    }
+
     public FilterQuality FilterQuality
     {
         get => _filterQuality;
@@ -400,7 +421,8 @@ public class RenderImage : RenderBox
             flipHorizontally: _flipHorizontally!.Value,
             invertColors: _invertColors,
             filterQuality: _filterQuality,
-            isAntiAlias: _isAntiAlias);
+            isAntiAlias: _isAntiAlias,
+            blendMode: _blendMode);
     }
 
     internal Size SizeForConstraints(BoxConstraints constraints)
@@ -483,5 +505,6 @@ public class RenderImage : RenderBox
             defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<bool>("invertColors", InvertColors));
         properties.Add(new EnumProperty<FilterQuality>("filterQuality", FilterQuality));
+        properties.Add(new EnumProperty<BlendMode>("blendMode", BlendMode, defaultValue: BlendMode.SrcOver));
     }
 }

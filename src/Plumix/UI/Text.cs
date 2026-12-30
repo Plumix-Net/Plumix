@@ -57,6 +57,20 @@ public enum TextAlign
     End
 }
 
+/// The behavior of soft hyphens (U+00AD) at a line break.
+///
+/// This does not change where lines break: U+00AD is always a line-break opportunity.
+public enum Hyphens
+{
+    /// A hyphen glyph is rendered at the end of a line that breaks on a soft hyphen (U+00AD). Soft hyphens
+    /// elsewhere remain invisible.
+    Manual,
+
+    /// No hyphen glyph is rendered for soft hyphens. The line still breaks at U+00AD; only the glyph is
+    /// suppressed.
+    Hidden,
+}
+
 /// How overflowing text should be handled.
 public enum TextOverflow
 {

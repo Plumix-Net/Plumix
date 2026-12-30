@@ -1637,15 +1637,12 @@ public class RenderSliverSemanticsAnnotations : RenderProxySliver
 public class RenderSliverIgnorePointer : RenderProxySliver
 {
     private bool _ignoring;
-    private bool? _ignoringSemantics;
 
     public RenderSliverIgnorePointer(
         bool ignoring = true,
-        bool? ignoringSemantics = null,
         RenderSliver? sliver = null) : base(sliver)
     {
         _ignoring = ignoring;
-        _ignoringSemantics = ignoringSemantics;
     }
 
     public bool Ignoring
@@ -1659,24 +1656,6 @@ public class RenderSliverIgnorePointer : RenderProxySliver
             }
 
             _ignoring = value;
-            if (_ignoringSemantics == null)
-            {
-                MarkNeedsSemanticsUpdate();
-            }
-        }
-    }
-
-    public bool? IgnoringSemantics
-    {
-        get => _ignoringSemantics;
-        set
-        {
-            if (_ignoringSemantics == value)
-            {
-                return;
-            }
-
-            _ignoringSemantics = value;
             MarkNeedsSemanticsUpdate();
         }
     }
@@ -1689,18 +1668,10 @@ public class RenderSliverIgnorePointer : RenderProxySliver
         return !_ignoring && base.HitTest(result, mainAxisPosition, crossAxisPosition);
     }
 
-    public override void VisitChildrenForSemantics(Action<RenderObject> visitor)
-    {
-        if (_ignoringSemantics != true)
-        {
-            base.VisitChildrenForSemantics(visitor);
-        }
-    }
-
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
         base.DescribeSemanticsConfiguration(configuration);
-        configuration.IsBlockingUserActions = _ignoring && (_ignoringSemantics ?? true);
+        configuration.IsBlockingUserActions = _ignoring;
     }
 
     /// <inheritdoc />
@@ -1708,10 +1679,6 @@ public class RenderSliverIgnorePointer : RenderProxySliver
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", Ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics",
-            IgnoringSemantics,
-            description: IgnoringSemantics is null ? null : $"implicitly {IgnoringSemantics}"));
     }
 }
 
@@ -2138,7 +2105,7 @@ public abstract class RenderSliverSingleBoxAdapter : RenderSliver, IRenderObject
 
     /// <summary>Sets the <see cref="SliverPhysicalParentData.PaintOffset"/> of the child.</summary>
     /// <remarks>Flutter's <c>RenderSliverSingleBoxAdapter.setChildParentData</c>.</remarks>
-    protected void SetChildParentData(
+    protected virtual void SetChildParentData(
         RenderObject child,
         SliverConstraints constraints,
         SliverGeometry geometry)

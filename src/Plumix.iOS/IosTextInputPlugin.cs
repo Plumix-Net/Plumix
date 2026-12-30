@@ -120,6 +120,14 @@ internal sealed class IosTextInputPlugin : IDisposable
     public void DidResignFirstResponder(int client) =>
         InvokeMethod("TextInputClient.onConnectionClosed", new List<object?> { client });
 
+    /// <summary>UIKit gave the focus back to the view: the framework answers whether it takes it.</summary>
+    public void DidRestoreFirstResponder(int client, Action<bool> callback) =>
+        _ = _channel.BinaryMessenger.HandlePlatformMessage(
+            _channel.Name,
+            _channel.Codec.EncodeMethodCall(
+                new MethodCall("TextInputClient.onFocusReceived", new List<object?> { client })),
+            reply => callback(DecodeAccepted(reply)));
+
     public void WillDismissEditMenu(int client) =>
         InvokePlatformMethod("ContextMenu.onDismissSystemContextMenu", new List<object?> { client });
 
@@ -195,13 +203,13 @@ internal sealed class IosTextInputPlugin : IDisposable
 
         activeView.ViewResponder = ViewResponder;
         AddToInputParentViewIfNeeded(activeView);
-        activeView.BecomeFirstResponder();
+        activeView.BecomeFirstResponderFromFramework();
     }
 
     // hideTextInput: the input view leaves the hierarchy only after resigning, so switching fields does not flicker.
     private void HideTextInput()
     {
-        ActiveView?.ResignFirstResponder();
+        ActiveView?.ResignFirstResponderFromFramework();
         if (_pendingInputViewRemoval)
         {
             ActiveView?.RemoveFromSuperview();
@@ -431,7 +439,7 @@ internal sealed class IosTextInputPlugin : IDisposable
 
     private void TriggerAutofillSave(bool saveEntries)
     {
-        ActiveView?.ResignFirstResponder();
+        ActiveView?.ResignFirstResponderFromFramework();
         if (saveEntries)
         {
             // The context's fields become visible and are removed, which triggers UIKit's save.
@@ -546,6 +554,24 @@ internal sealed class IosTextInputPlugin : IDisposable
     {
         _enableAccessibilityTimer?.Invalidate();
         _enableAccessibilityTimer = null;
+    }
+
+    // No reply and an error reply both mean the framework did not take the focus.
+    private bool DecodeAccepted(Plumix.Foundation.ByteData? reply)
+    {
+        if (reply is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return _channel.Codec.DecodeEnvelope(reply) is true;
+        }
+        catch (Exception exception) when (exception is PlatformException or FormatException)
+        {
+            return false;
+        }
     }
 
     private void InvokeMethod(string method, object? arguments) =>

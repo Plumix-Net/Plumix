@@ -413,6 +413,7 @@ internal abstract class SemanticsNodeAutomationPeer : AutomationPeer
             SemanticsRole.Tooltip => AutomationControlType.ToolTip,
             SemanticsRole.ProgressBar or SemanticsRole.LoadingSpinner => AutomationControlType.ProgressBar,
             SemanticsRole.SpinButton => AutomationControlType.Spinner,
+            SemanticsRole.Slider => AutomationControlType.Slider,
             SemanticsRole.Status => AutomationControlType.StatusBar,
             _ => null,
         };

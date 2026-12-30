@@ -99,7 +99,7 @@ public sealed class BorderRtlDartParityTests
             BoxBorder.Lerp(visualWithYellowTop5, directionalWithMagentaTop5, -1.0));
         Assert.Equal(visualWithSides30, BoxBorder.Lerp(visualWithSides10, directionalWithSides10, -1.0));
         Assert.Equal(directionalWithYellowTop10, BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, -1.0));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), -1.0));
+        Assert.IsType<SillyBorder>(BoxBorder.Lerp(new SillyBorder(), new Border(), -1.0));
 
         Assert.Null(BoxBorder.Lerp(null, null, 0.0));
         Assert.Equal(Border.All(width: 10.0), BoxBorder.Lerp(Border.All(width: 10.0), null, 0.0));
@@ -115,7 +115,7 @@ public sealed class BorderRtlDartParityTests
             BoxBorder.Lerp(visualWithYellowTop5, directionalWithMagentaTop5, 0.0));
         Assert.Equal(visualWithSides10, BoxBorder.Lerp(visualWithSides10, directionalWithSides10, 0.0));
         Assert.Equal(directionalWithYellowTop5, BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, 0.0));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), 0.0));
+        Assert.IsType<SillyBorder>(BoxBorder.Lerp(new SillyBorder(), new Border(), 0.0));
 
         Assert.Null(BoxBorder.Lerp(null, null, 0.25));
         Assert.Equal(Border.All(width: 7.5), BoxBorder.Lerp(Border.All(width: 10.0), null, 0.25));
@@ -143,7 +143,7 @@ public sealed class BorderRtlDartParityTests
         MatchesBorderDirectional(
             (BoxBorder?)(visualWithYellowTop5At75 + directionalWithSides10At25),
             BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, 0.25));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), 0.25));
+        Assert.IsType<SillyBorder>(BoxBorder.Lerp(new SillyBorder(), new Border(), 0.25));
 
         Assert.Null(BoxBorder.Lerp(null, null, 0.75));
         Assert.Equal(Border.All(width: 2.5), BoxBorder.Lerp(Border.All(width: 10.0), null, 0.75));
@@ -171,7 +171,9 @@ public sealed class BorderRtlDartParityTests
         MatchesBorderDirectional(
             (BoxBorder?)(visualWithYellowTop5At25 + directionalWithSides10At75),
             BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, 0.75));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), 0.75));
+        Assert.Equal(
+            Border.All(width: 0.0, style: BorderStyle.None),
+            BoxBorder.Lerp(new SillyBorder(), new Border(), 0.75));
 
         Assert.Null(BoxBorder.Lerp(null, null, 1.0));
         Assert.Equal(
@@ -187,7 +189,9 @@ public sealed class BorderRtlDartParityTests
         Assert.Equal(visualWithMagentaTop5, BoxBorder.Lerp(visualWithYellowTop5, directionalWithMagentaTop5, 1.0));
         Assert.Equal(directionalWithSides10, BoxBorder.Lerp(visualWithSides10, directionalWithSides10, 1.0));
         Assert.Equal(directionalWithSides10, BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, 1.0));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), 1.0));
+        Assert.Equal(
+            Border.All(width: 0.0, style: BorderStyle.None),
+            BoxBorder.Lerp(new SillyBorder(), new Border(), 1.0));
 
         Assert.Null(BoxBorder.Lerp(null, null, 2.0));
         Assert.Equal(
@@ -203,40 +207,9 @@ public sealed class BorderRtlDartParityTests
         Assert.Equal(visualWithMagentaTop5, BoxBorder.Lerp(visualWithYellowTop5, directionalWithMagentaTop5, 2.0));
         Assert.Equal(directionalWithSides30, BoxBorder.Lerp(visualWithSides10, directionalWithSides10, 2.0));
         Assert.Equal(directionalWithSides20, BoxBorder.Lerp(visualWithYellowTop5, directionalWithSides10, 2.0));
-        Assert.ThrowsAny<FlutterError>(() => BoxBorder.Lerp(new SillyBorder(), new Border(), 2.0));
-    }
-
-    [DebugOnlyFact(DisplayName = "BoxBorder.lerp throws correct FlutterError message")]
-    public void BoxBorderLerpThrowsCorrectFlutterErrorMessage()
-    {
-        FlutterError error = null!;
-        try
-        {
-            BoxBorder.Lerp(new SillyBorder(), new Border(), 2.0);
-        }
-        catch (FlutterError e)
-        {
-            error = e;
-        }
-        Assert.NotNull(error);
-        Assert.Equal(3, error.Diagnostics.Count);
-        Assert.Equal(DiagnosticLevel.Hint, error.Diagnostics[2].Level);
         Assert.Equal(
-            "For a more general interpolation method, consider using\n" + "ShapeBorder.lerp instead.\n",
-            FrameworkDartTester.IgnoringHashCodes(error.Diagnostics[2].ToStringDeep()));
-        Assert.Equal(
-            "FlutterError\n"
-                + "   BoxBorder.lerp can only interpolate Border and BorderDirectional\n"
-                + "   classes.\n"
-                + "   BoxBorder.lerp() was called with two objects of type SillyBorder\n"
-                + "   and Border:\n"
-                + "     SillyBorder()\n"
-                + "     Border.all(BorderSide(width: 0.0, style: none))\n"
-                + "   However, only Border and BorderDirectional classes are supported\n"
-                + "   by this method.\n"
-                + "   For a more general interpolation method, consider using\n"
-                + "   ShapeBorder.lerp instead.\n",
-            FrameworkDartTester.IgnoringHashCodes(error.ToStringDeep()));
+            Border.All(width: 0.0, style: BorderStyle.None),
+            BoxBorder.Lerp(new SillyBorder(), new Border(), 2.0));
     }
 
     [Fact(DisplayName = "BoxBorder.getInnerPath / BoxBorder.getOuterPath")]

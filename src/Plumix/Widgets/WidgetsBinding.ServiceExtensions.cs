@@ -191,9 +191,13 @@ public partial class WidgetsBinding
                         throw new Exception("type parameter is required");
                     }
 
-                    switch (type)
+                    AccessibilityEvaluationType? evaluationType = Enum.GetValues<AccessibilityEvaluationType>()
+                        .Where(value => value.DartName() == type)
+                        .Select(static value => (AccessibilityEvaluationType?)value)
+                        .FirstOrDefault();
+                    switch (evaluationType)
                     {
-                        case "MinimumTextContrastEvaluation":
+                        case AccessibilityEvaluationType.MinimumTextContrast:
                             if (parameters.TryGetValue("minNormalTextContrastRatio", out string? minNormal)
                                 && parameters.TryGetValue("minLargeTextContrastRatio", out string? minLarge))
                             {
@@ -205,7 +209,7 @@ public partial class WidgetsBinding
                             }
 
                             throw new Exception("Invalid arguments");
-                        case "MinimumTapTargetEvaluation":
+                        case AccessibilityEvaluationType.MinimumTapTarget:
                             if (parameters.TryGetValue("targetSize", out string? targetSize))
                             {
                                 double dimension = ParseDartDouble(targetSize);
@@ -216,7 +220,7 @@ public partial class WidgetsBinding
                             }
 
                             throw new Exception("Invalid arguments");
-                        case "LabeledTapTargetEvaluation":
+                        case AccessibilityEvaluationType.LabeledTapTarget:
                         {
                             EvaluationResult result = await new LabeledTapTargetEvaluation().Evaluate(this);
                             return FormatEvaluationResult(result.Violations);
@@ -244,6 +248,7 @@ public partial class WidgetsBinding
                     return ForceRebuild();
                 });
 
+            AccessibilityInspector.Instance.InitServiceExtensions(BindingBase.RegisterServiceExtension);
             WidgetInspectorService.Instance.InitServiceExtensions(BindingBase.RegisterServiceExtension);
         }
     }

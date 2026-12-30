@@ -186,7 +186,14 @@ public sealed class GradientTests
 
         LinearGradient faded = gradient.WithOpacity(0.5);
 
-        Assert.Equal([Argb(0x80FFFFFF), Argb(0x80777777), Argb(0x80444444)], faded.Colors);
+        // The alpha is not rounded to 8 bits.
+        Assert.Equal(
+            [
+                Argb(0xFFFFFFFF).WithValues(alpha: 0.5),
+                Argb(0xFF777777).WithValues(alpha: 0.5),
+                Argb(0xFF444444).WithValues(alpha: 0.5),
+            ],
+            faded.Colors);
         Assert.Equal(new GradientRotation(1), faded.Transform);
     }
 
@@ -634,7 +641,10 @@ public sealed class GradientTests
         Assert.Equal(from.Transform, opaque.Transform);
         Assert.Equal(from.Stops, scaled.Stops);
         Assert.Equal(from.Stops, opaque.Stops);
-        Assert.Equal([Argb(0x80FFFFFF), Argb(0x80777777)], opaque.Colors);
+        Color[] halfOpaque = kind == 0
+            ? [Argb(0xFFFFFFFF).WithValues(alpha: 0.5), Argb(0xFF777777).WithValues(alpha: 0.5)]
+            : [Argb(0x80FFFFFF), Argb(0x80777777)];
+        Assert.Equal(halfOpaque, opaque.Colors);
         Assert.Equal(from.FromColor(Colors.Red), scaled.FromColor(Colors.Red));
         Assert.Equal(from.FromColor(Colors.Red), opaque.FromColor(Colors.Red));
         Gradient middle = Gradient.Lerp(from, to, 0.5)!;

@@ -150,10 +150,20 @@ internal sealed class AndroidAccessibilityFeatures : IDisposable
 
     // AccessibilityBridge.Api31Impl.isBoldText.
     [SupportedOSPlatform("android31.0")]
-    private static bool IsBoldText(Configuration? configuration) =>
-        configuration is not null
-        && configuration.FontWeightAdjustment != Configuration.FontWeightAdjustmentUndefined
-        && configuration.FontWeightAdjustment >= BoldTextWeightAdjustment;
+    private static bool IsBoldText(Configuration? configuration)
+    {
+        try
+        {
+            return configuration is not null
+                   && configuration.FontWeightAdjustment != Configuration.FontWeightAdjustmentUndefined
+                   && configuration.FontWeightAdjustment >= BoldTextWeightAdjustment;
+        }
+        catch (Java.Lang.NoSuchFieldError)
+        {
+            // Some vendor-modified runtimes report API 31+ but omit this API 31 field.
+            return false;
+        }
+    }
 
     // AccessibilityBridge.setHighContrastFlag: any contrast above standard.
     [SupportedOSPlatform("android34.0")]

@@ -80,6 +80,10 @@ public static class AutofillHints
     /// <summary>An email address.</summary>
     public const string Email = "email";
 
+    /// <summary>A one-time password sent to the user's email address.</summary>
+    /// <remarks>Android's <c>AUTOFILL_HINT_EMAIL_OTP</c>; other platforms pass the hint through.</remarks>
+    public const string EmailOTPCode = "emailOTPCode";
+
     /// <summary>A person's family name.</summary>
     public const string FamilyName = "familyName";
 

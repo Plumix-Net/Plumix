@@ -862,8 +862,7 @@ public sealed class OverlayUpstreamDartParityTests
                     Assert.Equal(DiagnosticLevel.Hint, error.Diagnostics[2].Level);
                     Assert.Equal(
                         "The most common way to add an Overlay to an application is to\n"
-                            + "include a MaterialApp, CupertinoApp or Navigator widget in the\n"
-                            + "runApp() call.\n",
+                            + "include a WidgetsApp or Navigator widget in the runApp() call.\n",
                         FrameworkDartTester.IgnoringHashCodes(error.Diagnostics[2].ToStringDeep()));
                     Assert.IsAssignableFrom<DiagnosticsProperty<Widget>>(error.Diagnostics[3]);
                     Assert.Equal(debugRequiredFor, error.Diagnostics[3].Value);
@@ -874,8 +873,7 @@ public sealed class OverlayUpstreamDartParityTests
                             + "   Container widgets require an Overlay widget ancestor for correct\n"
                             + "   operation.\n"
                             + "   The most common way to add an Overlay to an application is to\n"
-                            + "   include a MaterialApp, CupertinoApp or Navigator widget in the\n"
-                            + "   runApp() call.\n"
+                            + "   include a WidgetsApp or Navigator widget in the runApp() call.\n"
                             + "   The specific widget that failed to find an overlay was:\n"
                             + "     Container\n"
                             + "   The context from which that widget was searching for an overlay\n"
@@ -1531,8 +1529,7 @@ public sealed class OverlayUpstreamDartParityTests
                 + "   Some widgets require an Overlay widget ancestor for correct\n"
                 + "   operation.\n"
                 + "   The most common way to add an Overlay to an application is to\n"
-                + "   include a MaterialApp, CupertinoApp or Navigator widget in the\n"
-                + "   runApp() call.\n"
+                + "   include a WidgetsApp or Navigator widget in the runApp() call.\n"
                 + "   The context from which that widget was searching for an overlay\n"
                 + "   was:\n"
                 + "     Builder\n",
@@ -1578,7 +1575,7 @@ public sealed class OverlayUpstreamDartParityTests
                 + "   An overlay lets widgets float on top of other widget children.\n"
                 + "   To introduce an Overlay widget, you can either directly include\n"
                 + "   one, or use a widget that contains an Overlay itself, such as a\n"
-                + "   Navigator, WidgetApp, MaterialApp, or CupertinoApp.\n"
+                + "   Navigator or WidgetsApp.\n"
                 + "   The specific widget that could not find a Overlay ancestor was:\n"
                 + "     Builder\n"
                 + "   The ancestors of this widget were:\n"

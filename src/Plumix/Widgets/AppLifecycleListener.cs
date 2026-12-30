@@ -492,6 +492,12 @@ public partial class WidgetsBinding
         bool didCancel = false;
         foreach (WidgetsBindingObserver observer in _observers.ToArray())
         {
+            // An observer that ran before this one may have removed it.
+            if (!_observers.Contains(observer))
+            {
+                continue;
+            }
+
             try
             {
                 if (await observer.DidRequestAppExit() == AppExitResponse.Cancel)

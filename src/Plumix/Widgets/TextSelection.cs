@@ -697,17 +697,42 @@ public class TextSelectionOverlay : IDisposable
 
     private void UpdateSelectionOverlay()
     {
-        SelectionOverlay.StartHandleType = ChooseType(
-            RenderObject.TextDirection,
-            TextSelectionHandleType.Left,
-            TextSelectionHandleType.Right);
+        IReadOnlyList<TextSelectionPoint> endpoints = RenderObject.GetEndpointsForSelection(Selection);
+        DebugAssertions.Assert(endpoints.Count > 0);
+        TextSelectionHandleType startHandleType;
+        TextSelectionHandleType endHandleType;
+        if (Selection.IsCollapsed)
+        {
+            startHandleType = TextSelectionHandleType.Collapsed;
+            endHandleType = TextSelectionHandleType.Collapsed;
+        }
+        else
+        {
+            TextDirection startHandleDirection = RenderObject.TextDirection;
+            TextDirection endHandleDirection = RenderObject.TextDirection;
+
+            // UIKit keeps selection handles aligned with the field direction. A non-collapsed selection may
+            // also have fewer than two endpoints, when the text layout has no boxes for the selected range
+            // (the value is newer than the layout, a boundary splits a grapheme, or the line height is zero).
+            if (PlatformDefaults.TargetPlatform != TargetPlatform.IOS && endpoints.Count >= 2)
+            {
+                startHandleDirection = endpoints[0].Direction ?? startHandleDirection;
+                endHandleDirection = endpoints[^1].Direction ?? endHandleDirection;
+            }
+
+            startHandleType = startHandleDirection == TextDirection.Ltr
+                ? TextSelectionHandleType.Left
+                : TextSelectionHandleType.Right;
+            endHandleType = endHandleDirection == TextDirection.Ltr
+                ? TextSelectionHandleType.Right
+                : TextSelectionHandleType.Left;
+        }
+
+        SelectionOverlay.StartHandleType = startHandleType;
         SelectionOverlay.LineHeightAtStart = GetStartGlyphHeight();
-        SelectionOverlay.EndHandleType = ChooseType(
-            RenderObject.TextDirection,
-            TextSelectionHandleType.Right,
-            TextSelectionHandleType.Left);
+        SelectionOverlay.EndHandleType = endHandleType;
         SelectionOverlay.LineHeightAtEnd = GetEndGlyphHeight();
-        SelectionOverlay.SelectionEndpoints = RenderObject.GetEndpointsForSelection(Selection);
+        SelectionOverlay.SelectionEndpoints = endpoints;
 #pragma warning disable CS0618 // Dart keeps the deprecated location in sync too.
         SelectionOverlay.ToolbarLocation = RenderObject.LastSecondaryTapDownPosition;
 #pragma warning restore CS0618
@@ -1102,24 +1127,6 @@ public class TextSelectionOverlay : IDisposable
     {
         TextEditingValue newValue = _value.CopyWith(selection: newSelection);
         SelectionDelegate.UserUpdateTextEditingValue(newValue, SelectionChangedCause.Drag);
-    }
-
-    private TextSelectionHandleType ChooseType(
-        TextDirection textDirection,
-        TextSelectionHandleType ltrType,
-        TextSelectionHandleType rtlType)
-    {
-        if (Selection.IsCollapsed)
-        {
-            return TextSelectionHandleType.Collapsed;
-        }
-
-        return textDirection switch
-        {
-            TextDirection.Ltr => ltrType,
-            TextDirection.Rtl => rtlType,
-            _ => ltrType,
-        };
     }
 }
 

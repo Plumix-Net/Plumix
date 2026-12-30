@@ -10,24 +10,13 @@ namespace Plumix.Rendering;
 
 public class RenderIgnorePointer : RenderProxyBox
 {
-    private const string IgnoringSemanticsDeprecation =
-        "Use ExcludeSemantics or create a custom ignore pointer widget instead. "
-        + "This feature was deprecated after v3.8.0-12.0.pre.";
-
     private bool _ignoring;
-    private bool? _ignoringSemantics;
 
-    /// <remarks>
-    /// Dart deprecates the <c>ignoringSemantics</c> parameter; C# cannot mark a parameter obsolete, so
-    /// only <see cref="IgnoringSemantics"/> carries the deprecation.
-    /// </remarks>
     public RenderIgnorePointer(
         RenderBox? child = null,
-        bool ignoring = true,
-        bool? ignoringSemantics = null) : base(child)
+        bool ignoring = true) : base(child)
     {
         _ignoring = ignoring;
-        _ignoringSemantics = ignoringSemantics;
     }
 
     public bool Ignoring
@@ -41,25 +30,6 @@ public class RenderIgnorePointer : RenderProxyBox
             }
 
             _ignoring = value;
-            if (_ignoringSemantics == null)
-            {
-                MarkNeedsSemanticsUpdate();
-            }
-        }
-    }
-
-    [Obsolete(IgnoringSemanticsDeprecation)]
-    public bool? IgnoringSemantics
-    {
-        get => _ignoringSemantics;
-        set
-        {
-            if (value == _ignoringSemantics)
-            {
-                return;
-            }
-
-            _ignoringSemantics = value;
             MarkNeedsSemanticsUpdate();
         }
     }
@@ -69,20 +39,10 @@ public class RenderIgnorePointer : RenderProxyBox
         return !Ignoring && base.HitTest(result, position);
     }
 
-    public override void VisitChildrenForSemantics(Action<RenderObject> visitor)
-    {
-        if (_ignoringSemantics ?? false)
-        {
-            return;
-        }
-
-        base.VisitChildrenForSemantics(visitor);
-    }
-
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
         base.DescribeSemanticsConfiguration(configuration);
-        configuration.IsBlockingUserActions = _ignoring && (_ignoringSemantics ?? true);
+        configuration.IsBlockingUserActions = _ignoring;
     }
 
     /// <inheritdoc />
@@ -90,10 +50,6 @@ public class RenderIgnorePointer : RenderProxyBox
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", _ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics",
-            _ignoringSemantics,
-            description: _ignoringSemantics is { } value ? $"implicitly {(value ? "true" : "false")}" : null));
     }
 }
 
@@ -221,24 +177,13 @@ public class RenderOffstage : RenderProxyBox
 
 public class RenderAbsorbPointer : RenderProxyBox
 {
-    private const string IgnoringSemanticsDeprecation =
-        "Use ExcludeSemantics or create a custom absorb pointer widget instead. "
-        + "This feature was deprecated after v3.8.0-12.0.pre.";
-
     private bool _absorbing;
-    private bool? _ignoringSemantics;
 
-    /// <remarks>
-    /// Dart deprecates the <c>ignoringSemantics</c> parameter; C# cannot mark a parameter obsolete, so
-    /// only <see cref="IgnoringSemantics"/> carries the deprecation.
-    /// </remarks>
     public RenderAbsorbPointer(
         RenderBox? child = null,
-        bool absorbing = true,
-        bool? ignoringSemantics = null) : base(child)
+        bool absorbing = true) : base(child)
     {
         _absorbing = absorbing;
-        _ignoringSemantics = ignoringSemantics;
     }
 
     public bool Absorbing
@@ -252,25 +197,6 @@ public class RenderAbsorbPointer : RenderProxyBox
             }
 
             _absorbing = value;
-            if (_ignoringSemantics == null)
-            {
-                MarkNeedsSemanticsUpdate();
-            }
-        }
-    }
-
-    [Obsolete(IgnoringSemanticsDeprecation)]
-    public bool? IgnoringSemantics
-    {
-        get => _ignoringSemantics;
-        set
-        {
-            if (value == _ignoringSemantics)
-            {
-                return;
-            }
-
-            _ignoringSemantics = value;
             MarkNeedsSemanticsUpdate();
         }
     }
@@ -287,20 +213,10 @@ public class RenderAbsorbPointer : RenderProxyBox
             : base.HitTest(result, position);
     }
 
-    public override void VisitChildrenForSemantics(Action<RenderObject> visitor)
-    {
-        if (_ignoringSemantics ?? false)
-        {
-            return;
-        }
-
-        base.VisitChildrenForSemantics(visitor);
-    }
-
     protected override void DescribeSemanticsConfiguration(SemanticsConfiguration configuration)
     {
         base.DescribeSemanticsConfiguration(configuration);
-        configuration.IsBlockingUserActions = Absorbing && (_ignoringSemantics ?? true);
+        configuration.IsBlockingUserActions = Absorbing;
     }
 
     /// <inheritdoc />
@@ -308,10 +224,6 @@ public class RenderAbsorbPointer : RenderProxyBox
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("absorbing", Absorbing));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics",
-            _ignoringSemantics,
-            description: _ignoringSemantics is { } value ? $"implicitly {(value ? "true" : "false")}" : null));
     }
 }
 

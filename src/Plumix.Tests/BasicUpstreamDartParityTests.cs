@@ -1063,21 +1063,6 @@ public sealed class BasicUpstreamDartParityTests : UpstreamDartTestBase
             SemanticsMatchers.MatchesSemantics(label: "3", hasTapAction: true));
     }
 
-    [Fact(DisplayName = "IgnorePointer semantics drops semantics when its ignoringSemantics is true")]
-    public void DropsSemanticsWhenItsIgnoringSemanticsIsTrue()
-    {
-        using FrameworkDartTester tester = CreateTester();
-        var semantics = new SemanticsTester(tester);
-        var key = new UniqueKey();
-        tester.PumpWidget(new Directionality(
-            textDirection: TextDirection.Ltr,
-            child: new IgnorePointer(
-                ignoringSemantics: true,
-                child: new TestButton(key: key, onPressed: () => { }, child: new Text("button")))));
-        Assert.False(semantics.IncludesNodeWith(label: "button"));
-        semantics.Dispose();
-    }
-
     [Fact(DisplayName = "IgnorePointer semantics ignores user interactions")]
     public void IgnoresUserInteractions()
     {

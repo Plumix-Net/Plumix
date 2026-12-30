@@ -34,7 +34,8 @@ public class RawDialogRoute<T> : PopupRoute
         Offset? anchorPoint = null,
         TraversalEdgeBehavior? traversalEdgeBehavior = null,
         TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null,
-        bool fullscreenDialog = false) : base(settings, requestFocus: requestFocus)
+        bool fullscreenDialog = false,
+        RouteBarrierBuilder? barrierBuilder = null) : base(settings, requestFocus: requestFocus)
     {
         _pageBuilder = pageBuilder ?? throw new ArgumentNullException(nameof(pageBuilder));
         _barrierDismissible = barrierDismissible;
@@ -48,7 +49,11 @@ public class RawDialogRoute<T> : PopupRoute
         TraversalEdgeBehavior = traversalEdgeBehavior;
         DirectionalTraversalEdgeBehavior = directionalTraversalEdgeBehavior;
         FullscreenDialog = fullscreenDialog;
+        BarrierBuilder = barrierBuilder;
     }
+
+    /// <summary>Wraps or replaces the modal barrier painted behind the dialog.</summary>
+    public RouteBarrierBuilder? BarrierBuilder { get; }
 
     /// <summary>The anchor used to select a sub-screen when a display feature splits the screen.</summary>
     public Offset? AnchorPoint { get; }
@@ -94,7 +99,58 @@ public class RawDialogRoute<T> : PopupRoute
         return _transitionBuilder(context, animation, secondaryAnimation, child);
     }
 
+    public override Widget BuildModalBarrier()
+    {
+        Widget barrier = base.BuildModalBarrier();
+        if (BarrierBuilder is not { } barrierBuilder)
+        {
+            return barrier;
+        }
+
+        return new Builder(context => barrierBuilder(
+            context,
+            new RouteBarrierDetails(
+                animation: Animation,
+                barrierDismissible: BarrierDismissible,
+                barrierColor: BarrierColor,
+                barrierLabel: BarrierLabel),
+            barrier));
+    }
 }
+
+/// <summary>Details about the modal barrier of a route, passed to a <see cref="RouteBarrierBuilder"/>.</summary>
+public class RouteBarrierDetails
+{
+    public RouteBarrierDetails(
+        Animation<double> animation,
+        bool barrierDismissible,
+        Color? barrierColor = null,
+        string? barrierLabel = null)
+    {
+        Animation = animation ?? throw new ArgumentNullException(nameof(animation));
+        BarrierDismissible = barrierDismissible;
+        BarrierColor = barrierColor;
+        BarrierLabel = barrierLabel;
+    }
+
+    /// <summary>The primary animation of the route.</summary>
+    public Animation<double> Animation { get; }
+
+    /// <summary>The color of the barrier once the route is fully shown.</summary>
+    public Color? BarrierColor { get; }
+
+    /// <summary>The semantic label of the barrier.</summary>
+    public string? BarrierLabel { get; }
+
+    /// <summary>Whether tapping the barrier dismisses the route.</summary>
+    public bool BarrierDismissible { get; }
+}
+
+/// <summary>
+/// Builds the modal barrier of a dialog route. <paramref name="barrier"/> is the default barrier, which the
+/// builder may wrap or replace.
+/// </summary>
+public delegate Widget RouteBarrierBuilder(BuildContext context, RouteBarrierDetails details, Widget barrier);
 
 /// <summary>Dart's free function `showGeneralDialog`.</summary>
 public static class GeneralDialogs
@@ -111,7 +167,8 @@ public static class GeneralDialogs
         bool fullscreenDialog = false,
         RouteSettings? routeSettings = null,
         Offset? anchorPoint = null,
-        bool? requestFocus = null)
+        bool? requestFocus = null,
+        RouteBarrierBuilder? barrierBuilder = null)
     {
         if (barrierDismissible && barrierLabel is null)
         {
@@ -129,7 +186,8 @@ public static class GeneralDialogs
             settings: routeSettings,
             requestFocus: requestFocus,
             anchorPoint: anchorPoint,
-            fullscreenDialog: fullscreenDialog);
+            fullscreenDialog: fullscreenDialog,
+            barrierBuilder: barrierBuilder);
         Navigator.Of(context, rootNavigator: useRootNavigator).Push(route);
         return route.Popped;
     }

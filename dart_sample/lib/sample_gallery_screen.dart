@@ -803,7 +803,7 @@ class SampleGalleryScreen extends StatelessWidget {
     SampleRouteDefinition(
       routeName: SampleRoutes.windowing,
       title: 'Windowing',
-      subtitle: 'regular + dialog windows through WindowRegistry',
+      subtitle: 'native windows through WindowController + ViewAnchor',
       builder: () => const WindowingDemoPage(),
     ),
     SampleRouteDefinition(

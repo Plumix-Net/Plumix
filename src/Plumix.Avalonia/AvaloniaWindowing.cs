@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Plumix.Foundation;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -27,8 +28,8 @@ namespace Plumix;
 /// </para>
 /// <para>
 /// A user close calls the delegate's <c>OnWindowCloseRequested</c> instead of closing; destroying the
-/// window removes its view and calls <c>OnWindowDestroyed</c>. Satellite windows are not implemented, as
-/// on every Flutter platform.
+/// window notifies the listeners, removes its view and calls <c>OnWindowDestroyed</c>. Satellite windows
+/// follow the Win32 owner, the only one of Flutter's that implements them.
 /// </para>
 /// </remarks>
 // The core's windowing API finds the desktop owner through this hook, installed when the host
@@ -51,14 +52,14 @@ public sealed class AvaloniaWindowingOwner : WindowingOwner
         }
     }
 
-    public override RegularWindowController CreateRegularWindowController(
-        RegularWindowControllerDelegate @delegate,
+    public override WindowController CreateWindowController(
+        WindowControllerDelegate @delegate,
         bool resizable,
         Size? size = null,
         BoxConstraints? constraints = null,
         string? title = null)
     {
-        return new AvaloniaRegularWindowController(@delegate, resizable, size, constraints, title);
+        return new AvaloniaWindowController(@delegate, resizable, size, constraints, title);
     }
 
     public override DialogWindowController CreateDialogWindowController(
@@ -102,7 +103,15 @@ public sealed class AvaloniaWindowingOwner : WindowingOwner
         BoxConstraints? constraints = null,
         string? title = null)
     {
-        throw new NotImplementedException("Satellite windows are not yet implemented on Avalonia.");
+        return new AvaloniaSatelliteWindowController(
+            @delegate,
+            parent,
+            initialPositioner,
+            resizable,
+            initialAnchorRect,
+            size,
+            constraints,
+            title);
     }
 
     /// <summary>The Avalonia window that shows <paramref name="controller"/>'s view, if this owner made it.</summary>
@@ -250,6 +259,7 @@ internal sealed class AvaloniaNativeWindow
     private readonly Action _onDestroyed;
     private bool _destroying;
     private bool _shown;
+    private Window? _owner;
 
     public AvaloniaNativeWindow(
         bool sizedToContent,
@@ -311,10 +321,11 @@ internal sealed class AvaloniaNativeWindow
     /// </summary>
     public void Show(Window? owner, bool modal, bool showActivated = true)
     {
+        _owner = owner;
         Window.ShowActivated = showActivated;
         if (!Host.IsSizedToContent)
         {
-            ShowNow(owner, modal);
+            ShowNow(modal);
             return;
         }
 
@@ -323,7 +334,7 @@ internal sealed class AvaloniaNativeWindow
         void OnFirstFrame(Size _)
         {
             Host.ContentSizeRendered -= OnFirstFrame;
-            ShowNow(owner, modal);
+            ShowNow(modal);
         }
     }
 
@@ -369,7 +380,23 @@ internal sealed class AvaloniaNativeWindow
         }
     }
 
-    private void ShowNow(Window? owner, bool modal)
+    /// <summary>Moves the window to another owner, keeping its place on the screen.</summary>
+    /// <remarks>Avalonia sets a window's owner only when it is shown, so a shown window is shown again.</remarks>
+    public void Reparent(Window owner)
+    {
+        _owner = owner;
+        if (!_shown)
+        {
+            return;
+        }
+
+        PixelPoint position = Window.Position;
+        Window.Hide();
+        Window.Show(owner);
+        Window.Position = position;
+    }
+
+    private void ShowNow(bool modal)
     {
         if (IsDestroyed || _destroying || _shown)
         {
@@ -377,6 +404,7 @@ internal sealed class AvaloniaNativeWindow
         }
 
         _shown = true;
+        Window? owner = _owner;
         if (owner is not null && modal)
         {
             _ = Window.ShowDialog(owner);
@@ -419,19 +447,20 @@ internal sealed class AvaloniaNativeWindow
         }
 
         IsDestroyed = true;
+        _notifyListeners();
         PlatformDispatcher.Instance.RemoveView(Host.RootFlutterView);
         _onDestroyed();
     }
 }
 
-/// <summary>The owner's <see cref="RegularWindowController"/>.</summary>
-internal sealed class AvaloniaRegularWindowController : RegularWindowController, IAvaloniaWindowController
+/// <summary>The owner's <see cref="WindowController"/>.</summary>
+internal sealed class AvaloniaWindowController : WindowController, IAvaloniaWindowController
 {
-    private readonly RegularWindowControllerDelegate _delegate;
+    private readonly WindowControllerDelegate _delegate;
     private readonly AvaloniaNativeWindow _native;
 
-    public AvaloniaRegularWindowController(
-        RegularWindowControllerDelegate @delegate,
+    public AvaloniaWindowController(
+        WindowControllerDelegate @delegate,
         bool resizable,
         Size? size,
         BoxConstraints? constraints,
@@ -546,6 +575,8 @@ internal sealed class AvaloniaRegularWindowController : RegularWindowController,
         _native.ThrowIfDestroyed();
         _native.Window.WindowState = fullscreen ? WindowState.FullScreen : WindowState.Normal;
     }
+
+    public override bool IsDestroyed => _native.IsDestroyed;
 
     public override void Destroy() => _native.Destroy();
 
@@ -687,7 +718,52 @@ internal sealed class AvaloniaDialogWindowController : DialogWindowController, I
         _native.Window.WindowState = minimized ? WindowState.Minimized : WindowState.Normal;
     }
 
+    public override bool IsDestroyed => _native.IsDestroyed;
+
     public override void Destroy() => _native.Destroy();
+}
+
+/// <summary>The Win32 owner's answer to the engine's window position query.</summary>
+internal static class AvaloniaWindowPlacement
+{
+    /// <summary>
+    /// Places a window of the logical <paramref name="childSize"/>: the anchor rectangle and the offset
+    /// scaled to physical pixels, relative to the parent's client area, inside the parent screen's working
+    /// area. A <see langword="null"/> <paramref name="anchorRect"/> anchors to the parent as a whole.
+    /// </summary>
+    public static Rect Place(Window parent, Rect? anchorRect, WindowPositioner positioner, Size childSize)
+    {
+        double ratio = parent.RenderScaling;
+        PixelPoint parentOrigin = parent.PointToScreen(new Offset(0, 0).ToAvalonia());
+        Size parentClient = parent.ClientSize.ToPlumix();
+        var parentRect = Rect.FromLTWH(
+            parentOrigin.X,
+            parentOrigin.Y,
+            parentClient.Width * ratio,
+            parentClient.Height * ratio);
+        Screen? screen = parent.Screens.ScreenFromWindow(parent);
+        Rect displayRect = screen is null
+            ? Rect.FromLTWH(-1e9, -1e9, 2e9, 2e9)
+            : Rect.FromLTWH(
+                screen.WorkingArea.X,
+                screen.WorkingArea.Y,
+                screen.WorkingArea.Width,
+                screen.WorkingArea.Height);
+        Rect physicalAnchor = anchorRect is { } anchor
+            ? Rect.FromLTWH(
+                parentRect.Left + anchor.Left * ratio,
+                parentRect.Top + anchor.Top * ratio,
+                anchor.Width * ratio,
+                anchor.Height * ratio)
+            : parentRect;
+        return positioner
+            .CopyWith(offset: new Offset(positioner.Offset.Dx * ratio, positioner.Offset.Dy * ratio))
+            .PlaceWindow(
+                childSize: new Size(childSize.Width * ratio, childSize.Height * ratio),
+                anchorRect: physicalAnchor,
+                parentRect: parentRect,
+                displayRect: displayRect);
+    }
 }
 
 /// <summary>
@@ -772,36 +848,7 @@ internal sealed class AvaloniaAnchoredWindow
             return;
         }
 
-        double ratio = _parentWindow.RenderScaling;
-        PixelPoint parentOrigin = _parentWindow.PointToScreen(new Offset(0, 0).ToAvalonia());
-        Size parentClient = _parentWindow.ClientSize.ToPlumix();
-        var parentRect = Rect.FromLTWH(
-            parentOrigin.X,
-            parentOrigin.Y,
-            parentClient.Width * ratio,
-            parentClient.Height * ratio);
-        Screen? screen = _parentWindow.Screens.ScreenFromWindow(_parentWindow);
-        Rect displayRect = screen is null
-            ? Rect.FromLTWH(-1e9, -1e9, 2e9, 2e9)
-            : Rect.FromLTWH(
-                screen.WorkingArea.X,
-                screen.WorkingArea.Y,
-                screen.WorkingArea.Width,
-                screen.WorkingArea.Height);
-        var anchorRect = Rect.FromLTWH(
-            parentRect.Left + _anchorRect.Left * ratio,
-            parentRect.Top + _anchorRect.Top * ratio,
-            _anchorRect.Width * ratio,
-            _anchorRect.Height * ratio);
-        WindowPositioner positioner = _positioner.CopyWith(
-            offset: new Offset(_positioner.Offset.Dx * ratio, _positioner.Offset.Dy * ratio));
-        Size childClient = _native.ContentSize;
-        var childSize = new Size(childClient.Width * ratio, childClient.Height * ratio);
-        Rect placed = positioner.PlaceWindow(
-            childSize: childSize,
-            anchorRect: anchorRect,
-            parentRect: parentRect,
-            displayRect: displayRect);
+        Rect placed = AvaloniaWindowPlacement.Place(_parentWindow, _anchorRect, _positioner, _native.ContentSize);
         _native.Window.Position = new PixelPoint((int)placed.Left, (int)placed.Top);
     }
 
@@ -873,6 +920,8 @@ internal sealed class AvaloniaTooltipWindowController : TooltipWindowController,
         _native.ThrowIfDestroyed();
         _anchored.UpdatePosition(anchorRect, positioner);
     }
+
+    public override bool IsDestroyed => _native.IsDestroyed;
 
     public override void Destroy() => _native.Destroy();
 }
@@ -947,5 +996,239 @@ internal sealed class AvaloniaPopupWindowController : PopupWindowController, IAv
         _anchored.UpdatePosition(anchorRect, positioner);
     }
 
+    public override bool IsDestroyed => _native.IsDestroyed;
+
     public override void Destroy() => _native.Destroy();
+}
+
+/// <summary>The owner's <see cref="SatelliteWindowController"/>, after Win32's <c>HostWindowSatellite</c>.</summary>
+/// <remarks>
+/// The positioner runs once, before the window is first shown; afterwards the satellite keeps its offset
+/// from the parent when that moves, and the user can drag it to another one.
+/// </remarks>
+internal sealed class AvaloniaSatelliteWindowController : SatelliteWindowController, IAvaloniaWindowController
+{
+    private readonly SatelliteWindowControllerDelegate _delegate;
+    private readonly AvaloniaNativeWindow _native;
+    private BaseWindowController _parent;
+    private Window _parentWindow;
+    private Offset? _parentOffset;
+    private bool _followingParent;
+
+    public AvaloniaSatelliteWindowController(
+        SatelliteWindowControllerDelegate @delegate,
+        BaseWindowController parent,
+        WindowPositioner initialPositioner,
+        bool resizable,
+        Rect? initialAnchorRect,
+        Size? size,
+        BoxConstraints? constraints,
+        string? title)
+    {
+        _delegate = @delegate;
+        _parent = parent;
+        _parentWindow = AvaloniaWindowingOwner.WindowOf(parent)
+                        ?? throw new InvalidOperationException("Failed to find satellite parent window");
+        _native = new AvaloniaNativeWindow(
+            sizedToContent: size is null,
+            notifyListeners: NotifyListeners,
+            onCloseRequested: () => _delegate.OnWindowCloseRequested(this),
+            onDestroyed: HandleDestroyed);
+        RootView = _native.Host.RootFlutterView;
+        Window window = _native.Window;
+        window.CanResize = resizable;
+        window.CanMinimize = false;
+        window.CanMaximize = resizable;
+        window.ShowInTaskbar = false;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Title = title ?? "Satellite window";
+        if (constraints is { } value)
+        {
+            _native.SetConstraints(value);
+        }
+
+        if (size is { } initialSize)
+        {
+            _native.SetSize(initialSize);
+            PlaceInitially(initialSize);
+        }
+        else
+        {
+            _native.Host.ContentSizeRendered += OnFirstFrame;
+        }
+
+        window.PositionChanged += HandlePositionChanged;
+        _parentWindow.PositionChanged += HandleParentMoved;
+        _native.Show(owner: _parentWindow, modal: false);
+
+        void OnFirstFrame(Size content)
+        {
+            _native.Host.ContentSizeRendered -= OnFirstFrame;
+            PlaceInitially(content);
+        }
+
+        void PlaceInitially(Size content)
+        {
+            Rect placed = AvaloniaWindowPlacement.Place(
+                _parentWindow,
+                initialAnchorRect,
+                initialPositioner,
+                content);
+            window.Position = new PixelPoint((int)placed.Left, (int)placed.Top);
+            UpdateParentOffset();
+        }
+    }
+
+    public Window NativeWindow => _native.Window;
+
+    public override BaseWindowController Parent => _parent;
+
+    public override bool IsDestroyed => _native.IsDestroyed;
+
+    public override Size ContentSize
+    {
+        get
+        {
+            _native.ThrowIfDestroyed();
+            return _native.ContentSize;
+        }
+    }
+
+    public override string Title
+    {
+        get
+        {
+            _native.ThrowIfDestroyed();
+            return _native.Window.Title ?? string.Empty;
+        }
+    }
+
+    public override bool IsActivated
+    {
+        get
+        {
+            _native.ThrowIfDestroyed();
+            return _native.Window.IsActive;
+        }
+    }
+
+    public override void SetParent(BaseWindowController parent)
+    {
+        _native.ThrowIfDestroyed();
+        if (Constants.KDebugMode && ReferenceEquals(parent, this))
+        {
+            throw new AssertionError("A satellite cannot specify itself as a parent");
+        }
+
+        if (ReferenceEquals(parent, _parent))
+        {
+            return;
+        }
+
+        Window parentWindow = AvaloniaWindowingOwner.WindowOf(parent)
+                              ?? throw new InvalidOperationException("Failed to find satellite parent window");
+        for (WindowBase? ancestor = parentWindow; ancestor is not null; ancestor = ancestor.Owner)
+        {
+            if (ReferenceEquals(ancestor, _native.Window))
+            {
+                throw new InvalidOperationException(
+                    "Refusing to anchor a satellite window to itself or to one of its own satellites.");
+            }
+        }
+
+        _parent = parent;
+        _parentWindow.PositionChanged -= HandleParentMoved;
+        _parentWindow = parentWindow;
+        _parentWindow.PositionChanged += HandleParentMoved;
+        _native.Reparent(parentWindow);
+        // Measured against the new parent, so that reparenting does not move the satellite.
+        UpdateParentOffset();
+        NotifyListeners();
+    }
+
+    public override void SetSize(Size size)
+    {
+        _native.ThrowIfDestroyed();
+        _native.SetSize(size);
+    }
+
+    public override void SetConstraints(BoxConstraints constraints)
+    {
+        _native.ThrowIfDestroyed();
+        _native.SetConstraints(constraints);
+        NotifyListeners();
+    }
+
+    public override void SetTitle(string title)
+    {
+        _native.ThrowIfDestroyed();
+        _native.Window.Title = title;
+        NotifyListeners();
+    }
+
+    public override void Activate()
+    {
+        _native.ThrowIfDestroyed();
+        _native.Window.Activate();
+    }
+
+    public override void Destroy() => _native.Destroy();
+
+    private void HandleDestroyed()
+    {
+        _parentWindow.PositionChanged -= HandleParentMoved;
+        _delegate.OnWindowDestroyed();
+    }
+
+    private void HandlePositionChanged(object? sender, PixelPointEventArgs e)
+    {
+        if (!_followingParent)
+        {
+            UpdateParentOffset();
+        }
+    }
+
+    private void HandleParentMoved(object? sender, PixelPointEventArgs e)
+    {
+        // A minimized window's client area has no meaningful position.
+        if (_native.IsDestroyed
+            || _parentOffset is not { } offset
+            || _parentWindow.WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        PixelPoint origin = _parentWindow.PointToScreen(new Offset(0, 0).ToAvalonia());
+        double ratio = _parentWindow.RenderScaling;
+        var target = new PixelPoint(
+            origin.X + (int)Math.Round(offset.Dx * ratio),
+            origin.Y + (int)Math.Round(offset.Dy * ratio));
+        if (target == _native.Window.Position)
+        {
+            return;
+        }
+
+        _followingParent = true;
+        try
+        {
+            _native.Window.Position = target;
+        }
+        finally
+        {
+            _followingParent = false;
+        }
+    }
+
+    private void UpdateParentOffset()
+    {
+        if (_native.IsDestroyed || _parentWindow.WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        PixelPoint origin = _parentWindow.PointToScreen(new Offset(0, 0).ToAvalonia());
+        PixelPoint position = _native.Window.Position;
+        double ratio = _parentWindow.RenderScaling;
+        _parentOffset = new Offset((position.X - origin.X) / ratio, (position.Y - origin.Y) / ratio);
+    }
 }

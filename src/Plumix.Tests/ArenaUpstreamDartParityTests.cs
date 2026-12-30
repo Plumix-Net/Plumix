@@ -17,6 +17,36 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ArenaUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Fact(DisplayName = "Eager winner should be cleared when it rejects while the arena is still open")]
+    public void EagerWinnerIsClearedWhenItRejectsWhileTheArenaIsOpen()
+    {
+        var arena = new GestureArenaManager();
+        var memberA = new TestGestureArenaMember();
+        var memberB = new TestGestureArenaMember();
+        var memberC = new TestGestureArenaMember();
+
+        GestureArenaEntry entryA = arena.Add(PrimaryKey, memberA);
+        arena.Add(PrimaryKey, memberB);
+        arena.Add(PrimaryKey, memberC);
+
+        // A becomes the eager winner of the open arena, then withdraws.
+        entryA.Resolve(GestureDisposition.Accepted);
+        Assert.False(memberA.AcceptRan);
+        entryA.Resolve(GestureDisposition.Rejected);
+        Assert.True(memberA.RejectRan);
+
+        arena.Close(PrimaryKey);
+        Assert.False(memberA.AcceptRan);
+        Assert.False(memberB.RejectRan);
+        Assert.False(memberC.RejectRan);
+
+        arena.Sweep(PrimaryKey);
+        Assert.True(memberB.AcceptRan);
+        Assert.False(memberB.RejectRan);
+        Assert.True(memberC.RejectRan);
+        Assert.False(memberC.AcceptRan);
+    }
+
     private const int PrimaryKey = 4;
 
     [Fact(DisplayName = "Should win on release after hold sweep release")]

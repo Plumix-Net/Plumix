@@ -10,9 +10,9 @@ Use this block as the fastest machine-readable status summary.
 framework_plan_version: 2
 last_updated: 2026-12-30
 north_star: "Flutter-like widget/rendering framework in C# with thin hosts: Impeller on Android/iOS, Avalonia on desktop/browser."
-current_phase: "Stable release 3.47.0.5 / material 1.14.0 / cupertino 1.1.8; next is the following upstream pin and host work (docs/ai/BACKLOG.md)."
+current_phase: "Port of Flutter 3.50.4 complete, release 3.50.4 / material 1.14.0.1 / cupertino 1.1.8.1 pending; next is host work (docs/ai/BACKLOG.md)."
 latest_release: "3.47.0.5 / material 1.14.0 / cupertino 1.1.8 (2026-12-30); versions follow upstream (docs/VERSIONING.md)"
-flutter_pin: "3.47.0 (4cf24164269); material_ui 1.14.0; cupertino_ui 1.1.8 — see AGENTS.md"
+flutter_pin: "3.50.4 (fd84ba6db81); material_ui 1.14.0; cupertino_ui 1.1.8 — see AGENTS.md"
 open_work: "docs/ai/BACKLOG.md (control-level and host-level gaps), docs/ai/DIVERGENCES.md"
 status:
   widget_element_state_lifecycle: done
@@ -75,6 +75,9 @@ file is a strict port and every Material `.Adaptive` factory composes its Cupert
 `done` (2026-12-23): the public API was frozen and `Plumix 3.47.0`, `Plumix.Material 1.11.1` and
 `Plumix.Cupertino 1.1.7` shipped without `-preview`. A fourth-segment release only fixes; a `Breaking:` entry waits
 for the next upstream pin. Release gates: `docs/VERSIONING.md`.
+
+The Flutter pin moved to 3.50.4 on 2026-12-30: every framework, embedding and web-semantics change since 3.47.0 is
+ported or listed in `docs/ai/DIVERGENCES.md`.
 
 ## Backlog Candidates
 

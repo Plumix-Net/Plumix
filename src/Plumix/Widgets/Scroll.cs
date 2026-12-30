@@ -865,29 +865,21 @@ public class SliverIgnorePointer : SingleChildRenderObjectWidget
     public SliverIgnorePointer(
         Widget? sliver = null,
         bool ignoring = true,
-        bool? ignoringSemantics = null,
         Key? key = null) : base(sliver, key)
     {
         Ignoring = ignoring;
-        IgnoringSemantics = ignoringSemantics;
     }
 
     public bool Ignoring { get; }
 
-    public bool? IgnoringSemantics { get; }
-
     public override RenderObject CreateRenderObject(BuildContext context)
     {
-        return new RenderSliverIgnorePointer(
-            ignoring: Ignoring,
-            ignoringSemantics: IgnoringSemantics);
+        return new RenderSliverIgnorePointer(ignoring: Ignoring);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var ignorePointer = (RenderSliverIgnorePointer)renderObject;
-        ignorePointer.Ignoring = Ignoring;
-        ignorePointer.IgnoringSemantics = IgnoringSemantics;
+        ((RenderSliverIgnorePointer)renderObject).Ignoring = Ignoring;
     }
 
     /// <inheritdoc />
@@ -895,8 +887,6 @@ public class SliverIgnorePointer : SingleChildRenderObjectWidget
     {
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", Ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics", IgnoringSemantics, defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 

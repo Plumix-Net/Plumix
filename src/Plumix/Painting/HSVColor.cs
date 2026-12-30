@@ -117,7 +117,7 @@ public sealed record HSVColor
 
         return new HSVColor(
             Math.Clamp(LerpDouble(a.Alpha, b.Alpha, t), 0.0, 1.0),
-            PositiveModulo(LerpDouble(a.Hue, b.Hue, t), 360.0),
+            LerpHue(a.Hue, b.Hue, t),
             Math.Clamp(LerpDouble(a.Saturation, b.Saturation, t), 0.0, 1.0),
             Math.Clamp(LerpDouble(a.Value, b.Value, t), 0.0, 1.0));
     }
@@ -161,5 +161,26 @@ public sealed record HSVColor
 
     private static double LerpDouble(double a, double b, double t) => a + ((b - a) * t);
 
-    private static double PositiveModulo(double value, double modulus) => ((value % modulus) + modulus) % modulus;
+    // Dart's `_lerpHue`: the hue travels along the shortest arc of the color wheel.
+    internal static double LerpHue(double a, double b, double t)
+    {
+        double delta = b - a;
+        if (delta > 180.0)
+        {
+            delta -= 360.0;
+        }
+        else if (delta < -180.0)
+        {
+            delta += 360.0;
+        }
+
+        return PositiveModulo(a + (delta * t), 360.0);
+    }
+
+    // Dart's `%`: the modulus is added only to a negative remainder, which keeps the others exact.
+    private static double PositiveModulo(double value, double modulus)
+    {
+        double remainder = value % modulus;
+        return remainder < 0.0 ? remainder + modulus : remainder;
+    }
 }

@@ -1770,43 +1770,29 @@ public class Wrap : MultiChildRenderObjectWidget
     }
 }
 
-// The widgets below still forward Dart's deprecated `ignoringSemantics` to their render objects.
-#pragma warning disable CS0618
-
 /// <summary>A widget that is invisible during hit testing.</summary>
 public class IgnorePointer : SingleChildRenderObjectWidget
 {
     public IgnorePointer(
         Widget? child = null,
         bool ignoring = true,
-        bool? ignoringSemantics = null,
         Key? key = null) : base(child, key)
     {
         Ignoring = ignoring;
-        IgnoringSemantics = ignoringSemantics;
     }
 
     /// <summary>Whether this widget is ignored during hit testing.</summary>
     public bool Ignoring { get; }
 
-    /// <summary>Deprecated in Flutter: whether the semantics of this widget are ignored.</summary>
-    [Obsolete(
-        "Use ExcludeSemantics or create a custom ignore pointer widget instead. "
-        + "This feature was deprecated after v3.8.0-12.0.pre.")]
-    public bool? IgnoringSemantics { get; }
-
     public override RenderObject CreateRenderObject(BuildContext context)
     {
         return new RenderIgnorePointer(
-            ignoring: Ignoring,
-            ignoringSemantics: IgnoringSemantics);
+            ignoring: Ignoring);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var ignorePointer = (RenderIgnorePointer)renderObject;
-        ignorePointer.Ignoring = Ignoring;
-        ignorePointer.IgnoringSemantics = IgnoringSemantics;
+        ((RenderIgnorePointer)renderObject).Ignoring = Ignoring;
     }
 
     /// <inheritdoc />
@@ -1815,10 +1801,6 @@ public class IgnorePointer : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("ignoring", Ignoring));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics",
-            IgnoringSemantics,
-            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -1828,34 +1810,23 @@ public class AbsorbPointer : SingleChildRenderObjectWidget
     public AbsorbPointer(
         Widget? child = null,
         bool absorbing = true,
-        bool? ignoringSemantics = null,
         Key? key = null) : base(child, key)
     {
         Absorbing = absorbing;
-        IgnoringSemantics = ignoringSemantics;
     }
 
     /// <summary>Whether this widget absorbs pointers during hit testing.</summary>
     public bool Absorbing { get; }
 
-    /// <summary>Deprecated in Flutter: whether the semantics of this widget are ignored.</summary>
-    [Obsolete(
-        "Use ExcludeSemantics or create a custom absorb pointer widget instead. "
-        + "This feature was deprecated after v3.8.0-12.0.pre.")]
-    public bool? IgnoringSemantics { get; }
-
     public override RenderObject CreateRenderObject(BuildContext context)
     {
         return new RenderAbsorbPointer(
-            absorbing: Absorbing,
-            ignoringSemantics: IgnoringSemantics);
+            absorbing: Absorbing);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
     {
-        var absorbPointer = (RenderAbsorbPointer)renderObject;
-        absorbPointer.Absorbing = Absorbing;
-        absorbPointer.IgnoringSemantics = IgnoringSemantics;
+        ((RenderAbsorbPointer)renderObject).Absorbing = Absorbing;
     }
 
     /// <inheritdoc />
@@ -1864,10 +1835,6 @@ public class AbsorbPointer : SingleChildRenderObjectWidget
         ArgumentNullException.ThrowIfNull(properties);
         base.DebugFillProperties(properties);
         properties.Add(new DiagnosticsProperty<bool>("absorbing", Absorbing));
-        properties.Add(new DiagnosticsProperty<bool?>(
-            "ignoringSemantics",
-            IgnoringSemantics,
-            defaultValue: DiagnosticsDefaults.NullValue));
     }
 }
 
@@ -1914,5 +1881,3 @@ public class WidgetToRenderBoxAdapter : LeafRenderObjectWidget
         OnUnmount?.Invoke();
     }
 }
-
-#pragma warning restore CS0618

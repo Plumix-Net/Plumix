@@ -15,14 +15,11 @@ namespace Plumix.Tests;
 
 public sealed class AccessibilityEvaluationsDartParityTests : IDisposable
 {
-    private readonly bool _previousEnabled = Features.IsAccessibilityEvaluationsEnabled;
     private readonly FrameworkDartTester _tester = new(devicePixelRatio: 3.0);
     private readonly SemanticsHandle _handle;
 
     public AccessibilityEvaluationsDartParityTests()
     {
-        // setUpAll: debugEnabledFeatureFlags.add('accessibility_evaluations').
-        Features.IsAccessibilityEvaluationsEnabled = true;
         WidgetsBinding.Instance.DebugOverrideRootForTests(_tester.Root, _tester.Owner);
         _handle = _tester.EnsureSemantics();
     }
@@ -32,7 +29,6 @@ public sealed class AccessibilityEvaluationsDartParityTests : IDisposable
         _handle.Dispose();
         WidgetsBinding.Instance.DebugOverrideRootForTests(null, null);
         _tester.Dispose();
-        Features.IsAccessibilityEvaluationsEnabled = _previousEnabled;
     }
 
     private static Task<EvaluationResult> Evaluate(AccessibilityEvaluation evaluation) =>
@@ -408,19 +404,5 @@ public sealed class AccessibilityEvaluationsDartParityTests : IDisposable
         EvaluationResult result = await Evaluate(new TitleEvaluation());
 
         Assert.Contains(TitleReason, Assert.Single(result.Violations).Reason);
-    }
-
-    // ------------------------------------------------------------------ feature flag
-
-    [Fact]
-    public void Evaluate_ThrowsSynchronouslyWhenTheFeatureFlagIsOff()
-    {
-        Features.IsAccessibilityEvaluationsEnabled = false;
-
-        var exception = Assert.Throws<NotSupportedException>(() => TapTarget.Evaluate(WidgetsBinding.Instance));
-
-        Assert.StartsWith("Accessibility evaluations APIs are not enabled.\n\n", exception.Message);
-        Assert.EndsWith("2. Turn on the accessibility evaluations feature flag. (See flutter config --help)\n",
-            exception.Message);
     }
 }

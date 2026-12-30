@@ -510,7 +510,7 @@ public abstract class Route
                 $"This usually happens when the type provided to Navigator.{methodName}() "
                 + "is not a subtype of the type expected by the Route (e.g. DialogRoute<Null>), "
                 + "or when a generic type is explicitly provided to a route creation method "
-                + "(such as showDialog<T>()) but the popped value does not match this type."),
+                + "(such as showRawDialog<T>()) but the popped value does not match this type."),
             new DiagnosticsProperty<Route>("The route was", this),
             new DiagnosticsProperty<object>("The provided result was", result),
         ]);
@@ -1357,10 +1357,10 @@ public abstract class ModalRoute : TransitionRoute
     /// </summary>
     protected Animation<Color?> CreateBarrierColorAnimation(Color barrierColor)
     {
-        DebugAssertions.Assert(barrierColor != barrierColor.WithOpacity(0.0));
+        DebugAssertions.Assert(barrierColor != barrierColor.WithValues(alpha: 0.0));
         return Animation.Drive(
             new ColorTween(
-                begin: barrierColor.WithOpacity(0.0),
+                begin: barrierColor.WithValues(alpha: 0.0),
                 end: barrierColor).Chain(new CurveTween(curve: BarrierCurve)));
     }
 

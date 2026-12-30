@@ -251,7 +251,6 @@ internal sealed class HeroFlightManifest : IDisposable
     public HeroFlightManifest(
         HeroFlightDirection type,
         OverlayState overlay,
-        Size navigatorSize,
         PageRoute fromRoute,
         PageRoute toRoute,
         HeroState fromHero,
@@ -265,7 +264,6 @@ internal sealed class HeroFlightManifest : IDisposable
 
         Type = type;
         Overlay = overlay;
-        NavigatorSize = navigatorSize;
         FromRoute = fromRoute;
         ToRoute = toRoute;
         FromHero = fromHero;
@@ -279,8 +277,6 @@ internal sealed class HeroFlightManifest : IDisposable
     public HeroFlightDirection Type { get; }
 
     public OverlayState Overlay { get; }
-
-    public Size NavigatorSize { get; }
 
     public PageRoute FromRoute { get; }
 
@@ -651,14 +647,8 @@ internal sealed class HeroFlight : IDisposable
             builder: (BuildContext _, Widget? child) =>
             {
                 Rect rect = HeroRectTween.Evaluate(_proxyAnimation)!.Value;
-                Rendering.RelativeRect offsets = Rendering.RelativeRect.FromSize(
-                    rect,
-                    Manifest.NavigatorSize);
-                return new Positioned(
-                    top: offsets.Top,
-                    right: offsets.Right,
-                    bottom: offsets.Bottom,
-                    left: offsets.Left,
+                return Positioned.FromRect(
+                    rect: rect,
                     child: new IgnorePointer(
                         child: new FadeTransition(opacity: _heroOpacity, child: child)));
             });
@@ -871,16 +861,6 @@ public class HeroController : NavigatorObserver, IDisposable
             return;
         }
 
-        RenderObject? renderObject = navigator.Context.FindRenderObject();
-        if (renderObject is not RenderBox navigatorRenderObject)
-        {
-            DebugAssertions.Assert(false,
-                $"Navigator {navigator} has an invalid RenderObject type {renderObject?.GetType().Name}.");
-            return;
-        }
-
-        DebugAssertions.Assert(navigatorRenderObject.HasSize);
-
         BuildContext? fromSubtreeContext = from.SubtreeContext;
         Dictionary<object, HeroState> fromHeroes = fromSubtreeContext is { } fromContext
             ? Hero.AllHeroesFor(fromContext, isUserGestureTransition, navigator)
@@ -899,7 +879,6 @@ public class HeroController : NavigatorObserver, IDisposable
                 : new HeroFlightManifest(
                     type: flightType.Value,
                     overlay: overlay,
-                    navigatorSize: navigatorRenderObject.Size,
                     fromRoute: from,
                     toRoute: to,
                     fromHero: fromHero,

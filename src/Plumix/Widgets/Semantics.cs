@@ -112,6 +112,9 @@ public enum SemanticsRole
 
     /// <summary>A section with content that is relevant enough to be listed in a summary.</summary>
     Region,
+
+    /// <summary>An input that lets the user select a value from within a given range.</summary>
+    Slider,
 }
 
 /// <summary>

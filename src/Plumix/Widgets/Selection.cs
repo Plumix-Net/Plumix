@@ -136,22 +136,22 @@ public class SelectableRegion : StatefulWidget
         var items = new List<ContextMenuButtonItem>();
         if (canCopy)
         {
-            items.Add(new ContextMenuButtonItem(onCopy, ContextMenuButtonType.Copy));
+            items.Add(new ContextMenuButtonItem(onCopy, kind: ContextMenuButtonKind.Copy));
         }
 
         if (canShare && showShareBeforeSelectAll)
         {
-            items.Add(new ContextMenuButtonItem(onShare!, ContextMenuButtonType.Share));
+            items.Add(new ContextMenuButtonItem(onShare!, kind: ContextMenuButtonKind.Share));
         }
 
         if (canSelectAll)
         {
-            items.Add(new ContextMenuButtonItem(onSelectAll, ContextMenuButtonType.SelectAll));
+            items.Add(new ContextMenuButtonItem(onSelectAll, kind: ContextMenuButtonKind.SelectAll));
         }
 
         if (canShare && !showShareBeforeSelectAll)
         {
-            items.Add(new ContextMenuButtonItem(onShare!, ContextMenuButtonType.Share));
+            items.Add(new ContextMenuButtonItem(onShare!, kind: ContextMenuButtonKind.Share));
         }
 
         return items;
@@ -197,6 +197,9 @@ public class SelectableRegionState
     private Offset? _selectionEndPosition;
     private bool _scheduledSelectionStartEdgeUpdate;
     private bool _scheduledSelectionEndEdgeUpdate;
+    // Keeps the subtree alive when the web context menu wrapper is added or removed.
+    private readonly GlobalKey _selectionStatusScopeKey =
+        new LabeledGlobalKey<State>("selectionStatusScopeKey");
     private Offset _selectionStartHandleDragPosition;
     private Offset _selectionEndHandleDragPosition;
     private Orientation? _lastOrientation;
@@ -435,6 +438,11 @@ public class SelectableRegionState
     {
         _selectable?.RemoveListener(UpdateSelectionStatus);
         _selectable?.PushHandleLayers(null, null);
+        if (PlatformDefaults.IsWeb)
+        {
+            PlatformSelectableRegionContextMenu.Detach(_selectionDelegate);
+        }
+
         _selectionDelegate.Dispose();
         _selectionStatusNotifier.Dispose();
         // The magnifier is hidden explicitly so it cannot outlive the overlay entry.
@@ -1632,7 +1640,9 @@ public class SelectableRegionState
 
     private void HandleFocusChanged()
     {
-        if (!FocusNode.HasFocus && WebContextMenuEnabled)
+        // Detached whatever WebContextMenuEnabled says now: the browser menu may have been disabled after this
+        // delegate attached, and detaching a client that is not the active one does nothing.
+        if (!FocusNode.HasFocus && PlatformDefaults.IsWeb)
         {
             PlatformSelectableRegionContextMenu.Detach(_selectionDelegate);
         }
@@ -1647,7 +1657,7 @@ public class SelectableRegionState
             SetChangingThenFinalize();
         }
 
-        if (WebContextMenuEnabled)
+        if (FocusNode.HasFocus && WebContextMenuEnabled)
         {
             PlatformSelectableRegionContextMenu.Attach(_selectionDelegate);
         }
@@ -1660,7 +1670,8 @@ public class SelectableRegionState
         WidgetsDebug.DebugCheckHasOverlay(context);
         Widget result = new SelectableRegionSelectionStatusScope(
             _selectionStatusNotifier,
-            new SelectionContainer(_selectionDelegate, Current.Child, registrar: this));
+            new SelectionContainer(_selectionDelegate, Current.Child, registrar: this),
+            key: _selectionStatusScopeKey);
 
         if (WebContextMenuEnabled)
         {

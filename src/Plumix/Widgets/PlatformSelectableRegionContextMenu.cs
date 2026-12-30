@@ -28,8 +28,7 @@ public class PlatformSelectableRegionContextMenu : SingleChildRenderObjectWidget
     public static void Detach(SelectionContainerDelegate client)
     {
         CheckWeb();
-        // Deliberately retain the pinned source's asymmetric condition (same-client detach is a no-op).
-        if (!ReferenceEquals(_activeClient, client))
+        if (ReferenceEquals(_activeClient, client))
         {
             _activeClient = null;
         }
@@ -72,6 +71,16 @@ public class PlatformSelectableRegionContextMenu : SingleChildRenderObjectWidget
         if (!PlatformDefaults.IsWeb)
         {
             throw new NotImplementedException("Native selection context menus are only supported on the web.");
+        }
+    }
+
+    /// <summary>Dart's <c>debugActiveClient</c>.</summary>
+    internal static SelectionContainerDelegate? DebugActiveClient
+    {
+        get
+        {
+            CheckWeb();
+            return _activeClient;
         }
     }
 

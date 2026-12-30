@@ -608,8 +608,10 @@ internal sealed class DragAvatar<T> : DragAvatar
             listsMatch = ReferenceEquals(targets[index], _enteredTargets[index]);
         }
 
-        // If everything's the same, report moves, and bail early.
-        if (listsMatch)
+        // If everything's the same, report moves, and bail early. A prefix match is only enough once a target has
+        // accepted the drag: the targets below it are ignored on purpose. While nothing has accepted, every hit
+        // target is entered, so a longer list means that a new (lower) one has appeared under the pointer.
+        if (listsMatch && (_activeTarget is not null || targets.Count == _enteredTargets.Count))
         {
             foreach (IDragTargetState target in _enteredTargets)
             {

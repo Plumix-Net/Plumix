@@ -210,6 +210,7 @@ public static class WebSemantics
             SemanticsRole.Form => WebSemanticsRole.Form,
             SemanticsRole.LoadingSpinner => WebSemanticsRole.LoadingSpinner,
             SemanticsRole.ProgressBar => WebSemanticsRole.ProgressBar,
+            SemanticsRole.Slider => WebSemanticsRole.Incrementable,
             _ => null,
         };
         if (fromRole is { } role)
@@ -379,6 +380,10 @@ public static class WebSemantics
                     text = label;
                     textAsSpan = true;
                 }
+                else if (!node.HasAction(SemanticsActions.Tap) && HasMenuAncestor(node))
+                {
+                    ariaRole = "none";
+                }
 
                 break;
             case WebSemanticsRole.Route:
@@ -387,6 +392,10 @@ public static class WebSemantics
                 if (node.HasFlag(SemanticsFlags.NamesRoute))
                 {
                     attributes["aria-label"] = node.Label;
+                    if (role == WebSemanticsRole.Route && node.Label.Trim().Length > 0)
+                    {
+                        ariaRole = "region";
+                    }
                 }
 
                 if (role != WebSemanticsRole.Route)
@@ -426,6 +435,10 @@ public static class WebSemantics
                 break;
             case WebSemanticsRole.LoadingSpinner:
                 break;
+            case WebSemanticsRole.Scrollable when label is null && HasMenuAncestor(node):
+                // Between a menu and its items a scrollable's group would be one more element to step into.
+                ariaRole = "none";
+                break;
             default:
                 if (label is not null)
                 {
@@ -444,6 +457,30 @@ public static class WebSemantics
                 }
 
                 break;
+        }
+
+        // A node assistive technologies must not focus: no label, and hidden when it has no children to reach.
+        bool focusBlocked = node.HasFlag(SemanticsFlags.IsAccessibilityFocusBlocked);
+        if (focusBlocked)
+        {
+            if (role == WebSemanticsRole.Generic)
+            {
+                ariaRole = node.HasChildren ? "none" : null;
+            }
+
+            if (role is not (WebSemanticsRole.Route or WebSemanticsRole.Dialog or WebSemanticsRole.AlertDialog
+                or WebSemanticsRole.TextField))
+            {
+                attributes.Remove("aria-label");
+                label = null;
+                text = null;
+                textAsSpan = false;
+            }
+
+            if (!node.HasChildren)
+            {
+                attributes["aria-hidden"] = "true";
+            }
         }
 
         if (ariaRole is not null)
@@ -532,7 +569,8 @@ public static class WebSemantics
             attributes["flt-tappable"] = string.Empty;
         }
 
-        bool focusable = node.HasFlag(SemanticsFlags.IsFocusable) && role != WebSemanticsRole.Incrementable;
+        bool focusable = node.HasFlag(SemanticsFlags.IsFocusable) && !focusBlocked
+            && role != WebSemanticsRole.Incrementable;
         bool focused = focusable && node.IsFocused && enabled;
         return new WebSemanticsElement(
             role,
@@ -730,6 +768,20 @@ public static class WebSemantics
         writer.WriteEndObject();
 
         static double Finite(double? value) => value is { } number && double.IsFinite(number) ? number : 0;
+    }
+
+    // SemanticRole.hasMenuAncestor.
+    private static bool HasMenuAncestor(AccessibilityNode node)
+    {
+        for (AccessibilityNode? current = node.Parent; current is not null; current = current.Parent)
+        {
+            if (RoleOf(current) is WebSemanticsRole.Menu or WebSemanticsRole.MenuBar)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsHeading(AccessibilityNode node) =>

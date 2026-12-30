@@ -7,6 +7,18 @@ namespace Plumix.Widgets;
 // Dart parity source:
 // flutter/packages/flutter/lib/src/widgets/fade_in_image.dart
 
+/// <summary>How a <see cref="FadeInImage"/> replaces its placeholder with the loaded image.</summary>
+public enum FadeInImageTransition
+{
+    /// <summary>The placeholder fades out, and only then does the image fade in.</summary>
+    Sequential,
+
+    /// <summary>
+    /// The image fades in over the placeholder, which stays opaque and is removed once the image is shown.
+    /// </summary>
+    FadeInOver,
+}
+
 public class FadeInImage : StatefulWidget
 {
     private static readonly Animation<double> OpaqueAnimation = new ConstantDoubleAnimation(1.0);
@@ -35,8 +47,13 @@ public class FadeInImage : StatefulWidget
         AlignmentGeometry alignment = default,
         ImageRepeat repeat = ImageRepeat.NoRepeat,
         bool matchTextDirection = false,
+        FadeInImageTransition transition = FadeInImageTransition.Sequential,
         Key? key = null) : base(key)
     {
+        DebugAssertions.Assert(
+            transition != FadeInImageTransition.FadeInOver || (fadeOutDuration is null && fadeOutCurve is null),
+            "fadeOutDuration and fadeOutCurve must be omitted or null when transition is "
+            + "FadeInImageTransition.FadeInOver, since the placeholder is not faded out in that mode.");
         TimeSpan effectiveFadeOutDuration = fadeOutDuration ?? TimeSpan.FromMilliseconds(300);
         TimeSpan effectiveFadeInDuration = fadeInDuration ?? TimeSpan.FromMilliseconds(700);
 
@@ -63,6 +80,7 @@ public class FadeInImage : StatefulWidget
         Alignment = alignment;
         Repeat = repeat;
         MatchTextDirection = matchTextDirection;
+        Transition = transition;
     }
 
     public ImageProvider Placeholder { get; }
@@ -111,6 +129,9 @@ public class FadeInImage : StatefulWidget
 
     public bool MatchTextDirection { get; }
 
+    /// <summary>How the image replaces the placeholder.</summary>
+    public FadeInImageTransition Transition { get; }
+
     public static FadeInImage MemoryNetwork(
         byte[] placeholder,
         string image,
@@ -141,17 +162,21 @@ public class FadeInImage : StatefulWidget
         int? placeholderCacheHeight = null,
         int? imageCacheWidth = null,
         int? imageCacheHeight = null,
+        bool useLogicalCacheSize = false,
+        FadeInImageTransition transition = FadeInImageTransition.Sequential,
         Key? key = null)
     {
         return new FadeInImage(
             placeholder: ResizeImage.ResizeIfNeeded(
                 placeholderCacheWidth,
                 placeholderCacheHeight,
-                new MemoryImage(placeholder, placeholderScale)),
+                new MemoryImage(placeholder, placeholderScale),
+                useLogicalSize: useLogicalCacheSize),
             image: ResizeImage.ResizeIfNeeded(
                 imageCacheWidth,
                 imageCacheHeight,
-                new NetworkImage(image, imageScale)),
+                new NetworkImage(image, imageScale),
+                useLogicalSize: useLogicalCacheSize),
             placeholderErrorBuilder: placeholderErrorBuilder,
             imageErrorBuilder: imageErrorBuilder,
             excludeFromSemantics: excludeFromSemantics,
@@ -173,6 +198,7 @@ public class FadeInImage : StatefulWidget
             alignment: alignment,
             repeat: repeat,
             matchTextDirection: matchTextDirection,
+            transition: transition,
             key: key);
     }
 
@@ -207,6 +233,8 @@ public class FadeInImage : StatefulWidget
         int? placeholderCacheHeight = null,
         int? imageCacheWidth = null,
         int? imageCacheHeight = null,
+        bool useLogicalCacheSize = false,
+        FadeInImageTransition transition = FadeInImageTransition.Sequential,
         Key? key = null)
     {
         ImageProvider placeholderProvider = placeholderScale.HasValue
@@ -216,11 +244,13 @@ public class FadeInImage : StatefulWidget
             placeholder: ResizeImage.ResizeIfNeeded(
                 placeholderCacheWidth,
                 placeholderCacheHeight,
-                placeholderProvider),
+                placeholderProvider,
+                useLogicalSize: useLogicalCacheSize),
             image: ResizeImage.ResizeIfNeeded(
                 imageCacheWidth,
                 imageCacheHeight,
-                new NetworkImage(image, imageScale)),
+                new NetworkImage(image, imageScale),
+                useLogicalSize: useLogicalCacheSize),
             placeholderErrorBuilder: placeholderErrorBuilder,
             imageErrorBuilder: imageErrorBuilder,
             excludeFromSemantics: excludeFromSemantics,
@@ -242,6 +272,7 @@ public class FadeInImage : StatefulWidget
             alignment: alignment,
             repeat: repeat,
             matchTextDirection: matchTextDirection,
+            transition: transition,
             key: key);
     }
 
@@ -289,7 +320,8 @@ public class FadeInImage : StatefulWidget
                         fadeInDuration: CurrentWidget.FadeInDuration,
                         fadeOutDuration: CurrentWidget.FadeOutDuration,
                         fadeInCurve: CurrentWidget.FadeInCurve,
-                        fadeOutCurve: CurrentWidget.FadeOutCurve);
+                        fadeOutCurve: CurrentWidget.FadeOutCurve,
+                        transition: CurrentWidget.Transition);
                 });
 
             if (!CurrentWidget.ExcludeFromSemantics)
@@ -333,7 +365,7 @@ public class FadeInImage : StatefulWidget
         }
     }
 
-    private sealed class AnimatedFadeOutFadeIn : StatefulWidget
+    private sealed class AnimatedFadeOutFadeIn : ImplicitlyAnimatedWidget
     {
         public AnimatedFadeOutFadeIn(
             Widget target,
@@ -345,8 +377,13 @@ public class FadeInImage : StatefulWidget
             TimeSpan fadeOutDuration,
             Curve fadeInCurve,
             Curve fadeOutCurve,
-            bool wasSynchronouslyLoaded)
+            bool wasSynchronouslyLoaded,
+            FadeInImageTransition transition) : base(
+                duration: transition == FadeInImageTransition.FadeInOver
+                    ? fadeInDuration
+                    : fadeInDuration + fadeOutDuration)
         {
+            DebugAssertions.Assert(!wasSynchronouslyLoaded || isTargetLoaded);
             Target = target;
             TargetProxyAnimation = targetProxyAnimation;
             Placeholder = placeholder;
@@ -357,6 +394,7 @@ public class FadeInImage : StatefulWidget
             FadeInCurve = fadeInCurve;
             FadeOutCurve = fadeOutCurve;
             WasSynchronouslyLoaded = wasSynchronouslyLoaded;
+            Transition = transition;
         }
 
         public Widget Target { get; }
@@ -379,158 +417,145 @@ public class FadeInImage : StatefulWidget
 
         public bool WasSynchronouslyLoaded { get; }
 
+        public FadeInImageTransition Transition { get; }
+
         public override State CreateState() => new AnimatedFadeOutFadeInState();
     }
 
-    private sealed class AnimatedFadeOutFadeInState : State<AnimatedFadeOutFadeIn>
+    private sealed class AnimatedFadeOutFadeInState : ImplicitlyAnimatedWidgetState<AnimatedFadeOutFadeIn>
     {
-        private AnimationController? _controller;
-        private MappedDoubleAnimation? _targetOpacityAnimation;
-        private MappedDoubleAnimation? _placeholderOpacityAnimation;
-        private bool _placeholderRemoved;
+        private DoubleTween? _targetOpacity;
+        private DoubleTween? _placeholderOpacity;
+        private Animation<double>? _targetOpacityAnimation;
+        private Animation<double>? _placeholderOpacityAnimation;
 
-        private AnimatedFadeOutFadeIn CurrentWidget => (AnimatedFadeOutFadeIn)StateWidget;
+        protected override void ForEachTween(TweenVisitor visitor)
+        {
+            _targetOpacity = (DoubleTween?)visitor.Visit(
+                _targetOpacity,
+                Widget.IsTargetLoaded ? 1.0 : 0.0,
+                value => new DoubleTween(begin: value));
+
+            // An image that fades in over the placeholder leaves it opaque: the placeholder is removed from the
+            // tree once the animation completes.
+            _placeholderOpacity = (DoubleTween?)visitor.Visit(
+                _placeholderOpacity,
+                Widget.IsTargetLoaded && Widget.Transition != FadeInImageTransition.FadeInOver ? 0.0 : 1.0,
+                value => new DoubleTween(begin: value));
+        }
 
         public override void InitState()
         {
-            if (CurrentWidget.WasSynchronouslyLoaded)
-            {
-                CurrentWidget.TargetProxyAnimation.Parent = OpaqueAnimation;
-                CurrentWidget.PlaceholderProxyAnimation.Parent = new ConstantDoubleAnimation(0.0);
-                _placeholderRemoved = true;
-                return;
-            }
-
-            CurrentWidget.TargetProxyAnimation.Parent = new ConstantDoubleAnimation(
-                CurrentWidget.IsTargetLoaded ? 1.0 : 0.0);
-            CurrentWidget.PlaceholderProxyAnimation.Parent = new ConstantDoubleAnimation(
-                CurrentWidget.IsTargetLoaded ? 0.0 : 1.0);
-            _placeholderRemoved = CurrentWidget.IsTargetLoaded;
-        }
-
-        public override void DidUpdateWidget(AnimatedFadeOutFadeIn oldWidget)
-        {
-            var oldFade = (AnimatedFadeOutFadeIn)oldWidget;
-            if (CurrentWidget.WasSynchronouslyLoaded)
-            {
-                CompleteSynchronously();
-                return;
-            }
-
-            if (!oldFade.IsTargetLoaded && CurrentWidget.IsTargetLoaded)
-            {
-                StartTransition();
-            }
-        }
-
-        public override Widget Build(BuildContext context)
-        {
-            if (CurrentWidget.WasSynchronouslyLoaded || _placeholderRemoved)
-            {
-                return CurrentWidget.Target;
-            }
-
-            return new Stack(
-                fit: StackFit.Passthrough,
-                alignment: Plumix.Rendering.Alignment.Center,
-                children: [CurrentWidget.Target, CurrentWidget.Placeholder]);
+            base.InitState();
+            // Both opacity animations are recreated whenever the tweens change, so the listener is registered on
+            // the controller that drives them.
+            Controller.AddStatusListener(HandleAnimationStatusChanged);
         }
 
         public override void Dispose()
         {
-            DisposeAnimations();
-
+            Controller.RemoveStatusListener(HandleAnimationStatusChanged);
             base.Dispose();
         }
 
-        private void StartTransition()
+        private void HandleAnimationStatusChanged(AnimationStatus status)
         {
-            double targetBegin = CurrentWidget.TargetProxyAnimation.Value;
-            double placeholderBegin = CurrentWidget.PlaceholderProxyAnimation.Value;
-            DisposeAnimations();
-            _placeholderRemoved = false;
-            TimeSpan duration = CurrentWidget.FadeOutDuration + CurrentWidget.FadeInDuration;
-            if (duration == TimeSpan.Zero)
+            if (status.IsCompleted())
             {
-                CompleteSynchronously();
+                // Need to rebuild to remove the placeholder now that it is invisible.
+                SetState(() => { });
+            }
+        }
+
+        private TweenSequenceItem<double> FadeInItem(double weight) =>
+            new(_targetOpacity!.Chain(new CurveTween(Widget.FadeInCurve)), weight);
+
+        // Drives the items, or holds the value when every phase was dropped for having a zero duration.
+        private Animation<double> DriveOpacity(List<TweenSequenceItem<double>> items, double valueWithoutAnimation) =>
+            items.Count == 0
+                ? Animation.Drive(new ConstantTween<double>(valueWithoutAnimation))
+                : Animation.Drive(new TweenSequence<double>(items));
+
+        protected override void DidUpdateTweens()
+        {
+            if (Widget.WasSynchronouslyLoaded)
+            {
+                // Opacity animations should not be reset if the image was synchronously loaded.
                 return;
             }
 
-            _controller = new AnimationController(duration: duration, vsync: this);
-            _targetOpacityAnimation = new MappedDoubleAnimation(
-                _controller,
-                value => EvaluateTarget(value, targetBegin));
-            _placeholderOpacityAnimation = new MappedDoubleAnimation(
-                _controller,
-                value => EvaluatePlaceholder(value, placeholderBegin));
-            CurrentWidget.TargetProxyAnimation.Parent = _targetOpacityAnimation;
-            CurrentWidget.PlaceholderProxyAnimation.Parent = _placeholderOpacityAnimation;
-            _controller.Completed += HandleCompleted;
-            _controller.Forward(from: 0.0);
-        }
-
-        private double EvaluateTarget(double value, double begin)
-        {
-            double fadeOutMilliseconds = CurrentWidget.FadeOutDuration.TotalMilliseconds;
-            double fadeInMilliseconds = CurrentWidget.FadeInDuration.TotalMilliseconds;
-            double elapsed = value * (fadeOutMilliseconds + fadeInMilliseconds);
-            if (fadeInMilliseconds <= 0.0)
+            // A TweenSequenceItem must have a positive weight, so a phase with a zero duration is left out.
+            double fadeOutWeight = Math.Truncate(Widget.FadeOutDuration.TotalMilliseconds);
+            double fadeInWeight = Math.Truncate(Widget.FadeInDuration.TotalMilliseconds);
+            bool hasFadeOut = fadeOutWeight > 0.0;
+            bool hasFadeIn = fadeInWeight > 0.0;
+            List<TweenSequenceItem<double>> placeholderItems = [];
+            List<TweenSequenceItem<double>> targetItems = [];
+            double placeholderEnd = _placeholderOpacity!.End!.Value;
+            if (Widget.Transition == FadeInImageTransition.Sequential)
             {
-                return 1.0;
+                if (hasFadeOut)
+                {
+                    placeholderItems.Add(new TweenSequenceItem<double>(
+                        _placeholderOpacity.Chain(new CurveTween(Widget.FadeOutCurve)),
+                        fadeOutWeight));
+                }
+
+                if (hasFadeIn)
+                {
+                    placeholderItems.Add(new TweenSequenceItem<double>(
+                        new ConstantTween<double>(placeholderEnd),
+                        fadeInWeight));
+                }
+
+                // The image is held back while the placeholder fades out only if it fades in afterwards.
+                if (hasFadeOut && hasFadeIn)
+                {
+                    targetItems.Add(new TweenSequenceItem<double>(new ConstantTween<double>(0.0), fadeOutWeight));
+                }
             }
-            if (elapsed <= fadeOutMilliseconds)
+            else
             {
-                return begin;
-            }
-
-            double progress = (elapsed - fadeOutMilliseconds) / fadeInMilliseconds;
-            return Lerp(begin, 1.0, CurrentWidget.FadeInCurve.Transform(Math.Clamp(progress, 0.0, 1.0)));
-        }
-
-        private double EvaluatePlaceholder(double value, double begin)
-        {
-            double fadeOutMilliseconds = CurrentWidget.FadeOutDuration.TotalMilliseconds;
-            double fadeInMilliseconds = CurrentWidget.FadeInDuration.TotalMilliseconds;
-            if (fadeOutMilliseconds <= 0.0)
-            {
-                return 0.0;
+                placeholderEnd = 1.0;
             }
 
-            double elapsed = value * (fadeOutMilliseconds + fadeInMilliseconds);
-            double progress = elapsed / fadeOutMilliseconds;
-            return Lerp(begin, 0.0, CurrentWidget.FadeOutCurve.Transform(Math.Clamp(progress, 0.0, 1.0)));
-        }
-
-        private void CompleteSynchronously()
-        {
-            DisposeAnimations();
-            CurrentWidget.TargetProxyAnimation.Parent = OpaqueAnimation;
-            CurrentWidget.PlaceholderProxyAnimation.Parent = new ConstantDoubleAnimation(0.0);
-            _placeholderRemoved = true;
-        }
-
-        private void HandleCompleted()
-        {
-            SetState(() => _placeholderRemoved = true);
-        }
-
-        private void DisposeAnimations()
-        {
-            if (_controller is not null)
+            if (hasFadeIn)
             {
-                _controller.Completed -= HandleCompleted;
+                targetItems.Add(FadeInItem(fadeInWeight));
             }
-            _targetOpacityAnimation?.Dispose();
-            _placeholderOpacityAnimation?.Dispose();
-            _controller?.Dispose();
-            _targetOpacityAnimation = null;
-            _placeholderOpacityAnimation = null;
-            _controller = null;
+
+            _placeholderOpacityAnimation = DriveOpacity(placeholderItems, placeholderEnd);
+            _targetOpacityAnimation = DriveOpacity(targetItems, _targetOpacity!.End!.Value);
+            Widget.TargetProxyAnimation.Parent = _targetOpacityAnimation;
+            Widget.PlaceholderProxyAnimation.Parent = _placeholderOpacityAnimation;
         }
 
-        private static double Lerp(double begin, double end, double t)
+        public override Widget Build(BuildContext context)
         {
-            return begin + ((end - begin) * t);
+            if (Widget.WasSynchronouslyLoaded || (_placeholderOpacityAnimation?.Status.IsCompleted() ?? true))
+            {
+                return Widget.Target;
+            }
+
+            // The layer that fades is on top: the image over the placeholder, or the placeholder over the image.
+            return new Stack(
+                fit: StackFit.Passthrough,
+                alignment: AlignmentDirectional.Center,
+                // Text direction is irrelevant here since we're using center alignment, but it allows the Stack to
+                // avoid a call to Directionality.Of.
+                textDirection: TextDirection.Ltr,
+                children: Widget.Transition == FadeInImageTransition.FadeInOver
+                    ? [Widget.Placeholder, Widget.Target]
+                    : [Widget.Target, Widget.Placeholder]);
+        }
+
+        public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)
+        {
+            base.DebugFillProperties(properties);
+            properties.Add(new DiagnosticsProperty<Animation<double>>("targetOpacity", _targetOpacityAnimation));
+            properties.Add(new DiagnosticsProperty<Animation<double>>(
+                "placeholderOpacity",
+                _placeholderOpacityAnimation));
         }
     }
 

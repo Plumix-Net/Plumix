@@ -1,3 +1,4 @@
+using System.Globalization;
 using Android.OS;
 using Android.Views;
 using Android.Views.Accessibility;
@@ -7,12 +8,13 @@ using Plumix.UI;
 using AndroidRect = Android.Graphics.Rect;
 using AccessibilityAction = Android.Views.Accessibility.AccessibilityNodeInfo.AccessibilityAction;
 using AccessibilityEvent = Android.Views.Accessibility.AccessibilityEvent;
+using SemanticsRole = Plumix.Widgets.SemanticsRole;
 
 namespace Plumix.Android;
 
 // C#-only host infrastructure parity source:
 // flutter/engine/src/flutter/shell/platform/android/io/flutter/view/AccessibilityBridge.java and its role
-// configurators (BaseRoleConfigurator.java, RoleConfiguratorFactory.java) at the pinned Flutter 3.47: the virtual
+// configurators (BaseRoleConfigurator.java, RoleConfiguratorFactory.java) at the pinned Flutter: the virtual
 // node tree TalkBack reads, its actions, accessibility focus, touch-exploration hover and the events each semantics
 // commit sends. The tree itself is the core's platform-agnostic AccessibilityBridge (the engine's common bridge);
 // this class is only its Android face. Platform views are out of scope, as are the Java bridge's quirks that read
@@ -386,7 +388,81 @@ internal sealed class PlumixAccessibilityNodeProvider : AccessibilityNodeProvide
         ConfigureCollectionItem(info, node);
         ConfigureText(info, node);
         ConfigureCheckable(info, node);
+        ConfigureRole(info, node);
     }
+
+    // RoleConfiguratorFactory.getConfigurator and the role configurators it returns.
+    private static void ConfigureRole(AccessibilityNodeInfo info, AccessibilityNode node)
+    {
+        switch (node.Data.Role)
+        {
+            case SemanticsRole.ProgressBar:
+                info.ClassName = "android.widget.ProgressBar";
+                SetRangeInfo(info, node, percentOfRange: false);
+                break;
+            case SemanticsRole.Slider:
+                info.ClassName = "android.widget.SeekBar";
+                info.AddAction(AccessibilityAction.ActionSetProgress);
+                SetRangeInfo(info, node, percentOfRange: true);
+                break;
+            case SemanticsRole.ComboBox:
+            case SemanticsRole.Menu:
+                info.ClassName = "android.widget.Spinner";
+                info.SetCanOpenPopup(true);
+                break;
+            case SemanticsRole.List:
+                info.ClassName = "android.widget.ListView";
+                break;
+            case SemanticsRole.RadioGroup:
+                info.ClassName = "android.widget.RadioGroup";
+                break;
+            case SemanticsRole.MenuItem:
+            case SemanticsRole.MenuItemCheckbox:
+            case SemanticsRole.MenuItemRadio:
+                info.ClassName = "android.view.MenuItem";
+                break;
+        }
+    }
+
+    // ProgressBarRoleConfigurator and SliderRoleConfigurator; the latter reads "40%" as a share of min..max.
+    private static void SetRangeInfo(AccessibilityNodeInfo info, AccessibilityNode node, bool percentOfRange)
+    {
+        string text = node.Value;
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        float min = ParseFloat(node.Data.MinValue) ?? float.NegativeInfinity;
+        float max = ParseFloat(node.Data.MaxValue) ?? float.PositiveInfinity;
+        bool isPercentage = percentOfRange && text.EndsWith('%');
+        if (ParseFloat(isPercentage ? text[..^1] : text) is { } value)
+        {
+            if (isPercentage && float.IsFinite(min) && float.IsFinite(max))
+            {
+                value = value / 100.0f * (max - min) + min;
+            }
+
+            info.SetRangeInfo(AccessibilityNodeInfo.RangeInfo.Obtain(
+                global::Android.Views.Accessibility.RangeType.Float,
+                min,
+                max,
+                value));
+            return;
+        }
+
+        // Without a number the range is indeterminate, a type Android has since version 16.
+        info.SetRangeInfo(AccessibilityNodeInfo.RangeInfo.Obtain(
+            OperatingSystem.IsAndroidVersionAtLeast(36)
+                ? global::Android.Views.Accessibility.RangeType.Indeterminate
+                : global::Android.Views.Accessibility.RangeType.Float,
+            0.0f,
+            0.0f,
+            0.0f));
+    }
+
+    private static float? ParseFloat(string? text) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : null;
 
     private static void ConfigureTextField(AccessibilityNodeInfo info, AccessibilityNode node)
     {

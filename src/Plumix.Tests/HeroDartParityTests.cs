@@ -535,7 +535,6 @@ public sealed partial class HeroNavigatorTests
         bool diverted = false) => new(
             HeroFlightDirection.Push,
             harness.HeroController.Navigator!.Overlay!,
-            new Size(320, 240),
             fromRoute,
             toRoute,
             fromHero,

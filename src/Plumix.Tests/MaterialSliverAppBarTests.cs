@@ -1,4 +1,4 @@
-// These tests read Dart-deprecated members (`ignoringSemantics`, `filter`) on purpose.
+// These tests read Dart-deprecated members (`filter`) on purpose.
 #pragma warning disable CS0618
 
 using Avalonia.Media;

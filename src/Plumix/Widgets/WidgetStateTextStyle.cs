@@ -186,7 +186,8 @@ internal sealed class WidgetTextStyleMapper : WidgetStateTextStyle, IWidgetState
         FontWeight? fontWeight = null,
         FontStyle? fontStyle = null,
         double? height = null,
-        StrutStyle? strutStyle = null) => throw NoSuchMember(nameof(GetParagraphStyle));
+        StrutStyle? strutStyle = null,
+        Hyphens? hyphens = null) => throw NoSuchMember(nameof(GetParagraphStyle));
 
     public override RenderComparison CompareTo(TextStyle other) => throw NoSuchMember(nameof(CompareTo));
 

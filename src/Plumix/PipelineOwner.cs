@@ -106,6 +106,10 @@ public partial class PipelineOwner : DiagnosticableTree
     private LinkedList<RenderObject>? _paintNodesInProgress;
     private readonly HashSet<RenderObject> _nodesNeedingSemantics = [];
     private readonly HashSet<RenderObject> _nodesNeedingSemanticsGeometryUpdate = [];
+
+    // Geometry updates of nodes that are currently blocked from the semantics tree, kept until their
+    // branch rejoins it.
+    private readonly HashSet<RenderObject> _deferredNodesNeedingSemanticsGeometryUpdate = [];
     private SemanticsOwner? _semanticsOwner;
     private int _outstandingSemanticsHandles;
 
@@ -256,6 +260,9 @@ public partial class PipelineOwner : DiagnosticableTree
         {
             _semanticsOwner.Dispose();
             _semanticsOwner = null;
+            // Deferred updates would otherwise retain their render objects until this owner is disposed;
+            // re-enabling semantics rebuilds from scratch.
+            _deferredNodesNeedingSemanticsGeometryUpdate.Clear();
             OnSemanticsOwnerDisposed?.Invoke();
         }
     }
@@ -647,12 +654,35 @@ public partial class PipelineOwner : DiagnosticableTree
         }
 
         // Phase 3: recompute the geometry of everything whose transform, clip or size may have moved.
-        RenderObject[] nodesToProcessGeometry = _nodesNeedingSemanticsGeometryUpdate
-            .Where(node => node.Attached
-                           && ReferenceEquals(node.Owner, this)
-                           && !node.NeedsLayout
-                           && !node.Semantics.ParentDataDirty)
-            .ToArray();
+        // Deferred updates are retried as well: if their branch rejoined the tree in the phase above,
+        // they can be applied now.
+        if (_deferredNodesNeedingSemanticsGeometryUpdate.Count > 0)
+        {
+            _nodesNeedingSemanticsGeometryUpdate.UnionWith(_deferredNodesNeedingSemanticsGeometryUpdate);
+            _deferredNodesNeedingSemanticsGeometryUpdate.Clear();
+        }
+
+        var nodesToProcessGeometry = new List<RenderObject>();
+        foreach (RenderObject node in _nodesNeedingSemanticsGeometryUpdate)
+        {
+            if (!node.Attached || !ReferenceEquals(node.Owner, this) || node.NeedsLayout)
+            {
+                // A node that still needs layout marks itself again after its next layout; a node that
+                // left this owner no longer needs the update.
+                continue;
+            }
+
+            if (node.Semantics.ParentDataDirty)
+            {
+                // Not part of the semantics tree right now (e.g. blocked by BlockSemantics), but the node
+                // may still move. Defer the update until the branch rejoins instead of dropping it.
+                _deferredNodesNeedingSemanticsGeometryUpdate.Add(node);
+                continue;
+            }
+
+            nodesToProcessGeometry.Add(node);
+        }
+
         _nodesNeedingSemanticsGeometryUpdate.Clear();
 
         foreach (RenderObject node in nodesToProcessGeometry)
@@ -675,32 +705,7 @@ public partial class PipelineOwner : DiagnosticableTree
                 continue;
             }
 
-            if (!semantics.ContributesToSemanticsTree)
-            {
-                // This render object only presents its subtree in the merge-up, so every node the
-                // merge-up carries needs fresh geometry.
-                foreach (RenderObjectSemantics child in semantics.MergeUpRenderObjectSemantics)
-                {
-                    if (child.ShouldFormSemanticsNode)
-                    {
-                        child.Geometry = null;
-                    }
-                    else
-                    {
-                        foreach (RenderObjectSemantics nodeInSubtree in child.NodeFormingChildren)
-                        {
-                            nodeInSubtree.Geometry = null;
-                        }
-                    }
-                }
-
-                continue;
-            }
-
-            foreach (RenderObjectSemantics child in semantics.NodeFormingChildren)
-            {
-                child.Geometry = null;
-            }
+            semantics.ClearImmediateChildrenGeometry();
         }
 
         object treeShapeToken = new();
@@ -940,6 +945,7 @@ public partial class PipelineOwner : DiagnosticableTree
         _nodesNeedingCompositingBitsUpdate.Clear();
         _nodesNeedingPaint.Clear();
         _nodesNeedingSemantics.Clear();
+        _deferredNodesNeedingSemanticsGeometryUpdate.Clear();
     }
 
     /// <inheritdoc />

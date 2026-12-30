@@ -327,14 +327,14 @@ public class ViewportPortTests
     }
 
     [Fact]
-    public void RenderViewport_GetOffsetToReveal_PinnedSliverReportsInfinityForTheLeadingEdge()
+    public void RenderViewport_GetOffsetToReveal_PinnedSliverKeepsTheCurrentOffsetForTheLeadingEdge()
     {
         var pinned = new PinnedSliver(60);
         var offset = new TestViewportOffset();
         RenderViewport viewport = BuildViewport(offset, [pinned, new FixedSliver(600)]);
         Layout(viewport, new Size(100, 200));
 
-        Assert.Equal(double.PositiveInfinity, viewport.GetOffsetToReveal(pinned, 0.0).Offset);
+        Assert.Equal(0.0, viewport.GetOffsetToReveal(pinned, 0.0).Offset);
     }
 
     [Fact]

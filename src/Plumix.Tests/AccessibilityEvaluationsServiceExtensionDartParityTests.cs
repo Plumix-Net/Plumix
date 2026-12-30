@@ -14,13 +14,11 @@ namespace Plumix.Tests;
 
 public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : IDisposable
 {
-    private readonly bool _previousEnabled = Features.IsAccessibilityEvaluationsEnabled;
     private readonly FrameworkDartTester _tester = new(devicePixelRatio: 3.0);
     private readonly SemanticsHandle _handle;
 
     public AccessibilityEvaluationsServiceExtensionDartParityTests()
     {
-        Features.IsAccessibilityEvaluationsEnabled = true;
         WidgetsBinding.Instance.DebugOverrideRootForTests(_tester.Root, _tester.Owner);
         _handle = _tester.EnsureSemantics();
     }
@@ -30,7 +28,6 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
         _handle.Dispose();
         WidgetsBinding.Instance.DebugOverrideRootForTests(null, null);
         _tester.Dispose();
-        Features.IsAccessibilityEvaluationsEnabled = _previousEnabled;
     }
 
     private static Task<Dictionary<string, object?>> RunEvaluation(Dictionary<string, string> parameters) =>
@@ -66,7 +63,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         Dictionary<string, object?> result = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTapTargetEvaluation",
+            ["type"] = "minimumTapTarget",
             ["targetSize"] = "48.0",
         });
 
@@ -84,7 +81,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         Dictionary<string, object?> result = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "LabeledTapTargetEvaluation",
+            ["type"] = "labeledTapTarget",
         });
 
         Assert.Contains("result", result.Keys);
@@ -109,7 +106,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         Dictionary<string, object?> result = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTextContrastEvaluation",
+            ["type"] = "minimumTextContrast",
             ["minNormalTextContrastRatio"] = "4.5",
             ["minLargeTextContrastRatio"] = "3.0",
         });
@@ -127,20 +124,20 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         Dictionary<string, object?> tapTarget = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTapTargetEvaluation",
+            ["type"] = "minimumTapTarget",
             ["targetSize"] = "48.0",
         });
         Assert.Empty(Violations(tapTarget));
 
         Dictionary<string, object?> labeled = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "LabeledTapTargetEvaluation",
+            ["type"] = "labeledTapTarget",
         });
         Assert.Empty(Violations(labeled));
 
         Dictionary<string, object?> contrast = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTextContrastEvaluation",
+            ["type"] = "minimumTextContrast",
             ["minNormalTextContrastRatio"] = "4.5",
             ["minLargeTextContrastRatio"] = "3.0",
         });
@@ -154,14 +151,14 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         Dictionary<string, object?> result48 = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTapTargetEvaluation",
+            ["type"] = "minimumTapTarget",
             ["targetSize"] = "48.0",
         });
         Assert.Empty(Violations(result48));
 
         Dictionary<string, object?> result50 = await RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTapTargetEvaluation",
+            ["type"] = "minimumTapTarget",
             ["targetSize"] = "50.0",
         });
         List<Dictionary<string, string>> violations = Violations(result50);
@@ -196,7 +193,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
         PumpTestWidget();
 
         Exception error = await Assert.ThrowsAsync<Exception>(
-            () => RunEvaluation(new Dictionary<string, string> { ["type"] = "MinimumTextContrastEvaluation" }));
+            () => RunEvaluation(new Dictionary<string, string> { ["type"] = "minimumTextContrast" }));
 
         Assert.Contains("Invalid arguments", error.Message);
     }
@@ -208,7 +205,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         await Assert.ThrowsAsync<FormatException>(() => RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTextContrastEvaluation",
+            ["type"] = "minimumTextContrast",
             ["minNormalTextContrastRatio"] = "foo",
             ["minLargeTextContrastRatio"] = "3.0",
         }));
@@ -220,7 +217,7 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
         PumpTestWidget();
 
         Exception error = await Assert.ThrowsAsync<Exception>(
-            () => RunEvaluation(new Dictionary<string, string> { ["type"] = "MinimumTapTargetEvaluation" }));
+            () => RunEvaluation(new Dictionary<string, string> { ["type"] = "minimumTapTarget" }));
 
         Assert.Contains("Invalid arguments", error.Message);
     }
@@ -232,34 +229,8 @@ public sealed class AccessibilityEvaluationsServiceExtensionDartParityTests : ID
 
         await Assert.ThrowsAsync<FormatException>(() => RunEvaluation(new Dictionary<string, string>
         {
-            ["type"] = "MinimumTapTargetEvaluation",
+            ["type"] = "minimumTapTarget",
             ["targetSize"] = "foo",
         }));
-    }
-
-    [NonReleaseFact]
-    public void WrapsTheFeatureFlagErrorIntoAnExtensionErrorResponse()
-    {
-        PumpTestWidget();
-        Features.IsAccessibilityEvaluationsEnabled = false;
-        FlutterExceptionHandler? previous = FlutterError.OnError;
-        var reported = new List<FlutterErrorDetails>();
-        FlutterError.OnError = reported.Add;
-        try
-        {
-            // The wrapper waits one outer event-loop turn, which the fake loop runs.
-            ServiceExtensionResponse response = FakeGestureTimers.InvokeServiceExtension(
-                "ext.flutter.accessibilityEvaluations",
-                new Dictionary<string, string> { ["type"] = "LabeledTapTargetEvaluation" });
-
-            Assert.True(response.IsError);
-            Assert.Equal(ServiceExtensionResponse.ExtensionError, response.ErrorCode);
-            Assert.Contains("Accessibility evaluations APIs are not enabled.", response.ErrorDetail);
-            Assert.IsType<NotSupportedException>(Assert.Single(reported).Exception);
-        }
-        finally
-        {
-            FlutterError.OnError = previous;
-        }
     }
 }

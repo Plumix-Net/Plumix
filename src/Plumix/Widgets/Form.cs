@@ -223,7 +223,7 @@ public class FormState : State<Form>
         foreach (var field in _fields.ToArray())
         {
             // Dart's `field._focusNode.hasFocus`.
-            bool hasFocus = field.HasFocusWithin();
+            bool hasFocus = field.FieldFocusNode.HasFocus;
 
             if (!validateOnFocusChange || !hasFocus || (validateOnFocusChange && hasFocus))
             {
@@ -327,7 +327,6 @@ internal sealed class FormScope : InheritedWidget
 public abstract class FormFieldState : RestorationState
 {
     private FormState? _registeredForm;
-    private bool _hadFocusWithin;
 
     /// <summary>
     /// The current value of the form field: Dart's <c>FormFieldState&lt;dynamic&gt;.value</c>, for the untyped
@@ -351,11 +350,8 @@ public abstract class FormFieldState : RestorationState
     public abstract bool Validate();
     internal abstract void ClearErrorInternal();
 
-    public override void InitState()
-    {
-        FocusManager.Instance.PrimaryFocusChanged += HandlePrimaryFocusChanged;
-        _hadFocusWithin = HasFocusWithin();
-    }
+    /// <summary>Dart's <c>_focusNode</c>: attached only while the field validates on unfocus.</summary>
+    internal FocusNode FieldFocusNode { get; } = new();
 
     public override void Deactivate()
     {
@@ -365,7 +361,7 @@ public abstract class FormFieldState : RestorationState
 
     public override void Dispose()
     {
-        FocusManager.Instance.PrimaryFocusChanged -= HandlePrimaryFocusChanged;
+        FieldFocusNode.Dispose();
         _registeredForm?.Unregister(this);
         _registeredForm = null;
         base.Dispose();
@@ -381,34 +377,6 @@ public abstract class FormFieldState : RestorationState
     }
 
     private protected FormState? RegisteredForm => _registeredForm;
-    protected abstract AutovalidateMode EffectiveAutovalidateMode { get; }
-    protected abstract bool FieldEnabled { get; }
-
-    private void HandlePrimaryFocusChanged()
-    {
-        bool hasFocusWithin = HasFocusWithin();
-        if (_hadFocusWithin && !hasFocusWithin
-            && FieldEnabled
-            && EffectiveAutovalidateMode == AutovalidateMode.OnUnfocus
-            && Mounted)
-        {
-            Validate();
-        }
-
-        _hadFocusWithin = hasFocusWithin;
-    }
-
-    internal bool HasFocusWithin()
-    {
-        for (var element = FocusManager.Instance.PrimaryFocus?.AttachmentElement;
-             element is not null;
-             element = element.Parent)
-        {
-            if (ReferenceEquals(element, Element)) return true;
-        }
-
-        return false;
-    }
 }
 
 public class FormField<T> : StatefulWidget
@@ -471,11 +439,6 @@ public class FormFieldState<T> : FormFieldState
     protected override string? RestorationId => CurrentField.RestorationId;
     public override bool IsValid => CurrentField.ForceErrorText is null
         && CurrentField.Validator?.Invoke(_value) is null;
-    protected override AutovalidateMode EffectiveAutovalidateMode =>
-        CurrentField.AutovalidateMode == AutovalidateMode.Disabled
-            ? RegisteredForm?.CurrentAutovalidateMode ?? AutovalidateMode.Disabled
-            : CurrentField.AutovalidateMode;
-    protected override bool FieldEnabled => CurrentField.Enabled;
 
     public override void InitState()
     {
@@ -525,6 +488,36 @@ public class FormFieldState<T> : FormFieldState
         });
     }
 
+    /// <summary>The validation result that <see cref="WrapWithSemantics"/> announces.</summary>
+    protected virtual SemanticsValidationResult SemanticsValidationResult =>
+        HasError ? SemanticsValidationResult.Invalid : SemanticsValidationResult.Valid;
+
+    /// <summary>Whether the <see cref="Focus"/> of <see cref="WrapWithFocus"/> adds semantics.</summary>
+    protected virtual bool FocusIncludesSemantics => true;
+
+    /// <summary>Wraps the built field with the semantics of its validation result.</summary>
+    /// <remarks>A subclass that announces the result elsewhere overrides this to return the child.</remarks>
+    protected virtual Widget WrapWithSemantics(Widget child) =>
+        new Semantics(validationResult: SemanticsValidationResult, child: child);
+
+    /// <summary>
+    /// Wraps the field with the focus node that validates it on losing focus. Called only while
+    /// <see cref="AutovalidateMode.OnUnfocus"/> applies.
+    /// </summary>
+    protected virtual Widget WrapWithFocus(Widget child) => new Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: FocusIncludesSemantics,
+        onFocusChange: value =>
+        {
+            if (!value)
+            {
+                SetState(ValidateInternal);
+            }
+        },
+        focusNode: FieldFocusNode,
+        child: child);
+
     public override Widget Build(BuildContext context)
     {
         RegisterWithForm(context);
@@ -544,11 +537,11 @@ public class FormFieldState<T> : FormFieldState
             }
         }
 
-        return new Semantics(
-            validationResult: HasError
-                ? SemanticsValidationResult.Invalid
-                : SemanticsValidationResult.Valid,
-            child: CurrentField.Builder(this));
+        Widget child = WrapWithSemantics(CurrentField.Builder(this));
+        bool validatesOnUnfocus = CurrentField.AutovalidateMode == AutovalidateMode.OnUnfocus
+            || (RegisteredForm?.CurrentAutovalidateMode == AutovalidateMode.OnUnfocus
+                && CurrentField.AutovalidateMode != AutovalidateMode.Always);
+        return validatesOnUnfocus ? WrapWithFocus(child) : child;
     }
 
     public override void Save() => CurrentField.OnSaved?.Invoke(_value);

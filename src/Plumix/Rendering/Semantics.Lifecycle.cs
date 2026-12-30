@@ -164,6 +164,17 @@ public partial class SemanticsNode
             owner.GetTraversalParentNode(identifier)?.MarkDirty();
         }
 
+        // A traversal parent that detaches while its traversal children stay attached leaves them orphaned:
+        // their hit-test parents have to drop them.
+        if (_traversalParentIdentifier is { } parentIdentifier
+            && owner.GetTraversalChildNodes(parentIdentifier) is { } orphanedNodes)
+        {
+            foreach (SemanticsNode childNode in orphanedNodes)
+            {
+                childNode.Parent?.MarkDirty();
+            }
+        }
+
         owner.ForgetTraversalRegistrations(this);
         _owner = null;
         DebugAssertions.Assert(Parent is null || Attached == Parent.Attached);
@@ -465,6 +476,54 @@ public partial class SemanticsNode
     }
 
     /// <summary>
+    /// Whether this node is a grafted traversal child whose traversal parent is missing from, or itself
+    /// skipped in, the semantics tree.
+    /// </summary>
+    /// <remarks>Flutter's private <c>SemanticsNode._shouldSkipInHitTest</c>.</remarks>
+    private bool ShouldSkipInHitTest(HashSet<SemanticsNode>? visited = null)
+    {
+        if (PlatformDefaults.IsWeb)
+        {
+            return false;
+        }
+
+        if (!IsTraversalChild || Parent?.IsTraversalParent == true)
+        {
+            return false;
+        }
+
+        if (_owner?.GetTraversalParentNode(_traversalChildIdentifier!) is not { } traversalParent)
+        {
+            return true;
+        }
+
+        visited ??= [];
+        return visited.Add(this) && traversalParent.IsSkippedInHitTestTree(visited);
+    }
+
+    /// <summary>
+    /// Whether this node or any of its hit-test ancestors is skipped because of a missing traversal parent.
+    /// </summary>
+    /// <remarks>Flutter's private <c>SemanticsNode._isSkippedInHitTestTree</c>.</remarks>
+    internal bool IsSkippedInHitTestTree(HashSet<SemanticsNode>? visited = null)
+    {
+        if (PlatformDefaults.IsWeb)
+        {
+            return false;
+        }
+
+        for (SemanticsNode? current = this; current is not null; current = current.Parent)
+        {
+            if (current.ShouldSkipInHitTest(visited))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// This node's children in hit-test order, with grafted children whose traversal parent never
     /// registered dropped so the two trees stay in sync.
     /// </summary>
@@ -481,8 +540,7 @@ public partial class SemanticsNode
             var result = new List<SemanticsNode>(_children.Count);
             foreach (SemanticsNode child in _children)
             {
-                if (child.IsTraversalChild
-                    && _owner?.GetTraversalParentNode(child.TraversalChildIdentifier!) is null)
+                if (child.ShouldSkipInHitTest())
                 {
                     continue;
                 }

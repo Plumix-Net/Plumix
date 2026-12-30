@@ -232,7 +232,9 @@ public sealed class SemanticsUpdateUpstreamDartParityTests : UpstreamDartTestBas
                     SizedBox.Square(dimension: 10.0),
                 ])));
 
-        // SemanticsNode#0 (root) should have 0 children in both traversal order and hit-test order.
+        // SemanticsNode#0 (root) should have 0 children in both traversal order and hit-test order,
+        // and the orphan traversal child should not be sent in the update.
+        Assert.Equal([0], SemanticsUpdateBuilderSpy.Observations.Keys);
         SemanticsNodeUpdate? rootObservation = SemanticsUpdateBuilderSpy.Observations.GetValueOrDefault(0);
         Assert.NotNull(rootObservation);
         Assert.Empty(rootObservation!.ChildrenInTraversalOrder);
@@ -240,6 +242,162 @@ public sealed class SemanticsUpdateUpstreamDartParityTests : UpstreamDartTestBas
 
         SemanticsUpdateBuilderSpy.Observations.Clear();
         handle.Dispose();
+    }
+
+    [Fact(DisplayName = "Semantics update skips OverlayPortal traversal child while anchor is hidden by Opacity "
+        + "and sends it when anchor becomes visible")]
+    public void SemanticsUpdateSkipsOverlayPortalTraversalChildWhileAnchorIsHidden()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        SemanticsUpdateBuilderSpy.Watch(tester);
+        tester.PumpWidget(new Placeholder(), phase: EnginePhase.Build);
+        Dictionary<int, SemanticsNodeUpdate> observations = SemanticsUpdateBuilderSpy.Observations;
+        observations.Clear();
+
+        var controller = new OverlayPortalController();
+        controller.Show();
+        var opacity = new ValueNotifier<double>(0.0);
+        AddTearDown(opacity.Dispose);
+        var entry = new OverlayEntry(builder: _ => new ValueListenableBuilder<double>(
+            valueListenable: opacity,
+            builder: (_, value, _) => new Opacity(
+                opacity: value,
+                child: new OverlayPortal(
+                    controller: controller,
+                    overlayChildBuilder: _ => new TestButton(onPressed: () => { }, child: new Text("portal child")),
+                    child: new TestButton(onPressed: () => { }, child: new Text("anchor"))))));
+        AddTearDown(() =>
+        {
+            entry.Remove();
+            entry.Dispose();
+        });
+
+        // The anchor (traversal parent) is excluded from semantics while the deferred layout box (traversal
+        // child) is mounted on the overlay: no orphan node may be sent.
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new Overlay(initialEntries: [entry])));
+        AssertOnlyAnEmptyRoot();
+
+        // The anchor enters the tree: everything is updated and connected.
+        observations.Clear();
+        opacity.Value = 1.0;
+        tester.Pump();
+        HashSet<int> traversal = [.. observations.Values.SelectMany(node => node.ChildrenInTraversalOrder)];
+        HashSet<int> hitTest = [.. observations.Values.SelectMany(node => node.ChildrenInHitTestOrder)];
+        Assert.All(observations.Keys.Where(id => id != 0), id =>
+        {
+            Assert.Contains(id, traversal);
+            Assert.Contains(id, hitTest);
+        });
+        Assert.Contains(observations.Values, node => node.Data.Label == "anchor");
+        Assert.Contains(observations.Values, node => node.Data.Label == "portal child");
+
+        // The traversal parent detaches while the deferred layout box stays attached to the overlay.
+        observations.Clear();
+        opacity.Value = 0.0;
+        tester.Pump();
+        AssertOnlyAnEmptyRoot();
+
+        observations.Clear();
+        handle.Dispose();
+
+        void AssertOnlyAnEmptyRoot()
+        {
+            Assert.Equal([0], observations.Keys);
+            Assert.Empty(observations[0].ChildrenInTraversalOrder);
+            Assert.Empty(observations[0].ChildrenInHitTestOrder);
+        }
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/190357.
+    [Fact(DisplayName = "Semantics update does not serialize orphan nodes when pushing and popping a route with "
+        + "OverlayPortal")]
+    public void SemanticsUpdateDoesNotSerializeOrphanNodesWhenPushingAndPoppingARoute()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        SemanticsUpdateBuilderSpy.Watch(tester);
+        tester.PumpWidget(new Placeholder(), phase: EnginePhase.Build);
+        Dictionary<int, SemanticsNodeUpdate> observations = SemanticsUpdateBuilderSpy.Observations;
+        observations.Clear();
+        var activeTree = new Dictionary<int, SemanticsNodeUpdate>();
+        var navigatorKey = new LabeledGlobalKey<NavigatorState>(null);
+        var portalController = new OverlayPortalController();
+        portalController.Show();
+
+        tester.PumpWidget(new WidgetsApp(
+            navigatorKey: navigatorKey,
+            color: new Color(0xFF000000),
+            onGenerateRoute: _ => new PageRouteBuilder(
+                pageBuilder: (_, _, _) => new TestButton(onPressed: () => { }, child: new Text("home")))));
+        VerifyAndCommitUpdate();
+
+        // The transition starts at opacity 0.0 and the route holds an active OverlayPortal, like a slider.
+        _ = navigatorKey.CurrentState!.Push(new PageRouteBuilder(
+            pageBuilder: (_, animation, _) => new FadeTransition(
+                opacity: animation,
+                child: new OverlayPortal(
+                    controller: portalController,
+                    overlayChildBuilder: _ => SizedBox.Shrink(),
+                    child: new TestButton(onPressed: () => { }, child: new Text("pushed slider"))))));
+        PumpTransition();
+        Assert.Contains(activeTree.Values, node => node.Data.Label == "pushed slider");
+
+        navigatorKey.CurrentState!.Pop();
+        PumpTransition();
+        handle.Dispose();
+
+        void PumpTransition()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                tester.Pump(TimeSpan.FromMilliseconds(50));
+                VerifyAndCommitUpdate();
+            }
+        }
+
+        void VerifyAndCommitUpdate()
+        {
+            if (observations.Count == 0)
+            {
+                return;
+            }
+
+            foreach ((int id, SemanticsNodeUpdate node) in observations)
+            {
+                activeTree[id] = node;
+            }
+
+            HashSet<int> traversal = [];
+            HashSet<int> hitTest = [];
+            Walk(0, traversal, node => node.ChildrenInTraversalOrder);
+            Walk(0, hitTest, node => node.ChildrenInHitTestOrder);
+            Assert.True(traversal.IsSupersetOf(observations.Keys));
+            Assert.True(hitTest.IsSupersetOf(observations.Keys));
+            Assert.True(traversal.SetEquals(hitTest));
+            foreach (int id in activeTree.Keys.Where(id => !traversal.Contains(id)).ToArray())
+            {
+                activeTree.Remove(id);
+            }
+
+            observations.Clear();
+        }
+
+        void Walk(int id, HashSet<int> reachable, Func<SemanticsNodeUpdate, IReadOnlyList<int>> children)
+        {
+            Assert.True(activeTree.ContainsKey(id), $"Node {id} was never sent in an update");
+            if (!reachable.Add(id))
+            {
+                return;
+            }
+
+            foreach (int child in children(activeTree[id]))
+            {
+                Walk(child, reachable, children);
+            }
+        }
     }
 
     [Fact(DisplayName = "Semantics update removes detached OverlayPortal traversal child")]

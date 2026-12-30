@@ -57,13 +57,13 @@ public sealed class WindowingTests : IDisposable
     }
 
     [Fact]
-    public void Disabled_DefaultOwner_ThrowsWhenAccessingCreateRegularWindowController()
+    public void Disabled_DefaultOwner_ThrowsWhenAccessingCreateWindowController()
     {
         Features.IsWindowingEnabled = false;
         WindowingOwner owner = Windowing.CreateDefaultWindowingOwner();
 
-        Assert.Throws<NotSupportedException>(() => owner.CreateRegularWindowController(
-            @delegate: new RegularWindowControllerDelegate(),
+        Assert.Throws<NotSupportedException>(() => owner.CreateWindowController(
+            @delegate: new WindowControllerDelegate(),
             resizable: true));
     }
 
@@ -83,7 +83,7 @@ public sealed class WindowingTests : IDisposable
     {
         Features.IsWindowingEnabled = false;
         WindowingOwner owner = Windowing.CreateDefaultWindowingOwner();
-        var parent = new StubRegularWindowController(NewView());
+        var parent = new StubWindowController(NewView());
 
         Exception tooltip = Assert.Throws<NotImplementedException>(() => owner.CreateTooltipWindowController(
             new TooltipWindowControllerDelegate(),
@@ -148,10 +148,10 @@ public sealed class WindowingTests : IDisposable
     {
         Features.IsWindowingEnabled = false;
 
-        Assert.Throws<NotSupportedException>(() => RegularWindowController.Create(new Size(100, 100)));
-        Assert.Throws<NotSupportedException>(() => DialogWindowController.SizedToContent());
+        Assert.Throws<NotSupportedException>(() => WindowController.Create(new Size(100, 100)));
+        Assert.Throws<NotSupportedException>(() => DialogWindowController.ShrinkWrap());
         Assert.Throws<NotSupportedException>(() => new WindowRegistry());
-        Assert.Throws<NotSupportedException>(() => new RegularWindowControllerDelegate().OnWindowDestroyed());
+        Assert.Throws<NotSupportedException>(() => new WindowControllerDelegate().OnWindowDestroyed());
     }
 
     // isWindowingEnabled is true
@@ -290,6 +290,7 @@ public sealed class WindowingTests : IDisposable
         Assert.Null(WindowScope.MaybeOf(key.CurrentContext!));
         Assert.Null(WindowScope.MaybeTitleOf(key.CurrentContext!));
         Assert.Null(WindowScope.MaybeIsActivatedOf(key.CurrentContext!));
+        Assert.Null(WindowScope.MaybeIsDestroyedOf(key.CurrentContext!));
     }
 
     [Fact]
@@ -297,11 +298,11 @@ public sealed class WindowingTests : IDisposable
     {
         Features.IsWindowingEnabled = true;
         using var tester = new FrameworkDartTester();
-        var controller = new StubRegularWindowController(NewView(tester));
+        var controller = new StubWindowController(NewView(tester));
         FlutterView? view = null;
         BaseWindowController? scoped = null;
         tester.PumpWidget(
-            new RegularWindow(controller, new Builder(context =>
+            new Window(controller, new Builder(context =>
             {
                 view = View.Of(context);
                 scoped = WindowScope.Of(context);
@@ -321,29 +322,84 @@ public sealed class WindowingTests : IDisposable
     }
 
     [Fact]
-    public void WindowScope_SameControllerNotifying_RebuildsWithoutNotifyingAspectDependents()
+    public void WindowScope_DependentRebuildsWhenAnAspectChangesAndTheControllerNotifies()
     {
         Features.IsWindowingEnabled = true;
         using var tester = new FrameworkDartTester();
-        var controller = new StubRegularWindowController(NewView(tester));
-        int builds = 0;
+        var controller = new StubWindowController(NewView(tester)) { StubActivated = false };
+        var observed = new List<bool>();
+        int titleBuilds = 0;
         tester.PumpWidget(
-            new RegularWindow(controller, new Builder(context =>
-            {
-                builds++;
-                _ = WindowScope.TitleOf(context);
-                return new SizedBox();
-            })),
+            new Window(controller, new Directionality(TextDirection.Ltr, new Column(children:
+            [
+                new Builder(context =>
+                {
+                    observed.Add(WindowScope.IsActivatedOf(context));
+                    return new SizedBox();
+                }),
+                new Builder(context =>
+                {
+                    titleBuilds++;
+                    _ = WindowScope.MaybeTitleOf(context);
+                    return new SizedBox();
+                }),
+            ]))),
             wrapWithView: false);
-        Assert.Equal(1, builds);
+        Assert.Equal([false], observed);
 
-        controller.StubTitle = "Changed";
+        controller.StubActivated = true;
         controller.NotifyListeners();
         tester.Pump();
 
-        // Dart's `updateShouldNotify` compares controller identity, and the child instance is reused.
-        Assert.Equal(1, builds);
+        Assert.Equal([false, true], observed);
+        Assert.Equal(1, titleBuilds);
         tester.PumpWidget(new SizedBox());
+        controller.Dispose();
+    }
+
+    [Fact]
+    public void WindowScope_DependentRebuildsWhenTheWindowIsDestroyed()
+    {
+        Features.IsWindowingEnabled = true;
+        using var tester = new FrameworkDartTester();
+        var controller = new StubWindowController(NewView(tester)) { ThrowsWhenDestroyed = true };
+        var observed = new List<bool>();
+        tester.PumpWidget(
+            new Window(controller, new Builder(context =>
+            {
+                observed.Add(WindowScope.IsDestroyedOf(context));
+                return new SizedBox();
+            })),
+            wrapWithView: false);
+        Assert.Equal([false], observed);
+
+        controller.Destroy();
+        controller.NotifyListeners();
+        tester.Pump();
+
+        Assert.Equal([false, true], observed);
+        Assert.Null(tester.TakeException());
+        tester.PumpWidget(new SizedBox());
+        controller.Dispose();
+    }
+
+    [Theory]
+    [InlineData(WindowKind.Regular)]
+    [InlineData(WindowKind.Dialog)]
+    [InlineData(WindowKind.Tooltip)]
+    [InlineData(WindowKind.Popup)]
+    [InlineData(WindowKind.Satellite)]
+    public void Enabled_WindowScopeIsDestroyedOf(WindowKind kind)
+    {
+        Features.IsWindowingEnabled = true;
+        BuildContext context = PumpWindow(kind, out FrameworkDartTester tester, out BaseWindowController controller);
+        using (tester)
+        {
+            Assert.False(WindowScope.IsDestroyedOf(context));
+            Assert.False(WindowScope.MaybeIsDestroyedOf(context));
+            tester.PumpWidget(new SizedBox());
+        }
+
         controller.Dispose();
     }
 
@@ -353,8 +409,8 @@ public sealed class WindowingTests : IDisposable
         Features.IsWindowingEnabled = true;
         using var tester = new FrameworkDartTester();
         FlutterView view = NewView(tester);
-        var first = new StubRegularWindowController(view);
-        var second = new StubRegularWindowController(view) { StubTitle = "Second" };
+        var first = new StubWindowController(view);
+        var second = new StubWindowController(view) { StubTitle = "Second" };
         int titleBuilds = 0;
         int maximizedBuilds = 0;
         var child = new Column(children:
@@ -386,7 +442,7 @@ public sealed class WindowingTests : IDisposable
     [Fact]
     public void BaseWindowController_RootView_IsLateFinal()
     {
-        var controller = new UnsetRegularWindowController();
+        var controller = new UnsetWindowController();
 
         Assert.Throws<InvalidOperationException>(() => controller.RootView);
         controller.SetView(NewView());
@@ -396,7 +452,7 @@ public sealed class WindowingTests : IDisposable
     [Fact]
     public void PopupWindowController_ActivationWalksToTheClosestRegularOrDialogAncestor()
     {
-        var regular = new StubRegularWindowController(NewView()) { StubActivated = false };
+        var regular = new StubWindowController(NewView()) { StubActivated = false };
         var inner = new StubPopupWindowController(NewView(), regular);
         var outer = new StubPopupWindowController(NewView(), inner);
 
@@ -417,8 +473,8 @@ public sealed class WindowingTests : IDisposable
     public void Delegates_DefaultCloseRequestDestroysTheWindow()
     {
         Features.IsWindowingEnabled = true;
-        var regular = new StubRegularWindowController(NewView());
-        new RegularWindowControllerDelegate().OnWindowCloseRequested(regular);
+        var regular = new StubWindowController(NewView());
+        new WindowControllerDelegate().OnWindowCloseRequested(regular);
         Assert.Equal(1, regular.DestroyCount);
 
         var dialog = new StubDialogWindowController(NewView());
@@ -437,13 +493,13 @@ public sealed class WindowingTests : IDisposable
         var owner = new TestWindowingOwner();
         WidgetsBinding.Instance.WindowingOwner = owner;
 
-        RegularWindowController regular = RegularWindowController.Create(new Size(300, 200), title: "Main");
+        WindowController regular = WindowController.Create(new Size(300, 200), title: "Main");
         Assert.Equal(new Size(300, 200), owner.LastSize);
         Assert.True(owner.LastResizable);
         Assert.Equal("Main", owner.LastTitle);
-        Assert.IsType<RegularWindowControllerDelegate>(owner.LastRegularDelegate);
+        Assert.IsType<WindowControllerDelegate>(owner.LastRegularDelegate);
 
-        RegularWindowController.SizedToContent(title: "Content");
+        WindowController.ShrinkWrap(title: "Content");
         Assert.Null(owner.LastSize);
         Assert.False(owner.LastResizable);
 
@@ -454,7 +510,7 @@ public sealed class WindowingTests : IDisposable
         if (Constants.KDebugMode)
         {
             // The size-versus-constraints checks are Dart `assert`s.
-            Assert.Throws<AssertionError>(() => RegularWindowController.Create(
+            Assert.Throws<AssertionError>(() => WindowController.Create(
                 new Size(300, 200),
                 constraints: new BoxConstraints(MaxWidth: 100)));
             Assert.Throws<AssertionError>(() => DialogWindowController.Create(
@@ -470,7 +526,7 @@ public sealed class WindowingTests : IDisposable
         var registry = new WindowRegistry();
         int notifications = 0;
         registry.AddListener(() => notifications++);
-        var first = new WindowEntry(new StubRegularWindowController(NewView()), _ => new SizedBox());
+        var first = new WindowEntry(new StubWindowController(NewView()), _ => new SizedBox());
         var second = new WindowEntry(new StubDialogWindowController(NewView()), _ => new SizedBox());
 
         registry.Register(first);
@@ -486,45 +542,42 @@ public sealed class WindowingTests : IDisposable
     }
 
     [Fact]
-    public void WindowManager_InsideAView_AnchorsTheRegisteredWindows()
+    public void WindowManager_RendersTheInitialAndTheRegisteredWindows()
     {
         Features.IsWindowingEnabled = true;
         using var tester = new FrameworkDartTester();
-        var key = new LabeledGlobalKey<State>(null);
-        tester.PumpWidget(new WindowManager(child: new Container(key: key)));
+        var main = new StubWindowController(NewView(tester));
+        BuildContext? mainContext = null;
+        tester.PumpWidget(
+            new WindowManager(initialWindows:
+            [
+                new WindowEntry(main, context =>
+                {
+                    mainContext = context;
+                    return new Text("Main", textDirection: TextDirection.Ltr);
+                }),
+            ]),
+            wrapWithView: false);
 
-        WindowRegistry registry = WindowRegistry.Of(key.CurrentContext!);
-        Assert.Empty(tester.ElementsOfType<RegularWindow>());
-        ViewAnchor anchor = (ViewAnchor)tester.ElementOfType<ViewAnchor>().Widget;
-        Assert.Null(anchor.ViewWidget);
+        Assert.Single(tester.ElementsOfType<ViewCollection>());
+        Assert.Single(tester.ElementsOfType<Window>());
+        Assert.Single(tester.ElementsWithText("Main"));
 
-        var controller = new StubRegularWindowController(NewView(tester));
-        var entry = new WindowEntry(controller, _ => new Text("Window content", textDirection: TextDirection.Ltr));
+        WindowRegistry registry = WindowRegistry.Of(mainContext!);
+        var dialog = new StubDialogWindowController(NewView(tester));
+        var entry = new WindowEntry(dialog, _ => new Text("Dialog", textDirection: TextDirection.Ltr));
         registry.Register(entry);
         tester.Pump();
-
-        Assert.Single(tester.ElementsOfType<RegularWindow>());
-        Assert.Single(tester.ElementsWithText("Window content"));
-        Assert.NotNull(key.CurrentContext);
+        Assert.Single(tester.ElementsOfType<DialogWindow>());
+        Assert.Single(tester.ElementsWithText("Dialog"));
 
         registry.Unregister(entry);
         tester.Pump();
-        Assert.Empty(tester.ElementsOfType<RegularWindow>());
+        Assert.Empty(tester.ElementsOfType<DialogWindow>());
+        Assert.Single(tester.ElementsWithText("Main"));
         tester.PumpWidget(new SizedBox());
-        controller.Dispose();
-    }
-
-    [Fact]
-    public void WindowManager_OutsideAnyView_RendersOnlyTheWindows()
-    {
-        Features.IsWindowingEnabled = true;
-        using var tester = new FrameworkDartTester();
-        var child = new Text("App", textDirection: TextDirection.Ltr);
-        tester.PumpWidget(new WindowManager(child: child), wrapWithView: false);
-
-        Assert.Single(tester.ElementsOfType<ViewCollection>());
-        Assert.Empty(tester.ElementsWithText("App"));
-        tester.PumpWidget(new SizedBox());
+        main.Dispose();
+        dialog.Dispose();
     }
 
     [Fact]
@@ -533,7 +586,7 @@ public sealed class WindowingTests : IDisposable
         Features.IsWindowingEnabled = false;
         using var tester = new FrameworkDartTester();
 
-        tester.PumpWidget(new WindowManager(child: new SizedBox()));
+        tester.PumpWidget(new WindowManager(initialWindows: []));
 
         Assert.IsType<NotSupportedException>(tester.TakeException());
     }
@@ -551,110 +604,12 @@ public sealed class WindowingTests : IDisposable
         Assert.Null(WindowRegistry.MaybeOf(key.CurrentContext!));
     }
 
-    [Fact]
-    public void WidgetsApp_InsertsAWindowManagerOnlyWhenWindowingIsEnabled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShowRawDialog_UsesTheRouteBuilder(bool windowing)
     {
-        Features.IsWindowingEnabled = false;
-        using (var tester = new FrameworkDartTester())
-        {
-            tester.PumpWidget(NewApp(new SizedBox()));
-            Assert.Empty(tester.ElementsOfType<WindowManager>());
-        }
-
-        Features.IsWindowingEnabled = true;
-        using (var tester = new FrameworkDartTester())
-        {
-            tester.PumpWidget(NewApp(new SizedBox()));
-            Assert.Single(tester.ElementsOfType<WindowManager>());
-            tester.PumpWidget(new SizedBox());
-        }
-    }
-
-    [Fact]
-    public void ShowRawDialog_WithWindowing_OpensADialogWindowAndPopDestroysIt()
-    {
-        Features.IsWindowingEnabled = true;
-        var owner = new TestWindowingOwner();
-        WidgetsBinding.Instance.WindowingOwner = owner;
-        using var tester = new FrameworkDartTester();
-        var key = new LabeledGlobalKey<State>(null);
-        tester.PumpWidget(NewApp(new SizedBox(key: key)));
-
-        Task<string?> result = RawDialogs.ShowRawDialog<string>(
-            key.CurrentContext!,
-            _ => new Text("Dialog body", textDirection: TextDirection.Ltr),
-            routeBuilder: (_, _) => throw new InvalidOperationException("ignored with windowing"));
-        tester.Pump();
-
-        StubDialogWindowController controller = Assert.Single(owner.Dialogs);
-        Assert.Null(owner.LastSize);
-        Assert.Equal("Dialog", owner.LastTitle);
-        Assert.False(owner.LastResizable);
-        Assert.Null(controller.Parent);
-        Assert.Single(tester.ElementsOfType<DialogWindow>());
-        Assert.Single(tester.ElementsWithText("Dialog body"));
-
-        // A close request pops the route, which unregisters the window and destroys it.
-        owner.LastDialogDelegate!.OnWindowCloseRequested(controller);
-        tester.PumpAndSettle();
-
-        Assert.True(EventLoopPump.SpinUntil(() => result.IsCompleted));
-        Assert.Null(result.Result);
-        Assert.Equal(1, controller.DestroyCount);
-        Assert.Empty(tester.ElementsOfType<DialogWindow>());
-        tester.PumpWidget(new SizedBox());
-        Assert.True(controller.IsDisposed);
-    }
-
-    [Fact]
-    public void ShowRawDialog_FullscreenInsideAWindow_UsesTheParentsContentSize()
-    {
-        Features.IsWindowingEnabled = true;
-        var owner = new TestWindowingOwner();
-        WidgetsBinding.Instance.WindowingOwner = owner;
-        using var tester = new FrameworkDartTester();
-        var parent = new StubRegularWindowController(NewView(tester)) { StubContentSize = new Size(640, 480) };
-        var key = new LabeledGlobalKey<State>(null);
-        tester.PumpWidget(new RegularWindow(parent, NewApp(new SizedBox(key: key))), wrapWithView: false);
-
-        _ = RawDialogs.ShowRawDialog<object>(
-            key.CurrentContext!,
-            _ => new SizedBox(),
-            fullscreenDialog: true);
-        tester.Pump();
-
-        StubDialogWindowController dialog = Assert.Single(owner.Dialogs);
-        Assert.Same(parent, dialog.Parent);
-        Assert.Equal(new Size(640, 480), owner.LastSize);
-        Assert.True(owner.LastResizable);
-        tester.PumpWidget(new SizedBox());
-        parent.Dispose();
-    }
-
-    [Fact]
-    public void ShowRawDialog_UnsupportedOwner_ReportsTheErrorAndFallsBackToARoute()
-    {
-        Features.IsWindowingEnabled = true;
-        WidgetsBinding.Instance.WindowingOwner = new TestWindowingOwner { ThrowUnsupported = true };
-        using var tester = new FrameworkDartTester();
-        var key = new LabeledGlobalKey<State>(null);
-        tester.PumpWidget(NewApp(new SizedBox(key: key)));
-
-        _ = RawDialogs.ShowRawDialog<object>(
-            key.CurrentContext!,
-            _ => new Text("Routed dialog", textDirection: TextDirection.Ltr));
-        object? error = tester.TakeException();
-        tester.PumpAndSettle();
-
-        Assert.IsType<NotSupportedException>(error);
-        Assert.Single(tester.ElementsWithText("Routed dialog"));
-        Assert.Empty(tester.ElementsOfType<DialogWindow>());
-    }
-
-    [Fact]
-    public void ShowRawDialog_WithoutWindowing_UsesTheRouteBuilder()
-    {
-        Features.IsWindowingEnabled = false;
+        Features.IsWindowingEnabled = windowing;
         using var tester = new FrameworkDartTester();
         var key = new LabeledGlobalKey<State>(null);
         tester.PumpWidget(NewApp(new SizedBox(key: key)));
@@ -682,47 +637,6 @@ public sealed class WindowingTests : IDisposable
             () => { _ = RawDialogs.ShowRawDialog<object>(key.CurrentContext!, _ => new SizedBox()); });
         Assert.Contains("No WidgetsLocalizations found.", error.ToString());
         Assert.Contains("Container widgets require WidgetsLocalizations", error.ToString());
-    }
-
-    [Fact]
-    public void MaterialShowDialog_WithWindowing_PopFromTheWindowsContentClosesIt()
-    {
-        Features.IsWindowingEnabled = true;
-        var owner = new TestWindowingOwner();
-        WidgetsBinding.Instance.WindowingOwner = owner;
-        using var tester = new FrameworkDartTester();
-        BuildContext? homeContext = null;
-        tester.PumpWidget(new MaterialApp(home: new Builder(context =>
-        {
-            homeContext = context;
-            return new SizedBox();
-        })));
-        BuildContext? dialogContext = null;
-
-        Task<string?> result = MaterialDialogs.ShowDialog<string>(homeContext!, _ => new Builder(context =>
-        {
-            dialogContext = context;
-            return new Text("Window dialog");
-        }));
-        tester.Pump();
-
-        StubDialogWindowController controller = Assert.Single(owner.Dialogs);
-        Assert.Single(tester.ElementsOfType<DialogWindow>());
-        Assert.Single(tester.ElementsWithText("Window dialog"));
-        // The dialog fills its window: no insets, no rounded shape, expanded constraints.
-        DialogThemeData windowTheme = DialogTheme.Of(dialogContext!);
-        Assert.Equal(EdgeInsets.Zero, windowTheme.InsetPadding);
-        Assert.Equal(BoxConstraints.Expand(), windowTheme.Constraints);
-        Assert.Equal(Theme.Of(homeContext!), Theme.Of(dialogContext!));
-
-        // The window's content is outside the app's navigator; the shim forwards its pop.
-        Navigator.Of(dialogContext!).Pop("closed");
-        tester.PumpAndSettle();
-
-        Assert.True(result.IsCompleted);
-        Assert.Equal("closed", result.Result);
-        Assert.Equal(1, controller.DestroyCount);
-        Assert.Empty(tester.ElementsOfType<DialogWindow>());
     }
 
     [Fact]
@@ -821,7 +735,7 @@ public sealed class WindowingTests : IDisposable
         FlutterView view = NewView(tester);
         return kind switch
         {
-            WindowKind.Regular => new StubRegularWindowController(view),
+            WindowKind.Regular => new StubWindowController(view),
             WindowKind.Dialog => new StubDialogWindowController(view),
             WindowKind.Tooltip => new StubTooltipWindowController(view),
             WindowKind.Popup => new StubPopupWindowController(view),
@@ -832,7 +746,7 @@ public sealed class WindowingTests : IDisposable
 
     private static Type ControllerType(WindowKind kind) => kind switch
     {
-        WindowKind.Regular => typeof(StubRegularWindowController),
+        WindowKind.Regular => typeof(StubWindowController),
         WindowKind.Dialog => typeof(StubDialogWindowController),
         WindowKind.Tooltip => typeof(StubTooltipWindowController),
         WindowKind.Popup => typeof(StubPopupWindowController),
@@ -843,7 +757,7 @@ public sealed class WindowingTests : IDisposable
     {
         return kind switch
         {
-            WindowKind.Regular => new RegularWindow((RegularWindowController)controller, child),
+            WindowKind.Regular => new Window((WindowController)controller, child),
             WindowKind.Dialog => new DialogWindow((DialogWindowController)controller, child),
             WindowKind.Tooltip => new TooltipWindow((TooltipWindowController)controller, child),
             WindowKind.Popup => new PopupWindow((PopupWindowController)controller, child),
@@ -881,12 +795,12 @@ public sealed class WindowingTests : IDisposable
         return found;
     }
 
-    private sealed class UnsetRegularWindowController : StubRegularWindowControllerBase
+    private sealed class UnsetWindowController : StubWindowControllerBase
     {
         public void SetView(FlutterView view) => RootView = view;
     }
 
-    private class StubRegularWindowControllerBase : RegularWindowController
+    private class StubWindowControllerBase : WindowController
     {
         public string StubTitle { get; set; } = "Stub Window";
 
@@ -898,7 +812,13 @@ public sealed class WindowingTests : IDisposable
 
         public int DestroyCount { get; private set; }
 
-        public override Size ContentSize => StubContentSize;
+        public bool ThrowsWhenDestroyed { get; init; }
+
+        public override bool IsDestroyed => DestroyCount > 0;
+
+        public override Size ContentSize => ThrowsWhenDestroyed && IsDestroyed
+            ? throw new InvalidOperationException("Window has been destroyed.")
+            : StubContentSize;
 
         public override string Title => StubTitle;
 
@@ -939,9 +859,9 @@ public sealed class WindowingTests : IDisposable
         public override void Destroy() => DestroyCount++;
     }
 
-    private sealed class StubRegularWindowController : StubRegularWindowControllerBase
+    private sealed class StubWindowController : StubWindowControllerBase
     {
-        public StubRegularWindowController(FlutterView view)
+        public StubWindowController(FlutterView view)
         {
             RootView = view;
         }
@@ -956,8 +876,6 @@ public sealed class WindowingTests : IDisposable
         }
 
         public int DestroyCount { get; private set; }
-
-        public bool IsDisposed { get; private set; }
 
         public override BaseWindowController? Parent { get; }
 
@@ -991,11 +909,7 @@ public sealed class WindowingTests : IDisposable
 
         public override void Destroy() => DestroyCount++;
 
-        public override void Dispose()
-        {
-            IsDisposed = true;
-            base.Dispose();
-        }
+        public override bool IsDestroyed => DestroyCount > 0;
     }
 
     private sealed class StubTooltipWindowController : TooltipWindowController
@@ -1009,7 +923,7 @@ public sealed class WindowingTests : IDisposable
         }
 
         // Dart's stub returns a new stub regular controller on every read.
-        public override BaseWindowController Parent => _parent ?? new StubRegularWindowController(NewView());
+        public override BaseWindowController Parent => _parent ?? new StubWindowController(NewView());
 
         public override Size ContentSize => new(0, 0);
 
@@ -1020,6 +934,8 @@ public sealed class WindowingTests : IDisposable
         public override void UpdatePosition(Rect? anchorRect = null, WindowPositioner? positioner = null)
         {
         }
+
+        public override bool IsDestroyed => false;
 
         public override void Destroy()
         {
@@ -1036,7 +952,7 @@ public sealed class WindowingTests : IDisposable
             _parent = parent;
         }
 
-        public override BaseWindowController Parent => _parent ?? new StubRegularWindowController(NewView());
+        public override BaseWindowController Parent => _parent ?? new StubWindowController(NewView());
 
         public override Size ContentSize => new(0, 0);
 
@@ -1049,6 +965,8 @@ public sealed class WindowingTests : IDisposable
         public override void UpdatePosition(Rect? anchorRect = null, WindowPositioner? positioner = null)
         {
         }
+
+        public override bool IsDestroyed => false;
 
         public override void Destroy()
         {
@@ -1067,7 +985,7 @@ public sealed class WindowingTests : IDisposable
 
         public int DestroyCount { get; private set; }
 
-        public override BaseWindowController Parent => _parent ?? new StubRegularWindowController(NewView());
+        public override BaseWindowController Parent => _parent ?? new StubWindowController(NewView());
 
         public override Size ContentSize => new(0, 0);
 
@@ -1096,6 +1014,8 @@ public sealed class WindowingTests : IDisposable
         }
 
         public override void Destroy() => DestroyCount++;
+
+        public override bool IsDestroyed => DestroyCount > 0;
     }
 
     private sealed record BuilderTestPage : Page
@@ -1117,22 +1037,16 @@ public sealed class WindowingTests : IDisposable
     /// <summary>A windowing owner that hands out stub controllers and records what it was asked for.</summary>
     private sealed class TestWindowingOwner : WindowingOwner
     {
-        public bool ThrowUnsupported { get; init; }
-
-        public List<StubDialogWindowController> Dialogs { get; } = [];
-
         public Size? LastSize { get; private set; }
 
         public bool LastResizable { get; private set; }
 
         public string? LastTitle { get; private set; }
 
-        public RegularWindowControllerDelegate? LastRegularDelegate { get; private set; }
+        public WindowControllerDelegate? LastRegularDelegate { get; private set; }
 
-        public DialogWindowControllerDelegate? LastDialogDelegate { get; private set; }
-
-        public override RegularWindowController CreateRegularWindowController(
-            RegularWindowControllerDelegate @delegate,
+        public override WindowController CreateWindowController(
+            WindowControllerDelegate @delegate,
             bool resizable,
             Size? size = null,
             BoxConstraints? constraints = null,
@@ -1140,7 +1054,7 @@ public sealed class WindowingTests : IDisposable
         {
             Record(size, resizable, title);
             LastRegularDelegate = @delegate;
-            return new StubRegularWindowController(NewView());
+            return new StubWindowController(NewView());
         }
 
         public override DialogWindowController CreateDialogWindowController(
@@ -1151,16 +1065,8 @@ public sealed class WindowingTests : IDisposable
             BaseWindowController? parent = null,
             string? title = null)
         {
-            if (ThrowUnsupported)
-            {
-                throw new NotSupportedException("Windowing is unsupported on this platform.");
-            }
-
             Record(size, resizable, title);
-            LastDialogDelegate = @delegate;
-            var dialog = new StubDialogWindowController(NewView(), parent);
-            Dialogs.Add(dialog);
-            return dialog;
+            return new StubDialogWindowController(NewView(), parent);
         }
 
         public override TooltipWindowController CreateTooltipWindowController(

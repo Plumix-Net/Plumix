@@ -1370,6 +1370,11 @@ public class SemanticsConfiguration
         get => _accessibilityFocusBlockType;
         set
         {
+            if (_accessibilityFocusBlockType == value)
+            {
+                return;
+            }
+
             _hasBeenAnnotated = true;
             _accessibilityFocusBlockType = value;
             Flags = value != AccessibilityFocusBlockType.None
@@ -2805,6 +2810,13 @@ public partial class SemanticsNode
 
         bool mergeAllDescendantsIntoThisNodeValueChanged =
             MergeAllDescendantsIntoThisNode != config.IsMergingSemanticsOfDescendants;
+        // Changing whether this node is a traversal child affects whether its hit-test parent includes it
+        // in its traversal and hit-test child lists.
+        if (!Equals(TraversalChildIdentifierValue, config.TraversalChildIdentifier))
+        {
+            Parent?.MarkDirty();
+        }
+
         AttributedLabel = config.AttributedLabel;
         AttributedHint = config.AttributedHint;
         HintOverrides = config.HintOverrides;

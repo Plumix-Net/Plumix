@@ -69,7 +69,14 @@ public class MultiFrameImageStreamCompleter : ImageStreamCompleter
             return;
         }
 
-        FrameInfo nextFrame = _nextFrame!;
+        // A listener can be re-added after this callback was scheduled (for example when TickerMode toggles during
+        // a route transition). That restarts decoding in AddListener, which discards the next frame. The in-flight
+        // decode schedules a new callback when it completes.
+        if (_nextFrame is not { } nextFrame)
+        {
+            return;
+        }
+
         if (_frameDuration is null || timestamp - _shownTimestamp >= _frameDuration)
         {
             EmitFrame(_nextFrameImage!.Clone());

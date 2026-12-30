@@ -2544,6 +2544,10 @@ public class InheritedModelElement<TAspect> : InheritedElement
     {
     }
 
+    // Marks an unconditional dependency on every aspect. It is never mutated: adding an aspect to a dependent
+    // that has it returns early.
+    private static readonly HashSet<TAspect> AllAspects = [];
+
     private InheritedModel<TAspect> InheritedModelWidget => (InheritedModel<TAspect>)Widget;
 
     public override void UpdateDependencies(Element dependent, object? aspect)
@@ -2556,7 +2560,7 @@ public class InheritedModelElement<TAspect> : InheritedElement
 
         if (aspect == null)
         {
-            SetDependencies(dependent, new HashSet<TAspect>());
+            SetDependencies(dependent, AllAspects);
             return;
         }
 
@@ -2565,9 +2569,14 @@ public class InheritedModelElement<TAspect> : InheritedElement
             throw new InvalidOperationException($"InheritedModel aspect must be of type {typeof(TAspect).Name}.");
         }
 
-        dependencies ??= [];
-        dependencies.Add(typedAspect);
-        SetDependencies(dependent, dependencies);
+        if (dependencies is null)
+        {
+            SetDependencies(dependent, new HashSet<TAspect> { typedAspect });
+        }
+        else
+        {
+            dependencies.Add(typedAspect);
+        }
     }
 
     public override void NotifyDependent(InheritedWidget oldWidget, Element dependent)

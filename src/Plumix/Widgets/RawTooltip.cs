@@ -89,6 +89,11 @@ public class RawTooltip : StatefulWidget
 {
     internal static readonly List<RawTooltipState> OpenedTooltips = [];
 
+    internal static readonly AnimationStyle DefaultAnimationStyle = new(
+        Duration: TimeSpan.FromMilliseconds(150),
+        ReverseDuration: TimeSpan.FromMilliseconds(75),
+        Curve: Curves.FastOutSlowIn);
+
     public RawTooltip(
         string? semanticsTooltip,
         TooltipComponentBuilder tooltipBuilder,
@@ -115,10 +120,7 @@ public class RawTooltip : StatefulWidget
         TriggerMode = triggerMode;
         EnableFeedback = enableFeedback;
         OnTriggered = onTriggered;
-        AnimationStyle = animationStyle ?? new AnimationStyle(
-            Duration: TimeSpan.FromMilliseconds(150),
-            ReverseDuration: TimeSpan.FromMilliseconds(75),
-            Curve: Curves.FastOutSlowIn);
+        AnimationStyle = animationStyle ?? DefaultAnimationStyle;
         PositionDelegate = positionDelegate;
         IgnorePointer = ignorePointer;
     }
@@ -188,6 +190,8 @@ public class RawTooltip : StatefulWidget
         properties.Add(new FlagProperty("enableFeedback", value: EnableFeedback, ifTrue: "true", showName: true));
         properties.Add(new DiagnosticsProperty<TooltipPositionDelegate?>(
             "positionDelegate", PositionDelegate, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<AnimationStyle>(
+            "animationStyle", AnimationStyle, defaultValue: DefaultAnimationStyle));
     }
 }
 
@@ -223,8 +227,8 @@ public class RawTooltipState : State<RawTooltip>
             if (_backingController is null)
             {
                 _backingController = new AnimationController(
-                    duration: Widget.AnimationStyle.Duration,
-                    reverseDuration: Widget.AnimationStyle.ReverseDuration,
+                    duration: ShowDuration,
+                    reverseDuration: HideDuration,
                     vsync: this);
                 _backingController.AddStatusListener(HandleStatusChanged);
             }
@@ -235,7 +239,16 @@ public class RawTooltipState : State<RawTooltip>
 
     private CurvedAnimation OverlayAnimation => _backingOverlayAnimation ??= new CurvedAnimation(
         parent: Controller,
-        curve: Widget.AnimationStyle.Curve ?? Curves.FastOutSlowIn);
+        curve: ShowCurve,
+        reverseCurve: Widget.AnimationStyle.ReverseCurve);
+
+    private TimeSpan ShowDuration =>
+        Widget.AnimationStyle.Duration ?? RawTooltip.DefaultAnimationStyle.Duration!.Value;
+
+    private TimeSpan HideDuration =>
+        Widget.AnimationStyle.ReverseDuration ?? RawTooltip.DefaultAnimationStyle.ReverseDuration!.Value;
+
+    private Curve ShowCurve => Widget.AnimationStyle.Curve ?? RawTooltip.DefaultAnimationStyle.Curve!;
 
     private bool HasActiveTimer => _timer?.IsActive ?? false;
 
@@ -245,17 +258,68 @@ public class RawTooltipState : State<RawTooltip>
         switch (_animationStatus.IsDismissed(), status.IsDismissed())
         {
             case (false, true):
-                RawTooltip.OpenedTooltips.Remove(this);
+                RemoveFromOpenedTooltips();
                 _overlayController.Hide();
                 break;
             case (true, false):
                 _overlayController.Show();
+                if (RawTooltip.OpenedTooltips.Count == 0)
+                {
+                    // The early handler runs before the focus tree is walked and stops propagation, so Escape
+                    // does not also reach a focused descendant or an ancestor route's DismissIntent. The
+                    // hardware keyboard handler only covers the case without a primary focus: alone, it would
+                    // run before the FocusManager and let Escape fall through to WidgetsApp's shortcut.
+                    FocusManager.Instance.AddEarlyKeyEventHandler(HandleEarlyKeyEvent);
+                    HardwareKeyboard.Instance.AddHandler(HandleHardwareKeyEvent);
+                }
+
                 RawTooltip.OpenedTooltips.Add(this);
                 SemanticsService.Tooltip(Widget.SemanticsTooltip ?? "");
                 break;
         }
 
         _animationStatus = status;
+    }
+
+    private void RemoveFromOpenedTooltips()
+    {
+        if (RawTooltip.OpenedTooltips.Remove(this) && RawTooltip.OpenedTooltips.Count == 0)
+        {
+            FocusManager.Instance.RemoveEarlyKeyEventHandler(HandleEarlyKeyEvent);
+            HardwareKeyboard.Instance.RemoveHandler(HandleHardwareKeyEvent);
+        }
+    }
+
+    private static bool IsEscapePress(KeyEvent @event) =>
+        @event is KeyDownEvent or KeyRepeatEvent && @event.LogicalKey.Equals(LogicalKeyboardKey.Escape);
+
+    private static KeyEventResult HandleEarlyKeyEvent(KeyEvent @event) =>
+        IsEscapePress(@event) && RawTooltip.DismissAllToolTips()
+            ? KeyEventResult.Handled
+            : KeyEventResult.Ignored;
+
+    private static bool HandleHardwareKeyEvent(KeyEvent @event) =>
+        FocusManager.Instance.PrimaryFocus is null && IsEscapePress(@event) && RawTooltip.DismissAllToolTips();
+
+    public override void DidUpdateWidget(RawTooltip oldWidget)
+    {
+        base.DidUpdateWidget(oldWidget);
+        if (Widget.AnimationStyle == oldWidget.AnimationStyle)
+        {
+            return;
+        }
+
+        if (_backingController is not null)
+        {
+            _backingController.Duration = ShowDuration;
+            _backingController.ReverseDuration = HideDuration;
+        }
+
+        if (_backingOverlayAnimation is not null)
+        {
+            _backingOverlayAnimation.Curve = ShowCurve;
+            _backingOverlayAnimation.ReverseCurve = Widget.AnimationStyle.ReverseCurve;
+        }
     }
 
     private void ScheduleShowTooltip(TimeSpan withDelay, TimeSpan? touchDelay = null)
@@ -511,7 +575,7 @@ public class RawTooltipState : State<RawTooltip>
     public override void Dispose()
     {
         GestureBinding.Instance.PointerRouter.RemoveGlobalRoute(HandleGlobalPointerEvent);
-        RawTooltip.OpenedTooltips.Remove(this);
+        RemoveFromOpenedTooltips();
         // Disposing a recognizer can call its cancel callback synchronously, which would use the
         // state that is being torn down.
         if (_longPressRecognizer is not null)

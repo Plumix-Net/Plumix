@@ -14,35 +14,37 @@ class WindowingDemoPage extends StatefulWidget {
 }
 
 class _WindowingDemoPageState extends State<WindowingDemoPage> {
-  int _openWindows = 0;
+  final List<WindowController> _windows = <WindowController>[];
   int _nextWindow = 1;
   String _lastEvent = 'none';
 
   void _record(String message) => setState(() => _lastEvent = message);
 
-  void _openRegularWindow(BuildContext context) {
-    final WindowRegistry registry = WindowRegistry.of(context);
+  @override
+  void dispose() {
+    for (final WindowController controller in _windows) {
+      controller.destroy();
+    }
+    super.dispose();
+  }
+
+  void _openWindow() {
     final int number = _nextWindow++;
-    late final WindowEntry entry;
-    final _DemoWindowDelegate delegate = _DemoWindowDelegate(
-      onDestroyed: () {
-        registry.unregister(entry);
-        entry.controller.dispose();
-        setState(() => _openWindows--);
-        _record('window $number destroyed');
-      },
-    );
-    final RegularWindowController controller = RegularWindowController(
+    late final WindowController controller;
+    controller = WindowController(
       size: const Size(360, 220),
       title: 'Plumix window $number',
-      delegate: delegate,
+      delegate: _DemoWindowDelegate(
+        onDestroyed: () {
+          if (!mounted) {
+            return;
+          }
+          setState(() => _windows.remove(controller));
+          _record('window $number destroyed');
+        },
+      ),
     );
-    entry = WindowEntry(
-      controller: controller,
-      builder: (BuildContext context) => _DemoWindowContent(controller: controller),
-    );
-    registry.register(entry);
-    setState(() => _openWindows++);
+    setState(() => _windows.add(controller));
     _record('window $number opened');
   }
 
@@ -51,9 +53,7 @@ class _WindowingDemoPageState extends State<WindowingDemoPage> {
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: const Text('Dialog window'),
-        content: const Text(
-          'With windowing enabled this dialog is its own window.',
-        ),
+        content: const Text('Dialogs stay in the window that shows them.'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop('cancel'),
@@ -72,7 +72,7 @@ class _WindowingDemoPageState extends State<WindowingDemoPage> {
   @override
   Widget build(BuildContext context) {
     final bool enabled = isWindowingEnabled;
-    return Column(
+    final Widget content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: <Widget>[
@@ -81,8 +81,8 @@ class _WindowingDemoPageState extends State<WindowingDemoPage> {
           style: TextStyle(fontSize: 20, color: Colors.black),
         ),
         const Text(
-          'Regular windows and dialog windows through WindowRegistry, '
-          'RegularWindowController and showDialog. '
+          'Native windows through WindowController and the Window widget, '
+          'anchored to the page with a ViewAnchor. '
           'Run with FLUTTER_ENABLED_FEATURE_FLAGS=windowing on a desktop host.',
           style: TextStyle(color: Color(0xFF696969)),
         ),
@@ -91,15 +91,15 @@ class _WindowingDemoPageState extends State<WindowingDemoPage> {
           style: const TextStyle(color: Colors.black),
         ),
         TextButton(
-          onPressed: enabled ? () => _openRegularWindow(context) : null,
-          child: const Text('Open regular window'),
+          onPressed: enabled ? _openWindow : null,
+          child: const Text('Open window'),
         ),
         TextButton(
           onPressed: () => _showDialog(context),
           child: const Text('Show dialog'),
         ),
         Text(
-          'Open windows: $_openWindows',
+          'Open windows: ${_windows.length}',
           style: const TextStyle(color: Colors.black),
         ),
         Text(
@@ -108,10 +108,25 @@ class _WindowingDemoPageState extends State<WindowingDemoPage> {
         ),
       ],
     );
+    return ViewAnchor(
+      view: _windows.isEmpty
+          ? null
+          : ViewCollection(
+              views: <Widget>[
+                for (final WindowController controller in _windows)
+                  Window(
+                    key: ObjectKey(controller),
+                    controller: controller,
+                    child: _DemoWindowContent(controller: controller),
+                  ),
+              ],
+            ),
+      child: content,
+    );
   }
 }
 
-class _DemoWindowDelegate extends RegularWindowControllerDelegate {
+class _DemoWindowDelegate extends WindowControllerDelegate {
   _DemoWindowDelegate({required this.onDestroyed});
 
   final VoidCallback onDestroyed;
@@ -126,7 +141,7 @@ class _DemoWindowDelegate extends RegularWindowControllerDelegate {
 class _DemoWindowContent extends StatelessWidget {
   const _DemoWindowContent({required this.controller});
 
-  final RegularWindowController controller;
+  final WindowController controller;
 
   @override
   Widget build(BuildContext context) {

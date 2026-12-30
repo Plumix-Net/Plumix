@@ -84,6 +84,14 @@ public record CircleBorder : OutlinedBorder
         return path;
     }
 
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        Rect adjustedRect = AdjustRect(rect);
+        return RRect.FromRectAndRadius(
+            adjustedRect,
+            Radius.Elliptical(adjustedRect.Width / 2.0, adjustedRect.Height / 2.0)).Contains(position);
+    }
+
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(

@@ -105,7 +105,7 @@ public sealed record HSLColor
 
         return new HSLColor(
             Math.Clamp(LerpDouble(a.Alpha, b.Alpha, t), 0.0, 1.0),
-            PositiveModulo(LerpDouble(a.Hue, b.Hue, t), 360.0),
+            HSVColor.LerpHue(a.Hue, b.Hue, t),
             Math.Clamp(LerpDouble(a.Saturation, b.Saturation, t), 0.0, 1.0),
             Math.Clamp(LerpDouble(a.Lightness, b.Lightness, t), 0.0, 1.0));
     }

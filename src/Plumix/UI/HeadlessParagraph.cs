@@ -352,7 +352,7 @@ internal sealed class HeadlessParagraph : Paragraph
                 previous.HangingSpace
                 || previous.Placeholder is not null
                 || current.Placeholder is not null
-                || previous.FirstCodePoint == 0x200B
+                || previous.FirstCodePoint is 0x200B or UnicodeText.SoftHyphen
                 || (previous.FirstCodePoint is '-' or 0x2010 or '/' && current.Category == BidiCategory.Left)
                 || UnicodeText.IsIdeographicBreakClass(previous.FirstCodePoint)
                 || UnicodeText.IsIdeographicBreakClass(current.FirstCodePoint));
@@ -524,7 +524,7 @@ internal sealed class HeadlessParagraph : Paragraph
                 break;
             }
 
-            _lines.Add(CreateLine(index, lineEnd));
+            _lines.Add(CreateLine(index, lineEnd, softBreak));
             index = lineEnd;
         }
 
@@ -764,9 +764,17 @@ internal sealed class HeadlessParagraph : Paragraph
         return width;
     }
 
-    private Line CreateLine(int start, int end)
+    private const string HyphenText = "-";
+
+    private Line CreateLine(int start, int end, bool softBreak)
     {
         Cluster last = _clusters[end - 1];
+        // SkParagraph's `TextLine::createSoftHyphen`: a line that breaks on a soft hyphen ends with a hyphen
+        // shaped in that cluster's style, appended after line breaking.
+        bool hyphenated = softBreak
+                          && _content.Style.RendersSoftHyphens
+                          && last.FirstCodePoint == UnicodeText.SoftHyphen
+                          && last.End - last.Start == 1;
         return new Line
         {
             FirstCluster = start,
@@ -775,6 +783,10 @@ internal sealed class HeadlessParagraph : Paragraph
             End = last.End,
             ContentEnd = last.HardBreak ? last.Start : last.End,
             HardBreak = last.HardBreak,
+            IsHyphenated = hyphenated,
+            EllipsisText = hyphenated ? HyphenText : string.Empty,
+            EllipsisStyle = hyphenated ? last.Style : null,
+            EllipsisWidth = hyphenated ? EllipsisWidth(HyphenText, last.Style) : 0.0,
         };
     }
 
@@ -815,6 +827,7 @@ internal sealed class HeadlessParagraph : Paragraph
             Start = startOffset,
             End = endOffset,
             ContentEnd = endOffset,
+            EllipsisText = ellipsis,
             EllipsisStyle = ellipsisStyle,
             EllipsisWidth = EllipsisWidth(ellipsis, ellipsisStyle),
         };
@@ -1106,10 +1119,12 @@ internal sealed class HeadlessParagraph : Paragraph
                            && !isLastLine
                            && justifiableSpaces > 0
                            && _width > contentWidth;
+            // SkParagraph spreads the spaces over the whole width without counting the hyphen, which hangs.
+            double hanging = line.IsHyphenated ? line.EllipsisWidth : 0.0;
             if (justify)
             {
-                extraPerSpace = (_width - contentWidth) / justifiableSpaces;
-                contentWidth = _width;
+                extraPerSpace = (_width - contentWidth + hanging) / justifiableSpaces;
+                contentWidth = _width + hanging;
             }
             else
             {
@@ -1152,6 +1167,7 @@ internal sealed class HeadlessParagraph : Paragraph
         return new Placed
         {
             IsEllipsis = true,
+            EllipsisText = line.EllipsisText,
             Width = line.EllipsisWidth,
             Style = line.EllipsisStyle!,
         };
@@ -1818,7 +1834,6 @@ internal sealed class HeadlessParagraph : Paragraph
         bool fakeBold = weight >= 600 && weight - FlutterTestFontWeight >= 200;
         bool fakeItalic = style.FontStyle != FontStyle.Normal;
         Color color = style.Foreground?.Color ?? style.Color;
-        string ellipsis = _content.Style.Ellipsis ?? string.Empty;
         foreach (Placed item in run.Items)
         {
             double x = offsetX + item.X;
@@ -1854,6 +1869,7 @@ internal sealed class HeadlessParagraph : Paragraph
                 continue;
             }
 
+            string ellipsis = item.EllipsisText;
             if (_shaper is not null)
             {
                 foreach (ShapedGlyphInfo info in _shaper.Shape(ellipsis, 0, ellipsis.Length, style))
@@ -2002,6 +2018,13 @@ internal sealed class HeadlessParagraph : Paragraph
 
         public bool HardBreak { get; init; }
 
+        /// The text appended after the line's own clusters: the paragraph's ellipsis, or the hyphen of a line
+        /// that breaks on a soft hyphen.
+        public string EllipsisText { get; init; } = string.Empty;
+
+        /// Whether <see cref="EllipsisText"/> is a soft hyphen's rendered hyphen.
+        public bool IsHyphenated { get; init; }
+
         public ResolvedTextStyle? EllipsisStyle { get; init; }
 
         public double EllipsisWidth { get; init; }
@@ -2050,6 +2073,8 @@ internal sealed class HeadlessParagraph : Paragraph
         public Cluster? Cluster { get; init; }
 
         public bool IsEllipsis { get; init; }
+
+        public string EllipsisText { get; init; } = string.Empty;
 
         public double X { get; set; }
 

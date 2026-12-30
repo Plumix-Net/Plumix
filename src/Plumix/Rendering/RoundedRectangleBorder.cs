@@ -85,6 +85,17 @@ public sealed record RoundedRectangleBorder : OutlinedBorder
         return path;
     }
 
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        BorderRadius resolvedBorderRadius = BorderRadius.Resolve(textDirection ?? TextDirection.Ltr);
+        if (resolvedBorderRadius == Rendering.BorderRadius.Zero)
+        {
+            return rect.Contains(position);
+        }
+
+        return resolvedBorderRadius.ToRRect(rect).Contains(position);
+    }
+
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
@@ -224,6 +235,18 @@ internal sealed record RoundedRectangleToCircleBorder : OutlinedBorder
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
     {
         return BuildPath(AdjustRect(rect), AdjustBorderRadius(rect, textDirection), null);
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        Rect adjustedRect = AdjustRect(rect);
+        BorderRadius adjustedBorderRadius = AdjustBorderRadius(rect, textDirection);
+        if (adjustedBorderRadius == Rendering.BorderRadius.Zero)
+        {
+            return adjustedRect.Contains(position);
+        }
+
+        return adjustedBorderRadius.ToRRect(adjustedRect).Contains(position);
     }
 
     public override bool PreferPaintInterior => true;

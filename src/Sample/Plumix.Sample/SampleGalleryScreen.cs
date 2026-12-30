@@ -508,7 +508,7 @@ internal sealed class SampleGalleryScreen : StatelessWidget
         new(
             SampleRoutes.Windowing,
             "Windowing",
-            "regular + dialog windows through WindowRegistry",
+            "native windows through WindowController + ViewAnchor",
             () => new WindowingDemoPage()),
         new(SampleRoutes.ListViewSeparated, "ListView.Separated", "item + separator builder", () => new ListViewSeparatedDemoPage()),
         new(SampleRoutes.ListViewFixedExtent, "ListView fixed extent", "itemExtent + padding", () => new ListViewFixedExtentDemoPage()),

@@ -97,12 +97,12 @@ public class RenderProxyBox : RenderBox, IRenderObjectSingleChildContainer
 
     protected override double? ComputeDistanceToActualBaseline(TextBaseline baseline)
     {
-        return Child?.GetDistanceToActualBaseline(baseline) ?? base.ComputeDistanceToActualBaseline(baseline);
+        return Child?.GetDistanceToActualBaseline(baseline);
     }
 
     protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
     {
-        return Child?.GetDryBaseline(constraints, baseline) ?? base.ComputeDryBaseline(constraints, baseline);
+        return Child?.GetDryBaseline(constraints, baseline);
     }
 
     protected override Size ComputeDryLayout(BoxConstraints constraints)

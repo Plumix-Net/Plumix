@@ -89,6 +89,17 @@ public sealed record RoundedSuperellipseBorder : OutlinedBorder
         return path;
     }
 
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        BorderRadius resolvedBorderRadius = BorderRadius.Resolve(textDirection ?? TextDirection.Ltr);
+        if (resolvedBorderRadius == Rendering.BorderRadius.Zero)
+        {
+            return rect.Contains(position);
+        }
+
+        return ResolveRSuperellipse(rect, textDirection).Contains(position);
+    }
+
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
@@ -225,6 +236,16 @@ internal sealed record RoundedSuperellipseToCircleBorder : OutlinedBorder
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
     {
         return BuildPath(rect, textDirection, inflation: null);
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        if (Geometry.AdjustBorderRadius(rect, textDirection) == Rendering.BorderRadius.Zero)
+        {
+            return Geometry.AdjustRect(rect).Contains(position);
+        }
+
+        return BuildShape(rect, textDirection, inflation: null).Contains(position);
     }
 
     public override bool PreferPaintInterior => true;

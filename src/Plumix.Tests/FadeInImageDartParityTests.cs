@@ -89,6 +89,86 @@ public sealed class FadeInImageDartParityTests
         Assert.Equal(1.0, FindFadeInImage(tester).Target.Opacity);
     }
 
+    // `find.byType(Image)` in [placeholder, target] stack order.
+    private static List<(RawImage Raw, double Opacity)> FadeInOverImages(FrameworkDartTester tester) =>
+        tester.WidgetList<RawImage>(Find.ByType<RawImage>())
+            .Select(static raw => (raw, raw.Opacity!.Value))
+            .ToList();
+
+    [Fact(DisplayName = "FadeInImage fadeInOver keeps the placeholder opaque until the image is shown")]
+    public void FadeInOverKeepsThePlaceholderOpaqueUntilTheImageIsShown()
+    {
+        using var tester = new FrameworkDartTester();
+        SetUpAll();
+        tester.AddTearDown(TearDownAll);
+        var placeholderProvider = new DartTestImageProvider(_placeholderImage);
+        var imageProvider = new DartTestImageProvider(_targetImage);
+        tester.PumpWidget(new FadeInImage(
+            placeholder: placeholderProvider,
+            image: imageProvider,
+            fadeInDuration: AnimationDuration,
+            fadeInCurve: Curves.Linear,
+            transition: FadeInImageTransition.FadeInOver,
+            excludeFromSemantics: true));
+        placeholderProvider.Complete();
+        tester.Pump();
+        imageProvider.Complete();
+        tester.Pump();
+
+        for (int i = 0; i < 5; i += 1)
+        {
+            List<(RawImage Raw, double Opacity)> images = FadeInOverImages(tester);
+            Assert.Equal(2, images.Count);
+            Assert.True(images[0].Raw.Image!.IsCloneOf(_placeholderImage));
+            Assert.True(images[1].Raw.Image!.IsCloneOf(_targetImage));
+            Assert.Equal(1.0, images[0].Opacity);
+            Assert.Equal((double)i / 5, images[1].Opacity, 1e-10);
+            tester.Pump(TimeSpan.FromMilliseconds(10));
+        }
+
+        tester.PumpAndSettle();
+        (RawImage raw, double opacity) = Assert.Single(FadeInOverImages(tester));
+        Assert.True(raw.Image!.IsCloneOf(_targetImage));
+        Assert.Equal(1.0, opacity);
+    }
+
+    [Theory(DisplayName = "FadeInImage handles a zero fadeInDuration")]
+    [InlineData(FadeInImageTransition.Sequential)]
+    [InlineData(FadeInImageTransition.FadeInOver)]
+    public void HandlesAZeroFadeInDuration(FadeInImageTransition transition)
+    {
+        using var tester = new FrameworkDartTester();
+        SetUpAll();
+        tester.AddTearDown(TearDownAll);
+        var placeholderProvider = new DartTestImageProvider(_placeholderImage);
+        var imageProvider = new DartTestImageProvider(_targetImage);
+        tester.PumpWidget(new FadeInImage(
+            placeholder: placeholderProvider,
+            image: imageProvider,
+            fadeInDuration: TimeSpan.Zero,
+            transition: transition,
+            excludeFromSemantics: true));
+        placeholderProvider.Complete();
+        imageProvider.Complete();
+        tester.Pump();
+        tester.PumpAndSettle();
+        Assert.Equal(1.0, Assert.Single(FadeInOverImages(tester)).Opacity);
+    }
+
+    [DebugOnlyFact(DisplayName = "FadeInImage asserts when a fade-out is given to fadeInOver")]
+    public void AssertsWhenAFadeOutIsGivenToFadeInOver()
+    {
+        FadeInImage Create(TimeSpan? duration, Curve? curve) => new(
+            placeholder: new DartTestImageProvider(null!),
+            image: new DartTestImageProvider(null!),
+            fadeOutDuration: duration,
+            fadeOutCurve: curve,
+            transition: FadeInImageTransition.FadeInOver);
+        Assert.ThrowsAny<Exception>(() => Create(TimeSpan.Zero, null));
+        Assert.ThrowsAny<Exception>(() => Create(null, Curves.Linear));
+        Assert.Equal(FadeInImageTransition.FadeInOver, Create(null, null).Transition);
+    }
+
     [Fact(DisplayName = "FadeInImage FadeInImage's image obeys gapless playback")]
     public void FadeInImagesImageObeysGaplessPlayback()
     {

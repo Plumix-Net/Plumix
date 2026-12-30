@@ -176,9 +176,11 @@ function applyNode(node) {
         }
 
         const replaced = entry;
+        const focusedElement = replaced?.element.contains(document.activeElement) ? document.activeElement : null;
         entry = { element, node, attributes: new Set(), label: null, image: null, rangeInput: null, overflow: null };
         attachListeners(entry);
         if (replaced) {
+            element.tabIndex = -1;
             for (const childId of replaced.node.children) {
                 const child = elements.get(childId);
                 if (child) {
@@ -187,6 +189,12 @@ function applyNode(node) {
             }
 
             replaced.element.replaceWith(element);
+            // An element of another tag takes over the focus its predecessor, or something inside it, had.
+            if (focusedElement && document.activeElement !== focusedElement) {
+                requestingFocus = true;
+                (element.contains(focusedElement) ? focusedElement : element).focus({ preventScroll: true });
+                requestingFocus = false;
+            }
         }
 
         elements.set(node.id, entry);
@@ -236,6 +244,10 @@ function attachListeners(entry) {
 // LabelAndValue: domText is a text node, sizedSpan a span; aria-label arrives as an attribute.
 function applyLabel(entry, node) {
     if (node.text === undefined) {
+        if (entry.label && !(entry.label instanceof HTMLElement)) {
+            entry.element.style.overflow = 'visible';
+        }
+
         entry.label?.remove();
         entry.label = null;
         return;
@@ -256,6 +268,10 @@ function applyLabel(entry, node) {
         } else {
             entry.label = document.createTextNode('');
         }
+
+        // DOM text is clipped to the node: a long label wrapping out of a small button would still be hit by
+        // the browser and steal taps from the nodes under it. Only nodes without children use DOM text.
+        entry.element.style.overflow = wantsSpan ? 'visible' : 'hidden';
 
         entry.element.prepend(entry.label);
     }
@@ -324,6 +340,13 @@ function applyRange(entry, node) {
     const input = entry.rangeInput;
     const surrogate = entry.surrogate;
     input.disabled = !node.range.enabled;
+    const label = node.attrs['aria-label'];
+    if (label !== undefined && label.trim().length > 0) {
+        input.setAttribute('aria-label', label);
+    } else {
+        input.removeAttribute('aria-label');
+    }
+
     input.value = String(surrogate);
     input.setAttribute('aria-valuenow', String(surrogate));
     input.setAttribute('aria-valuetext', node.range.value);
@@ -343,7 +366,10 @@ function applyScroll(entry, node) {
     if (!node.scroll || node.scroll.axis === 'none') {
         entry.overflow?.remove();
         entry.overflow = null;
-        element.style.overflow = 'visible';
+        if (!(entry.label instanceof Text)) {
+            element.style.overflow = 'visible';
+        }
+
         entry.scrollLeft = 0;
         entry.scrollTop = 0;
         return;

@@ -25,7 +25,7 @@ public sealed class SemanticsAnnotationHistoryTests
                      "NamesRoute",
                      "LiveRegion", "IsSelected", "IsExpanded", "IsToggled", "IsRequired", "IsChecked",
                      "IsCheckStateMixed",
-                     "IsEnabled", "IsFocusable", "IsFocused", "HasImplicitScrolling", "AccessibilityFocusBlockType",
+                     "IsEnabled", "IsFocusable", "IsFocused", "HasImplicitScrolling",
                  })
         {
             yield return [property];

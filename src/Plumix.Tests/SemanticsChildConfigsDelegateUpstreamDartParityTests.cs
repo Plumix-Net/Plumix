@@ -17,6 +17,57 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SemanticsChildConfigsDelegateUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Fact(DisplayName = "MergeSemantics + sibling merge group on update")]
+    public void MergeSemanticsWithASiblingMergeGroupOnUpdate()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        using var semantics = new SemanticsTester(tester);
+        var first = new SemanticsTag("1");
+        var second = new SemanticsTag("2");
+        var third = new SemanticsTag("3");
+        ChildSemanticsConfigurationsResult Delegate(List<SemanticsConfiguration> configs)
+        {
+            var builder = new ChildSemanticsConfigurationsResultBuilder();
+            List<SemanticsConfiguration> sibling = [];
+            foreach (SemanticsConfiguration config in configs)
+            {
+                if (config.TagsChildrenWith(first) || config.TagsChildrenWith(third))
+                {
+                    sibling.Add(config);
+                }
+                else
+                {
+                    builder.MarkAsMergeUp(config);
+                }
+            }
+
+            builder.MarkAsSiblingMergeGroup(sibling);
+            return builder.Build();
+        }
+
+        Widget Item(string label, SemanticsTag tag) =>
+            new Semantics(label: label, tagForChildren: tag, child: new SizedBox(width: 100.0, height: 100.0));
+
+        Widget BuildTree(string label) => new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: new MergeSemantics(child: new Semantics(
+                label: "parent",
+                child: new TestConfigDelegate(
+                    @delegate: Delegate,
+                    child: new Column(children: [Item(label, first), Item("2", second), Item("3", third)])))));
+
+        tester.PumpWidget(BuildTree("1"));
+        // The second update must keep the cached sibling nodes merged into their parent.
+        tester.PumpWidget(BuildTree("1 updated"));
+
+        Assert.Null(tester.TakeException());
+        semantics.ExpectHasSemantics(
+            TestSemantics.Root(children: [TestSemantics.RootChild(label: "parent\n2\n1 updated\n3")]),
+            ignoreId: true,
+            ignoreRect: true,
+            ignoreTransform: true);
+    }
+
     [Fact(DisplayName = "Semantics can merge sibling group")]
     public void SemanticsCanMergeSiblingGroup()
     {

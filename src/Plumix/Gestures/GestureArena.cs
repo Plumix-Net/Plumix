@@ -156,6 +156,11 @@ public class GestureArenaManager
         }
 
         DebugLogDiagnostic(pointer, $"Rejecting: {member}");
+        if (ReferenceEquals(arena.EagerWinner, member))
+        {
+            arena.EagerWinner = null;
+        }
+
         arena.Members.Remove(member);
         member.RejectGesture(pointer);
 

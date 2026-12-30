@@ -11830,6 +11830,36 @@ public sealed class EditableTextUpstreamDartParityTests
             state.SpellCheckConfiguration);
     }
 
+    [Fact(DisplayName = "Spell check Spell check disabled for numeric password input type")]
+    public void SpellCheckDisabledForNumericPasswordInputType()
+    {
+        using var tester = new FrameworkDartTester();
+        SetUp();
+        tester.AddTearDown(TearDown);
+        var fakeSpellCheckService = new FakeSpellCheckService();
+        _controller.Text = "A";
+
+        tester.PumpWidget(new TestWidgetsApp(home: new EditableText(
+            controller: _controller,
+            focusNode: _focusNode,
+            keyboardType: TextInputType.NumberWithOptions(password: true),
+            style: new TextStyle(),
+            cursorColor: new Color(0xFF0000FF),
+            backgroundCursorColor: new Color(0xFF808080),
+            cursorOpacityAnimates: true,
+            autofillHints: null,
+            spellCheckConfiguration: new SpellCheckConfiguration(
+                spellCheckService: fakeSpellCheckService,
+                misspelledTextStyle: new TextStyle(Decoration: TextDecoration.Underline)))));
+
+        EditableText.EditableTextState state = tester.State<EditableText.EditableTextState>(
+            Find.ByType<EditableText>());
+        Assert.False(state.SpellCheckEnabled);
+        Assert.Equal(
+            SpellCheckConfiguration.Disabled,
+            state.SpellCheckConfiguration);
+    }
+
     [Fact(DisplayName = "Spell check Spell check disabled for password autofill hints")]
     public void SpellCheckDisabledForPasswordAutofillHints()
     {

@@ -200,7 +200,12 @@ public class RenderAndroidView : PlatformViewRenderBox
         // Android virtual displays cannot have a zero size.
         // Trying to size it to 0 crashes the app, which was happening when starting the app with a
         // locked screen (see: https://github.com/flutter/flutter/issues/20456).
-        if (_state == PlatformViewState.Resizing || Size.IsEmpty)
+        //
+        // Don't ask for the size before the first layout either: the controller can be swapped while a route
+        // transition is in flight, and reading the size of a render box that has not been laid out throws out of
+        // this task, where nothing can catch it. PerformResize sizes the platform view once layout has run.
+        // See https://github.com/flutter/flutter/issues/190833.
+        if (_state == PlatformViewState.Resizing || !HasSize || Size.IsEmpty)
         {
             return;
         }
@@ -245,7 +250,9 @@ public class RenderAndroidView : PlatformViewRenderBox
     {
         if (!_isDisposed)
         {
-            if (Attached)
+            // Don't send an offset if not laid out: a render box that is attached while a route transition is in
+            // flight has no position on screen yet.
+            if (Attached && HasSize)
             {
                 await _viewController.SetOffset(LocalToGlobal(default));
             }
@@ -629,11 +636,22 @@ internal sealed class PlatformViewGestureRecognizer : OneSequenceGestureRecogniz
 {
     private readonly Func<PointerEvent, Task> _handlePointerEvent;
     private readonly HashSet<OneSequenceGestureRecognizer> _gestureRecognizers;
+    private readonly Action<int?>? _onRejectGesture;
+
+    // Maps active pointer IDs to the embedderId of the pointer down event.
+    //
+    // On Android the engine assigns each MotionEvent a unique motionEventId tracked by MotionEventTracker, which
+    // reaches the framework as PointerEvent.EmbedderId. When Flutter wins the gesture arena, that id goes back to
+    // the platform side as `gestureId`, to find the active MotionEvent sequence. An id the embedder does not know
+    // only loses the optimization.
+    private readonly Dictionary<int, int> _gestureIds = [];
 
     internal PlatformViewGestureRecognizer(
         Func<PointerEvent, Task> handlePointerEvent,
-        IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizerFactories)
+        IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizerFactories,
+        Action<int?>? onRejectGesture = null)
     {
+        _onRejectGesture = onRejectGesture;
         GestureRecognizerFactories = gestureRecognizerFactories;
         _gestureRecognizers = PlatformViewFactories.CreateTeam(this, gestureRecognizerFactories);
         _handlePointerEvent = handlePointerEvent;
@@ -657,6 +675,7 @@ internal sealed class PlatformViewGestureRecognizer : OneSequenceGestureRecogniz
     protected override void AddAllowedPointer(PointerDownEvent @event)
     {
         base.AddAllowedPointer(@event);
+        _gestureIds[@event.Pointer] = @event.EmbedderId;
         foreach (OneSequenceGestureRecognizer recognizer in _gestureRecognizers)
         {
             recognizer.AddPointer(@event);
@@ -691,8 +710,13 @@ internal sealed class PlatformViewGestureRecognizer : OneSequenceGestureRecogniz
 
     public override void RejectGesture(int pointer)
     {
+        bool tracked = _gestureIds.TryGetValue(pointer, out int gestureId);
         StopTrackingPointer(pointer);
         CachedEvents.Remove(pointer);
+        if (tracked && gestureId != 0)
+        {
+            _onRejectGesture?.Invoke(gestureId);
+        }
     }
 
     private void CacheEvent(PointerEvent @event)
@@ -721,6 +745,7 @@ internal sealed class PlatformViewGestureRecognizer : OneSequenceGestureRecogniz
     {
         base.StopTrackingPointer(pointer);
         ForwardedPointers.Remove(pointer);
+        _gestureIds.Remove(pointer);
     }
 
     internal void Reset()
@@ -737,6 +762,7 @@ internal sealed class PlatformViewGestureRecognizer : OneSequenceGestureRecogniz
         }
 
         CachedEvents.Clear();
+        _gestureIds.Clear();
         Resolve(GestureDisposition.Rejected);
     }
 }
@@ -800,7 +826,20 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
     /// </remarks>
     public void UpdateGestureRecognizers(IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizers)
     {
-        UpdateGestureRecognizersWithCallBack(gestureRecognizers, _controller.DispatchPointerEvent);
+        UpdateGestureRecognizersWithCallBack(gestureRecognizers, _controller.DispatchPointerEvent, RejectGesture);
+
+        void RejectGesture(int? gestureId)
+        {
+            if (gestureId is not null)
+            {
+                // Dart's `Future.ignore`: a host without the method only loses the latency hint.
+                _ = _controller.RejectGesture(gestureId).ContinueWith(
+                    static task => _ = task.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+        }
     }
 
     protected override bool SizedByParent => true;
@@ -852,7 +891,8 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
     /// </summary>
     private void UpdateGestureRecognizersWithCallBack(
         IReadOnlySet<IFactory<OneSequenceGestureRecognizer>> gestureRecognizers,
-        Func<PointerEvent, Task> handlePointerEvent)
+        Func<PointerEvent, Task> handlePointerEvent,
+        Action<int?>? onRejectGesture = null)
     {
         DebugAssertions.Assert(
             PlatformViewFactories.FactoriesTypeSet(gestureRecognizers).Count == gestureRecognizers.Count,
@@ -865,7 +905,8 @@ public class PlatformViewRenderBox : RenderBox, IMouseTrackerAnnotation
         }
 
         _gestureRecognizer?.Dispose();
-        _gestureRecognizer = new PlatformViewGestureRecognizer(handlePointerEvent, gestureRecognizers);
+        _gestureRecognizer = new PlatformViewGestureRecognizer(
+            handlePointerEvent, gestureRecognizers, onRejectGesture);
         _handlePointerEvent = handlePointerEvent;
     }
 

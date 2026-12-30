@@ -756,7 +756,7 @@ public partial class NavigatorState : RestorationState<Navigator>
         while (candidate is not null && !predicate(candidate.Route))
         {
             RouteEntry? next = LastRouteEntryWhereOrNull(entry => entry.IsPresent && entry != candidate);
-            Pop(next is not null && !next.Route.WillHandlePopInternally && predicate(next.Route) ? result : null);
+            Pop(next is not null && !candidate.Route.WillHandlePopInternally && predicate(next.Route) ? result : null);
             candidate = LastRouteEntryWhereOrNull(RouteEntry.IsPresentPredicate);
         }
     }

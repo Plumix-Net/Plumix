@@ -528,6 +528,9 @@ public class PageScrollPhysics : ScrollPhysics
 
     public override bool AllowImplicitScrolling => false;
 
+    // Dragging to select text must not move the view to an adjacent page.
+    public override bool AllowSelectionEdgeScrolling => false;
+
     private static double GetPage(IScrollMetrics position) => position is PagePosition page
         ? page.Page ?? 0.0
         : position.Pixels / Math.Max(1.0, position.ViewportDimension);
@@ -568,6 +571,10 @@ internal sealed class ForceImplicitScrollPhysics : ScrollPhysics
 
     public override ScrollPhysics ApplyTo(ScrollPhysics? ancestor) =>
         new ForceImplicitScrollPhysics(AllowImplicitScrolling, BuildParent(ancestor));
+
+    public override bool ShouldUpdate(ScrollPhysics old) =>
+        (old is ForceImplicitScrollPhysics other && AllowImplicitScrolling != other.AllowImplicitScrolling)
+        || base.ShouldUpdate(old);
 }
 
 /// <summary>

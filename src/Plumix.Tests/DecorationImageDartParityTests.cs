@@ -22,6 +22,54 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DecorationImageDartParityTests : IDisposable
 {
+    [Fact]
+    public void DecorationImage_PaintsThePlaceholderUntilTheImageIsAvailable()
+    {
+        var completer = new ManualImageStreamCompleter();
+        var placeholder = new SynchronousTestImageProvider(new TestImage(10, 10));
+        var decorationImage = new DecorationImage(
+            image: new ControllableImageProvider(completer),
+            placeholder: placeholder);
+        int changes = 0;
+        DecorationImagePainter painter = decorationImage.CreatePainter(() => changes += 1);
+
+        double PaintedImageWidth()
+        {
+            List<CanvasCall> calls = Record(canvas => painter.Paint(
+                canvas,
+                Rect.FromLTWH(0.0, 0.0, 100.0, 100.0),
+                null,
+                ImageConfiguration.Empty));
+            return calls.Single(call => call.Method == "drawImageRect").SourceRect!.Value.Width;
+        }
+
+        Assert.Equal(10.0, PaintedImageWidth());
+        completer.SetImageForTest(new ImageInfo(AvaloniaImages.Wrap(new TestImage(100, 100))));
+        Assert.Equal(1, changes);
+        Assert.Equal(100.0, PaintedImageWidth());
+        painter.Dispose();
+
+        Assert.NotEqual(decorationImage, new DecorationImage(image: decorationImage.Image));
+        Assert.Contains("placeholder: SynchronousTestImageProvider()", decorationImage.ToString());
+    }
+
+    [Theory]
+    // `inputSize / scale * scale` does not round-trip exactly.
+    [InlineData(200.0, 100.0, 15.0, 17.0)]
+    // The destination is smaller than the slice borders.
+    [InlineData(100.0, 46.0, 15.5, 16.5)]
+    public void PaintImage_CenterSliceDoesNotThrow(double width, double height, double sliceStart, double sliceEnd)
+    {
+        List<CanvasCall> calls = Record(canvas => ImagePainting.PaintImage(
+            canvas: canvas,
+            rect: Rect.FromLTWH(0.0, 0.0, width, height),
+            image: AvaloniaImages.Wrap(new TestImage(208, 142)),
+            scale: 3.0,
+            centerSlice: LTRB(sliceStart, sliceStart, sliceEnd, sliceEnd)));
+
+        Assert.Contains(calls, call => call.Method == "drawImageNine");
+    }
+
     private static int s_nextKey;
 
     public DecorationImageDartParityTests()

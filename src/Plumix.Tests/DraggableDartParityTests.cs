@@ -14,6 +14,57 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DraggableDartParityTests
 {
+    [Theory(DisplayName = "Drag and drop - overlapping targets: a rejecting upper one does not hide a lower one")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OverlappingTargets_TheUpperOneWinsOnlyWhenItAccepts(bool upperAccepts)
+    {
+        using var tester = new FrameworkDartTester();
+        List<int> upperAccepted = [];
+        List<int> lowerAccepted = [];
+        var topKey = new ValueKey<string>("upper");
+        var bottomKey = new ValueKey<string>("lower");
+
+        Widget Target(Key key, double left, double width, bool accepts, List<int> accepted) => new Positioned(
+            left: left,
+            top: 0.0,
+            width: width,
+            height: 400.0,
+            child: new DragTarget<int>(
+                key: key,
+                onWillAcceptWithDetails: _ => accepts,
+                onAcceptWithDetails: details => accepted.Add(details.Data),
+                builder: (_, _, _) => SizedBox.Expand()));
+
+        tester.PumpWidget(new TestWidgetsApp(home: new Column(
+            children:
+            [
+                new Draggable<int>(data: 1, feedback: new Text("Dragging"), child: new Text("Source")),
+                new Expanded(child: new Stack(
+                    children:
+                    [
+                        Target(bottomKey, 200.0, 200.0, accepts: true, lowerAccepted),
+                        Target(topKey, 0.0, 300.0, accepts: upperAccepts, upperAccepted),
+                    ])),
+            ])));
+
+        Rect topRect = tester.GetRect(Find.ByKey(topKey));
+        Rect bottomRect = tester.GetRect(Find.ByKey(bottomKey));
+        TestGesture gesture = tester.StartGesture(tester.GetCenter(Find.Text("Source")), PointerDeviceKind.Touch);
+        tester.Pump();
+
+        // Enter the upper target alone first, then the overlap.
+        gesture.MoveTo(new Offset(topRect.Left + 20.0, topRect.Center.Dy));
+        tester.Pump();
+        gesture.MoveTo(new Offset(bottomRect.Left + 20.0, bottomRect.Center.Dy));
+        tester.Pump();
+        gesture.Up();
+        tester.Pump();
+
+        Assert.Equal(upperAccepts ? [1] : [], upperAccepted);
+        Assert.Equal(upperAccepts ? [] : [1], lowerAccepted);
+    }
+
     [Fact(DisplayName = "Drag and drop - control test")]
     public void DragAndDropControlTest()
     {

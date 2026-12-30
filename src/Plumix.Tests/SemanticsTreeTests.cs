@@ -1,4 +1,4 @@
-// These tests read Dart-deprecated members (`ignoringSemantics`, `filter`) on purpose.
+// These tests read Dart-deprecated members (`filter`) on purpose.
 #pragma warning disable CS0618
 
 using Plumix.Painting;
@@ -377,32 +377,6 @@ public sealed class SemanticsTreeTests
     }
 
     [Fact]
-    public void IgnoreAndAbsorbPointer_IgnoringSemantics_DropsChildSubtree()
-    {
-        var ignored = new RenderIgnorePointer(
-            ignoringSemantics: true,
-            child: new FixedSemanticBox("Ignored", new Size(40, 20)));
-        var ignoredPipeline = BuildPipelineForSemantics(ignored);
-
-        Assert.Null(FindNodeByLabel(ignoredPipeline.SemanticsOwner!.RootNode, "Ignored"));
-
-        ignored.IgnoringSemantics = false;
-        ignoredPipeline.FlushSemantics();
-        Assert.NotNull(FindNodeByLabel(ignoredPipeline.SemanticsOwner!.RootNode, "Ignored"));
-
-        var absorbed = new RenderAbsorbPointer(
-            ignoringSemantics: true,
-            child: new FixedSemanticBox("Absorbed", new Size(40, 20)));
-        var absorbedPipeline = BuildPipelineForSemantics(absorbed);
-
-        Assert.Null(FindNodeByLabel(absorbedPipeline.SemanticsOwner!.RootNode, "Absorbed"));
-
-        absorbed.IgnoringSemantics = null;
-        absorbedPipeline.FlushSemantics();
-        Assert.NotNull(FindNodeByLabel(absorbedPipeline.SemanticsOwner!.RootNode, "Absorbed"));
-    }
-
-    [Fact]
     public void IgnoreAndAbsorbPointer_BlockUserActionsWithoutDroppingLabelsByDefault()
     {
         var ignored = new RenderIgnorePointer(
@@ -414,7 +388,7 @@ public sealed class SemanticsTreeTests
         Assert.NotNull(ignoredNode);
         Assert.False(ignoredNode!.Actions.HasFlag(SemanticsActions.Tap));
 
-        ignored.IgnoringSemantics = false;
+        ignored.Ignoring = false;
         ignoredPipeline.FlushSemantics();
         ignoredNode = FindNodeByLabel(ignoredPipeline.SemanticsOwner!.RootNode, "Ignored action");
         Assert.NotNull(ignoredNode);

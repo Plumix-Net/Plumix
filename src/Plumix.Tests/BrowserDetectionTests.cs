@@ -171,24 +171,14 @@ public sealed class BrowserDetectionTests : IDisposable
         Assert.Equal(TargetPlatform.IOS, PlatformDefaults.TargetPlatform);
     }
 
-    [Fact]
-    public void WebBrowserDetectionIsSafari_IsFalseOffTheWeb()
-    {
-        BrowserDetection.Instance.DebugBrowserEngineOverride = BrowserEngine.Webkit;
-        PlatformDefaults.DebugIsWebOverride = false;
-        Assert.False(WebBrowserDetection.IsSafari);
-        PlatformDefaults.DebugIsWebOverride = true;
-        Assert.True(WebBrowserDetection.IsSafari);
-    }
-
     [Theory]
-    [InlineData(false, TargetPlatform.MacOS, BrowserEngine.Blink, BoxWidthStyle.Max)]
-    [InlineData(false, TargetPlatform.Android, BrowserEngine.Webkit, BoxWidthStyle.Max)]
-    [InlineData(true, TargetPlatform.IOS, BrowserEngine.Blink, BoxWidthStyle.Max)]
-    [InlineData(true, TargetPlatform.MacOS, BrowserEngine.Webkit, BoxWidthStyle.Max)]
+    [InlineData(false, TargetPlatform.MacOS, BrowserEngine.Blink, BoxWidthStyle.Tight)]
+    [InlineData(false, TargetPlatform.Android, BrowserEngine.Webkit, BoxWidthStyle.Tight)]
+    [InlineData(true, TargetPlatform.IOS, BrowserEngine.Blink, BoxWidthStyle.Tight)]
+    [InlineData(true, TargetPlatform.MacOS, BrowserEngine.Webkit, BoxWidthStyle.Tight)]
     [InlineData(true, TargetPlatform.MacOS, BrowserEngine.Blink, BoxWidthStyle.Tight)]
     [InlineData(true, TargetPlatform.Windows, BrowserEngine.Firefox, BoxWidthStyle.Tight)]
-    public void DefaultSelectionWidthStyle_IsMaxForIOSAndSafariOnTheWeb(
+    public void DefaultSelectionWidthStyle_IsTightEverywhere(
         bool web, TargetPlatform platform, BrowserEngine engine, BoxWidthStyle expected)
     {
         PlatformDefaults.DebugIsWebOverride = web;

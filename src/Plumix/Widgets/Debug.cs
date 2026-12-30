@@ -95,8 +95,8 @@ public static class WidgetsDebug
             "The specific widget that could not find a Directionality ancestor was"));
         information.Add(context.DescribeOwnershipChain("The ownership chain for the affected widget is"));
         information.Add(new ErrorHint(
-            "Typically, the Directionality widget is introduced by the MaterialApp "
-            + "or WidgetsApp widget at the top of your application widget tree. It "
+            "Typically, the Directionality widget is introduced by the WidgetsApp "
+            + "widget at the top of your application widget tree. It "
             + "determines the ambient reading direction and is used, for example, to "
             + "determine how to lay out text, how to interpret \"start\" and \"end\" "
             + "values, and to resolve EdgeInsetsDirectional, "
@@ -138,7 +138,7 @@ public static class WidgetsDebug
         information.Add(new ErrorHint(
             "To introduce an Overlay widget, you can either directly "
             + "include one, or use a widget that contains an Overlay itself, "
-            + "such as a Navigator, WidgetApp, MaterialApp, or CupertinoApp."));
+            + "such as a Navigator or WidgetsApp."));
         information.AddRange(context.DescribeMissingAncestor(typeof(Overlay)));
         throw new FlutterError(information);
     }

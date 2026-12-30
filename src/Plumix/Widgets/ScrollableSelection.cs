@@ -235,6 +235,14 @@ internal sealed class ScrollableSelectionContainerDelegate : MultiSelectableSele
 
         if (_selectionStartsInScrollable)
         {
+            // Paged scrollables disallow this: edge scrolling there flips to an adjacent page instead of
+            // revealing more content.
+            if (!(State.ResolvedPhysics?.AllowSelectionEdgeScrolling ?? true))
+            {
+                _autoScroller.StopAutoScroll();
+                return result;
+            }
+
             _autoScroller.StartAutoScrollIfNecessary(DragTargetFromEvent(@event));
             if (_autoScroller.Scrolling)
             {

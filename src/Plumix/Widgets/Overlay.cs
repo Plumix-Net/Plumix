@@ -809,8 +809,8 @@ public class Overlay : StatefulWidget
                     $"{(debugRequiredFor is null ? "Some" : Diagnostics.DescribeType(debugRequiredFor.GetType()))} "
                     + "widgets require an Overlay widget ancestor for correct operation."),
                 new ErrorHint(
-                    "The most common way to add an Overlay to an application is to include a MaterialApp, "
-                    + "CupertinoApp or Navigator widget in the runApp() call."),
+                    "The most common way to add an Overlay to an application is to include a WidgetsApp "
+                    + "or Navigator widget in the runApp() call."),
             ];
             if (debugRequiredFor is not null)
             {
@@ -1689,12 +1689,7 @@ internal sealed class RenderOverlayPortalSurrogate : RenderProxyBox
             return;
         }
 
-        BoxConstraints theaterConstraints = theater.Constraints;
-        Size boxSize = double.IsFinite(theaterConstraints.MaxWidth)
-                       && double.IsFinite(theaterConstraints.MaxHeight)
-            ? theaterConstraints.Biggest
-            : theater.Size;
-        deferredChild.DoLayoutFrom(this, BoxConstraints.Tight(boxSize));
+        deferredChild.DoLayoutFrom(this, theater.NonPositionedChildConstraints);
     }
 }
 
@@ -1932,8 +1927,8 @@ internal sealed class RenderTheaterMarker : InheritedWidget
                 + "An overlay lets widgets float on top of other widget children."),
             new ErrorHint(
                 "To introduce an Overlay widget, you can either directly include one, or use a "
-                + "widget that contains an Overlay itself, such as a Navigator, WidgetApp, "
-                + "MaterialApp, or CupertinoApp."),
+                + "widget that contains an Overlay itself, such as a Navigator or "
+                + "WidgetsApp."),
             .. context.DescribeMissingAncestor(typeof(Overlay)),
         ]);
     }

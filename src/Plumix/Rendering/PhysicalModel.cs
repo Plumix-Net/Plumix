@@ -207,8 +207,6 @@ public class RenderPhysicalModel : RenderPhysicalModelBase<RRect>
 
         UpdateClip();
         RRect offsetRRect = _clip.Shift(offset);
-        var offsetRRectAsPath = new Path();
-        offsetRRectAsPath.AddRRect(offsetRRect);
         bool paintShadows = true;
         if (Constants.KDebugMode)
         {
@@ -228,6 +226,8 @@ public class RenderPhysicalModel : RenderPhysicalModelBase<RRect>
         Canvas canvas = context.Canvas;
         if (Elevation != 0.0 && paintShadows)
         {
+            var offsetRRectAsPath = new Path();
+            offsetRRectAsPath.AddRRect(offsetRRect);
             canvas.DrawShadow(offsetRRectAsPath, ShadowColor, Elevation, Color.Alpha != 0xFF);
         }
 

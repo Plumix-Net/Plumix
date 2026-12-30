@@ -51,7 +51,8 @@ public partial class RenderParagraph : RenderBox,
         List<RenderBox>? children = null,
         Color? selectionColor = null,
         ISelectionRegistrar? registrar = null,
-        double devicePixelRatio = 1.0)
+        double devicePixelRatio = 1.0,
+        Hyphens hyphens = Hyphens.Manual)
     {
         DebugAssertions.Assert(text.DebugAssertIsValid());
         DebugAssertions.Assert(maxLines is null or > 0, "maxLines == null || maxLines > 0");
@@ -71,7 +72,8 @@ public partial class RenderParagraph : RenderBox,
             locale: locale,
             strutStyle: strutStyle,
             textWidthBasis: textWidthBasis,
-            textHeightBehavior: textHeightBehavior);
+            textHeightBehavior: textHeightBehavior,
+            hyphens: hyphens);
         AddAll(children);
         Registrar = registrar;
     }
@@ -96,6 +98,7 @@ public partial class RenderParagraph : RenderBox,
             painter.StrutStyle = _textPainter.StrutStyle;
             painter.TextWidthBasis = _textPainter.TextWidthBasis;
             painter.TextHeightBehavior = _textPainter.TextHeightBehavior;
+            painter.Hyphens = _textPainter.Hyphens;
             return painter;
         }
     }
@@ -333,6 +336,26 @@ public partial class RenderParagraph : RenderBox,
 
             _textPainter.TextWidthBasis = value;
             _overflowShader = null;
+            MarkNeedsLayout();
+        }
+    }
+
+    /// The behavior of soft hyphens (U+00AD) at a line break; see [TextPainter.Hyphens].
+    public Hyphens Hyphens
+    {
+        get => _textPainter.Hyphens;
+        set
+        {
+            if (_textPainter.Hyphens == value)
+            {
+                return;
+            }
+
+            _textPainter.Hyphens = value;
+            _overflowShader = null;
+            // The rendered hyphen doesn't change where lines break, but it makes its line wider, which changes
+            // the paragraph's longest line and so its size with TextWidthBasis.LongestLine. Hence
+            // MarkNeedsLayout, not MarkNeedsPaint.
             MarkNeedsLayout();
         }
     }

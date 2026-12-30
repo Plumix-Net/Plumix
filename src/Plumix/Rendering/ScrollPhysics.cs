@@ -39,6 +39,27 @@ public class ScrollPhysics
         Parent = parent;
     }
 
+    /// <summary>Shorthand for <see cref="AlwaysScrollableScrollPhysics"/>.</summary>
+    public static ScrollPhysics AlwaysScrollable(ScrollPhysics? parent = null) =>
+        new AlwaysScrollableScrollPhysics(parent);
+
+    /// <summary>Shorthand for <see cref="BouncingScrollPhysics"/>.</summary>
+    public static ScrollPhysics Bouncing(
+        ScrollPhysics? parent = null,
+        ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.Normal) =>
+        new BouncingScrollPhysics(decelerationRate, parent);
+
+    /// <summary>Shorthand for <see cref="ClampingScrollPhysics"/>.</summary>
+    public static ScrollPhysics Clamping(ScrollPhysics? parent = null) => new ClampingScrollPhysics(parent);
+
+    /// <summary>Shorthand for <see cref="NeverScrollableScrollPhysics"/>.</summary>
+    public static ScrollPhysics NeverScrollable(ScrollPhysics? parent = null) =>
+        new NeverScrollableScrollPhysics(parent);
+
+    /// <summary>Shorthand for <see cref="RangeMaintainingScrollPhysics"/>.</summary>
+    public static ScrollPhysics RangeMaintaining(ScrollPhysics? parent = null) =>
+        new RangeMaintainingScrollPhysics(parent);
+
     /// <summary>The physics to delegate to for behaviors this object does not override.</summary>
     public ScrollPhysics? Parent { get; }
 
@@ -168,6 +189,39 @@ public class ScrollPhysics
 
     /// <summary>Whether a viewport is allowed to change the scroll position as the result of user input.</summary>
     public virtual bool AllowUserScrolling => true;
+
+    /// <summary>
+    /// Whether a selection gesture that reaches the edge of the scrollable may scroll it.
+    /// </summary>
+    /// <remarks>
+    /// Defers to <see cref="Parent"/>, and is true without one. Paged physics disallow it: scrolling there
+    /// moves to an adjacent page instead of revealing more of the selected content.
+    /// </remarks>
+    public virtual bool AllowSelectionEdgeScrolling => Parent?.AllowSelectionEdgeScrolling ?? true;
+
+    /// <summary>
+    /// Whether a scrollable must replace its <see cref="ScrollPosition"/> when its physics change from
+    /// <paramref name="old"/> to this.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation compares the runtime types along the parent chain. A subclass with its own
+    /// configuration overrides this to compare it too, and must call the base method.
+    /// <paramref name="old"/> always has the runtime type of this object when a scrollable asks.
+    /// </remarks>
+    public virtual bool ShouldUpdate(ScrollPhysics old)
+    {
+        if (ReferenceEquals(this, old))
+        {
+            return false;
+        }
+
+        if (old.GetType() != GetType() || Parent?.GetType() != old.Parent?.GetType())
+        {
+            return true;
+        }
+
+        return Parent is not null && Parent.ShouldUpdate(old.Parent!);
+    }
 
     public override string ToString()
     {
@@ -334,6 +388,30 @@ public class BouncingScrollPhysics : ScrollPhysics
     /// <summary>Used to determine parameters for friction simulations.</summary>
     public ScrollDecelerationRate DecelerationRate { get; }
 
+    // Approximation of the decay rate of iOS's native rubber band.
+    private const double RubberBandHalfLifeSeconds = 0.07;
+
+    private static readonly double RubberBandLambda = Math.Log(2.0) / RubberBandHalfLifeSeconds;
+
+    /// <summary>
+    /// The spring that brings an overscrolled position back when it is released without velocity.
+    /// </summary>
+    /// <remarks>
+    /// An overdamped spring that behaves like the first-order decay <c>x(t) = C * e^(-lambda * t)</c>: its
+    /// characteristic roots are <c>-lambda</c>, which drives the visible motion, and <c>-100000 * lambda</c>,
+    /// whose term vanishes at once. Vieta's formulas give the damping from their sum and the stiffness from
+    /// their product.
+    /// </remarks>
+    public static SpringDescription RubberBandSpring { get; } = new(
+        mass: 1.0,
+        stiffness: 1e5 * RubberBandLambda * RubberBandLambda,
+        damping: (1e5 + 1) * RubberBandLambda);
+
+    /// <inheritdoc />
+    public override bool ShouldUpdate(ScrollPhysics old) =>
+        (old is BouncingScrollPhysics bouncing && DecelerationRate != bouncing.DecelerationRate)
+        || base.ShouldUpdate(old);
+
     public override ScrollPhysics ApplyTo(ScrollPhysics? ancestor)
     {
         return new BouncingScrollPhysics(DecelerationRate, BuildParent(ancestor));
@@ -385,14 +463,15 @@ public class BouncingScrollPhysics : ScrollPhysics
     public override Simulation? CreateBallisticSimulation(IScrollMetrics position, double velocity)
     {
         Tolerance tolerance = ToleranceFor(position);
-        if (Math.Abs(velocity) >= tolerance.Velocity || position.OutOfRange)
+        bool isStationary = Math.Abs(velocity) < tolerance.Velocity;
+        if (!isStationary || position.OutOfRange)
         {
             return new BouncingScrollSimulation(
                 position: position.Pixels,
                 velocity: velocity,
                 leadingExtent: position.MinScrollExtent,
                 trailingExtent: position.MaxScrollExtent,
-                spring: Spring,
+                spring: isStationary ? RubberBandSpring : Spring,
                 constantDeceleration: DecelerationRate switch
                 {
                     ScrollDecelerationRate.Fast => 1400,

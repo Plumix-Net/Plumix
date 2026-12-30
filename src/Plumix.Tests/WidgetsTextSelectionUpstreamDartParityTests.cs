@@ -14,6 +14,90 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class WidgetsTextSelectionUpstreamDartParityTests
 {
+    private const string Arabic = "\u0645\u0631\u062D\u0628\u0627";
+
+    [Theory(DisplayName = "selection handles match the direction of their endpoint")]
+    [InlineData(TargetPlatform.Android, TextDirection.Ltr, "Hello", false, false)]
+    [InlineData(TargetPlatform.Android, TextDirection.Rtl, "Hello", false, false)]
+    [InlineData(TargetPlatform.Android, TextDirection.Rtl, Arabic, true, true)]
+    [InlineData(TargetPlatform.Android, TextDirection.Ltr, Arabic, true, true)]
+    [InlineData(TargetPlatform.Android, TextDirection.Ltr, "abc " + Arabic, false, true)]
+    [InlineData(TargetPlatform.Android, TextDirection.Rtl, "abc " + Arabic, true, false)]
+    // The other platforms choose by the direction of the text field.
+    [InlineData(TargetPlatform.IOS, TextDirection.Ltr, "abc " + Arabic, false, true)]
+    public void SelectionHandlesMatchTheDirectionOfTheirEndpoint(
+        TargetPlatform platform,
+        TextDirection ambient,
+        string text,
+        bool startIsRtl,
+        bool endIsRtl)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(platform);
+        using var tester = new FrameworkDartTester();
+        var controls = new HandleTypesSpy();
+        var controller = new TextEditingController(text: text);
+        var focusNode = new FocusNode();
+        tester.AddTearDown(controller.Dispose);
+        tester.AddTearDown(focusNode.Dispose);
+        tester.PumpWidget(new TestWidgetsApp(home: new Directionality(
+            textDirection: ambient,
+            child: new TestTextField(
+                controller: controller,
+                focusNode: focusNode,
+                selectionControls: controls,
+                showSelectionHandles: true))));
+        focusNode.RequestFocus();
+        tester.Pump();
+
+        controls.BuiltHandleTypes.Clear();
+        controller.Selection = new TextSelection(BaseOffset: 0, ExtentOffset: text.Length);
+        tester.PumpAndSettle();
+
+        IReadOnlyList<TextSelectionPoint> endpoints = tester
+            .RenderObject<RenderEditable>(Find.ByElementPredicate(element => element.RenderObject is RenderEditable))
+            .GetEndpointsForSelection(controller.Selection);
+        Assert.Equal(startIsRtl ? TextDirection.Rtl : TextDirection.Ltr, endpoints[0].Direction);
+        Assert.Equal(endIsRtl ? TextDirection.Rtl : TextDirection.Ltr, endpoints[^1].Direction);
+
+        bool startFollowsText = platform == TargetPlatform.Android ? startIsRtl : ambient == TextDirection.Rtl;
+        bool endFollowsText = platform == TargetPlatform.Android ? endIsRtl : ambient == TextDirection.Rtl;
+        Assert.Equal(
+            [
+                startFollowsText ? TextSelectionHandleType.Right : TextSelectionHandleType.Left,
+                endFollowsText ? TextSelectionHandleType.Left : TextSelectionHandleType.Right,
+            ],
+            controls.BuiltHandleTypes);
+    }
+
+    private sealed class HandleTypesSpy : TextSelectionControls
+    {
+        public List<TextSelectionHandleType> BuiltHandleTypes { get; } = [];
+
+        public override Widget BuildHandle(
+            BuildContext context,
+            TextSelectionHandleType type,
+            double textLineHeight,
+            Action? onTap = null)
+        {
+            BuiltHandleTypes.Add(type);
+            return SizedBox.Square(dimension: textLineHeight);
+        }
+
+        public override Widget BuildToolbar(
+            BuildContext context,
+            Rect globalEditableRegion,
+            double textLineHeight,
+            Offset position,
+            IReadOnlyList<TextSelectionPoint> endpoints,
+            ITextSelectionDelegate @delegate,
+            IValueListenable<ClipboardStatus>? clipboardStatus,
+            Offset? lastSecondaryTapDownPosition) => SizedBox.Shrink();
+
+        public override Offset GetHandleAnchor(TextSelectionHandleType type, double textLineHeight) => Offset.Zero;
+
+        public override Size GetHandleSize(double textLineHeight) => new(textLineHeight, textLineHeight);
+    }
+
     private const int KSingleTapUpTimeout = 500;
 
     private static readonly Color White = new Color(0xFFFFFFFF);

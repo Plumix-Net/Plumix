@@ -17,6 +17,56 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ImageProviderResizeImageUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Theory(DisplayName = "ResizeImage useLogicalSize scales by the device pixel ratio")]
+    [InlineData(25, 25, true, true, ResizeImagePolicy.Exact, 2.0, 50.0)]
+    // 75x75 physical pixels are more than the image has.
+    [InlineData(25, 25, true, false, ResizeImagePolicy.Exact, 3.0, 50.0)]
+    [InlineData(25, 25, false, false, ResizeImagePolicy.Exact, 2.0, 25.0)]
+    [InlineData(12, 25, true, false, ResizeImagePolicy.Fit, 2.0, 24.0)]
+    public void UseLogicalSizeScalesByTheDevicePixelRatio(
+        int width,
+        int height,
+        bool useLogicalSize,
+        bool allowUpscaling,
+        ResizeImagePolicy policy,
+        double devicePixelRatio,
+        double expected)
+    {
+        try
+        {
+            var resizedImage = new ResizeImage(
+                new MemoryImage(KBlueSquarePng),
+                width: width,
+                height: height,
+                policy: policy,
+                allowUpscaling: allowUpscaling,
+                useLogicalSize: useLogicalSize);
+            Assert.Equal(
+                new Size(expected, expected),
+                ResolveAndGetSize(resizedImage, new ImageConfiguration(DevicePixelRatio: devicePixelRatio)));
+        }
+        finally
+        {
+            TearDown();
+        }
+    }
+
+    [Fact(DisplayName = "ResizeImage keys compare effective dimensions")]
+    public async Task KeysCompareEffectiveDimensions()
+    {
+        byte[] bytes = KBlueSquarePng;
+        var at1X = new ImageConfiguration(DevicePixelRatio: 1.0);
+        var at2X = new ImageConfiguration(DevicePixelRatio: 2.0);
+        var logical = new ResizeImage(new MemoryImage(bytes), width: 25, height: 25, useLogicalSize: true);
+        var physical = new ResizeImage(new MemoryImage(bytes), width: 50, height: 50);
+
+        ResizeImageKey logicalKey = await logical.ObtainKey(at2X);
+        ResizeImageKey physicalKey = await physical.ObtainKey(at2X);
+        Assert.Equal(physicalKey, logicalKey);
+        Assert.Equal(physicalKey.GetHashCode(), logicalKey.GetHashCode());
+        Assert.NotEqual(await logical.ObtainKey(at1X), logicalKey);
+    }
+
     private void TearDown()
     {
         PaintingBinding.Instance.ImageCache.Clear();

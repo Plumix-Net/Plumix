@@ -251,9 +251,12 @@ public partial class EditableText
         {
             // Compare the current TextEditingValue with the pre-format new TextEditingValue value, in
             // case the formatter would reject the change.
-            bool shouldShowCaret = Widget.ReadOnly
-                ? !EditingValue.Selection.Equals(value.Selection)
-                : !EditingValue.Equals(value);
+            // The caret is not brought into view during a selection drag: BringIntoViewBySelectionState keeps
+            // the dragged handle visible, and the caret would snap the viewport back to the static end.
+            bool shouldShowCaret = cause != SelectionChangedCause.Drag
+                && (Widget.ReadOnly
+                    ? !EditingValue.Selection.Equals(value.Selection)
+                    : !EditingValue.Equals(value));
             if (shouldShowCaret)
             {
                 ScheduleShowCaretOnScreen(withAnimation: true);

@@ -80,6 +80,11 @@ public sealed record StadiumBorder : OutlinedBorder
         return path;
     }
 
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        return RRect.FromRectAndRadius(rect, BoxBorder.ShortestSide(rect) / 2.0).Contains(position);
+    }
+
     public override bool PreferPaintInterior => true;
 
     public override void PaintInterior(
@@ -192,6 +197,11 @@ internal sealed record StadiumToCircleBorder : OutlinedBorder
         var path = new Path();
         path.AddRRect(AdjustBorderRadius(rect).ToRRect(AdjustRect(rect)));
         return path;
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        return AdjustBorderRadius(rect).ToRRect(AdjustRect(rect)).Contains(position);
     }
 
     public override bool PreferPaintInterior => true;
@@ -384,6 +394,17 @@ internal sealed record StadiumToRoundedRectangleBorder : OutlinedBorder
         var path = new Path();
         path.AddRRect(AdjustBorderRadius(rect).Resolve(textDirection ?? TextDirection.Ltr).ToRRect(rect));
         return path;
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        BorderRadius adjustedBorderRadius = AdjustBorderRadius(rect).Resolve(textDirection ?? TextDirection.Ltr);
+        if (adjustedBorderRadius == Rendering.BorderRadius.Zero)
+        {
+            return rect.Contains(position);
+        }
+
+        return adjustedBorderRadius.ToRRect(rect).Contains(position);
     }
 
     public override bool PreferPaintInterior => true;

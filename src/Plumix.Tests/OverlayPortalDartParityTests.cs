@@ -14,6 +14,128 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class OverlayPortalDartParityTests
 {
+    [Theory(DisplayName = "OverlayPortal opens in a shrink-wrapped Overlay")]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void OpensInAShrinkWrappedOverlay(bool bounded, bool useLayoutBuilder, bool tightAnchor)
+    {
+        using var tester = new FrameworkDartTester();
+        var controller = new OverlayPortalController();
+        Key overlayChildKey = new ValueKey<string>("overlay child");
+        const double anchorDimension = 40.0;
+        double dimension = 100.0;
+        OverlayChildLayoutInfo? layoutInfo = null;
+
+        Widget portal = useLayoutBuilder
+            ? OverlayPortal.WithLayoutBuilder(
+                controller: controller,
+                overlayChildBuilder: (_, info) =>
+                {
+                    layoutInfo = info;
+                    return new SizedBox(key: overlayChildKey);
+                },
+                child: SizedBox.Square(dimension: anchorDimension))
+            : new OverlayPortal(
+                controller: controller,
+                overlayChildBuilder: _ => new SizedBox(key: overlayChildKey),
+                child: SizedBox.Square(dimension: anchorDimension));
+        if (tightAnchor)
+        {
+            // Layout then starts at the layout surrogate, which uses the theater's cached constraints.
+            portal = SizedBox.Square(dimension: anchorDimension, child: portal);
+        }
+
+        var overlayEntry = new OverlayEntry(
+            canSizeOverlay: true,
+            builder: _ => SizedBox.Square(dimension: dimension, child: new Center(child: portal)));
+        tester.AddTearDown(() =>
+        {
+            overlayEntry.Remove();
+            overlayEntry.Dispose();
+        });
+        Widget overlay = new Overlay(alwaysSizeToContent: bounded, initialEntries: [overlayEntry]);
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: bounded ? new Center(child: overlay) : new UnconstrainedBox(child: overlay)));
+        Assert.Equal(new Size(100.0, 100.0), tester.GetSize(Find.ByType<Overlay>()));
+        Finds.Nothing(Find.ByKey(overlayChildKey));
+
+        void ExpectOverlayChild(double expected)
+        {
+            Assert.Null(tester.TakeException());
+            Assert.Equal(new Size(expected, expected), tester.GetSize(Find.ByType<Overlay>()));
+            Assert.Equal(new Size(expected, expected), tester.GetSize(Find.ByKey(overlayChildKey)));
+            if (useLayoutBuilder)
+            {
+                Assert.Equal(new Size(expected, expected), layoutInfo?.OverlaySize);
+                Assert.Equal(new Size(anchorDimension, anchorDimension), layoutInfo?.ChildSize);
+            }
+        }
+
+        controller.Show();
+        tester.Pump();
+        ExpectOverlayChild(100.0);
+
+        dimension = 200.0;
+        overlayEntry.MarkNeedsBuild();
+        tester.Pump();
+        ExpectOverlayChild(200.0);
+
+        controller.Hide();
+        tester.Pump();
+        Finds.Nothing(Find.ByKey(overlayChildKey));
+
+        controller.Show();
+        tester.Pump();
+        ExpectOverlayChild(200.0);
+    }
+
+    [Fact(DisplayName = "toggling an overlay child does not leave a parentless attached semantics node")]
+    public void TogglingAnOverlayChildDoesNotLeaveAParentlessSemanticsNode()
+    {
+        using var tester = new FrameworkDartTester();
+        var controller = new OverlayPortalController();
+
+        // The fragment whose conflict changes is the sibling's, not that of the toggled portal.
+        Widget sibling = OverlayPortal.WithLayoutBuilder(
+            controller: new OverlayPortalController(),
+            overlayChildBuilder: (_, _) => SizedBox.Shrink(),
+            child: new Semantics(explicitChildNodes: true, child: new Text("sibling")));
+        Widget portal = OverlayPortal.WithLayoutBuilder(
+            controller: controller,
+            overlayChildBuilder: (_, _) => new Align(alignment: Alignment.TopLeft, child: new Text("overlay child")),
+            child: new Semantics(explicitChildNodes: true, child: new Text("anchor")));
+        portal = new SizedBox(
+            width: 200.0,
+            height: 100.0,
+            child: Overlay.Wrap(child: new ExcludeSemantics(child: portal)));
+
+        tester.PumpWidget(new Directionality(
+            textDirection: TextDirection.Ltr,
+            child: Overlay.Wrap(child: new Semantics(
+                container: true,
+                child: new Column(children: [sibling, portal])))));
+
+        for (int round = 0; round < 2; round += 1)
+        {
+            controller.Show();
+            tester.PumpAndSettle();
+            Finds.OneWidget(Find.Text("overlay child"));
+
+            controller.Hide();
+            tester.PumpAndSettle();
+            Finds.Nothing(Find.Text("overlay child"));
+        }
+
+        Assert.Null(tester.TakeException());
+    }
+
     private static readonly OverlayPortalController Controller1 = new OverlayPortalController(
         debugLabel: "controller1");
 
@@ -832,7 +954,7 @@ public sealed class OverlayPortalDartParityTests
                 + "OverlayPortal widgets require an Overlay widget ancestor.\n"
                 + "An overlay lets widgets float on top of other widget children.\n"
                 + "To introduce an Overlay widget, you can either directly include one, or use a widget "
-                + "that contains an Overlay itself, such as a Navigator, WidgetApp, MaterialApp, or CupertinoApp.\n"
+                + "that contains an Overlay itself, such as a Navigator or WidgetsApp.\n"
                 + "The specific widget that could not find a Overlay ancestor was:\n",
             tester.TakeException()!.ToString());
     }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Plumix.Foundation;
 using Plumix.Material;
 using Plumix.Rendering;
@@ -14,33 +16,40 @@ public sealed class WindowingDemoPage : StatefulWidget
 
 internal sealed class WindowingDemoPageState : State<WindowingDemoPage>
 {
-    private int _openWindows;
+    private readonly List<WindowController> _windows = [];
     private int _nextWindow = 1;
     private string _lastEvent = "none";
 
     private void Record(string message) => SetState(() => _lastEvent = message);
 
-    private void OpenRegularWindow(BuildContext context)
+    public override void Dispose()
     {
-        WindowRegistry registry = WindowRegistry.Of(context);
-        int number = _nextWindow++;
-        WindowEntry? entry = null;
-        var @delegate = new DemoWindowDelegate(onDestroyed: () =>
+        foreach (WindowController controller in _windows)
         {
-            registry.Unregister(entry!);
-            entry!.Controller.Dispose();
-            SetState(() => _openWindows--);
-            Record($"window {number} destroyed");
-        });
-        RegularWindowController controller = RegularWindowController.Create(
+            controller.Destroy();
+        }
+
+        base.Dispose();
+    }
+
+    private void OpenWindow()
+    {
+        int number = _nextWindow++;
+        WindowController? controller = null;
+        controller = WindowController.Create(
             size: new Size(360, 220),
             title: $"Plumix window {number}",
-            @delegate: @delegate);
-        entry = new WindowEntry(
-            controller: controller,
-            builder: _ => new DemoWindowContent(controller));
-        registry.Register(entry);
-        SetState(() => _openWindows++);
+            @delegate: new DemoWindowDelegate(onDestroyed: () =>
+            {
+                if (!Mounted)
+                {
+                    return;
+                }
+
+                SetState(() => _windows.Remove(controller!));
+                Record($"window {number} destroyed");
+            }));
+        SetState(() => _windows.Add(controller));
         Record($"window {number} opened");
     }
 
@@ -50,7 +59,7 @@ internal sealed class WindowingDemoPageState : State<WindowingDemoPage>
             context,
             dialogContext => new AlertDialog(
                 title: new Text("Dialog window"),
-                content: new Text("With windowing enabled this dialog is its own window."),
+                content: new Text("Dialogs stay in the window that shows them."),
                 actions:
                 [
                     new TextButton(
@@ -66,31 +75,42 @@ internal sealed class WindowingDemoPageState : State<WindowingDemoPage>
     public override Widget Build(BuildContext context)
     {
         bool enabled = Features.IsWindowingEnabled;
-        return new Column(
+        var content = new Column(
             crossAxisAlignment: CrossAxisAlignment.Stretch,
             spacing: 16,
             children:
             [
                 new Text("Windowing", style: new TextStyle(FontSize: 20, Color: Colors.Black)),
                 new Text(
-                    "Regular windows and dialog windows through WindowRegistry, "
-                    + "RegularWindowController and showDialog. "
+                    "Native windows through WindowController and the Window widget, "
+                    + "anchored to the page with a ViewAnchor. "
                     + "Run with FLUTTER_ENABLED_FEATURE_FLAGS=windowing on a desktop host.",
                     style: new TextStyle(Color: Colors.DimGray)),
                 new Text($"Windowing: {(enabled ? "enabled" : "disabled")}", style: new TextStyle(Color: Colors.Black)),
                 new TextButton(
-                    onPressed: enabled ? () => OpenRegularWindow(context) : null,
-                    child: new Text("Open regular window")),
+                    onPressed: enabled ? OpenWindow : null,
+                    child: new Text("Open window")),
                 new TextButton(
                     onPressed: () => ShowDemoDialog(context),
                     child: new Text("Show dialog")),
-                new Text($"Open windows: {_openWindows}", style: new TextStyle(Color: Colors.Black)),
+                new Text($"Open windows: {_windows.Count}", style: new TextStyle(Color: Colors.Black)),
                 new Text($"Last event: {_lastEvent}", style: new TextStyle(Color: new Color(0xFF31506F))),
             ]);
+        return new ViewAnchor(
+            view: _windows.Count == 0
+                ? null
+                : new ViewCollection(
+                    _windows
+                        .Select(controller => (Widget)new Window(
+                            controller: controller,
+                            child: new DemoWindowContent(controller),
+                            key: new ObjectKey(controller)))
+                        .ToList()),
+            child: content);
     }
 }
 
-internal sealed class DemoWindowDelegate(Action onDestroyed) : RegularWindowControllerDelegate
+internal sealed class DemoWindowDelegate(Action onDestroyed) : WindowControllerDelegate
 {
     public override void OnWindowDestroyed()
     {
@@ -99,7 +119,7 @@ internal sealed class DemoWindowDelegate(Action onDestroyed) : RegularWindowCont
     }
 }
 
-internal sealed class DemoWindowContent(RegularWindowController controller) : StatelessWidget
+internal sealed class DemoWindowContent(WindowController controller) : StatelessWidget
 {
     public override Widget Build(BuildContext context)
     {

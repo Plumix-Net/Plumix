@@ -594,6 +594,9 @@ internal sealed class NestedScrollCoordinator : IScrollActivityDelegate, IScroll
         }
         else
         {
+            // The extents below assume that the outer position is within its own range, which may not hold
+            // for a moment; see CorrectPixelsIfOutOfRange. The branch above always spans the full range.
+            outer.CorrectPixelsIfOutOfRange();
             pixels = innerPosition.Pixels < innerPosition.MinScrollExtent
                 ? innerPosition.Pixels - innerPosition.MinScrollExtent + outer.MinScrollExtent
                 : innerPosition.Pixels - innerPosition.MinScrollExtent + outer.MaxScrollExtent;
@@ -1116,6 +1119,24 @@ internal sealed class NestedScrollPosition(
     public void ApplyUserOffset(double delta)
     {
         DebugAssertions.Assert(false);
+    }
+
+    /// <summary>
+    /// Clamps <see cref="ScrollPosition.Pixels"/> into the current scroll extents without notifying anyone.
+    /// </summary>
+    /// <remarks>
+    /// A layout can shrink the extents of the outer position before its own ballistic activity brings it back
+    /// in range, and an inner fling that starts in between would compute a degenerate range from it.
+    /// </remarks>
+    public void CorrectPixelsIfOutOfRange()
+    {
+        // Not HaveDimensions: this can run before that flag is set, for example while the scroll offset is
+        // being restored, when the pixels and the extents are already valid.
+        DebugAssertions.Assert(HasPixels && HasContentDimensions);
+        if (Pixels < MinScrollExtent || Pixels > MaxScrollExtent)
+        {
+            CorrectPixels(Math.Clamp(Pixels, MinScrollExtent, MaxScrollExtent));
+        }
     }
 
     protected override void ApplyNewDimensions()

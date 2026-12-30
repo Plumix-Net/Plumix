@@ -26,11 +26,4 @@ public static class Features
     /// the window controllers and widgets) may be used.
     /// </summary>
     public static bool IsWindowingEnabled { get; set; } = DebugEnabledFeatureFlags.Contains("windowing");
-
-    /// <summary>
-    /// Dart's <c>isAccessibilityEvaluationsEnabled</c>: whether the experimental accessibility
-    /// evaluations may run.
-    /// </summary>
-    public static bool IsAccessibilityEvaluationsEnabled { get; set; } =
-        DebugEnabledFeatureFlags.Contains("accessibility_evaluations");
 }

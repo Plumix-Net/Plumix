@@ -627,8 +627,8 @@ public sealed class RendererBindingDartParityTests : IDisposable
         using (JsonDocument result = JsonDocument.Parse(response.Result!))
         {
             Assert.Equal("false", result.RootElement.GetProperty("enabled").GetString());
-            Assert.Equal("_extensionType", result.RootElement.GetProperty("type").GetString());
-            Assert.Equal("ext.flutter.debugPaint", result.RootElement.GetProperty("method").GetString());
+            Assert.False(result.RootElement.TryGetProperty("type", out _));
+            Assert.False(result.RootElement.TryGetProperty("method", out _));
         }
 
         List<FlutterErrorDetails> reported = [];

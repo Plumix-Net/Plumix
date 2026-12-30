@@ -14,6 +14,37 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SliverFillRemainingDartParityTests
 {
+    [Theory(DisplayName = "SliverFillRemaining stretches over the whole overscroll")]
+    [InlineData(true, 200.0)]
+    [InlineData(false, 50.0)]
+    public void FillOverscroll_StretchesOverTheWholeOverscroll(bool withSibling, double overscroll)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(TargetPlatform.IOS);
+        using var tester = new FrameworkDartTester();
+        var controller = new ScrollController();
+        tester.AddTearDown(controller.Dispose);
+        Key key = new ValueKey<string>("fill");
+        Widget fill = new SliverFillRemaining(
+            hasScrollBody: false,
+            fillOverscroll: true,
+            child: SizedBox.Expand(child: new ColoredBox(key: key, color: DebugRed)));
+        List<Widget> slivers = withSibling ? [sliverBox, fill] : [fill];
+        double top = withSibling ? 150.0 : 0.0;
+
+        tester.PumpWidget(Boilerplate(slivers, controller: controller));
+        Assert.Equal(Rect.FromLTRB(0.0, top, 800.0, 600.0), tester.GetRect(Find.ByKey(key)));
+
+        controller.JumpTo(overscroll);
+        tester.Pump();
+        Rect rect = tester.GetRect(Find.ByKey(key));
+        Assert.Equal(600.0, rect.Bottom);
+        Assert.Equal(650.0, rect.Height);
+
+        controller.JumpTo(0.0);
+        tester.Pump();
+        Assert.Equal(Rect.FromLTRB(0.0, top, 800.0, 600.0), tester.GetRect(Find.ByKey(key)));
+    }
+
     private static readonly Color DebugRed = new Color(0xFFFF0000);
 
     private readonly Widget sliverBox = new SliverToBoxAdapter(child: new Container(

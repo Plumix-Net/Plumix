@@ -1042,6 +1042,25 @@ public class WidgetsLocalizationEsEc : WidgetsLocalizationEs
     public override string RadioButtonUnselectedLabel => "Sin seleccionar";
 }
 
+/// The translations for Spanish Castilian, as used in Spain (`es_ES`).
+public class WidgetsLocalizationEsEs : WidgetsLocalizationEs
+{
+    /// Creates an instance of the translation bundle for Spanish Castilian, as used in Spain (`es_ES`).
+    public WidgetsLocalizationEsEs()
+    {
+    }
+
+    public override string ReorderItemToStart => "Mover al inicio";
+
+    public override string SearchResultsFound => "Se encontraron resultados de la búsqueda";
+
+    public override string NoResultsFound => "No se encontraron resultados";
+
+    public override string LookUpButtonLabel => "Consultar";
+
+    public override string RadioButtonUnselectedLabel => "Sin seleccionar";
+}
+
 /// The translations for Spanish Castilian, as used in Guatemala (`es_GT`).
 public class WidgetsLocalizationEsGt : WidgetsLocalizationEs
 {
@@ -4301,6 +4320,8 @@ public abstract partial class GlobalWidgetsLocalizations
                         return new WidgetsLocalizationEsDo();
                     case "EC":
                         return new WidgetsLocalizationEsEc();
+                    case "ES":
+                        return new WidgetsLocalizationEsEs();
                     case "GT":
                         return new WidgetsLocalizationEsGt();
                     case "HN":

@@ -19,7 +19,18 @@ internal sealed class FakePlatformViewController(int viewId) : PlatformViewContr
     /// <summary>Events dispatched to this platform view.</summary>
     public List<PointerEvent> DispatchedPointerEvents { get; } = [];
 
+    public int RejectGestureCount { get; private set; }
+
+    public int? LastRejectGestureId { get; private set; }
+
     public override int ViewId { get; } = viewId;
+
+    public override Task RejectGesture(int? gestureId = null)
+    {
+        RejectGestureCount++;
+        LastRejectGestureId = gestureId;
+        return Task.CompletedTask;
+    }
 
     public override Task DispatchPointerEvent(PointerEvent @event)
     {
@@ -32,6 +43,8 @@ internal sealed class FakePlatformViewController(int viewId) : PlatformViewContr
         DispatchedPointerEvents.Clear();
         Disposed = false;
         FocusCleared = false;
+        RejectGestureCount = 0;
+        LastRejectGestureId = null;
     }
 
     public override Task Dispose()

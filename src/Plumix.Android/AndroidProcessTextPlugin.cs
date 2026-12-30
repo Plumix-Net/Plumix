@@ -17,7 +17,7 @@ internal sealed class AndroidProcessTextPlugin : IDisposable
     private readonly Activity _activity;
     private readonly PackageManager _packageManager;
     private readonly Dictionary<int, TaskCompletionSource<object?>> _requestsByCode = [];
-    private Dictionary<string, ResolveInfo>? _resolveInfosById;
+    private volatile Dictionary<string, ResolveInfo>? _resolveInfosById;
 
     // The engine takes the reply's hash code; any number other activity requests are unlikely to use will do.
     private int _nextRequestCode = 0x50540000;
@@ -57,7 +57,8 @@ internal sealed class AndroidProcessTextPlugin : IDisposable
         switch (call.Method)
         {
             case "ProcessText.queryTextActions":
-                return Task.FromResult<object?>(QueryTextActions());
+                // Querying the package manager and loading the labels block, so they run off the UI thread.
+                return Task.Run<object?>(QueryTextActions);
             case "ProcessText.processTextAction":
                 var arguments = (IList)call.Arguments!;
                 return ProcessTextAction((string)arguments[0]!, (string)arguments[1]!, (bool)arguments[2]!);

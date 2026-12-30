@@ -10,6 +10,24 @@ namespace Plumix.Tests;
 /// </summary>
 public class StackFrameTests
 {
+    [Theory]
+    [InlineData("===== asynchronous gap ===========================", true)]
+    [InlineData("===== asynchronous gap ==========================", false)]
+    [InlineData("===== asynchronous gap =========================== ", false)]
+    [InlineData("===== asynchronous frame ===========================", false)]
+    public void AsyncGapMarkerParsesToAsynchronousSuspension(string line, bool isSuspension)
+    {
+        StackFrame? frame = StackFrame.FromStackTraceLine(line);
+        if (isSuspension)
+        {
+            Assert.Equal(StackFrame.AsynchronousSuspension, frame);
+        }
+        else
+        {
+            Assert.Null(frame);
+        }
+    }
+
     [Fact]
     public void ParsesAVmLine()
     {

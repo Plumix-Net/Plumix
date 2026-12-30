@@ -95,13 +95,13 @@ public static class Windowing
 /// <para>
 /// Dart's sealed <c>BaseWindowController</c>. A window controller must provide a <see cref="RootView"/>
 /// as well as its current size, <see cref="ContentSize"/>. Subclasses are
-/// <see cref="RegularWindowController"/>, <see cref="DialogWindowController"/>,
+/// <see cref="WindowController"/>, <see cref="DialogWindowController"/>,
 /// <see cref="TooltipWindowController"/>, <see cref="PopupWindowController"/> and
 /// <see cref="SatelliteWindowController"/>; the constructor is assembly-private so the set stays closed.
 /// </para>
 /// <para>
 /// This class does not interact with the widget tree. Instead, it is typically provided to a window
-/// widget, such as <see cref="RegularWindow"/>, which listens to it and rebuilds when it notifies.
+/// widget, such as <see cref="Window"/>, which listens to it and rebuilds when it notifies.
 /// </para>
 /// </remarks>
 public abstract class BaseWindowController : ChangeNotifier
@@ -122,6 +122,9 @@ public abstract class BaseWindowController : ChangeNotifier
     /// controller; that remains the caller's job.
     /// </remarks>
     public abstract void Destroy();
+
+    /// <summary>Whether or not the underlying native window is destroyed.</summary>
+    public abstract bool IsDestroyed { get; }
 
     /// <summary>The root view associated to this window, which is unique to each window.</summary>
     /// <remarks>
@@ -145,15 +148,15 @@ public abstract class BaseWindowController : ChangeNotifier
 }
 
 /// <summary>Delegate class for regular window controller.</summary>
-/// <remarks>Dart's <c>RegularWindowControllerDelegate</c> mixin class.</remarks>
-public class RegularWindowControllerDelegate
+/// <remarks>Dart's <c>WindowControllerDelegate</c> mixin class.</remarks>
+public class WindowControllerDelegate
 {
     /// <summary>Invoked when user attempts to close the window.</summary>
     /// <remarks>
     /// The default implementation destroys the window. Subclasses can override the behavior to delay or
     /// prevent the window from closing.
     /// </remarks>
-    public virtual void OnWindowCloseRequested(RegularWindowController controller)
+    public virtual void OnWindowCloseRequested(WindowController controller)
     {
         Windowing.CheckEnabled();
         controller.Destroy();
@@ -171,50 +174,50 @@ public class RegularWindowControllerDelegate
 /// A controller for a regular window: a top-level window with a title bar, typically resizable.
 /// </summary>
 /// <remarks>
-/// Dart's <c>RegularWindowController</c>. Its factory constructors are the static <see cref="Create"/>
-/// and <see cref="SizedToContent"/>, which ask <see cref="WidgetsBinding.WindowingOwner"/> for the
+/// Dart's <c>WindowController</c>. Its factory constructors are the static <see cref="Create"/>
+/// and <see cref="ShrinkWrap"/>, which ask <see cref="WidgetsBinding.WindowingOwner"/> for the
 /// platform's controller; the <c>empty</c> constructor is this type's protected constructor.
 /// </remarks>
-public abstract class RegularWindowController : BaseWindowController
+public abstract class WindowController : BaseWindowController
 {
-    /// <summary>Dart's <c>RegularWindowController.empty</c>, for subclasses.</summary>
-    protected RegularWindowController()
+    /// <summary>Dart's <c>WindowController.empty</c>, for subclasses.</summary>
+    protected WindowController()
     {
     }
 
-    /// <summary>Creates a <see cref="RegularWindowController"/> with the provided properties.</summary>
+    /// <summary>Creates a <see cref="WindowController"/> with the provided properties.</summary>
     /// <remarks>
-    /// Dart's <c>RegularWindowController</c> factory. <paramref name="size"/> is the initial content size;
+    /// Dart's <c>WindowController</c> factory. <paramref name="size"/> is the initial content size;
     /// <paramref name="constraints"/> must be satisfied by it.
     /// </remarks>
-    public static RegularWindowController Create(
+    public static WindowController Create(
         Size size,
         BoxConstraints? constraints = null,
         string? title = null,
-        RegularWindowControllerDelegate? @delegate = null)
+        WindowControllerDelegate? @delegate = null)
     {
         Windowing.CheckEnabled();
         Windowing.DebugAssertSatisfies(constraints, size);
-        return WidgetsBinding.Instance.WindowingOwner.CreateRegularWindowController(
-            @delegate: @delegate ?? new RegularWindowControllerDelegate(),
+        return WidgetsBinding.Instance.WindowingOwner.CreateWindowController(
+            @delegate: @delegate ?? new WindowControllerDelegate(),
             size: size,
             constraints: constraints,
             title: title,
             resizable: true);
     }
 
-    /// <summary>Creates a <see cref="RegularWindowController"/> that is sized to its content.</summary>
-    /// <remarks>Dart's <c>RegularWindowController.sizedToContent</c> factory.</remarks>
-    public static RegularWindowController SizedToContent(
+    /// <summary>Creates a <see cref="WindowController"/> that is sized to its content.</summary>
+    /// <remarks>Dart's <c>WindowController.shrinkWrap</c> factory.</remarks>
+    public static WindowController ShrinkWrap(
         bool resizable = false,
         BoxConstraints? constraints = null,
         string? title = null,
-        RegularWindowControllerDelegate? @delegate = null)
+        WindowControllerDelegate? @delegate = null)
     {
         Windowing.CheckEnabled();
         WidgetsFlutterBinding.EnsureInitialized();
-        return WidgetsBinding.Instance.WindowingOwner.CreateRegularWindowController(
-            @delegate: @delegate ?? new RegularWindowControllerDelegate(),
+        return WidgetsBinding.Instance.WindowingOwner.CreateWindowController(
+            @delegate: @delegate ?? new WindowControllerDelegate(),
             constraints: constraints,
             resizable: resizable,
             title: title);
@@ -316,8 +319,8 @@ public abstract class DialogWindowController : BaseWindowController
     }
 
     /// <summary>Creates a <see cref="DialogWindowController"/> that is sized to its content.</summary>
-    /// <remarks>Dart's <c>DialogWindowController.sizedToContent</c> factory.</remarks>
-    public static DialogWindowController SizedToContent(
+    /// <remarks>Dart's <c>DialogWindowController.shrinkWrap</c> factory.</remarks>
+    public static DialogWindowController ShrinkWrap(
         bool resizable = false,
         BoxConstraints? constraints = null,
         BaseWindowController? parent = null,
@@ -480,7 +483,7 @@ public abstract class PopupWindowController : BaseWindowController
         BaseWindowController parent = Parent;
         while (true)
         {
-            if (parent is RegularWindowController regular)
+            if (parent is WindowController regular)
             {
                 regular.Activate();
                 break;
@@ -511,7 +514,7 @@ public abstract class PopupWindowController : BaseWindowController
             BaseWindowController parent = Parent;
             while (true)
             {
-                if (parent is RegularWindowController regular)
+                if (parent is WindowController regular)
                 {
                     return regular.IsActivated;
                 }
@@ -594,8 +597,8 @@ public abstract class SatelliteWindowController : BaseWindowController
     }
 
     /// <summary>Creates a <see cref="SatelliteWindowController"/> that is sized to its content.</summary>
-    /// <remarks>Dart's <c>SatelliteWindowController.sizedToContent</c> factory.</remarks>
-    public static SatelliteWindowController SizedToContent(
+    /// <remarks>Dart's <c>SatelliteWindowController.shrinkWrap</c> factory.</remarks>
+    public static SatelliteWindowController ShrinkWrap(
         BaseWindowController parent,
         WindowPositioner initialPositioner,
         Rect? initialAnchorRect = null,
@@ -651,10 +654,10 @@ public abstract class SatelliteWindowController : BaseWindowController
 /// </remarks>
 public abstract class WindowingOwner
 {
-    /// <summary>Creates a <see cref="RegularWindowController"/> with the provided properties.</summary>
+    /// <summary>Creates a <see cref="WindowController"/> with the provided properties.</summary>
     /// <remarks>A <see langword="null"/> <paramref name="size"/> sizes the window to its content.</remarks>
-    public abstract RegularWindowController CreateRegularWindowController(
-        RegularWindowControllerDelegate @delegate,
+    public abstract WindowController CreateWindowController(
+        WindowControllerDelegate @delegate,
         bool resizable,
         Size? size = null,
         BoxConstraints? constraints = null,
@@ -712,8 +715,8 @@ internal sealed class WindowingOwnerUnsupported : WindowingOwner
 
     public string ErrorMessage { get; }
 
-    public override RegularWindowController CreateRegularWindowController(
-        RegularWindowControllerDelegate @delegate,
+    public override WindowController CreateWindowController(
+        WindowControllerDelegate @delegate,
         bool resizable = true,
         Size? size = null,
         BoxConstraints? constraints = null,

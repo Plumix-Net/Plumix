@@ -146,6 +146,23 @@ public enum WidgetInspectorServiceExtensions
     SetFlexProperties,
 }
 
+/// <summary>Service extension constants for the accessibility inspector.</summary>
+/// <remarks>Each is registered as <c>ext.flutter.accessibility.&lt;name&gt;</c>.</remarks>
+public enum AccessibilityServiceExtensions
+{
+    /// <summary>Returns the semantics tree as a map from node ids to nodes.</summary>
+    GetSemanticsTree,
+
+    /// <summary>Returns the semantics tree together with the accessibility issues found in it.</summary>
+    GetIssuesAndSemanticsTree,
+
+    /// <summary>Turns semantics on until <see cref="DisposeSemantics"/>.</summary>
+    EnableSemantics,
+
+    /// <summary>Releases what <see cref="EnableSemantics"/> acquired.</summary>
+    DisposeSemantics,
+}
+
 /// <summary>The Dart <c>.name</c> of the widgets service-extension enums.</summary>
 public static class ServiceExtensionNames
 {
@@ -155,6 +172,13 @@ public static class ServiceExtensionNames
     /// <summary>The extension's Dart name, e.g. <c>getRootWidgetTree</c>.</summary>
     public static string DartName(this WidgetInspectorServiceExtensions extension) =>
         LowerFirst(extension.ToString());
+
+    /// <summary>Dart's <c>extensionName</c>, e.g. <c>accessibility.getSemanticsTree</c>.</summary>
+    public static string ExtensionName(this AccessibilityServiceExtensions extension) =>
+        "accessibility." + LowerFirst(extension.ToString());
+
+    /// <summary>The evaluation's Dart name, e.g. <c>minimumTapTarget</c>.</summary>
+    internal static string DartName(this AccessibilityEvaluationType type) => LowerFirst(type.ToString());
 
     private static string LowerFirst(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 }

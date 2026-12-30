@@ -17,19 +17,6 @@ namespace Plumix.Tests;
 [Collection(SchedulerTestCollection.Name)]
 public sealed class AbsorbPointerUpstreamDartParityTests : UpstreamDartTestBase
 {
-    [Fact(DisplayName = "AbsorbPointer semantics drops semantics when its ignoreSemantics is true")]
-    public void DropsSemanticsWhenItsIgnoreSemanticsIsTrue()
-    {
-        using FrameworkDartTester tester = CreateTester();
-        var semantics = new SemanticsTester(tester);
-        var key = new UniqueKey();
-        tester.PumpWidget(new TestWidgetsApp(home: new AbsorbPointer(
-            ignoringSemantics: true,
-            child: new TestButton(key: key, onPressed: () => { }, child: new Text("button")))));
-        Assert.False(semantics.IncludesNodeWith(label: "button"));
-        semantics.Dispose();
-    }
-
     [Fact(DisplayName = "AbsorbPointer semantics ignores user interactions")]
     public void IgnoresUserInteractions()
     {

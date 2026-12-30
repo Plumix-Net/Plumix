@@ -214,16 +214,16 @@ public sealed class TextInputServiceTests : IDisposable
     public void TextInputType_BasicStructure()
     {
         Assert.Equal(
-            "TextInputType(name: TextInputType.text, signed: null, decimal: null)",
+            "TextInputType(name: TextInputType.text, signed: null, decimal: null, password: null)",
             TextInputType.Text.ToString());
         Assert.Equal(
-            "TextInputType(name: TextInputType.address, signed: null, decimal: null)",
+            "TextInputType(name: TextInputType.address, signed: null, decimal: null, password: null)",
             TextInputType.StreetAddress.ToString());
         Assert.Equal(
-            "TextInputType(name: TextInputType.number, signed: false, decimal: false)",
+            "TextInputType(name: TextInputType.number, signed: false, decimal: false, password: false)",
             TextInputType.Number.ToString());
         Assert.Equal(
-            "TextInputType(name: TextInputType.twitter, signed: null, decimal: null)",
+            "TextInputType(name: TextInputType.twitter, signed: null, decimal: null, password: null)",
             TextInputType.Twitter.ToString());
 
         int[] expectedIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -252,15 +252,25 @@ public sealed class TextInputServiceTests : IDisposable
     public void TextInputType_SerializesToJson()
     {
         Dictionary<string, object?> text = TextInputType.Text.ToJson();
-        Assert.Equal(3, text.Count);
+        Assert.Equal(4, text.Count);
         Assert.Equal("TextInputType.text", text["name"]);
         Assert.Null(text["signed"]);
         Assert.Null(text["decimal"]);
+        Assert.Null(text["password"]);
 
         Dictionary<string, object?> number = TextInputType.NumberWithOptions(isDecimal: true).ToJson();
         Assert.Equal("TextInputType.number", number["name"]);
         Assert.Equal(false, number["signed"]);
         Assert.Equal(true, number["decimal"]);
+        Assert.Equal(false, number["password"]);
+
+        TextInputType password = TextInputType.NumberWithOptions(password: true);
+        Assert.Equal(true, password.ToJson()["password"]);
+        Assert.Equal(
+            "TextInputType(name: TextInputType.number, signed: false, decimal: false, password: true)",
+            password.ToString());
+        Assert.NotEqual(TextInputType.Number, password);
+        Assert.Equal(TextInputType.NumberWithOptions(password: true), password);
     }
 
     [Fact]
@@ -347,7 +357,7 @@ public sealed class TextInputServiceTests : IDisposable
             actionLabel: "xyzzy").ToJson();
 
         var inputType = (Dictionary<string, object?>)json["inputType"]!;
-        Assert.Equal(3, inputType.Count);
+        Assert.Equal(4, inputType.Count);
         Assert.Equal("TextInputType.text", inputType["name"]);
         Assert.Equal(true, json["readOnly"]);
         Assert.Equal(true, json["obscureText"]);

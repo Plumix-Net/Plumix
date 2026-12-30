@@ -8,12 +8,63 @@ rationale — the commit message and `git log -p` carry the detail. When a relea
 Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
-- Fixed: the `Plumix.Browser` sample did not start on .NET 11; it now uses Avalonia 12.2.2 and needs `wasm-tools`.
-- Fixed: the `Plumix.Browser` sample drew its text in a monospace font; Roboto is its default, as on Flutter web.
+
+## v3.50.4 (Plumix.Material 1.14.0.1, Plumix.Cupertino 1.1.8.1) — 2026-12-30
+- The core follows Flutter 3.50.4 (was 3.47.0). Upgrading: `docs/MIGRATION.md`.
+- `Plumix.Material` and `Plumix.Cupertino` are rebuilt for the new core; their upstream versions did not move.
+  Earlier builds of both, of `Plumix.GoogleSignIn` and of `Plumix.SignInWithApple` do not run on this core.
+
+Breaking:
+- Breaking: `IgnoringSemantics` is gone from `IgnorePointer`, `AbsorbPointer`, `SliverIgnorePointer` (`proxy_box`).
+- Breaking: `RegularWindow`, `RegularWindowController(Delegate)` are `Window`, `WindowController(Delegate)` (`_window`).
+- Breaking: `SizedToContent` is `ShrinkWrap`, `CreateRegularWindowController` is `CreateWindowController` (`_window`).
+- Breaking: `WindowManager` takes `initialWindows` instead of a child, and `WidgetsApp` no longer adds one (`_window`).
+- Breaking: `BaseWindowController.IsDestroyed` is abstract: a custom controller implements it (`_window`).
+- Breaking: `ShowRawDialog` always opens in the navigator, never in a window of its own (`dialog`).
+- Breaking: text selections are as wide as the text on every platform, not the line (`editable_text`).
+- Breaking: `WebBrowserDetection` and `IsAccessibilityEvaluationsEnabled` are gone, as in Flutter.
+- Breaking: service-extension results no longer get `type` and `method` keys (`foundation/binding`).
 - Breaking: in a browser `PlatformDefaults.TargetPlatform` is the browser's OS, not `Fuchsia` (`_platform_web`).
-- New: `BrowserDetection.OperatingSystem`, `IsDesktop`, `IsMobile`; hosts report the navigator platform and touches.
+
+New:
+- `SliverClipRect` and `SliverClipRRect` clip a sliver, also under a pinned header (`sliver_clip`).
+- `Hyphens` on `Text`, `RichText`, `SelectableText`, `TextPainter`: soft hyphens break lines (`text_painter`).
+- `RawScrollbar.MouseCursor` (`scrollbar`); `RawImage.BlendMode` (`image`); `ShapeBorder.HitTest` (`borders`).
+- `FadeInImage.Transition`, `useLogicalCacheSize` on `Image` and `FadeInImage`, `DecorationImage.Placeholder`.
+- `ShowGeneralDialog(barrierBuilder:)`, `RouteBarrierDetails` (`routes`).
+- `ScrollPhysics.ShouldUpdate`, `AllowSelectionEdgeScrolling`, `Bouncing()`, `Clamping()` and others (`scroll_physics`).
+- `ContextMenuButtonKind` next to `ContextMenuButtonType` (`context_menu_button_item`).
+- `FormFieldState.WrapWithSemantics`, `WrapWithFocus` (`form`); `FocusableActionDetector.SkipTraversal` (`actions`).
+- `MediaQueryData.ReduceMotion`, `TextInputType.Password`, `AutofillHints.EmailOTPCode`, `SemanticsData.ToJson`.
+- The accessibility inspector's service extensions (`accessibility_inspector`).
+- `es_ES` strings for the core's widgets (`generated_widgets_localizations`).
+- Satellite windows on the desktop host; `WindowScope.IsDestroyedOf` (`_window`).
+- `BrowserDetection.OperatingSystem`, `IsDesktop`, `IsMobile`; hosts report the navigator platform and touches.
+
+Behavior and fixes:
+- iOS lists released past their end return with iOS's own rubber-band spring (`scroll_physics`).
+- Selecting text no longer flips the pages of a `PageView`; other scrollables still scroll (`scrollable_helpers`).
+- Escape closes a tooltip before the focused widget sees the key (`raw_tooltip`).
+- An explicit focus request clears the arrow-key focus history (`focus_traversal`).
+- `SliverFillRemaining(fillOverscroll: true)` covers the whole overscroll (`sliver_fill`).
+- Fixed: a rejecting upper `DragTarget` hid an accepting one below it (`drag_target`).
+- Fixed: assistive technology got stale positions after a modal route or a resize (`object`).
+- Fixed: an `OverlayPortal` in a shrink-wrapped `Overlay` threw or got a wrong size (`overlay`).
+- Fixed: a recognizer that accepted, then rejected before the arena closed still won (`arena`).
+- Fixed: a `Hero` changed its size when its `Navigator` was resized mid-flight (`heroes`).
+- Fixed: Android selection handles pointed the wrong way in mixed-direction text (`text_selection`).
+- Fixed: a revealed pinned header scrolled its viewport away (`viewport`).
+- Fixed: an animated image threw when its last listener left and came back within a frame (`image_stream`).
+- Fixed: `HSVColor.Lerp` and `HSLColor.Lerp` went the long way round the hue circle (`colors`).
+- Fixed: on Android, numeric, password and no-suggestions keyboards ignored part of `TextInputConfiguration`.
+- Android tells TalkBack the role of dialogs, tabs, menus, lists, progress bars and other roles.
+- iOS 27: VoiceOver scrolls lists to the item it moves to; the keyboard keeps its focus across windows.
+- Browser: routes are regions, menus own their items directly, focus survives a changed role.
+- Fixed: on macOS, Shift with a mouse wheel did not scroll horizontally.
 - Fixed: in a browser, text fields ignored editing and clipboard keys and typed the letters of shortcuts.
 - Fixed: on Linux, a modifier pressed or released outside the window was missed by the next key press.
+- Fixed: the `Plumix.Browser` sample did not start on .NET 11; it now uses Avalonia 12.2.2 and needs `wasm-tools`.
+- Fixed: the `Plumix.Browser` sample drew its text in a monospace font; Roboto is its default, as on Flutter web.
 
 ## v3.47.0.5 (Plumix.Material 1.14.0, Plumix.Cupertino 1.1.8) — 2026-12-30
 - The ports follow `material_ui` 1.14.0 (was 1.11.1) and `cupertino_ui` 1.1.8 (was 1.1.7); Flutter stays at 3.47.0.

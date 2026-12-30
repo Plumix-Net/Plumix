@@ -63,6 +63,13 @@ public abstract record ShapeBorder
     /// Creates a [Path] that describes the inner edge of the border.
     public abstract Path GetInnerPath(Rect rect, TextDirection? textDirection = null);
 
+    /// Tests whether the outer boundary of this border contains [position], which must be in the same coordinate
+    /// space as [rect]. The default implementation checks it against the path returned by [GetOuterPath].
+    public virtual bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        return GetOuterPath(rect, textDirection).Contains(position);
+    }
+
     /// Whether the shape can paint its interior directly instead of via [GetOuterPath].
     public virtual bool PreferPaintInterior => false;
 
@@ -214,6 +221,11 @@ internal sealed record CompoundBorder : ShapeBorder
     public override Path GetOuterPath(Rect rect, TextDirection? textDirection = null)
     {
         return Borders[0].GetOuterPath(rect, textDirection);
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        return Borders[0].HitTest(rect, position, textDirection);
     }
 
     public override void PaintInterior(

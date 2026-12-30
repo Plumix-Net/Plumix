@@ -253,8 +253,12 @@ public sealed record ParagraphStyle(
     FontStyle? FontStyle = null,
     ParagraphStrutStyle? StrutStyle = null,
     string? Ellipsis = null,
-    string? Locale = null)
+    string? Locale = null,
+    Hyphens? Hyphens = null)
 {
+    /// Whether a line that breaks on a soft hyphen ends with a hyphen glyph; unset means `Hyphens.manual`.
+    internal bool RendersSoftHyphens => Hyphens != UI.Hyphens.Hidden;
+
     public override string ToString()
     {
         string maxLinesText = MaxLines is { } lines ? lines.ToString(CultureInfo.InvariantCulture) : "unspecified";
@@ -273,7 +277,8 @@ public sealed record ParagraphStyle(
                + $"height: {heightText}, "
                + $"strutStyle: {(StrutStyle?.ToString() ?? "unspecified")}, "
                + $"ellipsis: {(Ellipsis is null ? "unspecified" : $"\"{Ellipsis}\"")}, "
-               + $"locale: {Locale ?? "unspecified"})";
+               + $"locale: {Locale ?? "unspecified"}, "
+               + $"hyphens: {Enum(Hyphens, "Hyphens")})";
     }
 
     private static string Enum<T>(T? value, string typeName)

@@ -134,6 +134,32 @@ internal sealed class ParagraphShaping : ITextSource, IDisposable
         return font;
     }
 
+    /// Shapes the hyphen a line that breaks on a soft hyphen ends with.
+    internal ShapedTextRun ShapeHyphen(ResolvedTextStyle style, TextRunProperties properties, sbyte bidiLevel)
+    {
+        const string hyphen = "-";
+        GlyphTypeface face = properties.Typeface.GlyphTypeface;
+        if (!face.CharacterToGlyphMap.ContainsGlyph(hyphen[0])
+            && FontManager.Current.TryMatchCharacter(hyphen[0], properties.Typeface.Style, properties.Typeface.Weight,
+                properties.Typeface.Stretch, null, properties.CultureInfo, out Typeface fallback))
+        {
+            face = fallback.GlyphTypeface;
+        }
+
+        ShapedBuffer buffer = Variable(face, style) is { } variable
+            ? variable.Shape(hyphen, 0, hyphen.Length, face, style, bidiLevel)
+            : TextShaper.Current.ShapeText(hyphen.AsMemory(), new TextShaperOptions(
+                face, style.FontSize, bidiLevel, properties.CultureInfo, fontFeatures: properties.FontFeatures));
+        for (int index = 0; index < buffer.Length; index++)
+        {
+            RunGlyph glyph = buffer[index];
+            buffer[index] = new RunGlyph(
+                glyph.GlyphIndex, glyph.GlyphCluster, glyph.GlyphAdvance + style.LetterSpacing, glyph.GlyphOffset);
+        }
+
+        return new ShapedTextRun(buffer, properties);
+    }
+
     public TextRun? GetTextRun(int textSourceIndex)
     {
         foreach (PreparedRun run in _runs)

@@ -259,6 +259,23 @@ public partial class SemanticsNode : DiagnosticableTree
         };
     }
 
+    /// <summary>Returns a JSON-encodable description of this node and the ids of its children.</summary>
+    /// <remarks>Flutter's <c>SemanticsNode.toJson</c>.</remarks>
+    public Dictionary<string, object?> ToJson()
+    {
+        var json = new Dictionary<string, object?> { ["id"] = Id };
+        foreach ((string key, object? value) in GetSemanticsData().ToJson())
+        {
+            json[key] = value;
+        }
+
+        json["childrenInTraversalOrder"] =
+            DebugListChildrenInOrder(DebugSemanticsDumpOrder.TraversalOrder).Select(static node => node.Id).ToList();
+        json["childrenInHitTestOrder"] =
+            DebugListChildrenInOrder(DebugSemanticsDumpOrder.InverseHitTest).Select(static node => node.Id).ToList();
+        return json;
+    }
+
     /// <summary>Flutter's private <c>_SemanticsDiagnosticableNode</c>.</summary>
     private sealed class SemanticsDiagnosticableNode(
         string? name,

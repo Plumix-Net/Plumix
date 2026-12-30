@@ -677,6 +677,7 @@ public class ListView : BoxScrollView
         string? restorationId = null,
         Clip clipBehavior = Clip.HardEdge,
         HitTestBehavior hitTestBehavior = HitTestBehavior.Opaque,
+        ItemExtentBuilder? itemExtentBuilder = null,
         Key? key = null)
     {
         if (itemCount < 0)
@@ -716,7 +717,8 @@ public class ListView : BoxScrollView
                 semanticIndexCallback: static (_, index) => index % 2 == 0 ? index / 2 : null,
                 findChildIndexCallback: effectiveFindChildIndexCallback),
             itemExtent: null,
-            itemExtentBuilder: null,
+            // Called with child indices: even for the items, odd for the separators.
+            itemExtentBuilder: itemExtentBuilder,
             prototypeItem: null,
             scrollDirection: scrollDirection,
             reverse: reverse,

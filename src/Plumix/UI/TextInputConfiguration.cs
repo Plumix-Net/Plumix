@@ -9,7 +9,7 @@ namespace Plumix.UI;
 /// </summary>
 /// <remarks>
 /// Dart models this as a hand-rolled immutable value rather than an enum, because
-/// <see cref="NumberWithOptions"/> carries two extra flags.
+/// <see cref="NumberWithOptions"/> carries extra flags.
 /// </remarks>
 public class TextInputType : IEquatable<TextInputType>
 {
@@ -30,11 +30,12 @@ public class TextInputType : IEquatable<TextInputType>
         "twitter",
     ];
 
-    private TextInputType(int index, bool? signed = null, bool? isDecimal = null)
+    private TextInputType(int index, bool? signed = null, bool? isDecimal = null, bool? password = null)
     {
         Index = index;
         Signed = signed;
         Decimal = isDecimal;
+        Password = password;
     }
 
     /// <summary>Optimize for textual information.</summary>
@@ -95,8 +96,13 @@ public class TextInputType : IEquatable<TextInputType>
     ];
 
     /// <summary>Optimize for numerical information, with optional sign and decimal point.</summary>
-    public static TextInputType NumberWithOptions(bool signed = false, bool isDecimal = false) =>
-        new(2, signed, isDecimal);
+    /// <remarks>
+    /// Setting <paramref name="password"/> tells the platform the number is a password (a PIN): Android's
+    /// keyboards then stop suggesting and learning it. Other platforms ignore the flag.
+    /// </remarks>
+    public static TextInputType NumberWithOptions(
+        bool signed = false, bool isDecimal = false, bool password = false) =>
+        new(2, signed, isDecimal, password);
 
     /// <summary>The index of this input type within <see cref="Values"/>.</summary>
     public int Index { get; }
@@ -108,6 +114,9 @@ public class TextInputType : IEquatable<TextInputType>
     /// <summary>Whether the number format includes a decimal point; <c>null</c> outside number
     /// types.</summary>
     public bool? Decimal { get; }
+
+    /// <summary>Whether the number is a password; <c>null</c> outside number types.</summary>
+    public bool? Password { get; }
 
     /// <summary>The wire name of this input type, for example <c>TextInputType.emailAddress</c>.
     /// </summary>
@@ -121,6 +130,7 @@ public class TextInputType : IEquatable<TextInputType>
             ["name"] = DartName,
             ["signed"] = Signed,
             ["decimal"] = Decimal,
+            ["password"] = Password,
         };
     }
 
@@ -129,17 +139,19 @@ public class TextInputType : IEquatable<TextInputType>
         other is not null
         && other.Index == Index
         && other.Signed == Signed
-        && other.Decimal == Decimal;
+        && other.Decimal == Decimal
+        && other.Password == Password;
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as TextInputType);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Index, Signed, Decimal);
+    public override int GetHashCode() => HashCode.Combine(Index, Signed, Decimal, Password);
 
     /// <inheritdoc/>
     public override string ToString() =>
-        $"TextInputType(name: {DartName}, signed: {DartBool(Signed)}, decimal: {DartBool(Decimal)})";
+        $"TextInputType(name: {DartName}, signed: {DartBool(Signed)}, decimal: {DartBool(Decimal)}, "
+        + $"password: {DartBool(Password)})";
 
     /// <summary>Whether two input types carry the same values.</summary>
     public static bool operator ==(TextInputType? left, TextInputType? right) =>

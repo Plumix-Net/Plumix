@@ -1598,6 +1598,7 @@ public partial class EditableText : StatefulWidget
         [UI.AutofillHints.CountryName] = TextInputType.Name,
         [UI.AutofillHints.CreditCardNumber] = TextInputType.Number,
         [UI.AutofillHints.Email] = TextInputType.EmailAddress,
+        [UI.AutofillHints.EmailOTPCode] = TextInputType.Text,
         [UI.AutofillHints.FamilyName] = TextInputType.Name,
         [UI.AutofillHints.FullStreetAddress] = TextInputType.Name,
         [UI.AutofillHints.GivenName] = TextInputType.Name,
@@ -1645,6 +1646,7 @@ public partial class EditableText : StatefulWidget
         [UI.AutofillHints.CreditCardSecurityCode] = TextInputType.Number,
         [UI.AutofillHints.CreditCardType] = TextInputType.Text,
         [UI.AutofillHints.Email] = TextInputType.EmailAddress,
+        [UI.AutofillHints.EmailOTPCode] = TextInputType.Text,
         [UI.AutofillHints.FamilyName] = TextInputType.Name,
         [UI.AutofillHints.FullStreetAddress] = TextInputType.StreetAddress,
         [UI.AutofillHints.Gender] = TextInputType.Text,
@@ -1703,29 +1705,9 @@ public partial class EditableText : StatefulWidget
     public static BoxHeightStyle DefaultSelectionHeightStyle =>
         Constants.KIsWeb ? BoxHeightStyle.Max : BoxHeightStyle.IncludeLineSpacingMiddle;
 
-    /// <summary>The default value for <see cref="SelectionWidthStyle"/>: <see cref="BoxWidthStyle.Max"/>
-    /// on native platforms; on the web, <see cref="BoxWidthStyle.Max"/> for iOS and Safari (webkit)
-    /// browsers and <see cref="BoxWidthStyle.Tight"/> otherwise. Dart's <c>defaultSelectionWidthStyle</c>.
-    /// </summary>
-    public static BoxWidthStyle DefaultSelectionWidthStyle
-    {
-        get
-        {
-            if (PlatformDefaults.IsWeb)
-            {
-                if (PlatformDefaults.TargetPlatform == TargetPlatform.IOS || WebBrowserDetection.IsSafari)
-                {
-                    // On macOS web, the selection width behavior differs when running on Chrom(e|ium)
-                    // (blink) or Safari (webkit).
-                    return BoxWidthStyle.Max;
-                }
-
-                return BoxWidthStyle.Tight;
-            }
-
-            return BoxWidthStyle.Max;
-        }
-    }
+    /// <summary>The default value for <see cref="SelectionWidthStyle"/>: <see cref="BoxWidthStyle.Tight"/> on every
+    /// platform. Dart's <c>defaultSelectionWidthStyle</c>.</summary>
+    public static BoxWidthStyle DefaultSelectionWidthStyle => BoxWidthStyle.Tight;
 
     private static bool DefaultSelectAllOnFocus()
     {
@@ -2821,6 +2803,7 @@ public partial class EditableText : StatefulWidget
         private bool IsPasswordInput =>
             Widget.ObscureText
             || Equals(Widget.KeyboardType, TextInputType.VisiblePassword)
+            || Widget.KeyboardType?.Password == true
             || Widget.AutofillHints?.Any(
                 hint => hint is UI.AutofillHints.Password or UI.AutofillHints.NewPassword) == true;
 

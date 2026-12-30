@@ -61,49 +61,49 @@ public partial class EditableText
 
             if (onCut is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onCut, ContextMenuButtonType.Cut));
+                resultButtonItem.Add(new ContextMenuButtonItem(onCut, kind: ContextMenuButtonKind.Cut));
             }
 
             if (onCopy is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onCopy, ContextMenuButtonType.Copy));
+                resultButtonItem.Add(new ContextMenuButtonItem(onCopy, kind: ContextMenuButtonKind.Copy));
             }
 
             if (onPaste is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onPaste, ContextMenuButtonType.Paste));
+                resultButtonItem.Add(new ContextMenuButtonItem(onPaste, kind: ContextMenuButtonKind.Paste));
             }
 
             if (onShare is not null && showShareBeforeSelectAll)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onShare, ContextMenuButtonType.Share));
+                resultButtonItem.Add(new ContextMenuButtonItem(onShare, kind: ContextMenuButtonKind.Share));
             }
 
             if (onSelectAll is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onSelectAll, ContextMenuButtonType.SelectAll));
+                resultButtonItem.Add(new ContextMenuButtonItem(onSelectAll, kind: ContextMenuButtonKind.SelectAll));
             }
 
             if (onLookUp is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onLookUp, ContextMenuButtonType.LookUp));
+                resultButtonItem.Add(new ContextMenuButtonItem(onLookUp, kind: ContextMenuButtonKind.LookUp));
             }
 
             if (onSearchWeb is not null)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onSearchWeb, ContextMenuButtonType.SearchWeb));
+                resultButtonItem.Add(new ContextMenuButtonItem(onSearchWeb, kind: ContextMenuButtonKind.SearchWeb));
             }
 
             if (onShare is not null && !showShareBeforeSelectAll)
             {
-                resultButtonItem.Add(new ContextMenuButtonItem(onShare, ContextMenuButtonType.Share));
+                resultButtonItem.Add(new ContextMenuButtonItem(onShare, kind: ContextMenuButtonKind.Share));
             }
         }
 
         // Config button items with Live Text.
         if (onLiveTextInput is not null)
         {
-            resultButtonItem.Add(new ContextMenuButtonItem(onLiveTextInput, ContextMenuButtonType.LiveTextInput));
+            resultButtonItem.Add(new ContextMenuButtonItem(onLiveTextInput, kind: ContextMenuButtonKind.LiveTextInput));
         }
 
         return resultButtonItem;
@@ -341,28 +341,28 @@ public partial class EditableText
             {
                 items.Add(new ContextMenuButtonItem(
                     () => CutSelection(SelectionChangedCause.Toolbar),
-                    ContextMenuButtonType.Cut));
+                    kind: ContextMenuButtonKind.Cut));
             }
 
             if (toolbarOptions.Copy && CopyEnabled)
             {
                 items.Add(new ContextMenuButtonItem(
                     () => CopySelection(SelectionChangedCause.Toolbar),
-                    ContextMenuButtonType.Copy));
+                    kind: ContextMenuButtonKind.Copy));
             }
 
             if (toolbarOptions.Paste && PasteEnabled)
             {
                 items.Add(new ContextMenuButtonItem(
                     () => PasteTextWithReportingForActions(SelectionChangedCause.Toolbar),
-                    ContextMenuButtonType.Paste));
+                    kind: ContextMenuButtonKind.Paste));
             }
 
             if (toolbarOptions.SelectAll && SelectAllEnabled)
             {
                 items.Add(new ContextMenuButtonItem(
                     () => SelectAll(SelectionChangedCause.Toolbar),
-                    ContextMenuButtonType.SelectAll));
+                    kind: ContextMenuButtonKind.SelectAll));
             }
 
             return items;

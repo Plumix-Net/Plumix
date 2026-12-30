@@ -60,6 +60,9 @@ public abstract record BoxBorder : ShapeBorder
     }
 
     /// Linearly interpolates between two [BoxBorder]s.
+    ///
+    /// Other subclasses can support this method by overriding [LerpFrom] or [LerpTo] to return a [BoxBorder]. If
+    /// neither border can interpolate the other, this returns `a` before `t=0.5` and `b` after it.
     public static BoxBorder? Lerp(BoxBorder? a, BoxBorder? b, double t)
     {
         if (ReferenceEquals(a, b))
@@ -119,17 +122,8 @@ public abstract record BoxBorder : ShapeBorder
                 BorderSide.Lerp(visual.Bottom, directional.Bottom, t));
         }
 
-        throw new FlutterError(
-        [
-            new ErrorSummary("BoxBorder.lerp can only interpolate Border and BorderDirectional classes."),
-            new ErrorDescription(
-                "BoxBorder.lerp() was called with two objects of type "
-                + $"{Diagnostics.DescribeType(a!.GetType())} and {Diagnostics.DescribeType(b!.GetType())}:\n"
-                + $"  {a}\n"
-                + $"  {b}\n"
-                + "However, only Border and BorderDirectional classes are supported by this method."),
-            new ErrorHint("For a more general interpolation method, consider using ShapeBorder.lerp instead."),
-        ]);
+        ShapeBorder? result = b?.LerpFrom(a, t) ?? a?.LerpTo(b, t);
+        return (BoxBorder?)result ?? (t < 0.5 ? a : b);
     }
 
     public override Path GetInnerPath(Rect rect, TextDirection? textDirection = null)
@@ -150,6 +144,11 @@ public abstract record BoxBorder : ShapeBorder
         var path = new Path();
         path.AddRect(rect);
         return path;
+    }
+
+    public override bool HitTest(Rect rect, Offset position, TextDirection? textDirection = null)
+    {
+        return rect.Contains(position);
     }
 
     public override void PaintInterior(

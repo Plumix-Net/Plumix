@@ -673,7 +673,8 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
     private bool PopPolicyDataIfNeeded(
         TraversalDirection direction,
         FocusScopeNode nearestScope,
-        FocusNode focusedChild)
+        FocusNode focusedChild,
+        FocusTraversalGroupNode? groupNode)
     {
         _policyData.TryGetValue(nearestScope, out DirectionalPolicyData? policyData);
         if (policyData != null && policyData.History.Count > 0 && policyData.History[0].Direction != direction)
@@ -705,7 +706,7 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
                     popDirection is TraversalDirection.Up or TraversalDirection.Left
                         ? ScrollPositionAlignmentPolicy.KeepVisibleAtStart
                         : ScrollPositionAlignmentPolicy.KeepVisibleAtEnd;
-                RequestFocusCallback(lastNode, alignmentPolicy);
+                RequestFocus(lastNode, groupNode, alignmentPolicy);
                 return true;
             }
 
@@ -783,23 +784,38 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
         FocusNode currentNode,
         FocusNode node,
         FocusScopeNode nearestScope,
-        TraversalDirection direction)
+        TraversalDirection direction,
+        FocusTraversalGroupNode? groupNode)
     {
         if (node is FocusScopeNode scopeNode)
         {
             if (scopeNode.FocusedChild is { } focusedChild)
             {
-                return RequestTraversalFocusInDirection(currentNode, focusedChild, scopeNode, direction);
+                return RequestTraversalFocusInDirection(currentNode, focusedChild, scopeNode, direction, groupNode);
             }
 
             FocusNode firstNode = FindFirstFocusInDirection(scopeNode, direction) ?? currentNode;
-            RequestFocusCallback(firstNode, AlignmentPolicyFor(direction));
+            RequestFocus(firstNode, groupNode, AlignmentPolicyFor(direction));
             return true;
         }
 
         bool nodeHadPrimaryFocus = node.HasPrimaryFocus;
-        RequestFocusCallback(node, AlignmentPolicyFor(direction));
+        RequestFocus(node, groupNode, AlignmentPolicyFor(direction));
         return !nodeHadPrimaryFocus;
+    }
+
+    /// <summary>Dart parity source: <c>DirectionalFocusTraversalPolicyMixin._requestFocus</c>.</summary>
+    private void RequestFocus(
+        FocusNode node,
+        FocusTraversalGroupNode? groupNode,
+        ScrollPositionAlignmentPolicy alignmentPolicy)
+    {
+        if (groupNode is not null)
+        {
+            groupNode.LastRequestedFocus = node;
+        }
+
+        RequestFocusCallback(node, alignmentPolicy);
     }
 
     private static ScrollPositionAlignmentPolicy AlignmentPolicyFor(TraversalDirection direction) =>
@@ -811,6 +827,7 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
     private bool OnEdgeForDirection(
         FocusNode currentNode,
         FocusNode focusedChild,
+        FocusTraversalGroupNode? groupNode,
         TraversalDirection direction,
         FocusScopeNode? scope = null)
     {
@@ -831,7 +848,7 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
                     found = FindNextFocusInDirection(focusedChild, nearestScope.TraversalDescendants, direction);
                     if (found == null)
                     {
-                        return OnEdgeForDirection(currentNode, focusedChild, direction, nearestScope);
+                        return OnEdgeForDirection(currentNode, focusedChild, groupNode, direction, nearestScope);
                     }
                 }
                 else
@@ -850,21 +867,23 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
                 return false;
         }
 
-        return found != null && RequestTraversalFocusInDirection(currentNode, found, nearestScope, direction);
+        return found != null
+               && RequestTraversalFocusInDirection(currentNode, found, nearestScope, direction, groupNode);
     }
 
     public override bool InDirection(FocusNode currentNode, TraversalDirection direction)
     {
+        FocusTraversalGroupNode? groupNode = FocusTraversalGroup.GetGroupNode(currentNode);
         FocusScopeNode nearestScope = currentNode.NearestScope ?? FocusManager.Instance.RootScope;
         FocusNode? focusedChild = nearestScope.FocusedChild;
         if (focusedChild == null)
         {
             FocusNode firstFocus = FindFirstFocusInDirection(currentNode, direction) ?? currentNode;
-            RequestFocusCallback(firstFocus, AlignmentPolicyFor(direction));
+            RequestFocus(firstFocus, groupNode, AlignmentPolicyFor(direction));
             return true;
         }
 
-        if (PopPolicyDataIfNeeded(direction, nearestScope, focusedChild))
+        if (PopPolicyDataIfNeeded(direction, nearestScope, focusedChild, groupNode))
         {
             return true;
         }
@@ -874,10 +893,10 @@ public abstract class DirectionalFocusTraversalPolicy : FocusTraversalPolicy
         if (found != null)
         {
             PushPolicyData(direction, nearestScope, focusedChild);
-            return RequestTraversalFocusInDirection(currentNode, found, nearestScope, direction);
+            return RequestTraversalFocusInDirection(currentNode, found, nearestScope, direction, groupNode);
         }
 
-        return OnEdgeForDirection(currentNode, focusedChild, direction);
+        return OnEdgeForDirection(currentNode, focusedChild, groupNode, direction);
     }
 }
 
@@ -1155,6 +1174,12 @@ public class ReadingOrderTraversalPolicy : DirectionalFocusTraversalPolicy
 /// <summary>Dart parity source: <c>FocusOrder</c>.</summary>
 public abstract class FocusOrder : Diagnosticable, IComparable<FocusOrder>
 {
+    /// <summary>Shorthand for <see cref="LexicalFocusOrder"/>.</summary>
+    public static FocusOrder Lexical(string order) => new LexicalFocusOrder(order);
+
+    /// <summary>Shorthand for <see cref="NumericFocusOrder"/>.</summary>
+    public static FocusOrder Numeric(double order) => new NumericFocusOrder(order);
+
     public int CompareTo(FocusOrder? other)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -1282,6 +1307,11 @@ public class FocusTraversalOrder : InheritedWidget
 }
 
 /// <summary>Dart parity source: <c>_FocusTraversalGroupNode</c>.</summary>
+/// <remarks>
+/// Caches the traversal policy, which lets traversal code find groups in the focus tree, and the last
+/// focused node, which lets the policy be invalidated when a focus change was not triggered by a
+/// traversal request.
+/// </remarks>
 internal sealed class FocusTraversalGroupNode : FocusNode
 {
     internal FocusTraversalGroupNode(FocusTraversalPolicy policy, string? debugLabel = null)
@@ -1296,6 +1326,8 @@ internal sealed class FocusTraversalGroupNode : FocusNode
     }
 
     internal FocusTraversalPolicy Policy { get; set; }
+
+    internal FocusNode? LastRequestedFocus { get; set; }
 }
 
 /// <summary>Dart parity source: <c>FocusTraversalGroup</c>.</summary>
@@ -1387,8 +1419,8 @@ public class FocusTraversalGroup : StatefulWidget
             + "FocusTraversalGroup.Of() was called with a context that does not contain a "
             + "Focus or FocusScope widget, or there was no FocusTraversalPolicy in effect.\n"
             + "This can happen if there is not a FocusTraversalGroup that defines the policy, "
-            + "or if the context comes from a widget that is above the WidgetsApp, MaterialApp, "
-            + "or CupertinoApp widget (those widgets introduce an implicit default policy).");
+            + "or if the context comes from a widget that is above the WidgetsApp "
+            + "widget (which introduces an implicit default policy).");
     }
 
     public override State CreateState() => new FocusTraversalGroupState();
@@ -1402,14 +1434,37 @@ public class FocusTraversalGroup : StatefulWidget
         public override void InitState()
         {
             _focusNode = new FocusTraversalGroupNode(CurrentWidget.Policy, debugLabel: "FocusTraversalGroup");
+            FocusManager.Instance.AddListener(HandleFocusChanged);
             CurrentWidget.OnFocusNodeCreated?.Invoke(_focusNode);
         }
 
         public override void Dispose()
         {
+            FocusManager.Instance.RemoveListener(HandleFocusChanged);
             _focusNode?.Dispose();
 
             base.Dispose();
+        }
+
+        private void HandleFocusChanged()
+        {
+            if (_focusNode!.LastRequestedFocus is not { } lastRequestedFocus)
+            {
+                return;
+            }
+
+            FocusNode? primaryFocus = FocusManager.Instance.PrimaryFocus;
+            if (!ReferenceEquals(primaryFocus, lastRequestedFocus))
+            {
+                for (FocusScopeNode? scope = primaryFocus?.NearestScope;
+                     scope is not null;
+                     scope = scope.EnclosingScope)
+                {
+                    CurrentWidget.Policy.InvalidateScopeData(scope);
+                }
+
+                _focusNode.LastRequestedFocus = null;
+            }
         }
 
         public override void DidUpdateWidget(FocusTraversalGroup oldWidget)

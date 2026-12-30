@@ -155,7 +155,7 @@ ln -s /path/to/your/NImpeller nimpeller-src # optional: AvaloniaUI/NImpeller, fo
   Only needed to read the bindings and for the `impellerc` of `scripts/compile_impeller_shaders.py`; check out the
   commit named in the package's nuspec.
 
-**Pinned Flutter revision: 3.47.0 (`4cf24164269`, `flutter-3.47-candidate.0`). Pinned packages:
+**Pinned Flutter revision: 3.50.4 (`fd84ba6db81`, `flutter-3.50-candidate.0`). Pinned packages:
 `material_ui` 1.14.0, `cupertino_ui` 1.1.8, `intl` 0.20.3** (what `dart_sample` resolves; they match the package
 versions in `src/Versions.props`, `docs/VERSIONING.md`). Parity is defined against these pins. Material
 defaults change between releases, so a port validated against a different checkout is not validated.

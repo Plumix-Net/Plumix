@@ -573,6 +573,10 @@ public sealed class AutofillTests : IDisposable
             TextInputType.Text,
             EditableText.InferKeyboardType(["not-a-hint"], multiline: false));
 
+        Assert.Equal(
+            TextInputType.Text,
+            EditableText.InferKeyboardType([AutofillHints.EmailOTPCode], multiline: false));
+
         // A multiline field ignores the hint table on non-Apple platforms.
         Assert.Equal(
             TextInputType.Multiline,
@@ -590,6 +594,9 @@ public sealed class AutofillTests : IDisposable
         Assert.Equal(
             TextInputType.Number,
             EditableText.InferKeyboardType([AutofillHints.OneTimeCode], multiline: false));
+        Assert.Equal(
+            TextInputType.Text,
+            EditableText.InferKeyboardType([AutofillHints.EmailOTPCode], multiline: false));
         Assert.Equal(
             TextInputType.Text,
             EditableText.InferKeyboardType([AutofillHints.Password], multiline: false));

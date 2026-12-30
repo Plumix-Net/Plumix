@@ -149,7 +149,7 @@ public sealed class PaintingColorsUpstreamDartParityTests : UpstreamDartTestBase
     {
         List<Color> output = [];
         var startColor = HSVColor.FromAHSV(1.0, 0.0, 1.0, 1.0);
-        var endColor = HSVColor.FromAHSV(1.0, 360.0, 1.0, 1.0);
+        var endColor = HSVColor.FromAHSV(1.0, 180.0, 1.0, 1.0);
 
         for (double t = -0.5; t < 1.5; t += 0.1)
         {
@@ -157,28 +157,56 @@ public sealed class PaintingColorsUpstreamDartParityTests : UpstreamDartTestBase
         }
         List<Color> expectedColors =
         [
-            new Color(0xff00ffff),
-            new Color(0xff0066ff),
-            new Color(0xff3300ff),
+            new Color(0xff8000ff),
             new Color(0xffcc00ff),
+            new Color(0xffff00e6),
             new Color(0xffff0099),
+            new Color(0xffff004c),
             new Color(0xffff0000),
+            new Color(0xffff4c00),
             new Color(0xffff9900),
+            new Color(0xffffe600),
             new Color(0xffccff00),
+            new Color(0xff80ff00),
             new Color(0xff33ff00),
+            new Color(0xff00ff19),
             new Color(0xff00ff66),
+            new Color(0xff00ffb2),
             new Color(0xff00ffff),
+            new Color(0xff00b3ff),
             new Color(0xff0066ff),
+            new Color(0xff001aff),
             new Color(0xff3300ff),
-            new Color(0xffcc00ff),
-            new Color(0xffff0099),
-            new Color(0xffff0000),
-            new Color(0xffff9900),
-            new Color(0xffccff00),
-            new Color(0xff33ff00),
-            new Color(0xff00ff66),
         ];
         Assert.Equal(expectedColors, output);
+    }
+
+    [Theory(DisplayName = "HSVColor lerps hue along the shortest arc.")]
+    [InlineData(300.0, 60.0, 0.25, 330.0)]
+    [InlineData(300.0, 60.0, 0.5, 0.0)]
+    [InlineData(300.0, 60.0, 0.75, 30.0)]
+    [InlineData(60.0, 300.0, 0.25, 30.0)]
+    [InlineData(60.0, 300.0, 0.5, 0.0)]
+    [InlineData(60.0, 300.0, 0.75, 330.0)]
+    [InlineData(350.0, 10.0, 0.5, 0.0)]
+    [InlineData(10.0, 350.0, 0.5, 0.0)]
+    [InlineData(20.0, 200.0, 0.5, 110.0)]
+    [InlineData(0.0, 90.0, 0.5, 45.0)]
+    [InlineData(0.0, 360.0, 0.5, 0.0)]
+    [InlineData(300.0, 60.0, 1.5, 120.0)]
+    [InlineData(300.0, 60.0, -0.5, 240.0)]
+    // Antipodal hues are reversible.
+    [InlineData(0.0, 180.0, 0.5, 90.0)]
+    [InlineData(180.0, 0.0, 0.5, 90.0)]
+    [InlineData(60.0, 240.0, 0.75, 195.0)]
+    [InlineData(240.0, 60.0, 0.25, 195.0)]
+    public void HSVColorLerpsHueAlongTheShortestArc(double startHue, double endHue, double t, double expected)
+    {
+        HSVColor result = HSVColor.Lerp(
+            HSVColor.FromAHSV(1.0, startHue, 1.0, 1.0),
+            HSVColor.FromAHSV(1.0, endHue, 1.0, 1.0),
+            t)!;
+        Assert.Equal(expected, result.Hue, 6);
     }
 
     [Fact(DisplayName = "HSVColor lerps saturation correctly.")]
@@ -415,7 +443,7 @@ public sealed class PaintingColorsUpstreamDartParityTests : UpstreamDartTestBase
     {
         List<Color> output = [];
         var startColor = HSLColor.FromAHSL(1.0, 0.0, 0.5, 0.5);
-        var endColor = HSLColor.FromAHSL(1.0, 360.0, 0.5, 0.5);
+        var endColor = HSLColor.FromAHSL(1.0, 180.0, 0.5, 0.5);
 
         for (double t = -0.5; t < 1.5; t += 0.1)
         {
@@ -423,28 +451,56 @@ public sealed class PaintingColorsUpstreamDartParityTests : UpstreamDartTestBase
         }
         List<Color> expectedColors =
         [
-            new Color(0xff40bfbf),
-            new Color(0xff4073bf),
-            new Color(0xff5940bf),
+            new Color(0xff8040bf),
             new Color(0xffa640bf),
+            new Color(0xffbf40b3),
             new Color(0xffbf408c),
+            new Color(0xffbf4066),
             new Color(0xffbf4040),
+            new Color(0xffbf6640),
             new Color(0xffbf8c40),
+            new Color(0xffbfb340),
             new Color(0xffa6bf40),
+            new Color(0xff80bf40),
             new Color(0xff59bf40),
+            new Color(0xff40bf4c),
             new Color(0xff40bf73),
+            new Color(0xff40bf99),
             new Color(0xff40bfbf),
+            new Color(0xff4099bf),
             new Color(0xff4073bf),
+            new Color(0xff404dbf),
             new Color(0xff5940bf),
-            new Color(0xffa640bf),
-            new Color(0xffbf408c),
-            new Color(0xffbf4040),
-            new Color(0xffbf8c40),
-            new Color(0xffa6bf40),
-            new Color(0xff59bf40),
-            new Color(0xff40bf73),
         ];
         Assert.Equal(expectedColors, output);
+    }
+
+    [Theory(DisplayName = "HSLColor lerps hue along the shortest arc.")]
+    [InlineData(300.0, 60.0, 0.25, 330.0)]
+    [InlineData(300.0, 60.0, 0.5, 0.0)]
+    [InlineData(300.0, 60.0, 0.75, 30.0)]
+    [InlineData(60.0, 300.0, 0.25, 30.0)]
+    [InlineData(60.0, 300.0, 0.5, 0.0)]
+    [InlineData(60.0, 300.0, 0.75, 330.0)]
+    [InlineData(350.0, 10.0, 0.5, 0.0)]
+    [InlineData(10.0, 350.0, 0.5, 0.0)]
+    [InlineData(20.0, 200.0, 0.5, 110.0)]
+    [InlineData(0.0, 90.0, 0.5, 45.0)]
+    [InlineData(0.0, 360.0, 0.5, 0.0)]
+    [InlineData(300.0, 60.0, 1.5, 120.0)]
+    [InlineData(300.0, 60.0, -0.5, 240.0)]
+    // Antipodal hues are reversible.
+    [InlineData(0.0, 180.0, 0.5, 90.0)]
+    [InlineData(180.0, 0.0, 0.5, 90.0)]
+    [InlineData(60.0, 240.0, 0.75, 195.0)]
+    [InlineData(240.0, 60.0, 0.25, 195.0)]
+    public void HSLColorLerpsHueAlongTheShortestArc(double startHue, double endHue, double t, double expected)
+    {
+        HSLColor result = HSLColor.Lerp(
+            HSLColor.FromAHSL(1.0, startHue, 0.5, 0.5),
+            HSLColor.FromAHSL(1.0, endHue, 0.5, 0.5),
+            t)!;
+        Assert.Equal(expected, result.Hue, 6);
     }
 
     [Fact(DisplayName = "HSLColor lerps saturation correctly.")]

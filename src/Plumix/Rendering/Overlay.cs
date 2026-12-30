@@ -174,13 +174,13 @@ internal sealed class RenderOverlayTheater : RenderBox,
     protected override double? ComputeDryBaseline(BoxConstraints constraints, TextBaseline baseline)
     {
         Size size = ComputeDryLayout(constraints);
-        BoxConstraints nonPositionedChildConstraints = BoxConstraints.Tight(size);
+        BoxConstraints dryChildConstraints = BoxConstraints.Tight(size);
         BaselineOffset baselineOffset = BaselineOffset.NoBaseline;
         foreach (RenderBox child in ChildrenInPaintOrder())
         {
             baselineOffset = baselineOffset.MinOf(new BaselineOffset(RenderStack.BaselineForChild(
                 child,
-                nonPositionedChildConstraints,
+                dryChildConstraints,
                 size,
                 ResolvedAlignment,
                 baseline)));
@@ -224,12 +224,12 @@ internal sealed class RenderOverlayTheater : RenderBox,
         // Equivalent to BoxConstraints used by RenderStack for StackFit.Expand. Laying out a deferred
         // child only resizes it: `RenderDeferredLayoutBox.Layout` leaves the real work to the pipeline
         // owner, so it runs after both the theater and the portal's own layout surrogate are done.
-        BoxConstraints nonPositionedChildConstraints = BoxConstraints.Tight(Size);
+        NonPositionedChildConstraints = BoxConstraints.Tight(Size);
         foreach (RenderBox child in ChildrenInPaintOrder())
         {
             if (!ReferenceEquals(child, sizeDeterminingChild))
             {
-                LayoutTheaterChild(child, nonPositionedChildConstraints, Size, ResolvedAlignment);
+                LayoutTheaterChild(child, NonPositionedChildConstraints, Size, ResolvedAlignment);
             }
         }
     }
@@ -263,6 +263,16 @@ internal sealed class RenderOverlayTheater : RenderBox,
     /// <summary>Whether the theater is currently laying out the child that determines its size.</summary>
     /// <remarks>Flutter's <c>_RenderTheater._layingOutSizeDeterminingChild</c>.</remarks>
     internal bool LayingOutSizeDeterminingChild => _layingOutSizeDeterminingChild;
+
+    /// <summary>
+    /// The constraints of the deferred layout boxes and the other non-positioned children that do not
+    /// determine the theater's size.
+    /// </summary>
+    /// <remarks>
+    /// Flutter's <c>_RenderTheater._nonPositionedChildConstraints</c>. Adding a deferred child does not
+    /// relayout the theater, so the portal's layout surrogate reads the value of the last layout from here.
+    /// </remarks>
+    internal BoxConstraints NonPositionedChildConstraints { get; private set; }
 
     /// <remarks>Flutter's <c>_RenderTheater.markNeedsLayout</c>.</remarks>
     public override void MarkNeedsLayout()

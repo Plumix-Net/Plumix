@@ -734,37 +734,29 @@ public abstract class RenderViewportBase<TParentData> : RenderBox,
 
         Rect targetRect = RenderObject.TransformRect(target.GetTransformTo(this), rect.Value);
         double extentOfPinnedSlivers = MaxScrollObstructionExtentBefore(sliver);
-        switch (sliver.Constraints.GrowthDirection)
-        {
-            case GrowthDirection.Forward:
-                if (isPinned && alignment <= 0)
-                {
-                    // Aligning a pinned sliver's leading edge is already satisfied at every offset;
-                    // the caller clamps this to the maximum scroll extent.
-                    return new RevealedOffset(double.PositiveInfinity, targetRect);
-                }
-
-                leadingScrollOffset -= extentOfPinnedSlivers;
-                break;
-            case GrowthDirection.Reverse:
-                if (isPinned && alignment >= 1)
-                {
-                    return new RevealedOffset(double.NegativeInfinity, targetRect);
-                }
-
-                // If child's growth direction is reverse, when viewport.offset is
-                // `leadingScrollOffset`, it is positioned just outside of the leading edge of the
-                // viewport.
-                leadingScrollOffset -= effectiveAxis == Axis.Vertical
-                    ? targetRect.Height
-                    : targetRect.Width;
-                break;
-        }
-
         double mainAxisExtentDifference = effectiveAxis == Axis.Horizontal
             ? Size.Width - extentOfPinnedSlivers - rectLocal.Width
             : Size.Height - extentOfPinnedSlivers - rectLocal.Height;
-        double targetOffset = leadingScrollOffset - mainAxisExtentDifference * alignment;
+        double targetOffset;
+        if (sliver.Constraints.GrowthDirection == GrowthDirection.Forward)
+        {
+            leadingScrollOffset -= extentOfPinnedSlivers;
+            targetOffset = isPinned && alignment <= 0
+                ? Math.Max(_offset.Pixels, leadingScrollOffset)
+                : leadingScrollOffset - (mainAxisExtentDifference * alignment);
+        }
+        else if (isPinned && alignment >= 1)
+        {
+            targetOffset = Math.Min(_offset.Pixels, leadingScrollOffset);
+        }
+        else
+        {
+            // If child's growth direction is reverse, when viewport.offset is `leadingScrollOffset`, it is
+            // positioned just outside of the leading edge of the viewport.
+            leadingScrollOffset -= effectiveAxis == Axis.Vertical ? targetRect.Height : targetRect.Width;
+            targetOffset = leadingScrollOffset - (mainAxisExtentDifference * alignment);
+        }
+
         double offsetDifference = _offset.Pixels - targetOffset;
         targetRect = _axisDirection switch
         {

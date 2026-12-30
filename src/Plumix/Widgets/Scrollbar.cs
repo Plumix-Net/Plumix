@@ -732,6 +732,7 @@ public class RawScrollbar : StatefulWidget
         double mainAxisMargin = 0.0,
         double crossAxisMargin = 0.0,
         EdgeInsetsGeometry? padding = null,
+        IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
         Key? key = null) : base(key)
     {
         ArgumentNullException.ThrowIfNull(child);
@@ -769,7 +770,15 @@ public class RawScrollbar : StatefulWidget
         MainAxisMargin = mainAxisMargin;
         CrossAxisMargin = crossAxisMargin;
         Padding = padding;
+        MouseCursor = mouseCursor;
     }
+
+    /// <summary>The cursor for a mouse pointer over the painted scrollbar.</summary>
+    /// <remarks>
+    /// Resolved with <see cref="WidgetState.Hovered"/>, <see cref="WidgetState.Dragged"/> and
+    /// <see cref="WidgetState.Disabled"/>. Null, or a null result, keeps the cursor of the widgets below.
+    /// </remarks>
+    public IWidgetStateProperty<MouseCursor?>? MouseCursor { get; }
 
     /// <summary>The widget below this widget in the tree.</summary>
     public Widget Child { get; }
@@ -884,6 +893,9 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
     private AnimationController _fadeoutAnimationController = null!;
     private CurvedAnimation _fadeoutOpacityAnimation = null!;
     private bool _hoverIsActive;
+    private bool _dragIsActive;
+    private PointerDeviceKind? _thumbDragPointerKind;
+    private MouseCursor _effectiveMouseCursor = MouseCursor.Defer;
     private IDrag? _thumbDrag;
     private bool _maxScrollExtentPermitsScrolling;
     private IScrollHoldController? _thumbHold;
@@ -1108,6 +1120,13 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
                 _fadeoutAnimationController.Reverse();
             }
         }
+
+        if (!Equals(CurrentWidget.MouseCursor, old.MouseCursor))
+        {
+            UpdateMouseCursor();
+        }
+
+        ReleaseStalePointerState();
     }
 
     private void MaybeStartFadeoutTimer()
@@ -1251,6 +1270,8 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
         _startDragScrollbarAxisOffset = localPosition;
         _lastDragUpdateOffset = localPosition;
         _startDragThumbOffset = ScrollbarPainter.GetThumbScrollOffset();
+        _dragIsActive = true;
+        UpdateMouseCursor();
     }
 
     /// <summary>
@@ -1308,6 +1329,8 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
     protected virtual void HandleThumbPressEnd(Offset localPosition, Velocity velocity)
     {
         CheckHasValidScrollPosition();
+        _dragIsActive = false;
+        UpdateMouseCursor();
         Axis? direction = GetScrollbarDirection();
         if (direction is null)
         {
@@ -1439,6 +1462,7 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
         if (_maxScrollExtentPermitsScrolling != metrics.MaxScrollExtent > 0.0)
         {
             SetState(() => _maxScrollExtentPermitsScrolling = !_maxScrollExtentPermitsScrolling);
+            ReleaseStalePointerState();
         }
 
         return false;
@@ -1506,14 +1530,61 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
         return renderBox.GlobalToLocal(offset);
     }
 
-    private void HandleThumbDragStart(DragStartDetails details) =>
+    private void HandleThumbDragStart(DragStartDetails details)
+    {
+        _thumbDragPointerKind = details.Kind;
         HandleThumbPressStart(GlobalToScrollbar(details.GlobalPosition));
+    }
 
     private void HandleThumbDragUpdate(DragUpdateDetails details) =>
         HandleThumbPressUpdate(GlobalToScrollbar(details.GlobalPosition));
 
-    private void HandleThumbDragEnd(DragEndDetails details) =>
+    private void HandleThumbDragEnd(DragEndDetails details)
+    {
+        UpdateHoverStateAfterThumbDrag(details.GlobalPosition);
         HandleThumbPressEnd(GlobalToScrollbar(details.GlobalPosition), details.Velocity);
+    }
+
+    // Hover events are not delivered while a pointer button is held down, so _hoverIsActive can be stale by the
+    // time a thumb drag ends. It is recomputed from the position where the drag ended, before
+    // HandleThumbPressEnd resolves the cursor; otherwise a drag released away from the scrollbar would leave the
+    // hovered cursor over the content until the next pointer move. Only the kinds HandleHover handles count: a
+    // touch or stylus drag must not change the hover state of a separate mouse pointer.
+    private void UpdateHoverStateAfterThumbDrag(Offset globalPosition)
+    {
+        PointerDeviceKind? kind = _thumbDragPointerKind;
+        _thumbDragPointerKind = null;
+        if (EnableGestures && kind is PointerDeviceKind.Mouse or PointerDeviceKind.Trackpad)
+        {
+            _hoverIsActive = IsPointerOverScrollbar(globalPosition, kind.Value, forHover: true);
+        }
+    }
+
+    // The hover callbacks work only while the scrollbar is interactive, and the thumb drag recognizers exist only
+    // while the child is scrollable. When either stops being true the events just stop, and a dropped recognizer is
+    // disposed without a cancel, so the state behind the cursor is released here: nothing else would clear it.
+    private void ReleaseStalePointerState()
+    {
+        bool hoverIsStale = _hoverIsActive && !EnableGestures;
+        bool dragIsStale = _dragIsActive && !CanHandleScrollGestures();
+        if (!hoverIsStale && !dragIsStale)
+        {
+            return;
+        }
+
+        if (hoverIsStale)
+        {
+            _hoverIsActive = false;
+        }
+
+        if (dragIsStale)
+        {
+            _dragIsActive = false;
+            _thumbDragPointerKind = null;
+        }
+
+        UpdateMouseCursor();
+    }
 
     private void HandleThumbDragCancel()
     {
@@ -1526,6 +1597,12 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
 
         _thumbHold?.Cancel();
         _thumbDrag?.Cancel();
+        _thumbDragPointerKind = null;
+        if (_dragIsActive)
+        {
+            _dragIsActive = false;
+            UpdateMouseCursor();
+        }
     }
 
     private void InitThumbDragGestureRecognizer(DragGestureRecognizer instance)
@@ -1635,16 +1712,22 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
         // Check if the position of the pointer falls over the painted scrollbar.
         if (IsPointerOverScrollbar(@event.Position, @event.Kind, forHover: true))
         {
+            bool wasHoverActive = _hoverIsActive;
             _hoverIsActive = true;
             // Bring the scrollbar back into view if it has faded or started to fade away.
             _fadeoutAnimationController.Forward();
             _fadeoutTimer?.Cancel();
+            if (!wasHoverActive)
+            {
+                UpdateMouseCursor();
+            }
         }
         else if (_hoverIsActive)
         {
             // Pointer is not over the painted scrollbar.
             _hoverIsActive = false;
             MaybeStartFadeoutTimer();
+            UpdateMouseCursor();
         }
     }
 
@@ -1656,6 +1739,48 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
     {
         _hoverIsActive = false;
         MaybeStartFadeoutTimer();
+        UpdateMouseCursor();
+    }
+
+    /// <summary>The states that <see cref="RawScrollbar.MouseCursor"/> is resolved with.</summary>
+    protected virtual IReadOnlySet<WidgetState> CursorStates
+    {
+        get
+        {
+            var states = new HashSet<WidgetState>();
+            if (_dragIsActive)
+            {
+                states.Add(WidgetState.Dragged);
+            }
+
+            if (_hoverIsActive)
+            {
+                states.Add(WidgetState.Hovered);
+            }
+
+            if (!EnableGestures)
+            {
+                states.Add(WidgetState.Disabled);
+            }
+
+            return states;
+        }
+    }
+
+    /// <summary>
+    /// Resolves the cursor again. Subclasses that override <see cref="CursorStates"/> call this when their states
+    /// change; an override must call the base method.
+    /// </summary>
+    protected virtual void UpdateMouseCursor()
+    {
+        // The MouseRegion covers the whole viewport and not just the painted scrollbar, so the cursor is overridden
+        // only while the scrollbar is hovered or dragged; otherwise the cursors of the ancestors are preserved.
+        MouseCursor? resolved = CurrentWidget.MouseCursor?.Resolve(CursorStates);
+        MouseCursor desired = _hoverIsActive || _dragIsActive ? resolved ?? MouseCursor.Defer : MouseCursor.Defer;
+        if (!desired.Equals(_effectiveMouseCursor))
+        {
+            SetState(() => _effectiveMouseCursor = desired);
+        }
     }
 
     // Returns the delta that should result from applying the event with axis and direction taken
@@ -1757,6 +1882,7 @@ public class RawScrollbarState<T> : State<T> where T : RawScrollbar
                             key: _gestureDetectorKey,
                             gestures: Gestures,
                             child: new MouseRegion(
+                                cursor: _effectiveMouseCursor,
                                 onExit: @event =>
                                 {
                                     if (@event.Kind is PointerDeviceKind.Mouse or PointerDeviceKind.Trackpad &&

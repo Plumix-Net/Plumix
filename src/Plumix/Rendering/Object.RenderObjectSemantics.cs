@@ -293,12 +293,6 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
     /// <summary>The render object semantics whose node is this one's parent in the semantics tree.</summary>
     public RenderObjectSemantics? ParentInSemanticsTree { get; private set; }
 
-    /// <summary>The children that form semantics nodes of their own.</summary>
-    public IReadOnlyList<RenderObjectSemantics> NodeFormingChildren => _children;
-
-    /// <summary>The render-object-backed fragments this object currently merges up.</summary>
-    public IEnumerable<RenderObjectSemantics> MergeUpRenderObjectSemantics => _mergeUp.OfType<RenderObjectSemantics>();
-
     /// <summary>The nearest node-forming ancestor whose geometry is up to date.</summary>
     public RenderObjectSemantics? FirstAncestorNodeWithCleanGeometry { get; private set; }
 
@@ -770,9 +764,15 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
             return;
         }
 
+        bool wasParentDataDirty = ParentDataDirty;
         // A parent-data change can flip whether this render object forms a node.
         MarkNeedsBuild();
         ParentData = newParentData;
+        if (wasParentDataDirty)
+        {
+            Geometry = null;
+        }
+
         UpdateChildren();
     }
 
@@ -782,10 +782,16 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
     /// </summary>
     private void MarksConflictsInMergeGroup(List<ISemanticsFragment> mergeGroup, bool isMergeUp = false)
     {
+        var wasConflicting = new HashSet<RenderObjectSemantics>();
         var hasSiblingConflict = new HashSet<ISemanticsFragment>();
         for (int i = 0; i < mergeGroup.Count; i++)
         {
             ISemanticsFragment fragment = mergeGroup[i];
+            if (fragment is RenderObjectSemantics { _hasSiblingConflict: true } conflicting)
+            {
+                wasConflicting.Add(conflicting);
+            }
+
             fragment.MarkSiblingConfigurationConflict(false);
             if (fragment.ConfigToMergeUp == null)
             {
@@ -808,9 +814,21 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
             }
         }
 
+        // A sibling conflict feeds ShouldFormSemanticsNode, so gaining or losing one changes whether the
+        // fragment produces a semantics node of its own, and what it has cached is stale until rebuilt.
         foreach (ISemanticsFragment fragment in hasSiblingConflict)
         {
             fragment.MarkSiblingConfigurationConflict(true);
+            if (fragment is RenderObjectSemantics semantics && !wasConflicting.Remove(semantics))
+            {
+                semantics.MarkNeedsBuild();
+            }
+        }
+
+        // Whatever is left stopped conflicting in this pass.
+        foreach (RenderObjectSemantics semantics in wasConflicting)
+        {
+            semantics.MarkNeedsBuild();
         }
     }
 
@@ -850,12 +868,7 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
                 child: child));
         }
 
-        foreach (RenderObjectSemantics explicitSiblingChild in _siblingMergeGroups
-                     .SelectMany(static group => group)
-                     .OfType<RenderObjectSemantics>()
-                     .SelectMany(static siblingChild => siblingChild.ShouldFormSemanticsNode
-                         ? [siblingChild]
-                         : siblingChild._children))
+        foreach (RenderObjectSemantics explicitSiblingChild in GetExplicitSiblingChildren())
         {
             if (onlyDirtyChildren && !explicitSiblingChild.GeometryDirty)
             {
@@ -868,6 +881,56 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
                 parentSemanticsClipRect: parentGeometry.SemanticsClipRect,
                 parent: this,
                 child: explicitSiblingChild));
+        }
+    }
+
+    /// <remarks>Flutter's <c>_RenderObjectSemantics._getExplicitSiblingChildren</c>.</remarks>
+    private IEnumerable<RenderObjectSemantics> GetExplicitSiblingChildren() => _siblingMergeGroups
+        .SelectMany(static group => group)
+        .OfType<RenderObjectSemantics>()
+        .SelectMany(static siblingChild => siblingChild.ShouldFormSemanticsNode
+            ? [siblingChild]
+            : siblingChild._children);
+
+    /// <summary>
+    /// Drops the geometry of every semantics node this render object positions, so that the next
+    /// geometry pass recomputes it.
+    /// </summary>
+    /// <remarks>Flutter's <c>_RenderObjectSemantics._clearImmediateChildrenGeometry</c>.</remarks>
+    internal void ClearImmediateChildrenGeometry()
+    {
+        if (!ContributesToSemanticsTree)
+        {
+            // This render object only presents its subtree in the merge-up, so every node the merge-up
+            // carries needs fresh geometry.
+            foreach (RenderObjectSemantics child in _mergeUp.OfType<RenderObjectSemantics>())
+            {
+                if (child.ShouldFormSemanticsNode)
+                {
+                    child.Geometry = null;
+                }
+                else
+                {
+                    foreach (RenderObjectSemantics nodeInSubtree in child._children)
+                    {
+                        DebugAssertions.Assert(nodeInSubtree.ShouldFormSemanticsNode);
+                        nodeInSubtree.Geometry = null;
+                    }
+                }
+            }
+        }
+        else
+        {
+            foreach (RenderObjectSemantics child in _children)
+            {
+                child.Geometry = null;
+            }
+        }
+
+        // Sibling merge groups may also contribute explicit semantics nodes.
+        foreach (RenderObjectSemantics child in GetExplicitSiblingChildren())
+        {
+            child.Geometry = null;
         }
     }
 
@@ -1111,7 +1174,8 @@ internal sealed class RenderObjectSemantics : DiagnosticableTree, ISemanticsFrag
                 node.AddTags(tags);
             }
 
-            node.IsMergedIntoParent = ParentData?.MergeIntoParent ?? false;
+            node.IsMergedIntoParent = ConfigProvider.Effective.IsMergingSemanticsOfDescendants
+                                      || (ParentData?.MergeIntoParent ?? false);
         }
 
         UpdateSiblingNodesGeometries();

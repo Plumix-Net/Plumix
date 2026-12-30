@@ -420,7 +420,7 @@ public sealed class StackUpstreamDartParityTests : UpstreamDartTestBase
             exception);
         Assert.EndsWith(
             "ViewScope ← ⋯\"\n"
-                + "Typically, the Directionality widget is introduced by the MaterialApp or WidgetsApp widget at the "
+                + "Typically, the Directionality widget is introduced by the WidgetsApp widget at the "
                 + "top of your application widget tree. It determines the ambient reading direction and is used, for "
                 + "example, to determine how to lay out text, how to interpret \"start\" and \"end\" values, and to "
                 + "resolve "

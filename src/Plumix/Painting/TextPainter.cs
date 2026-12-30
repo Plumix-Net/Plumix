@@ -154,6 +154,7 @@ public class TextPainter : IDisposable
     private StrutStyle? _strutStyle;
     private TextWidthBasis _textWidthBasis;
     private TextHeightBehavior? _textHeightBehavior;
+    private Hyphens _hyphens;
 
     /// Creates a text painter that paints the given text.
     ///
@@ -171,7 +172,8 @@ public class TextPainter : IDisposable
         string? locale = null,
         StrutStyle? strutStyle = null,
         TextWidthBasis textWidthBasis = TextWidthBasis.Parent,
-        TextHeightBehavior? textHeightBehavior = null)
+        TextHeightBehavior? textHeightBehavior = null,
+        Hyphens hyphens = Hyphens.Manual)
     {
         text?.DebugAssertIsValid();
         DebugAssert(maxLines is null || maxLines > 0, "maxLines == null || maxLines > 0");
@@ -186,6 +188,7 @@ public class TextPainter : IDisposable
         _strutStyle = strutStyle;
         _textWidthBasis = textWidthBasis;
         _textHeightBehavior = textHeightBehavior;
+        _hyphens = hyphens;
         if (Constants.KDebugMode)
         {
             FoundationDebug.DebugMaybeDispatchCreated("painting", "TextPainter", this);
@@ -212,7 +215,8 @@ public class TextPainter : IDisposable
         TextWidthBasis textWidthBasis = TextWidthBasis.Parent,
         TextHeightBehavior? textHeightBehavior = null,
         double minWidth = 0.0,
-        double maxWidth = double.PositiveInfinity)
+        double maxWidth = double.PositiveInfinity,
+        Hyphens hyphens = Hyphens.Manual)
     {
         DebugAssert(textScaleFactor == 1.0 || textScaler is null, "Use textScaler instead.");
         var painter = new TextPainter(
@@ -225,7 +229,8 @@ public class TextPainter : IDisposable
             locale: locale,
             strutStyle: strutStyle,
             textWidthBasis: textWidthBasis,
-            textHeightBehavior: textHeightBehavior);
+            textHeightBehavior: textHeightBehavior,
+            hyphens: hyphens);
         try
         {
             painter.Layout(minWidth, maxWidth);
@@ -255,7 +260,8 @@ public class TextPainter : IDisposable
         TextWidthBasis textWidthBasis = TextWidthBasis.Parent,
         TextHeightBehavior? textHeightBehavior = null,
         double minWidth = 0.0,
-        double maxWidth = double.PositiveInfinity)
+        double maxWidth = double.PositiveInfinity,
+        Hyphens hyphens = Hyphens.Manual)
     {
         DebugAssert(textScaleFactor == 1.0 || textScaler is null, "Use textScaler instead.");
         var painter = new TextPainter(
@@ -268,7 +274,8 @@ public class TextPainter : IDisposable
             locale: locale,
             strutStyle: strutStyle,
             textWidthBasis: textWidthBasis,
-            textHeightBehavior: textHeightBehavior);
+            textHeightBehavior: textHeightBehavior,
+            hyphens: hyphens);
         try
         {
             painter.Layout(minWidth, maxWidth);
@@ -526,6 +533,25 @@ public class TextPainter : IDisposable
         }
     }
 
+    /// The behavior of soft hyphens (U+00AD) at a line break.
+    ///
+    /// Defaults to [Hyphens.Manual], which renders a hyphen glyph at a line break that falls on a soft
+    /// hyphen. [Hyphens.Hidden] suppresses the glyph; the line still breaks at U+00AD regardless.
+    public Hyphens Hyphens
+    {
+        get => _hyphens;
+        set
+        {
+            if (_hyphens == value)
+            {
+                return;
+            }
+
+            _hyphens = value;
+            MarkNeedsLayout();
+        }
+    }
+
     /// Defines how to apply [TextStyle.Height] over and under text.
     public TextHeightBehavior? TextHeightBehavior
     {
@@ -622,7 +648,8 @@ public class TextPainter : IDisposable
             textHeightBehavior: _textHeightBehavior,
             ellipsis: _ellipsis,
             locale: _locale,
-            strutStyle: _strutStyle);
+            strutStyle: _strutStyle,
+            hyphens: _hyphens);
     }
 
     // This ParagraphStyle is only used for the layout template, so the text alignment is always left.
@@ -1216,17 +1243,7 @@ public class TextPainter : IDisposable
     {
         DebugAssertTextLayoutIsValid();
         DebugAssert(!_debugNeedsRelayout, "!_debugNeedsRelayout");
-        LayoutCacheWithOffset layout = _layoutCache!;
-        Offset offset = layout.PaintOffset;
-        if (!double.IsFinite(offset.Dx) || !double.IsFinite(offset.Dy))
-        {
-            return [];
-        }
-
-        IReadOnlyList<LineMetrics> rawMetrics = layout.LineMetrics;
-        return offset == default
-            ? rawMetrics
-            : rawMetrics.Select(metrics => ShiftLineMetrics(metrics, offset)).ToList();
+        return _layoutCache!.LineMetrics;
     }
 
     /// Whether this object has been disposed or not.
@@ -1428,7 +1445,9 @@ public class TextPainter : IDisposable
     private sealed class LayoutCacheWithOffset
     {
         private IReadOnlyList<TextBox>? _cachedInlinePlaceholderBoxes;
+        private IReadOnlyList<LineMetrics>? _cachedRawLineMetrics;
         private IReadOnlyList<LineMetrics>? _cachedLineMetrics;
+        private Offset _cachedLineMetricsPaintOffset;
 
         public LayoutCacheWithOffset(
             PainterTextLayout layout,
@@ -1539,8 +1558,38 @@ public class TextPainter : IDisposable
         public IReadOnlyList<TextBox> InlinePlaceholderBoxes =>
             _cachedInlinePlaceholderBoxes ??= Paragraph.GetBoxesForPlaceholders();
 
-        public IReadOnlyList<LineMetrics> LineMetrics =>
-            _cachedLineMetrics ??= Paragraph.ComputeLineMetrics();
+        private IReadOnlyList<LineMetrics> RawLineMetrics =>
+            _cachedRawLineMetrics ??= Paragraph.ComputeLineMetrics();
+
+        /// The line metrics shifted by [PaintOffset], cached for the offset they were shifted by.
+        public IReadOnlyList<LineMetrics> LineMetrics
+        {
+            get
+            {
+                Offset offset = PaintOffset;
+                if (_cachedLineMetrics is { } cachedMetrics && offset == _cachedLineMetricsPaintOffset)
+                {
+                    return cachedMetrics;
+                }
+
+                IReadOnlyList<LineMetrics> shiftedMetrics;
+                if (!double.IsFinite(offset.Dx) || !double.IsFinite(offset.Dy))
+                {
+                    shiftedMetrics = [];
+                }
+                else if (offset == default)
+                {
+                    shiftedMetrics = RawLineMetrics;
+                }
+                else
+                {
+                    shiftedMetrics = [.. RawLineMetrics.Select(metrics => ShiftLineMetrics(metrics, offset))];
+                }
+
+                _cachedLineMetricsPaintOffset = offset;
+                return _cachedLineMetrics = shiftedMetrics;
+            }
+        }
 
         // Holds the TextPosition the last caret metrics were computed with. When new caret metrics
         // are requested for the same position, the cached value is returned.

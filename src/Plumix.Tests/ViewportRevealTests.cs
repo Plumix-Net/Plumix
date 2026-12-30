@@ -593,9 +593,9 @@ public sealed class ViewportRevealTests
     }
 
     // Flutter: "showOnScreen should not scroll if the rect is already visible, even if it does not
-    // scroll linearly" — a pinned header reports an infinite leading-edge offset.
+    // scroll linearly" — a pinned header reports the current offset for its leading edge.
     [Fact]
-    public void SliverViewport_PinnedHeaderReportsAnInfiniteLeadingRevealOffset()
+    public void SliverViewport_PinnedHeaderReportsTheCurrentLeadingRevealOffset()
     {
         var target = new SizedBoxKeyProbe();
         var controller = new ScrollController(initialScrollOffset: 400.0);
@@ -613,7 +613,7 @@ public sealed class ViewportRevealTests
 
         var viewport = (RenderViewport)RenderAbstractViewport.Of(target.RequireRenderObject());
         RevealedOffset leading = viewport.GetOffsetToReveal(target.RequireRenderObject(), 0.0);
-        Assert.True(double.IsPositiveInfinity(leading.Offset));
+        Assert.Equal(400.0, leading.Offset, Tolerance);
 
         // The pinned header is always visible, so the request must leave the offset alone.
         target.RequireRenderObject().ShowOnScreen();

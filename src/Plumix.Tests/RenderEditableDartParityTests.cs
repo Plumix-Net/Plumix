@@ -659,12 +659,12 @@ public sealed class RenderEditableDartParityTests
         RenderEditable editable = NewEditable(maxLines: null);
         var tinyText = new TextSpan(text: "A", style: new TextStyle(FontSize: 1));
         var normalText = new TextSpan(text: new string('A', 20), style: new TextStyle(FontSize: 10));
-        editable.Text = new TextSpan(children: [normalText, tinyText, normalText]);
+        editable.Text = new TextSpan(children: [tinyText, normalText, tinyText]);
         editable.Layout(BoxConstraints.TightFor(width: 200));
 
         IReadOnlyList<LineMetrics> lineMetrics = editable.TextPainter.ComputeLineMetrics();
         // Just FYI.
-        Assert.Equal([10.0, 10.0, 10.0], lineMetrics.Select(metrics => metrics.Height));
+        Assert.Equal([10.0, 10.0], lineMetrics.Select(metrics => metrics.Height));
 
         Rect? composingRect = editable.GetRectForComposingRange(new TextRange(0, 20 + 2));
         Assert.True(composingRect!.Value.Width > 200 - 10);

@@ -114,6 +114,7 @@ public class Image : StatefulWidget
         bool gaplessPlayback = false,
         bool isAntiAlias = false,
         FilterQuality filterQuality = FilterQuality.Medium,
+        bool useLogicalCacheSize = false,
         Key? key = null)
     {
         DebugCheckCacheDimensions(cacheWidth, cacheHeight);
@@ -121,7 +122,8 @@ public class Image : StatefulWidget
             image: ResizeImage.ResizeIfNeeded(
                 cacheWidth,
                 cacheHeight,
-                new NetworkImage(source, scale, headers)),
+                new NetworkImage(source, scale, headers),
+                useLogicalSize: useLogicalCacheSize),
             frameBuilder: frameBuilder,
             loadingBuilder: loadingBuilder,
             errorBuilder: errorBuilder,
@@ -165,11 +167,16 @@ public class Image : StatefulWidget
         bool gaplessPlayback = false,
         bool isAntiAlias = false,
         FilterQuality filterQuality = FilterQuality.Medium,
+        bool useLogicalCacheSize = false,
         Key? key = null)
     {
         DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         return new Image(
-            image: ResizeImage.ResizeIfNeeded(cacheWidth, cacheHeight, new FileImage(filePath, scale)),
+            image: ResizeImage.ResizeIfNeeded(
+                cacheWidth,
+                cacheHeight,
+                new FileImage(filePath, scale),
+                useLogicalSize: useLogicalCacheSize),
             frameBuilder: frameBuilder,
             errorBuilder: errorBuilder,
             semanticLabel: semanticLabel,
@@ -214,6 +221,7 @@ public class Image : StatefulWidget
         bool gaplessPlayback = false,
         bool isAntiAlias = false,
         FilterQuality filterQuality = FilterQuality.Medium,
+        bool useLogicalCacheSize = false,
         Key? key = null)
     {
         DebugCheckCacheDimensions(cacheWidth, cacheHeight);
@@ -221,7 +229,11 @@ public class Image : StatefulWidget
             ? new ExactAssetImage(name, scale.Value, bundle, package)
             : new AssetImage(name, bundle, package);
         return new Image(
-            image: ResizeImage.ResizeIfNeeded(cacheWidth, cacheHeight, provider),
+            image: ResizeImage.ResizeIfNeeded(
+                cacheWidth,
+                cacheHeight,
+                provider,
+                useLogicalSize: useLogicalCacheSize),
             frameBuilder: frameBuilder,
             errorBuilder: errorBuilder,
             semanticLabel: semanticLabel,
@@ -264,11 +276,16 @@ public class Image : StatefulWidget
         bool gaplessPlayback = false,
         bool isAntiAlias = false,
         FilterQuality filterQuality = FilterQuality.Medium,
+        bool useLogicalCacheSize = false,
         Key? key = null)
     {
         DebugCheckCacheDimensions(cacheWidth, cacheHeight);
         return new Image(
-            image: ResizeImage.ResizeIfNeeded(cacheWidth, cacheHeight, new MemoryImage(bytes, scale)),
+            image: ResizeImage.ResizeIfNeeded(
+                cacheWidth,
+                cacheHeight,
+                new MemoryImage(bytes, scale),
+                useLogicalSize: useLogicalCacheSize),
             frameBuilder: frameBuilder,
             errorBuilder: errorBuilder,
             semanticLabel: semanticLabel,
@@ -682,6 +699,7 @@ public class RawImage : LeafRenderObjectWidget
         bool invertColors = false,
         FilterQuality filterQuality = FilterQuality.Medium,
         bool isAntiAlias = false,
+        BlendMode blendMode = BlendMode.SrcOver,
         Key? key = null) : base(key)
     {
         Image = image;
@@ -700,6 +718,7 @@ public class RawImage : LeafRenderObjectWidget
         InvertColors = invertColors;
         FilterQuality = filterQuality;
         IsAntiAlias = isAntiAlias;
+        BlendMode = blendMode;
     }
 
     public RasterImage? Image { get; }
@@ -718,6 +737,9 @@ public class RawImage : LeafRenderObjectWidget
     public bool InvertColors { get; }
     public FilterQuality FilterQuality { get; }
     public bool IsAntiAlias { get; }
+
+    /// Combines the image with the destination when painting onto the canvas; forwarded to `paintImage`.
+    public BlendMode BlendMode { get; }
 
     public override RenderObject CreateRenderObject(BuildContext context)
     {
@@ -742,7 +764,8 @@ public class RawImage : LeafRenderObjectWidget
             textDirection: MatchTextDirection || Alignment.IsDirectional ? Directionality.Of(context) : null,
             invertColors: InvertColors,
             isAntiAlias: IsAntiAlias,
-            filterQuality: FilterQuality);
+            filterQuality: FilterQuality,
+            blendMode: BlendMode);
     }
 
     private void DebugCheckImage() => DebugAssertions.Assert(
@@ -770,6 +793,7 @@ public class RawImage : LeafRenderObjectWidget
         image.InvertColors = InvertColors;
         image.IsAntiAlias = IsAntiAlias;
         image.FilterQuality = FilterQuality;
+        image.BlendMode = BlendMode;
     }
 
     public override void DidUnmountRenderObject(RenderObject renderObject)
@@ -800,5 +824,6 @@ public class RawImage : LeafRenderObjectWidget
             "matchTextDirection", value: MatchTextDirection, ifTrue: "match text direction"));
         properties.Add(new DiagnosticsProperty<bool?>("invertColors", InvertColors));
         properties.Add(new EnumProperty<FilterQuality>("filterQuality", FilterQuality));
+        properties.Add(new EnumProperty<BlendMode>("blendMode", BlendMode, defaultValue: BlendMode.SrcOver));
     }
 }

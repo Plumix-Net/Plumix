@@ -44,7 +44,8 @@ public class Text : StatelessWidget
         string? semanticsIdentifier = null,
         TextWidthBasis? textWidthBasis = null,
         TextHeightBehavior? textHeightBehavior = null,
-        Color? selectionColor = null)
+        Color? selectionColor = null,
+        Hyphens? hyphens = null)
         : this(
             data ?? throw new ArgumentNullException(nameof(data)),
             null,
@@ -63,7 +64,8 @@ public class Text : StatelessWidget
             semanticsIdentifier,
             textWidthBasis,
             textHeightBehavior,
-            selectionColor)
+            selectionColor,
+            hyphens)
     {
     }
 
@@ -85,7 +87,8 @@ public class Text : StatelessWidget
         string? semanticsIdentifier,
         TextWidthBasis? textWidthBasis,
         TextHeightBehavior? textHeightBehavior,
-        Color? selectionColor) : base(key)
+        Color? selectionColor,
+        Hyphens? hyphens) : base(key)
     {
         DebugAssertions.Assert(
             textScaler is null || textScaleFactor is null,
@@ -108,6 +111,7 @@ public class Text : StatelessWidget
         TextWidthBasis = textWidthBasis;
         TextHeightBehavior = textHeightBehavior;
         SelectionColor = selectionColor;
+        Hyphens = hyphens;
     }
 
     /// Creates a text widget with an [InlineSpan].
@@ -133,7 +137,8 @@ public class Text : StatelessWidget
         string? semanticsIdentifier = null,
         TextWidthBasis? textWidthBasis = null,
         TextHeightBehavior? textHeightBehavior = null,
-        Color? selectionColor = null)
+        Color? selectionColor = null,
+        Hyphens? hyphens = null)
     {
         ArgumentNullException.ThrowIfNull(textSpan);
         return new Text(
@@ -154,7 +159,8 @@ public class Text : StatelessWidget
             semanticsIdentifier,
             textWidthBasis,
             textHeightBehavior,
-            selectionColor);
+            selectionColor,
+            hyphens);
     }
 
     /// The text to display.
@@ -237,6 +243,11 @@ public class Text : StatelessWidget
     /// Defines how to apply [TextStyle.Height] over and under text.
     public TextHeightBehavior? TextHeightBehavior { get; }
 
+    /// The behavior of soft hyphens (U+00AD) at a line break; see [TextPainter.Hyphens].
+    ///
+    /// If null, [Hyphens.Manual] is used.
+    public Hyphens? Hyphens { get; }
+
     /// The color to use when painting the selection.
     ///
     /// This is ignored if [SelectionContainer.MaybeOf] returns null
@@ -307,6 +318,7 @@ public class Text : StatelessWidget
                     selectionColor: SelectionColor
                                     ?? DefaultSelectionStyle.Of(context).SelectionColor
                                     ?? DefaultSelectionStyle.DefaultColor,
+                    hyphens: Hyphens ?? UI.Hyphens.Manual,
                     text: effectiveTextSpan));
         }
         else
@@ -329,6 +341,7 @@ public class Text : StatelessWidget
                 selectionColor: SelectionColor
                                 ?? DefaultSelectionStyle.Of(context).SelectionColor
                                 ?? DefaultSelectionStyle.DefaultColor,
+                hyphens: Hyphens ?? UI.Hyphens.Manual,
                 text: effectiveTextSpan);
         }
 
@@ -388,6 +401,7 @@ public class Text : StatelessWidget
             "textHeightBehavior",
             TextHeightBehavior,
             defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<Hyphens>("hyphens", Hyphens, defaultValue: DiagnosticsDefaults.NullValue));
         if (SemanticsLabel is not null)
         {
             properties.Add(new StringProperty("semanticsLabel", SemanticsLabel));
@@ -414,7 +428,8 @@ public class Text : StatelessWidget
             StrutStyle? strutStyle,
             TextWidthBasis textWidthBasis,
             TextHeightBehavior? textHeightBehavior,
-            Color selectionColor)
+            Color selectionColor,
+            Hyphens hyphens)
         {
             Text = text;
             TextAlign = textAlign;
@@ -428,6 +443,7 @@ public class Text : StatelessWidget
             TextWidthBasis = textWidthBasis;
             TextHeightBehavior = textHeightBehavior;
             SelectionColor = selectionColor;
+            Hyphens = hyphens;
         }
 
         public TextSpan Text { get; }
@@ -453,6 +469,8 @@ public class Text : StatelessWidget
         public TextHeightBehavior? TextHeightBehavior { get; }
 
         public Color SelectionColor { get; }
+
+        public Hyphens Hyphens { get; }
 
         public override State CreateState() => new SelectableTextContainerState();
     }
@@ -495,6 +513,7 @@ public class Text : StatelessWidget
                     textWidthBasis: widget.TextWidthBasis,
                     textHeightBehavior: widget.TextHeightBehavior,
                     selectionColor: widget.SelectionColor,
+                    hyphens: widget.Hyphens,
                     text: widget.Text));
         }
     }
@@ -515,7 +534,8 @@ public class Text : StatelessWidget
             StrutStyle? strutStyle,
             TextWidthBasis textWidthBasis,
             TextHeightBehavior? textHeightBehavior,
-            Color selectionColor)
+            Color selectionColor,
+            Hyphens hyphens)
         {
             TextKey = textKey;
             Text = text;
@@ -530,6 +550,7 @@ public class Text : StatelessWidget
             TextWidthBasis = textWidthBasis;
             TextHeightBehavior = textHeightBehavior;
             SelectionColor = selectionColor;
+            Hyphens = hyphens;
         }
 
         public GlobalKey? TextKey { get; }
@@ -558,6 +579,8 @@ public class Text : StatelessWidget
 
         public Color SelectionColor { get; }
 
+        public Hyphens Hyphens { get; }
+
         public override Widget Build(BuildContext context)
         {
             ISelectionRegistrar? registrar = SelectionContainer.MaybeOf(context);
@@ -575,6 +598,7 @@ public class Text : StatelessWidget
                 textHeightBehavior: TextHeightBehavior,
                 selectionRegistrar: registrar,
                 selectionColor: SelectionColor,
+                hyphens: Hyphens,
                 text: Text);
         }
     }

@@ -30,6 +30,7 @@ public enum ImageRepeat
 public class DecorationImage : IEquatable<DecorationImage>
 {
     private readonly ImageProvider _image;
+    private readonly ImageProvider? _placeholder;
     private readonly ImageErrorListener? _onError;
     private readonly ColorFilter? _colorFilter;
     private readonly BoxFit? _fit;
@@ -57,7 +58,8 @@ public class DecorationImage : IEquatable<DecorationImage>
         double opacity = 1.0,
         FilterQuality filterQuality = FilterQuality.Medium,
         bool invertColors = false,
-        bool isAntiAlias = false)
+        bool isAntiAlias = false,
+        ImageProvider? placeholder = null)
     {
         _image = image ?? throw new ArgumentNullException(nameof(image));
         _onError = onError;
@@ -72,6 +74,7 @@ public class DecorationImage : IEquatable<DecorationImage>
         _filterQuality = filterQuality;
         _invertColors = invertColors;
         _isAntiAlias = isAntiAlias;
+        _placeholder = placeholder;
     }
 
     // Dart's `_BlendedDecorationImage implements DecorationImage`: a subclass that forwards every getter.
@@ -82,6 +85,11 @@ public class DecorationImage : IEquatable<DecorationImage>
 
     /// <summary>The image to be painted into the decoration.</summary>
     public virtual ImageProvider Image => _image;
+
+    /// The image to paint while [Image] is loading, and in its place if it fails to load.
+    ///
+    /// It is painted with the same properties as [Image]. If null, nothing is painted until [Image] loads.
+    public virtual ImageProvider? Placeholder => _placeholder;
 
     /// <summary>An optional error callback for errors emitted when loading <see cref="Image"/>.</summary>
     public virtual ImageErrorListener? OnError => _onError;
@@ -148,6 +156,7 @@ public class DecorationImage : IEquatable<DecorationImage>
         return other is not null
                && other.GetType() == GetType()
                && Equals(other.Image, Image)
+               && Equals(other.Placeholder, Placeholder)
                && Equals(other.ColorFilter, ColorFilter)
                && other.Fit == Fit
                && other.Alignment == Alignment
@@ -169,6 +178,7 @@ public class DecorationImage : IEquatable<DecorationImage>
     {
         var hash = new HashCode();
         hash.Add(Image);
+        hash.Add(Placeholder);
         hash.Add(ColorFilter);
         hash.Add(Fit);
         hash.Add(Alignment);
@@ -187,6 +197,11 @@ public class DecorationImage : IEquatable<DecorationImage>
     public override string ToString()
     {
         var properties = new List<string> { $"{Image}" };
+        if (Placeholder is not null)
+        {
+            properties.Add($"placeholder: {Placeholder}");
+        }
+
         if (ColorFilter is not null)
         {
             properties.Add($"{ColorFilter}");
@@ -285,6 +300,8 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
     private readonly Action _onChanged;
     private ImageStream? _imageStream;
     private ImageInfo? _image;
+    private ImageStream? _placeholderStream;
+    private ImageInfo? _placeholderImage;
 
     internal DecorationImagePainterImpl(DecorationImage details, Action onChanged)
     {
@@ -333,6 +350,18 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
             }
         }
 
+        if (_image is null && _details.Placeholder is { } placeholder)
+        {
+            ImageStream newPlaceholderStream = placeholder.Resolve(configuration);
+            if (!Equals(newPlaceholderStream.Key, _placeholderStream?.Key))
+            {
+                var placeholderListener = new ImageStreamListener(HandlePlaceholderImage, OnError: _details.OnError);
+                _placeholderStream?.RemoveListener(placeholderListener);
+                _placeholderStream = newPlaceholderStream;
+                _placeholderStream.AddListener(placeholderListener);
+            }
+        }
+
         ImageStream newImageStream = _details.Image.Resolve(configuration);
         if (!Equals(newImageStream.Key, _imageStream?.Key))
         {
@@ -342,7 +371,8 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
             _imageStream.AddListener(listener);
         }
 
-        if (_image is null)
+        ImageInfo? imageInfo = _image ?? _placeholderImage;
+        if (imageInfo is null)
         {
             return;
         }
@@ -356,9 +386,9 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
         ImagePainting.PaintImage(
             canvas: canvas,
             rect: rect,
-            image: _image.Image,
-            debugImageLabel: _image.DebugLabel,
-            scale: _details.Scale * _image.Scale,
+            image: imageInfo.Image,
+            debugImageLabel: imageInfo.DebugLabel,
+            scale: _details.Scale * imageInfo.Scale,
             colorFilter: _details.ColorFilter,
             fit: _details.Fit,
             alignment: _details.Alignment.Resolve(configuration.TextDirection),
@@ -394,10 +424,48 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
 
         _image?.Dispose();
         _image = value;
+        DisposePlaceholder();
         if (!synchronousCall)
         {
             _onChanged();
         }
+    }
+
+    private void HandlePlaceholderImage(ImageInfo value, bool synchronousCall)
+    {
+        if (_image is not null)
+        {
+            // The image finished loading first; the placeholder is no longer needed.
+            value.Dispose();
+            return;
+        }
+
+        if (ReferenceEquals(_placeholderImage, value))
+        {
+            return;
+        }
+
+        if (_placeholderImage is not null && _placeholderImage.IsCloneOf(value))
+        {
+            value.Dispose();
+            return;
+        }
+
+        _placeholderImage?.Dispose();
+        _placeholderImage = value;
+        if (!synchronousCall)
+        {
+            _onChanged();
+        }
+    }
+
+    private void DisposePlaceholder()
+    {
+        _placeholderStream?.RemoveListener(
+            new ImageStreamListener(HandlePlaceholderImage, OnError: _details.OnError));
+        _placeholderStream = null;
+        _placeholderImage?.Dispose();
+        _placeholderImage = null;
     }
 
     public override void Dispose()
@@ -410,6 +478,7 @@ internal sealed class DecorationImagePainterImpl : DecorationImagePainter
         _imageStream?.RemoveListener(new ImageStreamListener(HandleImage, OnError: _details.OnError));
         _image?.Dispose();
         _image = null;
+        DisposePlaceholder();
     }
 
     public override string ToString() =>
@@ -486,6 +555,10 @@ internal static class ImagePainting
         double inputHeight = imagePixels.Height;
         double sliceBorderX = 0.0;
         double sliceBorderY = 0.0;
+        // Whether the destination rect is large enough to fit the centerSlice's outer borders. When it is not,
+        // ApplyBoxFit is called with a non-positive size and degenerates to zero, which would otherwise trip the
+        // source/input-size assertion below for an unrelated reason.
+        bool sliceFits = true;
         if (centerSlice is { } slice)
         {
             sliceBorderX = (inputWidth / scale) - slice.Width;
@@ -494,6 +567,7 @@ internal static class ImagePainting
             outputHeight -= sliceBorderY;
             inputWidth -= sliceBorderX * scale;
             inputHeight -= sliceBorderY * scale;
+            sliceFits = outputWidth > 0.0 && outputHeight > 0.0;
         }
 
         fit ??= centerSlice is null ? BoxFit.ScaleDown : BoxFit.Fill;
@@ -518,7 +592,12 @@ internal static class ImagePainting
             outputHeight += sliceBorderY;
             destinationWidth += sliceBorderX;
             destinationHeight += sliceBorderY;
-            if (Constants.KDebugMode && (sourceWidth != inputWidth || sourceHeight != inputHeight))
+            // The tolerance absorbs floating-point rounding from the `inputSize / scale * scale` round trip when
+            // the image's pixel dimensions are not evenly divisible by `scale`.
+            if (Constants.KDebugMode
+                && sliceFits
+                && !(Math.Abs(sourceWidth - inputWidth) <= Constants.PrecisionErrorTolerance
+                     && Math.Abs(sourceHeight - inputHeight) <= Constants.PrecisionErrorTolerance))
             {
                 throw new AssertionError(
                     "centerSlice was used with a BoxFit that does not guarantee that the image is fully visible.");
@@ -792,6 +871,8 @@ internal sealed class BlendedDecorationImage : DecorationImage
     public double T { get; }
 
     public override ImageProvider Image => B?.Image ?? A!.Image;
+
+    public override ImageProvider? Placeholder => B?.Placeholder ?? A!.Placeholder;
 
     public override ImageErrorListener? OnError => B?.OnError ?? A!.OnError;
 

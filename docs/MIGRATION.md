@@ -1,6 +1,27 @@
 # Migration guide
 
-Updated 2026-12-23. The newest version comes first.
+Updated 2026-12-30. The newest version comes first.
+
+## 3.50.4 (from 3.47.0.N)
+
+Update the packages compiled against the core together with it: `Plumix.Material` 1.14.0.1, `Plumix.Cupertino` 1.1.8.1,
+`Plumix.GoogleSignIn` 7.2.0-rc.3 and `Plumix.SignInWithApple` 8.2.0-rc.2. Older builds of them fail at run time with
+`MissingMethodException`; the published `Provider`, `Bloc`, `Slang` and `InAppPurchase` packages keep working.
+
+| Before | After |
+|---|---|
+| `new IgnorePointer(ignoringSemantics: ...)`; also `AbsorbPointer`, `SliverIgnorePointer` | wrap the child in `ExcludeSemantics` |
+| `RegularWindow`, `RegularWindowController`, `RegularWindowControllerDelegate` | `Window`, `WindowController`, `WindowControllerDelegate` |
+| `XxxWindowController.SizedToContent(...)` | `ShrinkWrap(...)` |
+| `WindowingOwner.CreateRegularWindowController` | `CreateWindowController` |
+| `new WindowManager(child: ...)` | `new WindowManager(initialWindows: [...])` |
+
+- `Plumix.Widgets.Window` is new: a file that also imports `Avalonia.Controls` or `Android.Views` needs an alias, such
+  as `using Window = Avalonia.Controls.Window;`.
+- With windowing enabled, `ShowDialog` stays in the window that shows it. Create a `DialogWindow` for a native one.
+- A subclass of `ScrollPhysics` with its own fields overrides `ShouldUpdate`, or changing them on a live list has no
+  effect.
+- Text selection highlights hug the text. For the old look pass `selectionWidthStyle: BoxWidthStyle.Max`.
 
 ## 3.47.0 (from 3.47.0-preview.N)
 

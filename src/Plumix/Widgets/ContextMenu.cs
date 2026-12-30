@@ -22,23 +22,124 @@ public enum ContextMenuButtonType
     Custom,
 }
 
-public class ContextMenuButtonItem
+/// <summary>
+/// The kind of a <see cref="ContextMenuButtonItem"/>: an open set of values that, unlike
+/// <see cref="ContextMenuButtonType"/>, can grow without breaking an exhaustive switch.
+/// </summary>
+public sealed class ContextMenuButtonKind
 {
+    private ContextMenuButtonKind(string name, ContextMenuButtonType legacyType)
+    {
+        Name = name;
+        LegacyType = legacyType;
+    }
+
+    public static ContextMenuButtonKind Cut { get; } = new("cut", ContextMenuButtonType.Cut);
+
+    public static ContextMenuButtonKind Copy { get; } = new("copy", ContextMenuButtonType.Copy);
+
+    public static ContextMenuButtonKind Paste { get; } = new("paste", ContextMenuButtonType.Paste);
+
+    public static ContextMenuButtonKind SelectAll { get; } = new("selectAll", ContextMenuButtonType.SelectAll);
+
+    public static ContextMenuButtonKind Delete { get; } = new("delete", ContextMenuButtonType.Delete);
+
+    public static ContextMenuButtonKind LookUp { get; } = new("lookUp", ContextMenuButtonType.LookUp);
+
+    public static ContextMenuButtonKind SearchWeb { get; } = new("searchWeb", ContextMenuButtonType.SearchWeb);
+
+    public static ContextMenuButtonKind Share { get; } = new("share", ContextMenuButtonType.Share);
+
+    public static ContextMenuButtonKind LiveTextInput { get; } =
+        new("liveTextInput", ContextMenuButtonType.LiveTextInput);
+
+    /// <summary>Translates the selected text. Its legacy type is <see cref="ContextMenuButtonType.Custom"/>.</summary>
+    public static ContextMenuButtonKind Translate { get; } = new("translate", ContextMenuButtonType.Custom);
+
+    public static ContextMenuButtonKind Custom { get; } = new("custom", ContextMenuButtonType.Custom);
+
+    /// <summary>Every kind, in declaration order.</summary>
+    public static IReadOnlyList<ContextMenuButtonKind> Values { get; } =
+        [Cut, Copy, Paste, SelectAll, Delete, LookUp, SearchWeb, Share, LiveTextInput, Translate, Custom];
+
+    public string Name { get; }
+
+    internal ContextMenuButtonType LegacyType { get; }
+
+    internal static ContextMenuButtonKind FromLegacyType(ContextMenuButtonType type) => type switch
+    {
+        ContextMenuButtonType.Cut => Cut,
+        ContextMenuButtonType.Copy => Copy,
+        ContextMenuButtonType.Paste => Paste,
+        ContextMenuButtonType.SelectAll => SelectAll,
+        ContextMenuButtonType.Delete => Delete,
+        ContextMenuButtonType.LookUp => LookUp,
+        ContextMenuButtonType.SearchWeb => SearchWeb,
+        ContextMenuButtonType.Share => Share,
+        ContextMenuButtonType.LiveTextInput => LiveTextInput,
+        _ => Custom,
+    };
+
+    public override string ToString() => $"ContextMenuButtonKind.{Name}";
+}
+
+/// <summary>The kind, label and callback of a context menu button.</summary>
+/// <remarks>At most one of <c>type</c> and <c>kind</c> may be given; new code uses <c>kind</c>.</remarks>
+public class ContextMenuButtonItem : IEquatable<ContextMenuButtonItem>
+{
+    private readonly ContextMenuButtonType? _type;
+
     public ContextMenuButtonItem(
         Action? onPressed,
-        ContextMenuButtonType type = ContextMenuButtonType.Custom,
-        string? label = null)
+        ContextMenuButtonType? type = null,
+        string? label = null,
+        ContextMenuButtonKind? kind = null)
     {
+        DebugAssertions.Assert(type is null || kind is null, "Only one of type and kind may be given.");
         OnPressed = onPressed;
-        Type = type;
+        _type = type;
+        Kind = kind ?? (type is { } value ? ContextMenuButtonKind.FromLegacyType(value) : ContextMenuButtonKind.Custom);
         Label = label;
     }
 
     public Action? OnPressed { get; }
 
-    public ContextMenuButtonType Type { get; }
+    public ContextMenuButtonKind Kind { get; }
+
+    /// <summary>
+    /// The closest <see cref="ContextMenuButtonType"/> to <see cref="Kind"/>; kinds without one report
+    /// <see cref="ContextMenuButtonType.Custom"/>.
+    /// </summary>
+    public ContextMenuButtonType Type => _type ?? Kind.LegacyType;
 
     public string? Label { get; }
+
+    public ContextMenuButtonItem CopyWith(
+        Action? onPressed = null,
+        ContextMenuButtonType? type = null,
+        string? label = null,
+        ContextMenuButtonKind? kind = null)
+    {
+        DebugAssertions.Assert(type is null || kind is null, "Only one of type and kind may be given.");
+        return new ContextMenuButtonItem(
+            onPressed: onPressed ?? OnPressed,
+            kind: kind ?? (type is { } value ? ContextMenuButtonKind.FromLegacyType(value) : Kind),
+            label: label ?? Label);
+    }
+
+    public bool Equals(ContextMenuButtonItem? other) =>
+        other is not null
+        && (ReferenceEquals(this, other)
+            || (other.GetType() == GetType()
+                && string.Equals(other.Label, Label, StringComparison.Ordinal)
+                && Equals(other.OnPressed, OnPressed)
+                && ReferenceEquals(other.Kind, Kind)));
+
+    public override bool Equals(object? obj) => Equals(obj as ContextMenuButtonItem);
+
+    public override int GetHashCode() => HashCode.Combine(Label, OnPressed, Kind);
+
+    public override string ToString() => $"ContextMenuButtonItem {Kind}, {Label}";
 }
 
 public delegate Widget EditableTextContextMenuBuilder(

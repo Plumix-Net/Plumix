@@ -1100,7 +1100,8 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
         int? width = null,
         int? height = null,
         ResizeImagePolicy policy = ResizeImagePolicy.Exact,
-        bool allowUpscaling = false)
+        bool allowUpscaling = false,
+        bool useLogicalSize = false)
     {
         DebugAssertions.Assert(width is not null || height is not null, "ResizeImage requires a width or a height.");
 
@@ -1109,6 +1110,7 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
         Height = height;
         Policy = policy;
         AllowUpscaling = allowUpscaling;
+        UseLogicalSize = useLogicalSize;
     }
 
     public ImageProvider ImageProvider { get; }
@@ -1120,20 +1122,32 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
 
     public bool AllowUpscaling { get; }
 
-    public static ImageProvider ResizeIfNeeded(int? cacheWidth, int? cacheHeight, ImageProvider provider)
+    /// <summary>
+    /// Whether <see cref="Width"/> and <see cref="Height"/> are logical pixels, multiplied by
+    /// <see cref="ImageConfiguration.DevicePixelRatio"/> (1.0 when it is null) and rounded up when the image is
+    /// resolved, instead of physical pixels.
+    /// </summary>
+    public bool UseLogicalSize { get; }
+
+    public static ImageProvider ResizeIfNeeded(
+        int? cacheWidth,
+        int? cacheHeight,
+        ImageProvider provider,
+        bool useLogicalSize = false)
     {
         return cacheWidth.HasValue || cacheHeight.HasValue
-            ? new ResizeImage(provider, cacheWidth, cacheHeight)
+            ? new ResizeImage(provider, cacheWidth, cacheHeight, useLogicalSize: useLogicalSize)
             : provider;
     }
 
     public override async ValueTask<ResizeImageKey> ObtainKey(ImageConfiguration configuration)
     {
+        double devicePixelRatio = UseLogicalSize ? configuration.DevicePixelRatio ?? 1.0 : 1.0;
         return new ResizeImageKey(
             providerCacheKey: await ImageProvider.ObtainKeyObject(configuration).ConfigureAwait(false),
             policy: Policy,
-            width: Width,
-            height: Height,
+            width: Width is { } width ? (int)Math.Ceiling(width * devicePixelRatio) : null,
+            height: Height is { } height ? (int)Math.Ceiling(height * devicePixelRatio) : null,
             allowUpscaling: AllowUpscaling);
     }
 
@@ -1147,7 +1161,9 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
                     "ResizeImage cannot be composed with another ImageProvider that applies getTargetSize.");
             }
 
-            return decode(buffer, GetTargetSize);
+            return decode(
+                buffer,
+                (intrinsicWidth, intrinsicHeight) => GetTargetSize(key, intrinsicWidth, intrinsicHeight));
         }
 
         ImageStreamCompleter completer = ImageProvider.LoadImageWithDecoder(key.ProviderCacheKey, DecodeResize);
@@ -1161,12 +1177,12 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
         return completer;
     }
 
-    private TargetImageSize GetTargetSize(int intrinsicWidth, int intrinsicHeight)
+    private TargetImageSize GetTargetSize(ResizeImageKey key, int intrinsicWidth, int intrinsicHeight)
     {
         if (Policy == ResizeImagePolicy.Exact)
         {
-            int? exactWidth = Width;
-            int? exactHeight = Height;
+            int? exactWidth = key.Width;
+            int? exactHeight = key.Height;
             if (!AllowUpscaling)
             {
                 if (exactWidth > intrinsicWidth)
@@ -1184,8 +1200,8 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
         }
 
         double aspectRatio = (double)intrinsicWidth / intrinsicHeight;
-        int maxWidth = Width ?? intrinsicWidth;
-        int maxHeight = Height ?? intrinsicHeight;
+        int maxWidth = key.Width ?? intrinsicWidth;
+        int maxHeight = key.Height ?? intrinsicHeight;
         int targetWidth = intrinsicWidth;
         int targetHeight = intrinsicHeight;
 
@@ -1203,12 +1219,12 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
 
         if (AllowUpscaling)
         {
-            if (Width is not { } width)
+            if (key.Width is not { } width)
             {
-                targetHeight = Height!.Value;
+                targetHeight = key.Height!.Value;
                 targetWidth = (int)Math.Floor(targetHeight * aspectRatio);
             }
-            else if (Height is null)
+            else if (key.Height is null)
             {
                 targetWidth = width;
                 targetHeight = (int)(targetWidth / aspectRatio);
@@ -1232,9 +1248,11 @@ public class ResizeImage : ImageProvider<ResizeImageKey>, IEquatable<ResizeImage
                && Width == other.Width
                && Height == other.Height
                && Policy == other.Policy
-               && AllowUpscaling == other.AllowUpscaling;
+               && AllowUpscaling == other.AllowUpscaling
+               && UseLogicalSize == other.UseLogicalSize;
     }
 
     public override bool Equals(object? obj) => Equals(obj as ResizeImage);
-    public override int GetHashCode() => HashCode.Combine(ImageProvider, Width, Height, Policy, AllowUpscaling);
+    public override int GetHashCode() =>
+        HashCode.Combine(ImageProvider, Width, Height, Policy, AllowUpscaling, UseLogicalSize);
 }

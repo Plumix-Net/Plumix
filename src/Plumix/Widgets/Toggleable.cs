@@ -23,7 +23,8 @@ public abstract class ToggleableState : State
     // Duration of the fade animation for the reaction when focus and hover occur.
     private static readonly TimeSpan ReactionFadeDuration = TimeSpan.FromMilliseconds(50);
 
-    private readonly TimeSpan _reactionAnimationDuration = TimeSpan.FromMilliseconds(100);
+    // Default duration of the radial reaction animation.
+    private static readonly TimeSpan DefaultReactionAnimationDuration = TimeSpan.FromMilliseconds(100);
 
     private AnimationController _positionController = null!;
     private CurvedAnimation _position = null!;
@@ -70,7 +71,7 @@ public abstract class ToggleableState : State
     public CurvedAnimation ReactionFocusFade => _reactionFocusFade;
 
     /// <summary>The amount of time a circular ink response should take to expand to its full size.</summary>
-    public virtual TimeSpan? ReactionAnimationDuration => _reactionAnimationDuration;
+    public virtual TimeSpan? ReactionAnimationDuration => DefaultReactionAnimationDuration;
 
     /// <summary>
     /// Whether <see cref="Value"/> of this control can be changed by user interaction: true if
@@ -103,7 +104,9 @@ public abstract class ToggleableState : State
             parent: _positionController,
             curve: Curves.EaseIn,
             reverseCurve: Curves.EaseOut);
-        _reactionController = new AnimationController(duration: _reactionAnimationDuration, vsync: this);
+        _reactionController = new AnimationController(
+            duration: ReactionAnimationDuration ?? DefaultReactionAnimationDuration,
+            vsync: this);
         _reaction = new CurvedAnimation(parent: _reactionController, curve: Curves.FastOutSlowIn);
         _reactionHoverFadeController = new AnimationController(
             duration: ReactionFadeDuration,

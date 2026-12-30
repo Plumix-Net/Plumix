@@ -455,7 +455,7 @@ public sealed record ShapeDecoration : Decoration
 
     public override bool HitTest(Size size, Offset position, TextDirection? textDirection = null)
     {
-        return Shape.GetOuterPath((new Offset(0, 0) & size), textDirection).Contains(position);
+        return Shape.HitTest(new Offset(0, 0) & size, position, textDirection);
     }
 
     public override BoxPainter CreateBoxPainter(Action? onChanged = null)
@@ -1071,8 +1071,9 @@ public sealed record BoxDecoration : Decoration
                 Offset center = bounds.Center;
                 double deltaX = position.Dx - center.Dx;
                 double deltaY = position.Dy - center.Dy;
-                double distance = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
-                return distance <= Math.Min(size.Width, size.Height) / 2.0;
+                double radius = Math.Min(size.Width, size.Height) / 2.0;
+                // Comparing squared distances avoids computing the square root.
+                return (deltaX * deltaX) + (deltaY * deltaY) <= radius * radius;
             default:
                 return true;
         }

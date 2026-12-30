@@ -406,12 +406,12 @@ public readonly record struct BoxConstraints(
 
         if (a is not { } from)
         {
-            return b!.Value * t;
+            return (b!.Value * t).Normalize();
         }
 
         if (b is not { } to)
         {
-            return from * (1.0 - t);
+            return (from * (1.0 - t)).Normalize();
         }
 
         from.DebugAssertValid();
@@ -432,7 +432,7 @@ public readonly record struct BoxConstraints(
                 : double.PositiveInfinity,
             MaxHeight: double.IsFinite(from.MaxHeight)
                 ? LerpDouble(from.MaxHeight, to.MaxHeight, t)
-                : double.PositiveInfinity);
+                : double.PositiveInfinity).Normalize();
     }
 
     /// <summary>

@@ -51,8 +51,8 @@ public class SharedAppData : StatefulWidget
                     "The specific widget that could not find an SharedAppData ancestor was"),
                 context.DescribeOwnershipChain("The ownership chain for the affected widget is"),
                 new ErrorHint(
-                    "Typically, the SharedAppData widget is introduced by the MaterialApp "
-                    + "or WidgetsApp widget at the top of your application widget tree. It "
+                    "Typically, the SharedAppData widget is introduced by the WidgetsApp "
+                    + "widget at the top of your application widget tree. It "
                     + "provides a key/value map of data that is shared with the entire "
                     + "application."),
             ]);

@@ -36,7 +36,7 @@ public class RestorationScope : StatefulWidget
                 "RestorationScope.Of() was called with a context that does not contain a "
                 + "RestorationScope widget.\n"
                 + "State restoration must be enabled for a RestorationScope to exist. This can be done by "
-                + "passing a restorationScopeId to MaterialApp, CupertinoApp, or WidgetsApp at the root of "
+                + "passing a restorationScopeId to WidgetsApp at the root of "
                 + "the widget tree or by wrapping the widget tree in a RootRestorationScope.");
     }
 

@@ -35,6 +35,7 @@ internal static class DebugSemanticsRoleChecks
             SemanticsRole.Navigation => SemanticsNavigation(node),
             SemanticsRole.Region => SemanticsRegion(node),
             SemanticsRole.ProgressBar => SemanticsProgressBar(node),
+            SemanticsRole.Slider => SemanticsSlider(node),
             SemanticsRole.DragHandle or SemanticsRole.SpinButton or SemanticsRole.ComboBox
                 or SemanticsRole.Tooltip or SemanticsRole.HotKey => Unimplemented(node),
             SemanticsRole.AlertDialog or SemanticsRole.Dialog or SemanticsRole.None or SemanticsRole.TabPanel
@@ -123,6 +124,53 @@ internal static class DebugSemanticsRoleChecks
 
         return percentValue < 0 || percentValue > 100
             ? new FlutterError($"Progress bar percentage value ({data.Value}) must be between 0% and 100%")
+            : null;
+    }
+
+    private static FlutterError? SemanticsSlider(SemanticsNode node)
+    {
+        SemanticsData data = node.GetSemanticsData();
+        if (data.Value.Length == 0)
+        {
+            return new FlutterError("A slider must have a value");
+        }
+
+        if (string.IsNullOrEmpty(data.MinValue))
+        {
+            return new FlutterError("A slider must have a minValue");
+        }
+
+        if (string.IsNullOrEmpty(data.MaxValue))
+        {
+            return new FlutterError("A slider must have a maxValue");
+        }
+
+        if (TryParse(data.Value.Replace("%", string.Empty, StringComparison.Ordinal)) is not { } currentValue
+            || TryParse(data.MinValue) is not { } minVal
+            || TryParse(data.MaxValue) is not { } maxVal)
+        {
+            return new FlutterError(
+                "Slider value, minValue, and maxValue must be valid numbers. "
+                + $"value: \"{data.Value}\", minValue: \"{data.MinValue}\", maxValue: \"{data.MaxValue}\"");
+        }
+
+        if (minVal >= maxVal)
+        {
+            return new FlutterError(
+                $"Slider minValue ({data.MinValue}) must be less than maxValue ({data.MaxValue})");
+        }
+
+        if (data.Value.Contains('%', StringComparison.Ordinal))
+        {
+            return currentValue < 0.0 || currentValue > 100.0
+                ? new FlutterError($"Slider percentage value ({data.Value}) must be between 0% and 100%")
+                : null;
+        }
+
+        return currentValue < minVal || currentValue > maxVal
+            ? new FlutterError(
+                $"Slider value ({data.Value}) must be between minValue ({data.MinValue}) "
+                + $"and maxValue ({data.MaxValue})")
             : null;
     }
 

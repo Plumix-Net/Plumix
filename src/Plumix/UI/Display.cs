@@ -6,7 +6,7 @@ namespace Plumix.UI;
 
 /// <summary>A configurable display that a <see cref="Widgets.FlutterView"/> renders on.</summary>
 /// <remarks>
-/// dart:ui's <c>Display</c>: the windowing API's <c>RegularWindowController.setFullscreen</c> names the
+/// dart:ui's <c>Display</c>: the windowing API's <c>WindowController.setFullscreen</c> names the
 /// display to go fullscreen on. Plumix's engine role is played by its hosts, which report a display
 /// for each screen they know about.
 /// </remarks>

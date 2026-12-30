@@ -349,7 +349,9 @@ internal sealed class FlutterLogoPainter : BoxPainter
                 offset & canvasSize,
                 new Paint
                 {
-                    ColorFilter = new ColorFilter.Mode(new Color(0xFFFFFFFF).WithOpacity(opacity), BlendMode.Modulate),
+                    ColorFilter = new ColorFilter.Mode(
+                        new Color(0xFFFFFFFF).WithValues(alpha: opacity),
+                        BlendMode.Modulate),
                 });
         }
 

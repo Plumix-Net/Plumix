@@ -523,7 +523,6 @@ public sealed class SliversUpstreamDartParityTests : UpstreamDartTestBase
             slivers:
             [
                 new SliverIgnorePointer(
-                    ignoringSemantics: false,
                     sliver: new SliverToBoxAdapter(child: new GestureDetector(
                         child: new Text("a"),
                         onTap: () => events.Add("tap")))),
@@ -531,28 +530,6 @@ public sealed class SliversUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(1, semantics.NodesWith(label: "a").Count);
         tester.Tap(Find.ByType<GestureDetector>());
         Assert.Equal((string[])[], events);
-        semantics.Dispose();
-    }
-
-    [Fact(DisplayName = "SliverIgnorePointer -  ignores semantics")]
-    public void IgnoresSemantics()
-    {
-        using FrameworkDartTester tester = CreateTester();
-        var semantics = new SemanticsTester(tester);
-        List<string> events = [];
-        tester.PumpWidget(new TestWidgetsApp(home: new CustomScrollView(
-            slivers:
-            [
-                new SliverIgnorePointer(
-                    ignoring: false,
-                    ignoringSemantics: true,
-                    sliver: new SliverToBoxAdapter(child: new GestureDetector(
-                        child: new Text("a"),
-                        onTap: () => events.Add("tap")))),
-            ])));
-        Assert.Equal(0, semantics.NodesWith(label: "a").Count);
-        tester.Tap(Find.ByType<GestureDetector>());
-        Assert.Equal((string[])["tap"], events);
         semantics.Dispose();
     }
 
@@ -572,27 +549,6 @@ public sealed class SliversUpstreamDartParityTests : UpstreamDartTestBase
         semantics.Dispose();
     }
 
-    [Fact(DisplayName = "SliverIgnorePointer -  ignores pointer events & semantics")]
-    public void IgnoresPointerEventsSemantics()
-    {
-        using FrameworkDartTester tester = CreateTester();
-        var semantics = new SemanticsTester(tester);
-        List<string> events = [];
-        tester.PumpWidget(new TestWidgetsApp(home: new CustomScrollView(
-            slivers:
-            [
-                new SliverIgnorePointer(
-                    ignoringSemantics: true,
-                    sliver: new SliverToBoxAdapter(child: new GestureDetector(
-                        child: new Text("a"),
-                        onTap: () => events.Add("tap")))),
-            ])));
-        Assert.Equal(0, semantics.NodesWith(label: "a").Count);
-        tester.Tap(Find.ByType<GestureDetector>());
-        Assert.Equal((string[])[], events);
-        semantics.Dispose();
-    }
-
     [Fact(DisplayName = "SliverIgnorePointer -  ignores nothing")]
     public void IgnoresNothing()
     {
@@ -604,7 +560,6 @@ public sealed class SliversUpstreamDartParityTests : UpstreamDartTestBase
             [
                 new SliverIgnorePointer(
                     ignoring: false,
-                    ignoringSemantics: false,
                     sliver: new SliverToBoxAdapter(child: new GestureDetector(
                         child: new Text("a"),
                         onTap: () => events.Add("tap")))),

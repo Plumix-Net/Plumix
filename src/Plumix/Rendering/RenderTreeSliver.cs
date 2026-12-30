@@ -380,9 +380,12 @@ public class RenderTreeSliver : RenderSliverVariedExtentList
             // Rect is calculated by the trailing edge of the parent (preceding leadingIndex), and the
             // trailing edge of the trailing index. We cannot rely on the leading edge of the leading
             // index, because it is currently moving.
+            //
+            // The parent is always a real animating node (the unclipped first segment is already painted), so its
+            // extent is added even when it is index 0; otherwise its children paint over it.
             int parentIndex = Math.Max(segment.LeadingIndex - 1, 0);
             double leadingOffset = IndexToLayoutOffset(0.0, parentIndex)
-                + (parentIndex == 0 ? 0.0 : ItemExtentBuilder!(parentIndex, LayoutDimensions)!.Value);
+                + ItemExtentBuilder!(parentIndex, LayoutDimensions)!.Value;
             double trailingOffset = IndexToLayoutOffset(0.0, segment.TrailingIndex)
                 + ItemExtentBuilder!(segment.TrailingIndex, LayoutDimensions)!.Value;
             var rect = Rect.FromLTRB(0.0, leadingOffset, Constraints.CrossAxisExtent, trailingOffset);

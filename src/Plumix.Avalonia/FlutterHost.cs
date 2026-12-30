@@ -487,12 +487,22 @@ public partial class PlumixHost : Control, ICustomHitTest
     {
         base.OnPointerWheelChanged(e);
 
+        // macOS swaps the axes of a mouse wheel while Shift is held; the framework's ScrollBehavior does that itself,
+        // so the engine (native and web) hands it the unswapped delta.
+        global::Avalonia.Vector delta = e.Delta;
+        if (e.Pointer.Type == PointerType.Mouse
+            && e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            && PlatformDefaults.TargetPlatform == TargetPlatform.MacOS)
+        {
+            delta = new global::Avalonia.Vector(delta.Y, delta.X);
+        }
+
         bool allowPlatformDefault = true;
         DispatchPointerEvent(new PointerScrollEvent(
             device: unchecked((int)e.Pointer.Id),
             kind: ToPointerKind(e.Pointer.Type),
             position: e.GetPosition(this).ToPlumix(),
-            scrollDelta: new Offset(-e.Delta.X * 40.0, -e.Delta.Y * 40.0),
+            scrollDelta: new Offset(-delta.X * 40.0, -delta.Y * 40.0),
             timestampUtc: FrameClock.UtcNow,
             onRespond: allow => allowPlatformDefault = allow));
         if (!allowPlatformDefault)

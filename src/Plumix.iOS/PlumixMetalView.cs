@@ -39,6 +39,14 @@ internal sealed class PlumixMetalView : UIView
     public override void LayoutSubviews()
     {
         base.LayoutSubviews();
+        // The screen the view is on: a device with two built-in displays moves the view between them.
+        if (Window?.WindowScene?.Screen is { } screen && screen.Scale != ContentScaleFactor)
+        {
+            ContentScaleFactor = screen.Scale;
+            _host.DensityChanged(screen.Scale);
+            SafeAreaInsetsDidChange();
+        }
+
         nfloat scale = ContentScaleFactor;
         var size = new CGSize(Bounds.Width * scale, Bounds.Height * scale);
         ((CAMetalLayer)Layer).DrawableSize = size;

@@ -246,16 +246,6 @@ public sealed class RenderObjectDiagnosticsTests
     }
 
     [DebugOnlyFact]
-    public void RenderIgnorePointer_DebugFillProperties_DescribesAnImplicitIgnoringSemantics()
-    {
-        string dump = new RenderIgnorePointer(ignoring: true, ignoringSemantics: true)
-            .ToStringDeep(minLevel: DiagnosticLevel.Info);
-
-        Assert.Contains("ignoring: true", dump, StringComparison.Ordinal);
-        Assert.Contains("ignoringSemantics: implicitly true", dump, StringComparison.Ordinal);
-    }
-
-    [DebugOnlyFact]
     public void RenderPointerListener_DebugFillProperties_SummarizesTheAttachedListeners()
     {
         Assert.Contains(

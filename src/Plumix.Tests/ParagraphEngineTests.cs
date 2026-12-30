@@ -308,7 +308,7 @@ public sealed class ParagraphEngineTests
             "ParagraphStyle(textAlign: unspecified, textDirection: TextDirection.ltr, fontWeight: unspecified, "
             + "fontStyle: unspecified, maxLines: unspecified, textHeightBehavior: unspecified, "
             + "fontFamily: unspecified, fontSize: 14.0, height: unspecified, strutStyle: unspecified, "
-            + "ellipsis: unspecified, locale: unspecified)",
+            + "ellipsis: unspecified, locale: unspecified, hyphens: unspecified)",
             new ParagraphStyle(TextDirection: TextDirection.Ltr, FontSize: 14.0).ToString());
         Assert.Contains("height: 100.0x", new ParagraphStyle(Height: 100.0).ToString());
         Assert.Contains("height: unspecified", new ParagraphStyle(Height: TextDefaults.TextHeightNone).ToString());

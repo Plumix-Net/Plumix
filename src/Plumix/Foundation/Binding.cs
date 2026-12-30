@@ -10,8 +10,7 @@ namespace Plumix.Foundation;
 /// out.
 /// </summary>
 /// <remarks>
-/// Flutter's <c>ServiceExtensionCallback</c>. The returned map must not use the keys <c>type</c> or
-/// <c>method</c>: the registration wrapper overwrites both.
+/// Flutter's <c>ServiceExtensionCallback</c>.
 /// </remarks>
 public delegate Task<Dictionary<string, object?>> ServiceExtensionCallback(
     IReadOnlyDictionary<string, string> parameters);
@@ -446,9 +445,8 @@ public static class BindingBase
     /// Flutter's <c>BindingBase.registerServiceExtension</c>. A request first waits one outer
     /// event-loop turn (the extension may arrive mid-frame), then runs <paramref name="callback"/>; an
     /// exception is reported through <see cref="FlutterError.ReportError"/> and answered with an
-    /// <see cref="ServiceExtensionResponse.ExtensionError"/> response, and a result gets the
-    /// <c>type</c> and <c>method</c> keys before it is JSON-encoded. Registering a name twice throws,
-    /// as <c>developer.registerExtension</c> does.
+    /// <see cref="ServiceExtensionResponse.ExtensionError"/> response, and a result is JSON-encoded as
+    /// it is. Registering a name twice throws, as <c>developer.registerExtension</c> does.
     /// </remarks>
     public static void RegisterServiceExtension(string name, ServiceExtensionCallback callback)
     {
@@ -472,10 +470,9 @@ public static class BindingBase
             // VM service extensions are delivered out of band, possibly in the middle of a
             // microtask loop or a frame; give that work a chance to finish first.
             await FoundationDebug.DebugInstrumentAction<bool>("Wait for outer event loop", WaitForOuterEventLoop);
-            Dictionary<string, object?> result;
             try
             {
-                result = await callback(parameters);
+                return ServiceExtensionResponse.FromResult(Json.Encode(await callback(parameters)));
             }
             catch (Exception exception)
             {
@@ -492,10 +489,6 @@ public static class BindingBase
                         ["method"] = methodName,
                     }));
             }
-
-            result["type"] = "_extensionType";
-            result["method"] = methodName;
-            return ServiceExtensionResponse.FromResult(Json.Encode(result));
         };
     }
 

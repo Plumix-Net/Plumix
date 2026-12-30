@@ -36,6 +36,9 @@ internal static class UnicodeText
     public const char LeftToRightOverride = '\u202D';
     public const char RightToLeftOverride = '\u202E';
 
+    /// U+00AD: a line-break opportunity that is invisible unless a line breaks on it.
+    public const char SoftHyphen = '\u00AD';
+
     /// Whether the code point is an explicit embedding control, which rule X9 of UAX #9 removes.
     public static bool IsEmbeddingControl(int codePoint) =>
         codePoint is >= LeftToRightEmbedding and <= RightToLeftOverride;

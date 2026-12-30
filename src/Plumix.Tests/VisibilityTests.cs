@@ -315,10 +315,6 @@ public sealed class VisibilityTests
         ignore.VisitChildrenForSemantics(_ => semanticsVisits++);
         Assert.Equal(1, semanticsVisits);
 
-        ignore.IgnoringSemantics = true;
-        ignore.VisitChildrenForSemantics(_ => semanticsVisits++);
-        Assert.Equal(1, semanticsVisits);
-
         ignore.Ignoring = false;
         Assert.True(ignore.HitTest(new SliverHitTestResult(), mainAxisPosition: 10, crossAxisPosition: 10));
     }

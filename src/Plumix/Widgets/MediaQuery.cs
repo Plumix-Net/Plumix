@@ -70,7 +70,8 @@ public sealed record MediaQueryData
         double? LineHeightScaleFactorOverride = null,
         double? LetterSpacingOverride = null,
         double? WordSpacingOverride = null,
-        double? ParagraphSpacingOverride = null)
+        double? ParagraphSpacingOverride = null,
+        bool ReduceMotion = false)
     {
         DebugAssertions.Assert(
             TextScaler is null || TextScaleFactor == 1.0,
@@ -86,6 +87,7 @@ public sealed record MediaQueryData
         this.AccessibleNavigation = AccessibleNavigation;
         this.AlwaysUse24HourFormat = AlwaysUse24HourFormat;
         this.DisableAnimations = DisableAnimations;
+        this.ReduceMotion = ReduceMotion;
         this.InvertColors = InvertColors;
         this.NavigationMode = NavigationMode;
         this.PlatformBrightness = PlatformBrightness;
@@ -125,6 +127,11 @@ public sealed record MediaQueryData
     public bool AlwaysUse24HourFormat { get; init; }
 
     public bool DisableAnimations { get; init; }
+
+    /// <summary>
+    /// Whether the platform is requesting that certain animations be simplified and parallax effects removed.
+    /// </summary>
+    public bool ReduceMotion { get; init; }
 
     public bool InvertColors { get; init; }
 
@@ -223,7 +230,8 @@ public sealed record MediaQueryData
         bool? onOffSwitchLabels = null,
         DeviceGestureSettings? gestureSettings = null,
         bool? boldText = null,
-        bool? supportsShowingSystemContextMenu = null)
+        bool? supportsShowingSystemContextMenu = null,
+        bool? reduceMotion = null)
     {
         DebugAssertions.Assert(textScaleFactor is null || textScaler is null);
         TextScaler effectiveTextScaler = textScaler
@@ -241,6 +249,7 @@ public sealed record MediaQueryData
             AccessibleNavigation: accessibleNavigation ?? AccessibleNavigation,
             AlwaysUse24HourFormat: alwaysUse24HourFormat ?? AlwaysUse24HourFormat,
             DisableAnimations: disableAnimations ?? DisableAnimations,
+            ReduceMotion: reduceMotion ?? ReduceMotion,
             InvertColors: invertColors ?? InvertColors,
             NavigationMode: navigationMode ?? NavigationMode,
             PlatformBrightness: platformBrightness ?? PlatformBrightness,
@@ -287,6 +296,7 @@ public sealed record MediaQueryData
             HighContrast: HighContrast,
             OnOffSwitchLabels: OnOffSwitchLabels,
             DisableAnimations: DisableAnimations,
+            ReduceMotion: ReduceMotion,
             AccessibleNavigation: AccessibleNavigation,
             BoldText: BoldText,
             SupportsAnnounce: SupportsAnnounce,
@@ -323,6 +333,7 @@ public sealed record MediaQueryData
             HighContrast: HighContrast,
             OnOffSwitchLabels: OnOffSwitchLabels,
             DisableAnimations: DisableAnimations,
+            ReduceMotion: ReduceMotion,
             AccessibleNavigation: AccessibleNavigation,
             BoldText: BoldText,
             SupportsAnnounce: SupportsAnnounce,
@@ -494,6 +505,7 @@ public sealed record MediaQueryData
                                    ?? dispatcherData?.AlwaysUse24HourFormat
                                    ?? false,
             DisableAnimations: platformData?.DisableAnimations ?? accessibilityFeatures.DisableAnimations,
+            ReduceMotion: platformData?.ReduceMotion ?? accessibilityFeatures.ReduceMotion,
             InvertColors: platformData?.InvertColors ?? accessibilityFeatures.InvertColors,
             NavigationMode: platformData?.NavigationMode ?? NavigationMode.Traditional,
             PlatformBrightness: platformData?.PlatformBrightness ?? platformDispatcher.PlatformBrightness,
@@ -562,6 +574,7 @@ public class MediaQuery : InheritedModel<object>
         HighContrast,
         OnOffSwitchLabels,
         DisableAnimations,
+        ReduceMotion,
         BoldText,
         SupportsAnnounce,
         NavigationMode,
@@ -625,6 +638,7 @@ public class MediaQuery : InheritedModel<object>
             Aspect.HighContrast => data.HighContrast != oldData.HighContrast,
             Aspect.OnOffSwitchLabels => data.OnOffSwitchLabels != oldData.OnOffSwitchLabels,
             Aspect.DisableAnimations => data.DisableAnimations != oldData.DisableAnimations,
+            Aspect.ReduceMotion => data.ReduceMotion != oldData.ReduceMotion,
             Aspect.BoldText => data.BoldText != oldData.BoldText,
             Aspect.SupportsAnnounce => data.SupportsAnnounce != oldData.SupportsAnnounce,
             Aspect.NavigationMode => data.NavigationMode != oldData.NavigationMode,
@@ -786,6 +800,11 @@ public class MediaQuery : InheritedModel<object>
 
     public static bool? MaybeDisableAnimationsOf(BuildContext context) =>
         MaybeOf(context, Aspect.DisableAnimations)?.DisableAnimations;
+
+    public static bool ReduceMotionOf(BuildContext context) => Of(context, Aspect.ReduceMotion).ReduceMotion;
+
+    public static bool? MaybeReduceMotionOf(BuildContext context) =>
+        MaybeOf(context, Aspect.ReduceMotion)?.ReduceMotion;
 
     /// <summary>Dart's <c>MediaQuery.boldTextOf</c>: false when there is no ancestor.</summary>
     public static bool BoldTextOf(BuildContext context) => MaybeBoldTextOf(context) ?? false;

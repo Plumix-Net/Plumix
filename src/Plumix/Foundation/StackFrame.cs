@@ -54,6 +54,10 @@ public class StackFrame : IEquatable<StackFrame>
         Source = source;
     }
 
+    // The async-gap marker `package:stack_trace` puts between stack chains; equivalent to the VM's
+    // `<asynchronous suspension>`.
+    private const string PackageStackTraceAsyncGap = "===== asynchronous gap ===========================";
+
     /// A stack frame representing an asynchronous suspension.
     public static StackFrame AsynchronousSuspension { get; } = new(
         number: -1,
@@ -146,7 +150,7 @@ public class StackFrame : IEquatable<StackFrame>
         ArgumentNullException.ThrowIfNull(line);
 
         line = line.TrimEnd('\r');
-        if (line == "<asynchronous suspension>")
+        if (line is "<asynchronous suspension>" or PackageStackTraceAsyncGap)
         {
             return AsynchronousSuspension;
         }

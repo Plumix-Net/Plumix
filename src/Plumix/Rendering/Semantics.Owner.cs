@@ -78,6 +78,85 @@ public partial class SemanticsOwner
     internal IReadOnlyList<SemanticsNode>? GetTraversalChildNodes(object identifier) =>
         _traversalChildNodes.GetValueOrDefault(identifier);
 
+    /// <summary>
+    /// Dirties the hit-test parents of the nodes that were grafted onto <paramref name="node"/> under an
+    /// identifier it no longer carries.
+    /// </summary>
+    private void MarkParentsOfFormerTraversalChildrenDirty(SemanticsNode node, List<SemanticsNode> visitedNodes)
+    {
+        if (PlatformDefaults.IsWeb)
+        {
+            return;
+        }
+
+        foreach ((object identifier, SemanticsNode oldNode) in _traversalParentNodes)
+        {
+            if (!ReferenceEquals(oldNode, node)
+                || identifier.Equals(node.TraversalParentIdentifier)
+                || GetTraversalChildNodes(identifier) is not { } childNodes)
+            {
+                continue;
+            }
+
+            foreach (SemanticsNode childNode in childNodes)
+            {
+                if (childNode.Parent is { } parent && !visitedNodes.Contains(parent))
+                {
+                    parent.MarkDirty();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Dirties the nodes grafted onto <paramref name="node"/> so they recompute their traversal transform.
+    /// When it was newly registered, their hit-test parents and unmerged descendants are dirtied too, so
+    /// nodes skipped until now are included in the update.
+    /// </summary>
+    private void MarkTraversalChildrenDirty(
+        SemanticsNode node,
+        bool newlyRegistered,
+        List<SemanticsNode> visitedNodes)
+    {
+        if (GetTraversalChildNodes(node.TraversalParentIdentifier!) is not { } childNodes)
+        {
+            return;
+        }
+
+        foreach (SemanticsNode childNode in childNodes)
+        {
+            if (!childNode.Attached)
+            {
+                continue;
+            }
+
+            if (!visitedNodes.Contains(childNode))
+            {
+                childNode.MarkDirty();
+            }
+
+            if (!newlyRegistered)
+            {
+                continue;
+            }
+
+            if (childNode.Parent is { } parent && !visitedNodes.Contains(parent))
+            {
+                parent.MarkDirty();
+            }
+
+            childNode.VisitDescendants(descendant =>
+            {
+                if (!descendant.IsMergedIntoParent && !visitedNodes.Contains(descendant))
+                {
+                    descendant.MarkDirty();
+                }
+
+                return true;
+            });
+        }
+    }
+
     /// <summary>Drops every traversal registration <paramref name="node"/> takes part in.</summary>
     internal void ForgetTraversalRegistrations(SemanticsNode node)
     {
@@ -142,6 +221,11 @@ public partial class SemanticsOwner
                     }
                 }
 
+                bool hadSameTraversalParent = node.IsTraversalParent
+                                              && ReferenceEquals(
+                                                  GetTraversalParentNode(node.TraversalParentIdentifier!),
+                                                  node);
+                MarkParentsOfFormerTraversalChildrenDirty(node, visitedNodes);
                 ForgetTraversalRegistrations(node);
                 if (node.IsTraversalParent)
                 {
@@ -169,6 +253,11 @@ public partial class SemanticsOwner
                     // The graft parent has to re-serialize its traversal children with this one in.
                     traversalParent.MarkDirty();
                 }
+
+                if (!PlatformDefaults.IsWeb && node.IsTraversalParent)
+                {
+                    MarkTraversalChildrenDirty(node, newlyRegistered: !hadSameTraversalParent, visitedNodes);
+                }
             }
         }
 
@@ -177,7 +266,22 @@ public partial class SemanticsOwner
         foreach (SemanticsNode node in visitedNodes)
         {
             DebugAssertions.Assert(node.Parent?.IsDirty != true);
-            if (node.IsDirty && node.Attached)
+            if (!node.IsDirty || !node.Attached)
+            {
+                continue;
+            }
+
+            if (node.IsSkippedInHitTestTree())
+            {
+                // Dropped from the tree because of a missing traversal parent: serialized, it would be an
+                // orphan in the update.
+                node.ClearDirty();
+                if (node.IsTraversalParent)
+                {
+                    _traversalParentNodes.Remove(node.TraversalParentIdentifier!);
+                }
+            }
+            else
             {
                 node.AddToUpdate(builder, customSemanticsActionIds);
             }

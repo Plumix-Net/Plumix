@@ -200,8 +200,21 @@ internal sealed class PlumixSurfaceView : SurfaceView
             return null;
         }
 
-        outAttrs.InputType = InputTypeOf(_plugin.InputType);
-        outAttrs.ImeOptions = (ImeFlags)ImeActionOf(_plugin.InputAction) | ImeFlags.NoExtractUi;
+        outAttrs.InputType = InputTypeOf(_plugin.Configuration!);
+        ImeAction enterAction = ImeActionOf(_plugin.InputAction);
+        outAttrs.ImeOptions = (ImeFlags)enterAction | ImeFlags.NoFullscreen;
+        if (OperatingSystem.IsAndroidVersionAtLeast(26)
+            && _plugin.Configuration!["enableIMEPersonalizedLearning"] is false)
+        {
+            outAttrs.ImeOptions |= ImeFlags.NoPersonalizedLearning;
+        }
+
+        if (_plugin.Configuration!["actionLabel"] is string actionLabel)
+        {
+            outAttrs.ActionLabel = new Java.Lang.String(actionLabel);
+            outAttrs.ActionId = (int)enterAction;
+        }
+
         if (StringsOf(_plugin.Configuration?["hintLocales"]) is { Length: > 0 } hintLocales)
         {
             outAttrs.HintLocales = global::Android.OS.LocaleList.ForLanguageTags(string.Join(',', hintLocales));
@@ -331,17 +344,76 @@ internal sealed class PlumixSurfaceView : SurfaceView
         }
     }
 
-    private static InputTypes InputTypeOf(string? inputType) => inputType switch
+    // TextInputPlugin.inputTypeFromTextInputType.
+    private static InputTypes InputTypeOf(System.Collections.IDictionary configuration)
     {
-        "TextInputType.number" => InputTypes.ClassNumber,
-        "TextInputType.phone" => InputTypes.ClassPhone,
-        "TextInputType.datetime" => InputTypes.ClassDatetime,
-        "TextInputType.emailAddress" => InputTypes.ClassText | InputTypes.TextVariationEmailAddress,
-        "TextInputType.url" => InputTypes.ClassText | InputTypes.TextVariationUri,
-        "TextInputType.visiblePassword" => InputTypes.ClassText | InputTypes.TextVariationVisiblePassword,
-        "TextInputType.multiline" => InputTypes.ClassText | InputTypes.TextFlagMultiLine,
-        _ => InputTypes.ClassText,
-    };
+        var inputType = configuration["inputType"] as System.Collections.IDictionary;
+        string? name = inputType?["name"] as string;
+        switch (name)
+        {
+            case "TextInputType.datetime":
+                return InputTypes.ClassDatetime;
+            case "TextInputType.number":
+                InputTypes number = InputTypes.ClassNumber;
+                if (inputType!["signed"] is true)
+                {
+                    number |= InputTypes.NumberFlagSigned;
+                }
+
+                if (inputType["decimal"] is true)
+                {
+                    number |= InputTypes.NumberFlagDecimal;
+                }
+
+                if (inputType["password"] is true)
+                {
+                    number |= InputTypes.NumberVariationPassword;
+                }
+
+                return number;
+            case "TextInputType.phone":
+                return InputTypes.ClassPhone;
+            case "TextInputType.none":
+                return InputTypes.Null;
+        }
+
+        InputTypes text = InputTypes.ClassText | name switch
+        {
+            "TextInputType.multiline" => InputTypes.TextFlagMultiLine,
+            "TextInputType.emailAddress" or "TextInputType.twitter" => InputTypes.TextVariationEmailAddress,
+            "TextInputType.url" or "TextInputType.webSearch" => InputTypes.TextVariationUri,
+            "TextInputType.visiblePassword" => InputTypes.TextVariationVisiblePassword,
+            "TextInputType.name" => InputTypes.TextVariationPersonName,
+            "TextInputType.address" => InputTypes.TextVariationPostalAddress,
+            _ => default,
+        };
+        if (configuration["obscureText"] is true)
+        {
+            // Both are required: some devices ignore TYPE_TEXT_FLAG_NO_SUGGESTIONS.
+            text |= InputTypes.TextFlagNoSuggestions | InputTypes.TextVariationPassword;
+        }
+        else
+        {
+            if (configuration["autocorrect"] is not false)
+            {
+                text |= InputTypes.TextFlagAutoCorrect;
+            }
+
+            if (configuration["enableSuggestions"] is false)
+            {
+                // Both are required: some devices ignore TYPE_TEXT_FLAG_NO_SUGGESTIONS.
+                text |= InputTypes.TextFlagNoSuggestions | InputTypes.TextVariationVisiblePassword;
+            }
+        }
+
+        return text | configuration["textCapitalization"] switch
+        {
+            "TextCapitalization.characters" => InputTypes.TextFlagCapCharacters,
+            "TextCapitalization.words" => InputTypes.TextFlagCapWords,
+            "TextCapitalization.sentences" => InputTypes.TextFlagCapSentences,
+            _ => default,
+        };
+    }
 
     private static ImeAction ImeActionOf(string? inputAction) => inputAction switch
     {
@@ -351,7 +423,7 @@ internal sealed class PlumixSurfaceView : SurfaceView
         "TextInputAction.send" => ImeAction.Send,
         "TextInputAction.next" => ImeAction.Next,
         "TextInputAction.previous" => ImeAction.Previous,
-        "TextInputAction.newline" => ImeAction.None,
-        _ => ImeAction.Done,
+        "TextInputAction.newline" or "TextInputAction.none" => ImeAction.None,
+        _ => ImeAction.Unspecified,
     };
 }

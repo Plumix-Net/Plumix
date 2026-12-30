@@ -1,4 +1,4 @@
-// These tests read Dart-deprecated members (`ignoringSemantics`, `filter`) on purpose.
+// These tests read Dart-deprecated members (`filter`) on purpose.
 #pragma warning disable CS0618
 
 using Plumix.Foundation;
@@ -278,7 +278,6 @@ public sealed class BasicWidgetProxyTests
         var root = new TestRootElement(
             new IgnorePointer(
                 ignoring: true,
-                ignoringSemantics: null,
                 child: new SizedBox(width: 16, height: 16)));
 
         root.Attach(owner);
@@ -287,18 +286,15 @@ public sealed class BasicWidgetProxyTests
 
         var ignorePointer = RequireRenderObject<RenderIgnorePointer>(root.ChildElement);
         Assert.True(ignorePointer.Ignoring);
-        Assert.Null(ignorePointer.IgnoringSemantics);
 
         root.Update(new IgnorePointer(
             ignoring: false,
-            ignoringSemantics: true,
             child: new SizedBox(width: 16, height: 16)));
         owner.PumpFrame();
 
         var updated = RequireRenderObject<RenderIgnorePointer>(root.ChildElement);
         Assert.Same(ignorePointer, updated);
         Assert.False(updated.Ignoring);
-        Assert.True(updated.IgnoringSemantics);
     }
 
     [Fact]
@@ -308,7 +304,6 @@ public sealed class BasicWidgetProxyTests
         var root = new TestRootElement(
             new AbsorbPointer(
                 absorbing: true,
-                ignoringSemantics: null,
                 child: new SizedBox(width: 16, height: 16)));
 
         root.Attach(owner);
@@ -317,18 +312,15 @@ public sealed class BasicWidgetProxyTests
 
         var absorbPointer = RequireRenderObject<RenderAbsorbPointer>(root.ChildElement);
         Assert.True(absorbPointer.Absorbing);
-        Assert.Null(absorbPointer.IgnoringSemantics);
 
         root.Update(new AbsorbPointer(
             absorbing: false,
-            ignoringSemantics: true,
             child: new SizedBox(width: 16, height: 16)));
         owner.PumpFrame();
 
         var updated = RequireRenderObject<RenderAbsorbPointer>(root.ChildElement);
         Assert.Same(absorbPointer, updated);
         Assert.False(updated.Absorbing);
-        Assert.True(updated.IgnoringSemantics);
     }
 
     [Fact]

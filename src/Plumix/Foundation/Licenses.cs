@@ -90,7 +90,14 @@ public class LicenseEntryWithLineBreaks : LicenseEntry
             void AddLine()
             {
                 DebugAssertions.Assert(lineStart < currentPosition);
-                lines.Add(Text[lineStart..currentPosition]);
+                int lineEnd = currentPosition;
+                // Drop the carriage return of a CRLF line ending, so it doesn't end up in the paragraph text.
+                if (lineEnd > lineStart && Text[lineEnd - 1] == '\r')
+                {
+                    lineEnd -= 1;
+                }
+
+                lines.Add(Text[lineStart..lineEnd]);
             }
 
             LicenseParagraph GetParagraph()

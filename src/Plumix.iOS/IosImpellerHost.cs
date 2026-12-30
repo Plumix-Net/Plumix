@@ -112,6 +112,9 @@ internal sealed class IosImpellerHost
         Draw();
     }
 
+    /// <summary>The view moved to a screen of another scale; the size and the safe area follow.</summary>
+    public void DensityChanged(double density) => _density = density;
+
     /// <summary>The safe area, in physical pixels: FlutterViewController.updateViewportPadding.</summary>
     public void SafeAreaChanged(int left, int top, int right, int bottom)
     {

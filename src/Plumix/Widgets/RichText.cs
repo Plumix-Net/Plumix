@@ -46,6 +46,7 @@ public class RichText : MultiChildRenderObjectWidget
         TextHeightBehavior? textHeightBehavior = null,
         ISelectionRegistrar? selectionRegistrar = null,
         Color? selectionColor = null,
+        Hyphens hyphens = Hyphens.Manual,
         Key? key = null)
         : base(WidgetSpan.ExtractFromInlineSpan(text, ResolveTextScaler(textScaler, textScaleFactor)), key)
     {
@@ -69,6 +70,7 @@ public class RichText : MultiChildRenderObjectWidget
         TextHeightBehavior = textHeightBehavior;
         SelectionRegistrar = selectionRegistrar;
         SelectionColor = selectionColor;
+        Hyphens = hyphens;
     }
 
     /// The text to display in this widget.
@@ -114,6 +116,9 @@ public class RichText : MultiChildRenderObjectWidget
     /// Defines how to apply [TextStyle.Height] over and under text.
     public TextHeightBehavior? TextHeightBehavior { get; }
 
+    /// The behavior of soft hyphens (U+00AD) at a line break; see [TextPainter.Hyphens].
+    public Hyphens Hyphens { get; }
+
     /// The [ISelectionRegistrar] this rich text subscribes to.
     public ISelectionRegistrar? SelectionRegistrar { get; }
 
@@ -137,7 +142,8 @@ public class RichText : MultiChildRenderObjectWidget
             locale: ResolveLocale(context),
             registrar: SelectionRegistrar,
             selectionColor: SelectionColor,
-            devicePixelRatio: GetDevicePixelRatio(context));
+            devicePixelRatio: GetDevicePixelRatio(context),
+            hyphens: Hyphens);
     }
 
     public override void UpdateRenderObject(BuildContext context, RenderObject renderObject)
@@ -155,6 +161,7 @@ public class RichText : MultiChildRenderObjectWidget
         paragraph.StrutStyle = StrutStyle;
         paragraph.TextWidthBasis = TextWidthBasis;
         paragraph.TextHeightBehavior = TextHeightBehavior;
+        paragraph.Hyphens = Hyphens;
         paragraph.SelectionColor = SelectionColor;
         paragraph.Registrar = SelectionRegistrar;
         paragraph.DevicePixelRatio = GetDevicePixelRatio(context);
@@ -203,6 +210,7 @@ public class RichText : MultiChildRenderObjectWidget
             "textHeightBehavior",
             TextHeightBehavior,
             defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<Hyphens>("hyphens", Hyphens, defaultValue: UI.Hyphens.Manual));
     }
 
     private static double GetDevicePixelRatio(BuildContext context)

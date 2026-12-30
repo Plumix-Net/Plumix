@@ -79,6 +79,9 @@ internal class IosTextInputView : UIView, IUITextInput, IUITextInputTraits
     /// <summary>The attached client's id; 0 when this view does not belong to the current connection.</summary>
     public int TextInputClient { get; private set; }
 
+    private bool _isResigningFirstResponderFromFramework;
+    private bool _shouldNotifyFrameworkOnFirstResponderRestore;
+
     public string? AutofillId { get; private set; }
 
     public bool EnableDeltaModel { get; private set; }
@@ -260,7 +263,11 @@ internal class IosTextInputView : UIView, IUITextInput, IUITextInputTraits
     private bool IsScribbleAvailable => UIDevice.CurrentDevice.UserInterfaceIdiom == UIUserInterfaceIdiom.Pad;
 
     /// <summary>setTextInputClient:.</summary>
-    public void SetTextInputClient(int client) => TextInputClient = client;
+    public void SetTextInputClient(int client)
+    {
+        TextInputClient = client;
+        _shouldNotifyFrameworkOnFirstResponderRestore = false;
+    }
 
     /// <summary>configureWithDictionary:.</summary>
     public void Configure(IDictionary configuration)
@@ -449,16 +456,71 @@ internal class IosTextInputView : UIView, IUITextInput, IUITextInputTraits
         _markedTextRange = null;
     }
 
-    // UIResponder.
+    // UIResponder. A resign the framework did not ask for arms a one-shot notification for this very view: when UIKit
+    // gives the focus back (after a native alert, for one), the framework is asked whether it takes it. The framework's
+    // own calls and client updates cancel it.
+    public override bool BecomeFirstResponder()
+    {
+        bool wasFirstResponder = IsFirstResponder;
+        bool success = base.BecomeFirstResponder();
+        if (success && !wasFirstResponder && IsFirstResponder && _shouldNotifyFrameworkOnFirstResponderRestore)
+        {
+            _shouldNotifyFrameworkOnFirstResponderRestore = false;
+            int client = TextInputClient;
+            Plugin?.DidRestoreFirstResponder(client, accepted => HandleFirstResponderRestoreResult(accepted, client));
+        }
+
+        return success;
+    }
+
     public override bool ResignFirstResponder()
     {
+        bool wasFirstResponder = IsFirstResponder;
         bool success = base.ResignFirstResponder();
         if (success && !PreventCursorDismissWhenResignFirstResponder)
         {
+            if (wasFirstResponder)
+            {
+                _shouldNotifyFrameworkOnFirstResponderRestore =
+                    !_isResigningFirstResponderFromFramework && TextInputClient != 0;
+            }
+
             Plugin?.DidResignFirstResponder(TextInputClient);
         }
 
         return success;
+    }
+
+    /// <summary>becomeFirstResponderFromFramework.</summary>
+    public bool BecomeFirstResponderFromFramework()
+    {
+        _shouldNotifyFrameworkOnFirstResponderRestore = false;
+        return BecomeFirstResponder();
+    }
+
+    /// <summary>resignFirstResponderFromFramework.</summary>
+    public bool ResignFirstResponderFromFramework()
+    {
+        _shouldNotifyFrameworkOnFirstResponderRestore = false;
+        _isResigningFirstResponderFromFramework = true;
+        try
+        {
+            return ResignFirstResponder();
+        }
+        finally
+        {
+            _isResigningFirstResponderFromFramework = false;
+        }
+    }
+
+    // The framework declined the restored focus or failed to answer: the keyboard must not stay up without a client
+    // behind it, unless the view was given another client since.
+    private void HandleFirstResponderRestoreResult(bool accepted, int client)
+    {
+        if (!accepted && client == TextInputClient && IsFirstResponder)
+        {
+            ResignFirstResponderFromFramework();
+        }
     }
 
     public override bool CanPerform(Selector action, NSObject? withSender) =>
@@ -1010,7 +1072,10 @@ internal class IosTextInputView : UIView, IUITextInput, IUITextInputTraits
             _temporarilyDeletedComposedCharacter = null;
         }
 
-        int insertPosition = _selectedTextRange.Location;
+        // insertText finalizes the composing text: it replaces the whole marked range, not just the selection last
+        // reported within it (flutter/flutter#59541).
+        FlutterTextRange replacedRange = _markedTextRange ?? _selectedTextRange;
+        int insertPosition = replacedRange.Location;
         List<FlutterTextSelectionRect> copiedRects = new(SelectionRects.Count);
         foreach (FlutterTextSelectionRect rect in SelectionRects)
         {
@@ -1035,7 +1100,7 @@ internal class IosTextInputView : UIView, IUITextInput, IUITextInputTraits
 
         SelectionRects = copiedRects;
         _selectionAffinity = TextAffinityDownstream;
-        ReplaceText(_selectedTextRange, text);
+        ReplaceText(replacedRange, text);
     }
 
     [Export("deleteBackward")]
