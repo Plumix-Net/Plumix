@@ -10,6 +10,8 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 ## [Unreleased]
 - Fixed: the `Plumix.Browser` sample did not start on .NET 11; it now uses Avalonia 12.2.2 and needs `wasm-tools`.
 - Fixed: the `Plumix.Browser` sample drew its text in a monospace font; Roboto is its default, as on Flutter web.
+- Breaking: in a browser `PlatformDefaults.TargetPlatform` is the browser's OS, not `Fuchsia` (`_platform_web`).
+- New: `BrowserDetection.OperatingSystem`, `IsDesktop`, `IsMobile`; hosts report the navigator platform and touches.
 
 ## v3.47.0.5 (Plumix.Material 1.14.0, Plumix.Cupertino 1.1.8) — 2026-12-30
 - The ports follow `material_ui` 1.14.0 (was 1.11.1) and `cupertino_ui` 1.1.8 (was 1.1.7); Flutter stays at 3.47.0.

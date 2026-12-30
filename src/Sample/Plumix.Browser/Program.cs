@@ -43,7 +43,9 @@ internal sealed partial class Program
         using JSObject navigator = JSHost.GlobalThis.GetPropertyAsJSObject("navigator")!;
         BrowserDetection.Instance.ReportNavigator(
             navigator.GetPropertyAsString("vendor") ?? string.Empty,
-            navigator.GetPropertyAsString("userAgent") ?? string.Empty);
+            navigator.GetPropertyAsString("userAgent") ?? string.Empty,
+            navigator.GetPropertyAsString("platform") ?? string.Empty,
+            navigator.GetPropertyAsInt32("maxTouchPoints"));
     }
 
     public static AppBuilder BuildAvaloniaApp()

@@ -301,6 +301,7 @@ Flutter checkout used for validation: `flutter-src`
 | `animation/tween.dart` | `src/Plumix/Tween.cs` | `src/Plumix.Tests/Matrix4TweenTests.cs`<br>`src/Plumix.Tests/TweenDartParityTests.cs` | — |
 | `animation/tween_sequence.dart` | `src/Plumix/TweenSequence.cs` | — | — |
 | `foundation/_features.dart` | `src/Plumix/Foundation/Features.cs` | `src/Plumix.Tests/AccessibilityFeaturesDartParityTests.cs` | — |
+| `foundation/_platform_web.dart` | `src/Plumix/UI/TargetPlatform.cs` | — | — |
 | `foundation/assertions.dart` | `src/Plumix/Foundation/Assertions.cs` | `src/Plumix.Tests/AssertionsTests.cs` | — |
 | `foundation/basic_types.dart` | `src/Plumix/Foundation/Factory.cs` | — | — |
 | `foundation/binding.dart` | `src/Plumix/Foundation/Binding.cs` | `src/Plumix.Tests/BindingUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/FoundationBindingDartParityTests.cs`<br>`src/Plumix.Tests/GestureBindingParityTests.cs`<br>`src/Plumix.Tests/GestureBindingResampleEventOnWidgetUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/ImageCacheBindingUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/MultiViewBindingUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/PaintingBindingTests.cs`<br>`src/Plumix.Tests/RendererBindingDartParityTests.cs`<br>`src/Plumix.Tests/RendererBindingDebugTests.cs`<br>`src/Plumix.Tests/RendererBindingTests.cs`<br>`src/Plumix.Tests/SchedulerBindingTests.cs`<br>`src/Plumix.Tests/SemanticsBindingSetSemanticsTreeEnabledUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/SemanticsBindingUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/ServicesBindingUpstreamDartParityTests.cs`<br>`src/Plumix.Tests/WidgetsBindingBootstrapTests.cs`<br>`src/Plumix.Tests/WidgetsBindingDartParityTests.cs` | — |
@@ -853,8 +854,8 @@ Either C#-only infrastructure (fine — say so in a header comment) or an undocu
 
 ## Summary
 
-- Flutter files mapped: 642
-- C# files carrying a marker: 867
+- Flutter files mapped: 643
+- C# files carrying a marker: 868
 - C# files without a marker: 179
 - Markers not resolvable in the pinned checkout: 0
 - C# files with a qualified (non-strict) marker: 0

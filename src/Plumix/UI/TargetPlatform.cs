@@ -1,6 +1,9 @@
+using Plumix.UI;
+
 namespace Plumix;
 
 // Dart parity source: flutter/packages/flutter/lib/src/foundation/platform.dart
+// Dart parity source: flutter/packages/flutter/lib/src/foundation/_platform_web.dart
 public enum TargetPlatform
 {
     Android,
@@ -34,6 +37,10 @@ public static class PlatformDefaults
     /// </remarks>
     public static TargetPlatform? DebugDefaultTargetPlatform { get; set; }
 
+    /// <summary>
+    /// The platform the framework's defaults follow. In a browser it is the operating system the browser runs on
+    /// (<see cref="BrowserDetection.OperatingSystem"/>), with Android for an unknown one.
+    /// </summary>
     public static TargetPlatform TargetPlatform
     {
         get
@@ -46,6 +53,11 @@ public static class PlatformDefaults
             if (DebugDefaultTargetPlatform is TargetPlatform processDefault)
             {
                 return processDefault;
+            }
+
+            if (IsWeb)
+            {
+                return OperatingSystemToTargetPlatform(BrowserDetection.Instance.OperatingSystem);
             }
 
             if (OperatingSystem.IsIOS())
@@ -92,4 +104,15 @@ public static class PlatformDefaults
     }
 
     private static readonly AsyncLocal<bool?> DebugWebOverride = new();
+
+    private static TargetPlatform OperatingSystemToTargetPlatform(BrowserOperatingSystem os) => os switch
+    {
+        BrowserOperatingSystem.Android => TargetPlatform.Android,
+        BrowserOperatingSystem.IOS => TargetPlatform.IOS,
+        BrowserOperatingSystem.Linux => TargetPlatform.Linux,
+        BrowserOperatingSystem.MacOS => TargetPlatform.MacOS,
+        BrowserOperatingSystem.Windows => TargetPlatform.Windows,
+        // Resolve 'unknown' OS values to `android`.
+        _ => TargetPlatform.Android,
+    };
 }
