@@ -157,12 +157,14 @@ internal static class HostKeyEventMessage
         KeyModifiers keyModifiers,
         bool isDown)
     {
+        ReconcileModifiers(physicalKey, keyModifiers);
+
         // GTK reports the modifier state from before the event (X11 semantics) and lets
         // `GtkKeyHelper` merge the event's own key; every other embedder reports the state after it.
         HashSet<PhysicalKeyboardKey> modifiersBefore = [.. ModifiersDown];
         bool capsLockBefore = _capsLockOn;
         bool numLockBefore = _numLockOn;
-        UpdateModifierState(physicalKey, isDown, keyModifiers);
+        ApplyEventKey(physicalKey, isDown);
 
         string label = logicalKey.KeyLabel;
         string? printable = label.Length == 1 && !LogicalKeyboardKey.IsControlCharacter(label)
@@ -225,7 +227,7 @@ internal static class HostKeyEventMessage
         return message;
     }
 
-    private static void UpdateModifierState(PhysicalKeyboardKey physicalKey, bool isDown, KeyModifiers keyModifiers)
+    private static void ApplyEventKey(PhysicalKeyboardKey physicalKey, bool isDown)
     {
         if (SidedModifiers.ContainsKey(physicalKey))
         {
@@ -251,7 +253,10 @@ internal static class HostKeyEventMessage
         {
             _scrollLockOn = !_scrollLockOn;
         }
+    }
 
+    private static void ReconcileModifiers(PhysicalKeyboardKey physicalKey, KeyModifiers keyModifiers)
+    {
         // A modifier pressed or released while the window did not have focus never reached the
         // tracker; Avalonia's sideless flags tell it apart, so reconcile toward them (the left key
         // stands for a modifier whose side is unknown, as Flutter's `KeyboardSide.any` does).

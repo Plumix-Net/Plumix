@@ -264,6 +264,17 @@ public sealed class HostKeyEventMessageTests : IDisposable
         Assert.False(CapsLockOn(true, PhysicalKeyboardKey.KeyA, LogicalKeyboardKey.KeyA, "a"));
     }
 
+    [Theory]
+    [MemberData(nameof(Keymaps))]
+    public void AModifierChangedOutsideTheWindowCountsForTheNextKeyAtOnce(string keymap)
+    {
+        // Neither the modifier's press nor its release reaches the host, only Avalonia's flags.
+        Assert.True(DecodeKeyA(keymap, null, KeyModifiers.Control)
+            .Data.IsModifierPressed(ModifierKey.ControlModifier));
+        Assert.False(DecodeKeyA(keymap, "a", KeyModifiers.None)
+            .Data.IsModifierPressed(ModifierKey.ControlModifier));
+    }
+
     private static Dictionary<string, object?> Encode(
         string keymap,
         PhysicalKeyboardKey physical,

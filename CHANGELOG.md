@@ -13,6 +13,7 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 - Breaking: in a browser `PlatformDefaults.TargetPlatform` is the browser's OS, not `Fuchsia` (`_platform_web`).
 - New: `BrowserDetection.OperatingSystem`, `IsDesktop`, `IsMobile`; hosts report the navigator platform and touches.
 - Fixed: in a browser, text fields ignored editing and clipboard keys and typed the letters of shortcuts.
+- Fixed: on Linux, a modifier pressed or released outside the window was missed by the next key press.
 
 ## v3.47.0.5 (Plumix.Material 1.14.0, Plumix.Cupertino 1.1.8) — 2026-12-30
 - The ports follow `material_ui` 1.14.0 (was 1.11.1) and `cupertino_ui` 1.1.8 (was 1.1.7); Flutter stays at 3.47.0.
