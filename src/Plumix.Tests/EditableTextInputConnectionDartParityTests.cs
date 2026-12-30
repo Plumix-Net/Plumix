@@ -8,6 +8,10 @@ using Xunit;
 using AvaloniaInputElement = Avalonia.Input.InputElement;
 using AvaloniaTextInputEventArgs = Avalonia.Input.TextInputEventArgs;
 using AvaloniaTextSelection = Avalonia.Input.TextInput.TextSelection;
+using Key = Avalonia.Input.Key;
+using KeyEventArgs = Avalonia.Input.KeyEventArgs;
+using KeyModifiers = Avalonia.Input.KeyModifiers;
+using PhysicalKey = Avalonia.Input.PhysicalKey;
 using TextSelection = Plumix.Widgets.TextSelection;
 
 namespace Plumix.Tests;
@@ -34,6 +38,7 @@ public sealed class EditableTextInputConnectionDartParityTests : IDisposable
     public void Dispose()
     {
         PlatformDefaults.DebugTargetPlatformOverride = null;
+        PlatformDefaults.DebugIsWebOverride = null;
         Plumix.UI.TextInput.DebugReset();
         FocusManager.Instance.ResetForTests();
         _focusNode.Dispose();
@@ -503,6 +508,128 @@ public sealed class EditableTextInputConnectionDartParityTests : IDisposable
                 });
             }
         }
+    }
+
+    [Theory]
+    [InlineData(TargetPlatform.MacOS, KeyModifiers.Meta, KeyModifiers.Alt)]
+    [InlineData(TargetPlatform.IOS, KeyModifiers.Meta, KeyModifiers.Alt)]
+    [InlineData(TargetPlatform.Windows, KeyModifiers.Control, KeyModifiers.Control)]
+    [InlineData(TargetPlatform.Linux, KeyModifiers.Control, KeyModifiers.Control)]
+    [InlineData(TargetPlatform.Android, KeyModifiers.Control, KeyModifiers.Control)]
+    public void BrowserHostEditsTextWithTheOperatingSystemsKeys(
+        TargetPlatform platform, KeyModifiers command, KeyModifiers word)
+    {
+        PlatformDefaults.DebugIsWebOverride = true;
+        PlatformDefaults.DebugTargetPlatformOverride = platform;
+        WithFocusedBrowserField(host =>
+        {
+            Type(host, "one two");
+
+            Assert.True(PressInBrowser(host, Key.Left, PhysicalKey.ArrowLeft));
+            Assert.Equal(TextSelection.Collapsed(6), _controller.Selection);
+            Assert.True(PressInBrowser(host, Key.Left, PhysicalKey.ArrowLeft, word));
+            Assert.Equal(TextSelection.Collapsed(4), _controller.Selection);
+            Assert.True(PressInBrowser(host, Key.Right, PhysicalKey.ArrowRight, KeyModifiers.Shift));
+            Assert.Equal(new TextSelection(4, 5), _controller.Selection);
+
+            Assert.True(PressInBrowser(host, Key.Back, PhysicalKey.Backspace));
+            Assert.Equal("one wo", _controller.Text);
+            Assert.True(PressInBrowser(host, Key.Delete, PhysicalKey.Delete));
+            Assert.Equal("one o", _controller.Text);
+            Assert.True(PressInBrowser(host, Key.Back, PhysicalKey.Backspace, word));
+            Assert.Equal("o", _controller.Text);
+
+            Assert.True(PressInBrowser(host, Key.A, PhysicalKey.A, command, "a"));
+            Assert.Equal("o", _controller.Text);
+            Assert.Equal(new TextSelection(0, 1), _controller.Selection);
+        });
+    }
+
+    [Fact]
+    public void BrowserHostDoesNotTypeTheLetterOfAnUnhandledShortcut()
+    {
+        PlatformDefaults.DebugIsWebOverride = true;
+        PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Windows;
+        WithFocusedBrowserField(host =>
+        {
+            // Unhandled, so that the browser still runs its own shortcut.
+            Assert.False(PressInBrowser(host, Key.J, PhysicalKey.J, KeyModifiers.Control, "j"));
+            Assert.False(PressInBrowser(host, Key.J, PhysicalKey.J, KeyModifiers.Meta, "j"));
+            Assert.Equal(string.Empty, _controller.Text);
+
+            Assert.True(PressInBrowser(host, Key.J, PhysicalKey.J, keySymbol: "j"));
+            Assert.Equal("j", _controller.Text);
+
+            // AltGr is Control with Alt in a Windows browser.
+            Assert.True(PressInBrowser(
+                host, Key.Q, PhysicalKey.Q, KeyModifiers.Control | KeyModifiers.Alt, "@"));
+            Assert.Equal("j@", _controller.Text);
+        });
+    }
+
+    private void WithFocusedBrowserField(Action<WidgetHost> body)
+    {
+        var host = new WidgetHost();
+        try
+        {
+            host.RootWidget = new TestWidgetsApp(
+                home: new Align(
+                    alignment: Alignment.TopLeft,
+                    child: new SizedBox(width: 200, child: Field())));
+            host.PumpFrameForTests(new Size(300, 200));
+            _focusNode.RequestFocus();
+            EventLoop.FlushMicrotasks();
+            host.PumpFrameForTests(new Size(300, 200));
+            SchedulerBinding.PumpFrameForTests();
+            Assert.NotNull(RequestClient(host));
+            body(host);
+        }
+        finally
+        {
+            host.RootWidget = null;
+            SchedulerBinding.PumpFrameForTests();
+        }
+    }
+
+    private static bool Type(PlumixHost host, string text)
+    {
+        var args = new AvaloniaTextInputEventArgs
+        {
+            RoutedEvent = AvaloniaInputElement.TextInputEvent,
+            Text = text,
+        };
+        host.RaiseEvent(args);
+        return args.Handled;
+    }
+
+    /// <summary>
+    /// A key press as <c>Avalonia.Browser</c>'s <c>BrowserInputHandler.DispatchInput</c> raises it: an
+    /// unhandled key down with a one-character symbol is text input too, whatever its modifiers. Returns
+    /// whether the browser's own action for the key is suppressed.
+    /// </summary>
+    private static bool PressInBrowser(
+        WidgetHost host,
+        Key key,
+        PhysicalKey physicalKey,
+        KeyModifiers modifiers = KeyModifiers.None,
+        string? keySymbol = null)
+    {
+        KeyEventArgs Args(Avalonia.Interactivity.RoutedEvent routedEvent) => new()
+        {
+            RoutedEvent = routedEvent,
+            Key = key,
+            PhysicalKey = physicalKey,
+            KeyModifiers = modifiers,
+            KeySymbol = keySymbol,
+        };
+
+        // The caret moves over the laid-out text.
+        host.PumpFrameForTests(new Size(300, 200));
+        KeyEventArgs down = Args(AvaloniaInputElement.KeyDownEvent);
+        host.RaiseEvent(down);
+        bool handled = down.Handled || (keySymbol is { Length: 1 } && Type(host, keySymbol));
+        host.RaiseEvent(Args(AvaloniaInputElement.KeyUpEvent));
+        return handled;
     }
 
     private static TextInputMethodClient? RequestClient(PlumixHost host)

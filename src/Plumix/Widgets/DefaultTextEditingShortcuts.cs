@@ -23,8 +23,6 @@ public class DefaultTextEditingShortcuts : StatelessWidget
     private static IReadOnlyDictionary<ShortcutActivator, Intent>? _commonDisablingCache;
     private static IReadOnlyDictionary<ShortcutActivator, Intent>? _iOSDisablingCache;
     private static IReadOnlyDictionary<ShortcutActivator, Intent>? _macDisablingCache;
-    private static IReadOnlyDictionary<ShortcutActivator, Intent>? _webDisablingCache;
-    private static IReadOnlyDictionary<ShortcutActivator, Intent>? _webLinuxDisablingCache;
 
     public DefaultTextEditingShortcuts(Widget child, Key? key = null) : base(key)
     {
@@ -63,16 +61,19 @@ public class DefaultTextEditingShortcuts : StatelessWidget
     };
 
     /// <summary>
-    /// The map that hands key combinations back to the platform, or null when the platform handles
+    /// The map that hands key combinations back to the platform, or null when the framework handles
     /// every text-editing shortcut itself.
     /// </summary>
+    /// <remarks>
+    /// Null in a browser, where Dart hands almost every key to the hidden DOM input the web engine edits.
+    /// Plumix's browser host has no such DOM editing, so the framework runs the platform's own map
+    /// (<c>docs/ai/DIVERGENCES.md</c>).
+    /// </remarks>
     public static IReadOnlyDictionary<ShortcutActivator, Intent>? GetDisablingShortcut()
     {
         if (PlatformDefaults.IsWeb)
         {
-            return PlatformDefaults.TargetPlatform == TargetPlatform.Linux
-                ? WebLinuxDisablingTextShortcuts
-                : WebDisablingTextShortcuts;
+            return null;
         }
 
         return PlatformDefaults.TargetPlatform switch
@@ -114,12 +115,6 @@ public class DefaultTextEditingShortcuts : StatelessWidget
 
     private static IReadOnlyDictionary<ShortcutActivator, Intent> MacDisablingTextShortcuts =>
         _macDisablingCache ??= BuildMacDisablingTextShortcuts();
-
-    private static IReadOnlyDictionary<ShortcutActivator, Intent> WebDisablingTextShortcuts =>
-        _webDisablingCache ??= BuildWebDisablingTextShortcuts();
-
-    private static IReadOnlyDictionary<ShortcutActivator, Intent> WebLinuxDisablingTextShortcuts =>
-        _webLinuxDisablingCache ??= BuildWebLinuxDisablingTextShortcuts();
 
     private static SingleActivator Act(
         LogicalKeyboardKey trigger,
@@ -543,51 +538,6 @@ public class DefaultTextEditingShortcuts : StatelessWidget
         map[Act(LogicalKeyboardKey.Home, shift: true)] = DoNothing;
         map[Act(LogicalKeyboardKey.End, control: true)] = DoNothing;
         map[Act(LogicalKeyboardKey.Home, control: true)] = DoNothing;
-        return map;
-    }
-
-    private static Dictionary<ShortcutActivator, Intent> BuildWebDisablingTextShortcuts()
-    {
-        // Web handles its text selection natively, so none of these shortcuts run in Flutter.
-        var map = new Dictionary<ShortcutActivator, Intent>();
-        foreach (bool pressShift in (bool[])[true, false])
-        {
-            map[Act(LogicalKeyboardKey.Backspace, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Delete, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Backspace, alt: true, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Delete, alt: true, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Backspace, control: true, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Delete, control: true, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Backspace, meta: true, shift: pressShift)] = DoNothing;
-            map[Act(LogicalKeyboardKey.Delete, meta: true, shift: pressShift)] = DoNothing;
-        }
-
-        foreach ((ShortcutActivator activator, Intent _) in CommonDisablingTextShortcuts)
-        {
-            map[activator] = DoNothing;
-        }
-
-        foreach ((ShortcutActivator activator, Intent _) in ClipboardShortcuts)
-        {
-            map[activator] = DoNothing;
-        }
-
-        map[Act(LogicalKeyboardKey.KeyX, meta: true)] = DoNothing;
-        map[Act(LogicalKeyboardKey.KeyC, meta: true)] = DoNothing;
-        map[Act(LogicalKeyboardKey.KeyV, meta: true)] = DoNothing;
-        map[Act(LogicalKeyboardKey.KeyA, control: true)] = DoNothing;
-        map[Act(LogicalKeyboardKey.KeyA, meta: true)] = DoNothing;
-        return map;
-    }
-
-    private static Dictionary<ShortcutActivator, Intent> BuildWebLinuxDisablingTextShortcuts()
-    {
-        var map = new Dictionary<ShortcutActivator, Intent>(WebDisablingTextShortcuts);
-        foreach ((ShortcutActivator activator, Intent _) in LinuxNumpadShortcuts)
-        {
-            map[activator] = DoNothing;
-        }
-
         return map;
     }
 }

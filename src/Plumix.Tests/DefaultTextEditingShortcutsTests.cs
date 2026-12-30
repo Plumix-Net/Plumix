@@ -245,7 +245,7 @@ public sealed class DefaultTextEditingShortcutsTests : IDisposable
     }
 
     [Fact]
-    public void OnlyApplePlatformsAndTheWebDisableShortcuts()
+    public void OnlyApplePlatformsDisableShortcuts()
     {
         PlatformDefaults.DebugIsWebOverride = false;
         foreach (TargetPlatform platform in (TargetPlatform[])
@@ -257,21 +257,18 @@ public sealed class DefaultTextEditingShortcutsTests : IDisposable
 
         PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.MacOS;
         Assert.NotNull(DefaultTextEditingShortcuts.GetDisablingShortcut());
+    }
 
+    [Fact]
+    public void TheWebKeepsEveryShortcutInTheFramework()
+    {
+        // Diverges from Dart: no DOM input edits the text behind Plumix's browser host.
         PlatformDefaults.DebugIsWebOverride = true;
-        PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Android;
-        IReadOnlyDictionary<ShortcutActivator, Intent>? web = DefaultTextEditingShortcuts.GetDisablingShortcut();
-        Assert.NotNull(web);
-        Assert.IsType<DoNothingAndStopPropagationTextIntent>(Resolve(Key(LogicalKeyboardKey.ArrowLeft), web!));
-        Assert.IsType<DoNothingAndStopPropagationTextIntent>(
-            Resolve(Key(LogicalKeyboardKey.KeyC, control: true), web!));
-
-        // Web + Linux additionally hands every numpad activator back to the browser.
-        PlatformDefaults.DebugTargetPlatformOverride = TargetPlatform.Linux;
-        IReadOnlyDictionary<ShortcutActivator, Intent> webLinux =
-            DefaultTextEditingShortcuts.GetDisablingShortcut()!;
-        Assert.IsType<DoNothingAndStopPropagationTextIntent>(
-            Resolve(Key(LogicalKeyboardKey.Numpad4, numLockOn: false), webLinux));
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            PlatformDefaults.DebugTargetPlatformOverride = platform;
+            Assert.Null(DefaultTextEditingShortcuts.GetDisablingShortcut());
+        }
     }
 
     [Fact]

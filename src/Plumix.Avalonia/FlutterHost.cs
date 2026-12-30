@@ -76,6 +76,10 @@ public partial class PlumixHost : Control, ICustomHitTest
     private bool _isSubscribedToFeedback;
     private bool _isSubscribedToPlatformChannel;
     private bool _isAttachedToTextInputPlugin;
+
+    // In a browser Avalonia raises any unhandled one-character key press as text input, whatever its
+    // modifiers: the character of the last shortcut pressed, which `OnTextInput` must not type.
+    private string? _browserShortcutText;
     private bool _allowWindowClose;
     private bool _viewHasFocus;
     private ViewFocusDirection _requestedViewFocusDirection;
@@ -246,6 +250,7 @@ public partial class PlumixHost : Control, ICustomHitTest
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        _browserShortcutText = null;
 
         if (e.Handled)
         {
@@ -286,8 +291,22 @@ public partial class PlumixHost : Control, ICustomHitTest
         if (isBackKey && HandleBackKey())
         {
             e.Handled = true;
+            return;
+        }
+
+        if (PlatformDefaults.IsWeb && IsShortcut(e.KeyModifiers))
+        {
+            _browserShortcutText = e.KeySymbol;
         }
     }
+
+    /// <summary>
+    /// Whether the modifiers make a key press a shortcut rather than typed text. Control with Alt is how
+    /// Windows browsers report AltGr, which types characters.
+    /// </summary>
+    private static bool IsShortcut(KeyModifiers modifiers) =>
+        modifiers.HasFlag(KeyModifiers.Meta)
+        || (modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Alt));
 
     /// <summary>
     /// A back key (Escape, BrowserBack) as the engine's back button: a <c>popRoute</c> message (C#-only, see
@@ -332,6 +351,14 @@ public partial class PlumixHost : Control, ICustomHitTest
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
+
+        // Left unhandled, so that the browser still runs its own shortcut (Ctrl+R, Cmd+L).
+        string? shortcutText = _browserShortcutText;
+        _browserShortcutText = null;
+        if (shortcutText is not null && shortcutText == e.Text)
+        {
+            return;
+        }
 
         if (e.Handled || IsControlText(e.Text))
         {
