@@ -10,7 +10,7 @@ Use this block as the fastest machine-readable status summary.
 framework_plan_version: 2
 last_updated: 2026-12-30
 north_star: "Flutter-like widget/rendering framework in C# with thin hosts: Impeller on Android/iOS, Avalonia on desktop/browser."
-current_phase: "Port of Flutter 3.50.4 complete, release 3.50.4 / material 1.14.0.1 / cupertino 1.1.8.1 pending; next is host work (docs/ai/BACKLOG.md)."
+current_phase: "Stable release 3.50.4 / material 1.14.0.1 / cupertino 1.1.8.1; next is host work and the following upstream pin (docs/ai/BACKLOG.md)."
 latest_release: "3.47.0.5 / material 1.14.0 / cupertino 1.1.8 (2026-12-30); versions follow upstream (docs/VERSIONING.md)"
 flutter_pin: "3.50.4 (fd84ba6db81); material_ui 1.14.0; cupertino_ui 1.1.8 — see AGENTS.md"
 open_work: "docs/ai/BACKLOG.md (control-level and host-level gaps), docs/ai/DIVERGENCES.md"
