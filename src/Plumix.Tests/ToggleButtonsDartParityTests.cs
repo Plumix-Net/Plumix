@@ -11,7 +11,7 @@ using static Plumix.Tests.SemanticsMatchers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/toggle_buttons_test.dart (material_ui 1.11.1). The golden-file comparisons
+// Dart parity source: material_ui/test/toggle_buttons_test.dart (material_ui 1.14.0). The golden-file comparisons
 // are replaced by path checks.
 
 [Collection(SchedulerTestCollection.Name)]

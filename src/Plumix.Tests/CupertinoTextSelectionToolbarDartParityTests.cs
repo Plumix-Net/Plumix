@@ -10,7 +10,7 @@ namespace Plumix.Tests;
 
 // Dart parity source: cupertino_ui/test/text_selection_toolbar_test.dart, text_selection_toolbar_button_test.dart,
 // desktop_text_selection_toolbar_test.dart, desktop_text_selection_toolbar_button_test.dart,
-// spell_check_suggestions_toolbar_test.dart, adaptive_text_selection_toolbar_test.dart (cupertino_ui 1.1.7).
+// spell_check_suggestions_toolbar_test.dart, adaptive_text_selection_toolbar_test.dart (cupertino_ui 1.1.8).
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CupertinoTextSelectionToolbarDartParityTests : CupertinoDartTestBase
@@ -113,6 +113,74 @@ public sealed class CupertinoTextSelectionToolbarDartParityTests : CupertinoDart
         Expect(6, back: true, next: true);
         TapPageButton(BackButton);
         Expect(7, back: false, next: true);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/196649.
+    [Fact(DisplayName = "reports children on other pages as not painted")]
+    public void ReportsChildrenOnOtherPagesAsNotPainted()
+    {
+        PumpCentered(Toolbar(Boxes(8)));
+
+        static bool PaintedByToolbarItems(Element element)
+        {
+            RenderObject child = element.FindRenderObject()!;
+            RenderObject parent = child.Parent!;
+            while (parent is not RenderCupertinoTextSelectionToolbarItems)
+            {
+                child = parent;
+                parent = parent.Parent!;
+            }
+
+            return parent.PaintsChild(child);
+        }
+
+        Assert.Equal(
+            [.. Enumerable.Repeat(true, 7), false],
+            Find.ByType<TestBox>(skipOffstage: false).Evaluate(Tester).Select(PaintedByToolbarItems));
+    }
+
+    [Fact(DisplayName = "rapidly paginating while reverse animation is in progress does not throw")]
+    public void RapidlyPaginatingDoesNotThrow()
+    {
+        PumpCentered(Toolbar(Boxes(15)));
+        Finds.OneWidget(NextButton);
+
+        // Trigger next page twice while the 125ms reverse transition animation is in progress.
+        Tester.TapAt(Tester.GetCenter(NextButton));
+        Tester.Pump(TimeSpan.FromMilliseconds(20));
+        TapPageButton(NextButton);
+        Assert.Null(Tester.TakeException());
+        ExpectPageButtons(back: true, next: true);
+
+        // Trigger previous page twice while the reverse transition animation is in progress.
+        Tester.TapAt(Tester.GetCenter(BackButton));
+        Tester.Pump(TimeSpan.FromMilliseconds(20));
+        TapPageButton(BackButton);
+        Assert.Null(Tester.TakeException());
+        ExpectPageButtons(back: false, next: true);
+    }
+
+    [Fact(DisplayName = "paginating right as reverse transition completes does not leave toolbar invisible")]
+    public void PaginatingAsReverseTransitionCompletesDoesNotLeaveToolbarInvisible()
+    {
+        PumpCentered(Toolbar(Boxes(15)));
+        Tester.TapAt(Tester.GetCenter(NextButton));
+        Tester.Pump();
+        Tester.Pump(TimeSpan.FromMilliseconds(50));
+
+        TestGesture gesture = Tester.StartGesture(Tester.GetCenter(NextButton), PointerDeviceKind.Touch);
+        Tester.Pump(TimeSpan.FromMilliseconds(25));
+        gesture.MoveBy(new Offset(-50.0, 0.0), timeStamp: TimeSpan.FromMilliseconds(25));
+        Tester.Pump(TimeSpan.FromMilliseconds(51));
+        gesture.MoveBy(new Offset(-50.0, 0.0), timeStamp: TimeSpan.FromMilliseconds(60));
+        gesture.Up(timeStamp: TimeSpan.FromMilliseconds(76));
+        Tester.PumpAndSettle();
+
+        FadeTransition fade = Tester.Widget<FadeTransition>(Find.Ancestor(
+            of: Find.ByType<AnimatedSize>(),
+            matching: Find.ByType<FadeTransition>()));
+        Assert.Equal(1.0, fade.Opacity.Value);
+        ExpectPageButtons(back: true, next: false);
     }
 
     [Fact(DisplayName = "does not paginate if children fit with zero margin")]

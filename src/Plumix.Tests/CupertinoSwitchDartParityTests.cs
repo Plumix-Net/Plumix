@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/switch_test.dart (cupertino_ui 1.1.7): gestures, haptics, paint and semantic
+// Dart parity source: cupertino_ui/test/switch_test.dart (cupertino_ui 1.1.8): gestures, haptics, paint and semantic
 // events; construction, theme colors and composition are in CupertinoSwitchTests.
 
 [Collection(SchedulerTestCollection.Name)]

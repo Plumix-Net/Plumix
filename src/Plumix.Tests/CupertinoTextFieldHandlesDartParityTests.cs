@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/text_field_test.dart (cupertino_ui 1.1.7), its selection handle, toolbar,
+// Dart parity source: cupertino_ui/test/text_field_test.dart (cupertino_ui 1.1.8), its selection handle, toolbar,
 // right click, magnifier, spell check and floating cursor tests.
 
 [Collection(SchedulerTestCollection.Name)]

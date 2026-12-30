@@ -7,7 +7,8 @@ namespace Plumix.Material;
 // Dart parity source: material_ui/lib/src/text_theme.dart
 
 /// <summary>
-/// Material Design text theme: the fifteen text styles of the type scale. A style that is null is not set: it is
+/// Material Design text theme: the fifteen text styles of the type scale and their Material 3 Expressive emphasized
+/// versions, which only <see cref="Typography.Material2025"/> provides. A style that is null is not set: it is
 /// left out of <see cref="Merge"/>, <see cref="Apply"/> and the theme it is given to falls back to its default.
 /// </summary>
 public record TextTheme : IDiagnosticable
@@ -27,7 +28,22 @@ public record TextTheme : IDiagnosticable
         TextStyle? bodySmall = null,
         TextStyle? labelLarge = null,
         TextStyle? labelMedium = null,
-        TextStyle? labelSmall = null)
+        TextStyle? labelSmall = null,
+        TextStyle? displayLargeEmphasized = null,
+        TextStyle? displayMediumEmphasized = null,
+        TextStyle? displaySmallEmphasized = null,
+        TextStyle? headlineLargeEmphasized = null,
+        TextStyle? headlineMediumEmphasized = null,
+        TextStyle? headlineSmallEmphasized = null,
+        TextStyle? titleLargeEmphasized = null,
+        TextStyle? titleMediumEmphasized = null,
+        TextStyle? titleSmallEmphasized = null,
+        TextStyle? bodyLargeEmphasized = null,
+        TextStyle? bodyMediumEmphasized = null,
+        TextStyle? bodySmallEmphasized = null,
+        TextStyle? labelLargeEmphasized = null,
+        TextStyle? labelMediumEmphasized = null,
+        TextStyle? labelSmallEmphasized = null)
     {
         DisplayLarge = displayLarge;
         DisplayMedium = displayMedium;
@@ -44,6 +60,21 @@ public record TextTheme : IDiagnosticable
         LabelLarge = labelLarge;
         LabelMedium = labelMedium;
         LabelSmall = labelSmall;
+        DisplayLargeEmphasized = displayLargeEmphasized;
+        DisplayMediumEmphasized = displayMediumEmphasized;
+        DisplaySmallEmphasized = displaySmallEmphasized;
+        HeadlineLargeEmphasized = headlineLargeEmphasized;
+        HeadlineMediumEmphasized = headlineMediumEmphasized;
+        HeadlineSmallEmphasized = headlineSmallEmphasized;
+        TitleLargeEmphasized = titleLargeEmphasized;
+        TitleMediumEmphasized = titleMediumEmphasized;
+        TitleSmallEmphasized = titleSmallEmphasized;
+        BodyLargeEmphasized = bodyLargeEmphasized;
+        BodyMediumEmphasized = bodyMediumEmphasized;
+        BodySmallEmphasized = bodySmallEmphasized;
+        LabelLargeEmphasized = labelLargeEmphasized;
+        LabelMediumEmphasized = labelMediumEmphasized;
+        LabelSmallEmphasized = labelSmallEmphasized;
     }
 
     public TextStyle? DisplayLarge { get; init; }
@@ -76,6 +107,51 @@ public record TextTheme : IDiagnosticable
 
     public TextStyle? LabelSmall { get; init; }
 
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="DisplayLarge"/>.</summary>
+    public TextStyle? DisplayLargeEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="DisplayMedium"/>.</summary>
+    public TextStyle? DisplayMediumEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="DisplaySmall"/>.</summary>
+    public TextStyle? DisplaySmallEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="HeadlineLarge"/>.</summary>
+    public TextStyle? HeadlineLargeEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="HeadlineMedium"/>.</summary>
+    public TextStyle? HeadlineMediumEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="HeadlineSmall"/>.</summary>
+    public TextStyle? HeadlineSmallEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="TitleLarge"/>.</summary>
+    public TextStyle? TitleLargeEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="TitleMedium"/>.</summary>
+    public TextStyle? TitleMediumEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="TitleSmall"/>.</summary>
+    public TextStyle? TitleSmallEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="BodyLarge"/>.</summary>
+    public TextStyle? BodyLargeEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="BodyMedium"/>.</summary>
+    public TextStyle? BodyMediumEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="BodySmall"/>.</summary>
+    public TextStyle? BodySmallEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="LabelLarge"/>.</summary>
+    public TextStyle? LabelLargeEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="LabelMedium"/>.</summary>
+    public TextStyle? LabelMediumEmphasized { get; init; }
+
+    /// <summary>The Material 3 Expressive emphasized version of <see cref="LabelSmall"/>.</summary>
+    public TextStyle? LabelSmallEmphasized { get; init; }
+
     public TextTheme CopyWith(
         TextStyle? displayLarge = null,
         TextStyle? displayMedium = null,
@@ -91,7 +167,22 @@ public record TextTheme : IDiagnosticable
         TextStyle? bodySmall = null,
         TextStyle? labelLarge = null,
         TextStyle? labelMedium = null,
-        TextStyle? labelSmall = null)
+        TextStyle? labelSmall = null,
+        TextStyle? displayLargeEmphasized = null,
+        TextStyle? displayMediumEmphasized = null,
+        TextStyle? displaySmallEmphasized = null,
+        TextStyle? headlineLargeEmphasized = null,
+        TextStyle? headlineMediumEmphasized = null,
+        TextStyle? headlineSmallEmphasized = null,
+        TextStyle? titleLargeEmphasized = null,
+        TextStyle? titleMediumEmphasized = null,
+        TextStyle? titleSmallEmphasized = null,
+        TextStyle? bodyLargeEmphasized = null,
+        TextStyle? bodyMediumEmphasized = null,
+        TextStyle? bodySmallEmphasized = null,
+        TextStyle? labelLargeEmphasized = null,
+        TextStyle? labelMediumEmphasized = null,
+        TextStyle? labelSmallEmphasized = null)
     {
         return new TextTheme(
             displayLarge: displayLarge ?? DisplayLarge,
@@ -108,7 +199,22 @@ public record TextTheme : IDiagnosticable
             bodySmall: bodySmall ?? BodySmall,
             labelLarge: labelLarge ?? LabelLarge,
             labelMedium: labelMedium ?? LabelMedium,
-            labelSmall: labelSmall ?? LabelSmall);
+            labelSmall: labelSmall ?? LabelSmall,
+            displayLargeEmphasized: displayLargeEmphasized ?? DisplayLargeEmphasized,
+            displayMediumEmphasized: displayMediumEmphasized ?? DisplayMediumEmphasized,
+            displaySmallEmphasized: displaySmallEmphasized ?? DisplaySmallEmphasized,
+            headlineLargeEmphasized: headlineLargeEmphasized ?? HeadlineLargeEmphasized,
+            headlineMediumEmphasized: headlineMediumEmphasized ?? HeadlineMediumEmphasized,
+            headlineSmallEmphasized: headlineSmallEmphasized ?? HeadlineSmallEmphasized,
+            titleLargeEmphasized: titleLargeEmphasized ?? TitleLargeEmphasized,
+            titleMediumEmphasized: titleMediumEmphasized ?? TitleMediumEmphasized,
+            titleSmallEmphasized: titleSmallEmphasized ?? TitleSmallEmphasized,
+            bodyLargeEmphasized: bodyLargeEmphasized ?? BodyLargeEmphasized,
+            bodyMediumEmphasized: bodyMediumEmphasized ?? BodyMediumEmphasized,
+            bodySmallEmphasized: bodySmallEmphasized ?? BodySmallEmphasized,
+            labelLargeEmphasized: labelLargeEmphasized ?? LabelLargeEmphasized,
+            labelMediumEmphasized: labelMediumEmphasized ?? LabelMediumEmphasized,
+            labelSmallEmphasized: labelSmallEmphasized ?? LabelSmallEmphasized);
     }
 
     public TextTheme Merge(TextTheme? other)
@@ -136,7 +242,22 @@ public record TextTheme : IDiagnosticable
             bodySmall: MergeStyles(BodySmall, other.BodySmall),
             labelLarge: MergeStyles(LabelLarge, other.LabelLarge),
             labelMedium: MergeStyles(LabelMedium, other.LabelMedium),
-            labelSmall: MergeStyles(LabelSmall, other.LabelSmall));
+            labelSmall: MergeStyles(LabelSmall, other.LabelSmall),
+            displayLargeEmphasized: MergeStyles(DisplayLargeEmphasized, other.DisplayLargeEmphasized),
+            displayMediumEmphasized: MergeStyles(DisplayMediumEmphasized, other.DisplayMediumEmphasized),
+            displaySmallEmphasized: MergeStyles(DisplaySmallEmphasized, other.DisplaySmallEmphasized),
+            headlineLargeEmphasized: MergeStyles(HeadlineLargeEmphasized, other.HeadlineLargeEmphasized),
+            headlineMediumEmphasized: MergeStyles(HeadlineMediumEmphasized, other.HeadlineMediumEmphasized),
+            headlineSmallEmphasized: MergeStyles(HeadlineSmallEmphasized, other.HeadlineSmallEmphasized),
+            titleLargeEmphasized: MergeStyles(TitleLargeEmphasized, other.TitleLargeEmphasized),
+            titleMediumEmphasized: MergeStyles(TitleMediumEmphasized, other.TitleMediumEmphasized),
+            titleSmallEmphasized: MergeStyles(TitleSmallEmphasized, other.TitleSmallEmphasized),
+            bodyLargeEmphasized: MergeStyles(BodyLargeEmphasized, other.BodyLargeEmphasized),
+            bodyMediumEmphasized: MergeStyles(BodyMediumEmphasized, other.BodyMediumEmphasized),
+            bodySmallEmphasized: MergeStyles(BodySmallEmphasized, other.BodySmallEmphasized),
+            labelLargeEmphasized: MergeStyles(LabelLargeEmphasized, other.LabelLargeEmphasized),
+            labelMediumEmphasized: MergeStyles(LabelMediumEmphasized, other.LabelMediumEmphasized),
+            labelSmallEmphasized: MergeStyles(LabelSmallEmphasized, other.LabelSmallEmphasized));
     }
 
     public TextTheme Apply(
@@ -193,7 +314,22 @@ public record TextTheme : IDiagnosticable
             bodySmall: ApplyTo(BodySmall, displayColor),
             labelLarge: ApplyTo(LabelLarge, bodyColor),
             labelMedium: ApplyTo(LabelMedium, bodyColor),
-            labelSmall: ApplyTo(LabelSmall, bodyColor));
+            labelSmall: ApplyTo(LabelSmall, bodyColor),
+            displayLargeEmphasized: ApplyTo(DisplayLargeEmphasized, displayColor),
+            displayMediumEmphasized: ApplyTo(DisplayMediumEmphasized, displayColor),
+            displaySmallEmphasized: ApplyTo(DisplaySmallEmphasized, displayColor),
+            headlineLargeEmphasized: ApplyTo(HeadlineLargeEmphasized, displayColor),
+            headlineMediumEmphasized: ApplyTo(HeadlineMediumEmphasized, displayColor),
+            headlineSmallEmphasized: ApplyTo(HeadlineSmallEmphasized, bodyColor),
+            titleLargeEmphasized: ApplyTo(TitleLargeEmphasized, bodyColor),
+            titleMediumEmphasized: ApplyTo(TitleMediumEmphasized, bodyColor),
+            titleSmallEmphasized: ApplyTo(TitleSmallEmphasized, bodyColor),
+            bodyLargeEmphasized: ApplyTo(BodyLargeEmphasized, bodyColor),
+            bodyMediumEmphasized: ApplyTo(BodyMediumEmphasized, bodyColor),
+            bodySmallEmphasized: ApplyTo(BodySmallEmphasized, displayColor),
+            labelLargeEmphasized: ApplyTo(LabelLargeEmphasized, bodyColor),
+            labelMediumEmphasized: ApplyTo(LabelMediumEmphasized, bodyColor),
+            labelSmallEmphasized: ApplyTo(LabelSmallEmphasized, bodyColor));
     }
 
     public static TextTheme Lerp(TextTheme? a, TextTheme? b, double t)
@@ -218,7 +354,22 @@ public record TextTheme : IDiagnosticable
             bodySmall: TextStyle.Lerp(a?.BodySmall, b?.BodySmall, t),
             labelLarge: TextStyle.Lerp(a?.LabelLarge, b?.LabelLarge, t),
             labelMedium: TextStyle.Lerp(a?.LabelMedium, b?.LabelMedium, t),
-            labelSmall: TextStyle.Lerp(a?.LabelSmall, b?.LabelSmall, t));
+            labelSmall: TextStyle.Lerp(a?.LabelSmall, b?.LabelSmall, t),
+            displayLargeEmphasized: TextStyle.Lerp(a?.DisplayLargeEmphasized, b?.DisplayLargeEmphasized, t),
+            displayMediumEmphasized: TextStyle.Lerp(a?.DisplayMediumEmphasized, b?.DisplayMediumEmphasized, t),
+            displaySmallEmphasized: TextStyle.Lerp(a?.DisplaySmallEmphasized, b?.DisplaySmallEmphasized, t),
+            headlineLargeEmphasized: TextStyle.Lerp(a?.HeadlineLargeEmphasized, b?.HeadlineLargeEmphasized, t),
+            headlineMediumEmphasized: TextStyle.Lerp(a?.HeadlineMediumEmphasized, b?.HeadlineMediumEmphasized, t),
+            headlineSmallEmphasized: TextStyle.Lerp(a?.HeadlineSmallEmphasized, b?.HeadlineSmallEmphasized, t),
+            titleLargeEmphasized: TextStyle.Lerp(a?.TitleLargeEmphasized, b?.TitleLargeEmphasized, t),
+            titleMediumEmphasized: TextStyle.Lerp(a?.TitleMediumEmphasized, b?.TitleMediumEmphasized, t),
+            titleSmallEmphasized: TextStyle.Lerp(a?.TitleSmallEmphasized, b?.TitleSmallEmphasized, t),
+            bodyLargeEmphasized: TextStyle.Lerp(a?.BodyLargeEmphasized, b?.BodyLargeEmphasized, t),
+            bodyMediumEmphasized: TextStyle.Lerp(a?.BodyMediumEmphasized, b?.BodyMediumEmphasized, t),
+            bodySmallEmphasized: TextStyle.Lerp(a?.BodySmallEmphasized, b?.BodySmallEmphasized, t),
+            labelLargeEmphasized: TextStyle.Lerp(a?.LabelLargeEmphasized, b?.LabelLargeEmphasized, t),
+            labelMediumEmphasized: TextStyle.Lerp(a?.LabelMediumEmphasized, b?.LabelMediumEmphasized, t),
+            labelSmallEmphasized: TextStyle.Lerp(a?.LabelSmallEmphasized, b?.LabelSmallEmphasized, t));
     }
 
     public static TextTheme Of(BuildContext context) => Theme.Of(context).TextTheme;
@@ -264,5 +415,20 @@ public record TextTheme : IDiagnosticable
         Add("labelLarge", LabelLarge, defaultTheme.LabelLarge);
         Add("labelMedium", LabelMedium, defaultTheme.LabelMedium);
         Add("labelSmall", LabelSmall, defaultTheme.LabelSmall);
+        Add("displayLargeEmphasized", DisplayLargeEmphasized, defaultTheme.DisplayLargeEmphasized);
+        Add("displayMediumEmphasized", DisplayMediumEmphasized, defaultTheme.DisplayMediumEmphasized);
+        Add("displaySmallEmphasized", DisplaySmallEmphasized, defaultTheme.DisplaySmallEmphasized);
+        Add("headlineLargeEmphasized", HeadlineLargeEmphasized, defaultTheme.HeadlineLargeEmphasized);
+        Add("headlineMediumEmphasized", HeadlineMediumEmphasized, defaultTheme.HeadlineMediumEmphasized);
+        Add("headlineSmallEmphasized", HeadlineSmallEmphasized, defaultTheme.HeadlineSmallEmphasized);
+        Add("titleLargeEmphasized", TitleLargeEmphasized, defaultTheme.TitleLargeEmphasized);
+        Add("titleMediumEmphasized", TitleMediumEmphasized, defaultTheme.TitleMediumEmphasized);
+        Add("titleSmallEmphasized", TitleSmallEmphasized, defaultTheme.TitleSmallEmphasized);
+        Add("bodyLargeEmphasized", BodyLargeEmphasized, defaultTheme.BodyLargeEmphasized);
+        Add("bodyMediumEmphasized", BodyMediumEmphasized, defaultTheme.BodyMediumEmphasized);
+        Add("bodySmallEmphasized", BodySmallEmphasized, defaultTheme.BodySmallEmphasized);
+        Add("labelLargeEmphasized", LabelLargeEmphasized, defaultTheme.LabelLargeEmphasized);
+        Add("labelMediumEmphasized", LabelMediumEmphasized, defaultTheme.LabelMediumEmphasized);
+        Add("labelSmallEmphasized", LabelSmallEmphasized, defaultTheme.LabelSmallEmphasized);
     }
 }

@@ -140,7 +140,9 @@ public class TextButton : ButtonStyleButton
         AlignmentGeometry? alignment = null,
         InteractiveInkFeatureFactory? splashFactory = null,
         ButtonLayerBuilder? backgroundBuilder = null,
-        ButtonLayerBuilder? foregroundBuilder = null)
+        ButtonLayerBuilder? foregroundBuilder = null,
+        ButtonSizeVariant? sizeVariant = null,
+        ButtonShapeVariant? shapeVariant = null)
     {
         return new ButtonStyle(
             TextStyle: AllOrNull(textStyle),
@@ -167,7 +169,9 @@ public class TextButton : ButtonStyleButton
             Alignment: alignment,
             SplashFactory: splashFactory,
             BackgroundBuilder: backgroundBuilder,
-            ForegroundBuilder: foregroundBuilder);
+            ForegroundBuilder: foregroundBuilder,
+            SizeVariant: sizeVariant,
+            ShapeVariant: shapeVariant);
     }
 
     protected internal override ButtonStyle? ThemeStyleOf(BuildContext context)
@@ -179,6 +183,15 @@ public class TextButton : ButtonStyleButton
     {
         ThemeData theme = Theme.Of(context);
         ColorScheme colors = theme.ColorScheme;
+        // The Material 3 Expressive defaults use the same padding with or without an icon.
+        if (theme.UseMaterial3 && TextButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive)
+        {
+            ButtonStyle? themeStyle = TextButtonTheme.Of(context).Style;
+            ButtonSizeVariant? sizeVariant = Style?.SizeVariant ?? themeStyle?.SizeVariant;
+            ButtonShapeVariant? shapeVariant = Style?.ShapeVariant ?? themeStyle?.ShapeVariant;
+            return TextButtonDefaultsM3E.Create(theme, sizeVariant, shapeVariant);
+        }
+
         ButtonStyle buttonStyle = theme.UseMaterial3
             ? TextButtonDefaultsM3(context, theme, colors)
             : StyleFrom(
@@ -287,10 +300,23 @@ internal sealed class TextButtonWithIconChild : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
+        ButtonStyle? themeStyle = TextButtonTheme.Of(context).Style;
+        bool useExpressive = Theme.Of(context).UseMaterial3
+                             && TextButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive;
+        double? spacing = useExpressive
+            ? ButtonDefaultsM3E.IconLabelSpace(
+                ButtonStyle?.SizeVariant ?? themeStyle?.SizeVariant ?? ButtonSizeVariant.Small)
+            : null;
         IconAlignment effectiveIconAlignment = IconAlignment
-                                               ?? TextButtonTheme.Of(context).Style?.IconAlignment
+                                               ?? themeStyle?.IconAlignment
                                                ?? ButtonStyle?.IconAlignment
                                                ?? ButtonStyleButton.DefaultIconAlignment;
-        return ButtonStyleButton.BuildIconChild(context, ButtonStyle, Icon, Label, effectiveIconAlignment);
+        return ButtonStyleButton.BuildIconChild(
+            context,
+            ButtonStyle,
+            Icon,
+            Label,
+            effectiveIconAlignment,
+            spacing);
     }
 }

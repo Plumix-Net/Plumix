@@ -283,6 +283,8 @@ public sealed record ButtonThemeData : IDiagnosticable
         var defaultTheme = new ButtonThemeData();
         properties.Add(new EnumProperty<ButtonTextTheme>(
             "textTheme", TextTheme, defaultValue: defaultTheme.TextTheme));
+        properties.Add(new EnumProperty<ButtonBarLayoutBehavior>(
+            "layoutBehavior", LayoutBehavior, defaultValue: defaultTheme.LayoutBehavior));
         properties.Add(new DoubleProperty("minWidth", MinWidth, defaultValue: defaultTheme.MinWidth));
         properties.Add(new DoubleProperty("height", Height, defaultValue: defaultTheme.Height));
         properties.Add(new DiagnosticsProperty<EdgeInsetsGeometry?>(

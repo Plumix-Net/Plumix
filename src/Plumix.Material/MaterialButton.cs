@@ -374,10 +374,8 @@ public class RawMaterialButton : StatefulWidget
             RawMaterialButton widget = CurrentWidget;
             ThemeData theme = Theme.Of(context);
 
-            // `WidgetStateProperty.resolveAs` is a no-op for these two in C#: neither `Color` nor
-            // `ShapeBorder` can subclass `WidgetStateProperty` (`docs/ai/DIVERGENCES.md`).
-            Color? effectiveTextColor = widget.TextStyle?.Color;
-            ShapeBorder effectiveShape = widget.Shape;
+            Color? effectiveTextColor = WidgetStateProperty<Color?>.ResolveAs(widget.TextStyle?.Color, MaterialStates);
+            ShapeBorder effectiveShape = WidgetStateProperty<ShapeBorder?>.ResolveAs(widget.Shape, MaterialStates)!;
             Offset densityAdjustment = widget.VisualDensity.BaseSizeAdjustment;
             BoxConstraints effectiveConstraints = widget.VisualDensity.EffectiveConstraints(widget.Constraints);
             MouseCursor effectiveMouseCursor = ResolveMouseCursor(widget.MouseCursor);

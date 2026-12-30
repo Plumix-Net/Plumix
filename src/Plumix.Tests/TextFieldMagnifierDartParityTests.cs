@@ -15,7 +15,7 @@ using MaterialWidget = Plumix.Material.Material;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/text_field_test.dart
+// Dart parity source: material_ui/test/text_field_test.dart (material_ui 1.14.0)
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TextFieldMagnifierDartParityTests : TextFieldDartTestBase
 {
@@ -150,6 +150,68 @@ public sealed class TextFieldMagnifierDartParityTests : TextFieldDartTestBase
         tester.Pump();
 
         Finds.Nothing(Find.ByKey(fakeMagnifier.Key!));
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/159230.
+    [Fact(DisplayName =
+        "magnifier Magnifier hides when dragging far past the end of the text and reappears on return")]
+    public void MagnifierHidesWhenDraggingFarPastTheEndOfTheTextAndReappearsOnReturn()
+    {
+        SetPlatform(TargetPlatform.Android);
+        FrameworkDartTester tester = Tester;
+        TextEditingController controller = NewTextEditingController();
+        tester.PumpWidget(new MaterialApp(home: new MaterialWidget(child: new Center(child: new TextField(
+            dragStartBehavior: DragStartBehavior.Down,
+            controller: controller)))));
+
+        const string testValue = "abc def ghi";
+        tester.EnterText(Find.ByType<TextField>(), testValue);
+        SkipPastScrollingAnimation(tester);
+
+        // Tap at the end of the text to focus the field and place the cursor.
+        tester.TapAt(TextOffsetToPosition(tester, testValue.Length));
+        tester.PumpAndSettle(GestureConstants.DoubleTapTimeout);
+        Assert.True(controller.Selection.IsCollapsed);
+        Assert.Equal(testValue.Length, controller.Selection.BaseOffset);
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        // Drag along the text to show the magnifier.
+        TestGesture gesture = tester.StartGesture(TextOffsetToPosition(tester, 0), kind: PointerDeviceKind.Touch);
+        tester.Pump();
+        gesture.MoveTo(TextOffsetToPosition(tester, 5));
+        tester.Pump();
+        Assert.True(controller.Selection.IsCollapsed);
+        Assert.Equal(5, controller.Selection.BaseOffset);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        EditableText.EditableTextState state = tester.State<EditableText.EditableTextState>(
+            Find.ByType<EditableText>());
+        Assert.True(state.SelectionOverlay!.MagnifierIsVisible);
+
+        // Drag inside the field, but far past the end of the text. The magnifier
+        // should hide.
+        Offset endOfText = TextOffsetToPosition(tester, testValue.Length);
+        Rect fieldRect = tester.GetRect(Find.ByType<EditableText>());
+        Assert.True(fieldRect.Right - endOfText.Dx > 200);
+        gesture.MoveTo(new Offset(endOfText.Dx + 200, endOfText.Dy));
+        tester.Pump();
+        Assert.True(controller.Selection.IsCollapsed);
+        Assert.Equal(testValue.Length, controller.Selection.BaseOffset);
+        Finds.OneWidget(Find.ByType<TextMagnifier>());
+        Finds.Nothing(Find.ByType<Magnifier>());
+        Assert.False(state.SelectionOverlay!.MagnifierIsVisible);
+        Assert.True(state.SelectionOverlay!.MagnifierExists);
+
+        // Drag back onto the text. The magnifier should reappear.
+        gesture.MoveTo(TextOffsetToPosition(tester, 5));
+        tester.Pump();
+        Assert.True(controller.Selection.IsCollapsed);
+        Assert.Equal(5, controller.Selection.BaseOffset);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        Assert.True(state.SelectionOverlay!.MagnifierIsVisible);
+
+        gesture.Up();
+        tester.Pump();
+        Finds.Nothing(Find.ByType<TextMagnifier>());
     }
 
     [Theory(DisplayName = "magnifier Can drag to show, unshow, and update magnifier")]

@@ -10,7 +10,7 @@ using static Plumix.Tests.SemanticsMatchers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/progress_indicator_test.dart (material_ui 1.11.1). The golden-file tests
+// Dart parity source: material_ui/test/progress_indicator_test.dart (material_ui 1.14.0). The golden-file tests
 // are not ported; the 2024 track-gap ones are covered by the arc and rrect geometry checks here.
 
 [Collection(SchedulerTestCollection.Name)]

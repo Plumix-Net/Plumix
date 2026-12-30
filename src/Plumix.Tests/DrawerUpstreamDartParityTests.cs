@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/drawer_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/drawer_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DrawerUpstreamDartParityTests : UpstreamDartTestBase
@@ -549,14 +549,17 @@ public sealed class DrawerUpstreamDartParityTests : UpstreamDartTestBase
 
             // Test label semantics.
             Finder drawerLabelFinder = Find.BySemanticsLabel(localizations.DrawerLabel);
-            if (PlatformDefaults.TargetPlatform == TargetPlatform.IOS
-                || PlatformDefaults.TargetPlatform == TargetPlatform.MacOS)
+            if (!PlatformDefaults.IsWeb
+                && (PlatformDefaults.TargetPlatform == TargetPlatform.IOS
+                    || PlatformDefaults.TargetPlatform == TargetPlatform.MacOS))
             {
-                Finds.Nothing(drawerLabelFinder); // Apple platforms don't show drawer label.
+                Finds.Nothing(drawerLabelFinder); // Native Apple platforms don't show drawer label.
             }
             else
             {
-                Finds.OneWidget(drawerLabelFinder); // Non-Apple platforms show drawer label.
+                // Non-Apple platforms and the web show drawer label, which the web
+                // uses as the drawer's accessible name.
+                Finds.OneWidget(drawerLabelFinder);
             }
 
             // Test barrier semantics.
@@ -584,6 +587,179 @@ public sealed class DrawerUpstreamDartParityTests : UpstreamDartTestBase
 
         // Test with theme.platform = iOS on different real platforms.
         PumpDrawerWithTheme(TargetPlatform.IOS);
+    }
+
+    private static Color OpenedScrimColor(
+        FrameworkDartTester tester,
+        ThemeData? theme = null,
+        Color? drawerScrimColor = null)
+    {
+        var scaffoldKey = new LabeledGlobalKey<ScaffoldState>(null);
+        tester.PumpWidget(new MaterialApp(
+            theme: theme,
+            home: new Scaffold(
+                key: scaffoldKey,
+                drawerScrimColor: drawerScrimColor,
+                drawer: new Drawer(child: SizedBox.Expand()))));
+        scaffoldKey.CurrentState!.OpenDrawer();
+        tester.PumpAndSettle();
+
+        Widget scrim = tester.Widget<Semantics>(Find.Descendant(
+            of: Find.ByType<DrawerController>(),
+            matching: Find.ByWidgetPredicate(widget => widget is Semantics { Properties.Label: "Dismiss" })))
+            .Child!;
+        return Assert.IsType<ColoredBox>(scrim).Color;
+    }
+
+    private static ThemeData ScrimTheme(Color scrim, Color? themeScrimColor = null, bool useMaterial3 = true) => new(
+        useMaterial3: useMaterial3,
+        colorScheme: ColorScheme.FromSeed(seedColor: MaterialColors.DeepPurple, scrim: scrim),
+        drawerTheme: new DrawerThemeData(ScrimColor: themeScrimColor));
+
+    [Fact(DisplayName = "Scaffold drawerScrimColor")]
+    public void ScaffoldDrawerScrimColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var specific = new Color(0xFF323232);
+        AssertSameColor(new ThemeData().ColorScheme.Scrim.WithValues(alpha: 0.32), OpenedScrimColor(tester));
+        AssertSameColor(specific, OpenedScrimColor(tester, drawerScrimColor: specific));
+    }
+
+    [Fact(DisplayName = "Drawer scrim uses ColorScheme.scrim")]
+    public void DrawerScrimUsesColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color scrim = MaterialColors.Red;
+        AssertSameColor(scrim.WithValues(alpha: 0.32), OpenedScrimColor(tester, ScrimTheme(scrim)));
+    }
+
+    [Fact(DisplayName = "DrawerTheme.scrimColor takes precedence over ColorScheme.scrim")]
+    public void DrawerThemeScrimColorTakesPrecedenceOverColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        AssertSameColor(
+            MaterialColors.Blue,
+            OpenedScrimColor(tester, ScrimTheme(MaterialColors.Red, themeScrimColor: MaterialColors.Blue)));
+    }
+
+    [Fact(DisplayName = "Scaffold.drawerScrimColor takes precedence over ColorScheme.scrim")]
+    public void ScaffoldDrawerScrimColorTakesPrecedenceOverColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        AssertSameColor(
+            MaterialColors.Green,
+            OpenedScrimColor(
+                tester,
+                ScrimTheme(MaterialColors.Red, themeScrimColor: MaterialColors.Blue),
+                drawerScrimColor: MaterialColors.Green));
+    }
+
+    [Fact(DisplayName = "Drawer Material 3 ColorScheme.scrim uses 32% opacity")]
+    public void DrawerMaterial3ColorSchemeScrimUses32PercentOpacity()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color scrim = MaterialColors.Red.WithValues(alpha: 0.2);
+        AssertSameColor(scrim.WithValues(alpha: 0.32), OpenedScrimColor(tester, ScrimTheme(scrim)));
+    }
+
+    [Fact(DisplayName = "Material 2 drawer scrim uses Colors.black54")]
+    public void Material2DrawerScrimUsesColorsBlack54()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        AssertSameColor(
+            MaterialColors.Black54,
+            OpenedScrimColor(tester, ScrimTheme(MaterialColors.Red, useMaterial3: false)));
+    }
+
+    [Fact(DisplayName = "Drawer opened by Scaffold has the dialog semantics role")]
+    public void DrawerOpenedByScaffoldHasTheDialogSemanticsRole()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        var scaffoldKey = new LabeledGlobalKey<ScaffoldState>(null);
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(
+            key: scaffoldKey,
+            drawer: new Drawer(),
+            endDrawer: new Drawer(),
+            body: new Container())));
+
+        scaffoldKey.CurrentState!.OpenDrawer();
+        tester.PumpAndSettle();
+        Assert.Equal(SemanticsRole.Dialog, tester.GetSemantics(Find.ByType<Drawer>()).Role);
+
+        scaffoldKey.CurrentState!.CloseDrawer();
+        tester.PumpAndSettle();
+        scaffoldKey.CurrentState!.OpenEndDrawer();
+        tester.PumpAndSettle();
+        Assert.Equal(SemanticsRole.Dialog, tester.GetSemantics(Find.ByType<Drawer>()).Role);
+
+        handle.Dispose();
+    }
+
+    [Fact(DisplayName = "NavigationDrawer opened by Scaffold has the dialog semantics role")]
+    public void NavigationDrawerOpenedByScaffoldHasTheDialogSemanticsRole()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        var scaffoldKey = new LabeledGlobalKey<ScaffoldState>(null);
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(
+            key: scaffoldKey,
+            drawer: new NavigationDrawer(children: [
+                new NavigationDrawerDestination(icon: new Icon(Icons.Message), label: new Text("Messages")),
+                new NavigationDrawerDestination(icon: new Icon(Icons.Person), label: new Text("Profile"))
+            ]),
+            body: new Container())));
+
+        scaffoldKey.CurrentState!.OpenDrawer();
+        tester.PumpAndSettle();
+        Assert.Equal(SemanticsRole.Dialog, tester.GetSemantics(Find.ByType<Drawer>()).Role);
+
+        handle.Dispose();
+    }
+
+    [Theory(DisplayName = "Modal drawer on Apple platforms is named on the web only")]
+    [InlineData(TargetPlatform.IOS, false)]
+    [InlineData(TargetPlatform.MacOS, false)]
+    [InlineData(TargetPlatform.IOS, true)]
+    [InlineData(TargetPlatform.MacOS, true)]
+    public void ModalDrawerOnApplePlatformsIsNamedOnTheWebOnly(TargetPlatform platform, bool isWeb)
+    {
+        using IDisposable platformScope = TargetPlatformVariant.Override(platform);
+        bool? previousIsWeb = PlatformDefaults.DebugIsWebOverride;
+        PlatformDefaults.DebugIsWebOverride = isWeb;
+        AddTearDown(() => PlatformDefaults.DebugIsWebOverride = previousIsWeb);
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        var scaffoldKey = new LabeledGlobalKey<ScaffoldState>(null);
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(
+            key: scaffoldKey,
+            drawer: new Drawer(),
+            body: new Container())));
+
+        scaffoldKey.CurrentState!.OpenDrawer();
+        tester.PumpAndSettle();
+
+        // A dialog needs an accessible name on the web. Native Apple platforms
+        // keep their convention of not announcing a drawer label.
+        SemanticsNode node = tester.GetSemantics(Find.ByType<Drawer>());
+        Assert.Equal(SemanticsRole.Dialog, node.Role);
+        Assert.Equal(isWeb ? "Navigation menu" : string.Empty, node.Label ?? string.Empty);
+
+        handle.Dispose();
+    }
+
+    [Fact(DisplayName = "Drawer outside a DrawerController has no semantics role")]
+    public void DrawerOutsideADrawerControllerHasNoSemanticsRole()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        SemanticsHandle handle = tester.EnsureSemantics();
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Drawer())));
+
+        SemanticsNode node = tester.GetSemantics(Find.ByType<Drawer>());
+        Assert.Equal(SemanticsRole.None, node.Role);
+        Assert.Equal("Navigation menu", node.Label);
+
+        handle.Dispose();
     }
 
     // These tests are only relevant for Material 2. Once Material 2

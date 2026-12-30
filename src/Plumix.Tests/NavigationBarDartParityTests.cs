@@ -12,7 +12,7 @@ using static Plumix.Tests.SemanticsMatchers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/navigation_bar_test.dart (material_ui 1.11.1; goldens skipped).
+// Dart parity source: material_ui/test/navigation_bar_test.dart (material_ui 1.14.0; goldens skipped).
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class NavigationBarDartParityTests

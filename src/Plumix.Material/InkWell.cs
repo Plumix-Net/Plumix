@@ -376,7 +376,7 @@ public class InkResponse : StatelessWidget
     /// <see cref="WidgetState"/>s, like pressed and focused.</summary>
     public WidgetStatesController? StatesController { get; }
 
-    /// <summary>The duration of the animation that animates the hover effect.</summary>
+    /// <summary>The duration of the animation that animates the hover and focus effects.</summary>
     public TimeSpan? HoverDuration { get; }
 
     /// <summary>

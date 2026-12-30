@@ -6,7 +6,8 @@ using Plumix.Widgets;
 
 namespace Plumix.Material;
 
-// Dart parity source: material_ui/lib/src/floating_action_button.dart (and generated/fab_defaults_m3.g.dart)
+// Dart parity source: material_ui/lib/src/floating_action_button.dart (and generated/fab_defaults_m3.g.dart).
+// The Material 3 Expressive button and its defaults are in FloatingActionButtonM3E.cs.
 
 /// <summary>Dart's private <c>_DefaultHeroTag</c>.</summary>
 internal sealed class DefaultHeroTag
@@ -37,6 +38,8 @@ internal enum FloatingActionButtonType
 /// Leaving <c>heroTag</c> out uses a default tag shared by all floating action buttons, like in Flutter; passing
 /// <see langword="null"/> explicitly turns the hero off. <c>heroTagExpression</c> only tells the two apart and is
 /// filled in by the compiler.
+/// <para>To use the Material 3 Expressive style, set <see cref="FloatingActionButtonThemeData.Variant"/> to
+/// <see cref="StyleVariant.Material3Expressive"/>.</para>
 /// </remarks>
 public class FloatingActionButton : StatelessWidget
 {
@@ -350,14 +353,37 @@ public class FloatingActionButton : StatelessWidget
 
     public string? Tooltip { get; }
 
+    /// <summary>The default foreground color for icons and text within the button.</summary>
+    /// <remarks>
+    /// In Material 3 Expressive, the default <see cref="SplashColor"/>, <see cref="FocusColor"/> and
+    /// <see cref="HoverColor"/> are derived from this color.
+    /// </remarks>
     public Color? ForegroundColor { get; }
 
     public Color? BackgroundColor { get; }
 
+    /// <summary>The color to use for filling the button when it has input focus.</summary>
+    /// <remarks>
+    /// In Material 3, defaults to <see cref="ColorScheme.OnPrimaryContainer"/> with opacity 0.1. In Material 2, it
+    /// defaults to <see cref="ThemeData.FocusColor"/>. In Material 3 Expressive, defaults to the effective
+    /// <see cref="ForegroundColor"/> with opacity 0.1.
+    /// </remarks>
     public Color? FocusColor { get; }
 
+    /// <summary>The color to use for filling the button when a pointer is hovering over it.</summary>
+    /// <remarks>
+    /// In Material 3, defaults to <see cref="ColorScheme.OnPrimaryContainer"/> with opacity 0.08. In Material 2, it
+    /// defaults to <see cref="ThemeData.HoverColor"/>. In Material 3 Expressive, defaults to the effective
+    /// <see cref="ForegroundColor"/> with opacity 0.08.
+    /// </remarks>
     public Color? HoverColor { get; }
 
+    /// <summary>The splash color for this button's <see cref="InkWell"/>.</summary>
+    /// <remarks>
+    /// In Material 3, defaults to <see cref="ColorScheme.OnPrimaryContainer"/> with opacity 0.1. In Material 2, it
+    /// defaults to <see cref="ThemeData.SplashColor"/>. In Material 3 Expressive, defaults to the effective
+    /// <see cref="ForegroundColor"/> with opacity 0.1.
+    /// </remarks>
     public Color? SplashColor { get; }
 
     public object? HeroTag { get; }
@@ -368,16 +394,21 @@ public class FloatingActionButton : StatelessWidget
 
     public double? Elevation { get; }
 
+    /// <summary>The z-coordinate at which to place this button when it has the input focus. Defaults to 6.</summary>
     public double? FocusElevation { get; }
 
     public double? HoverElevation { get; }
 
+    /// <summary>The z-coordinate at which to place this button when the user is touching it.</summary>
+    /// <remarks>In Material 3 and Material 3 Expressive, defaults to 6. In Material 2, defaults to 12.</remarks>
     public double? HighlightElevation { get; }
 
     public double? DisabledElevation { get; }
 
     public bool Mini { get; }
 
+    /// <summary>The shape of the button's <see cref="Material"/>.</summary>
+    /// <remarks>In Material 3 Expressive, this must be an <see cref="OutlinedBorder"/>.</remarks>
     public ShapeBorder? Shape { get; }
 
     public Clip ClipBehavior { get; }
@@ -394,8 +425,18 @@ public class FloatingActionButton : StatelessWidget
 
     public double? ExtendedIconLabelSpacing { get; }
 
+    /// <summary>The padding between the start and end of an extended button and its content.</summary>
+    /// <remarks>
+    /// Defaults to 16 (with an icon) or 20 at the start and 20 at the end. In Material 3 Expressive, the default is 16
+    /// on both sides.
+    /// </remarks>
     public EdgeInsetsGeometry? ExtendedPadding { get; }
 
+    /// <summary>The text style for an extended button's label.</summary>
+    /// <remarks>
+    /// Defaults to <see cref="TextTheme.LabelLarge"/>, with a letter spacing of 1.2 in Material 2. In Material 3
+    /// Expressive, <see cref="TextTheme.TitleMedium"/> is used.
+    /// </remarks>
     public TextStyle? ExtendedTextStyle { get; }
 
     private FloatingActionButtonType Type { get; }
@@ -403,6 +444,96 @@ public class FloatingActionButton : StatelessWidget
     private Widget? ExtendedLabel { get; }
 
     public override Widget Build(BuildContext context)
+    {
+        bool useMaterial3Expressive = Theme.Of(context).UseMaterial3
+                                      && FloatingActionButtonTheme.VariantOf(context)
+                                      == StyleVariant.Material3Expressive;
+        Widget result = useMaterial3Expressive
+            ? BuildMaterial3Expressive(context)
+            : BuildRawMaterialButton(context);
+
+        if (Tooltip is not null)
+        {
+            result = new Tooltip(message: Tooltip, child: result);
+        }
+
+        if (HeroTag is not null)
+        {
+            result = new Hero(tag: HeroTag, child: result);
+        }
+
+        return new MergeSemantics(child: result);
+    }
+
+    private Widget BuildMaterial3Expressive(BuildContext context)
+    {
+        DebugAssertions.Assert(
+            Shape is null or OutlinedBorder,
+            "In Material 3 Expressive, FloatingActionButton.Shape must be an OutlinedBorder.");
+        FloatingActionButtonThemeData fabTheme = FloatingActionButtonTheme.Of(context);
+        bool isExtendedType = Type == FloatingActionButtonType.Extended;
+        Widget? resolvedChild = Child;
+        if (isExtendedType)
+        {
+            double iconLabelSpacing = ExtendedIconLabelSpacing
+                                      ?? fabTheme.ExtendedIconLabelSpacing
+                                      ?? FloatingActionButtonDefaultsM3E.ExtendedIconLabelSpacing;
+            resolvedChild = new ChildOverflowBox(
+                child: new Row(mainAxisSize: MainAxisSize.Min, children: ExtendedChildren(iconLabelSpacing)));
+        }
+
+        return new FloatingActionButtonM3E(
+            type: Type,
+            foregroundColor: ForegroundColor,
+            onPressed: OnPressed,
+            style: FloatingActionButtonM3E.StyleM3E(
+                foregroundColor: ForegroundColor,
+                backgroundColor: BackgroundColor,
+                focusColor: FocusColor,
+                hoverColor: HoverColor,
+                splashColor: SplashColor,
+                elevation: Elevation,
+                focusElevation: FocusElevation,
+                hoverElevation: HoverElevation,
+                highlightElevation: HighlightElevation,
+                // As in Material 3, a DisabledElevation from the theme takes precedence over the widget's elevation.
+                disabledElevation: DisabledElevation ?? (fabTheme.DisabledElevation is null ? Elevation : null),
+                shape: Shape,
+                padding: isExtendedType ? ExtendedPadding : null,
+                textStyle: isExtendedType ? ExtendedTextStyle : null,
+                mouseCursor: MouseCursor is null
+                    ? null
+                    : WidgetStateProperty<MouseCursor?>.ResolveWith(states =>
+                        WidgetStateProperty<MouseCursor?>.ResolveAs(MouseCursor, states)),
+                tapTargetSize: MaterialTapTargetSize,
+                enableFeedback: EnableFeedback),
+            focusNode: FocusNode,
+            autofocus: Autofocus,
+            clipBehavior: ClipBehavior,
+            child: resolvedChild);
+    }
+
+    private List<Widget> ExtendedChildren(double iconLabelSpacing)
+    {
+        List<Widget> children = [];
+        if (Child is not null)
+        {
+            children.Add(Child);
+            if (IsExtended)
+            {
+                children.Add(new SizedBox(width: iconLabelSpacing));
+            }
+        }
+
+        if (IsExtended)
+        {
+            children.Add(ExtendedLabel!);
+        }
+
+        return children;
+    }
+
+    private Widget BuildRawMaterialButton(BuildContext context)
     {
         ThemeData theme = Theme.Of(context);
         FloatingActionButtonThemeData fabTheme = FloatingActionButtonTheme.Of(context);
@@ -450,32 +581,19 @@ public class FloatingActionButton : StatelessWidget
                 EdgeInsetsGeometry padding = ExtendedPadding
                                              ?? fabTheme.ExtendedPadding
                                              ?? defaults.ExtendedPadding!.Value;
-                List<Widget> children = [];
-                if (Child is not null)
-                {
-                    children.Add(Child);
-                    if (IsExtended)
-                    {
-                        children.Add(new SizedBox(width: iconLabelSpacing));
-                    }
-                }
-
-                if (IsExtended)
-                {
-                    children.Add(ExtendedLabel!);
-                }
-
                 resolvedChild = new ChildOverflowBox(
                     child: new Padding(
                         padding,
-                        child: new Row(mainAxisSize: MainAxisSize.Min, children: children)));
+                        child: new Row(
+                            mainAxisSize: MainAxisSize.Min,
+                            children: ExtendedChildren(iconLabelSpacing))));
                 break;
             default:
                 sizeConstraints = fabTheme.SizeConstraints ?? defaults.SizeConstraints!.Value;
                 break;
         }
 
-        Widget result = new RawMaterialButton(
+        return new RawMaterialButton(
             onPressed: OnPressed,
             mouseCursor: new FloatingActionButtonEffectiveMouseCursor(MouseCursor, fabTheme.MouseCursor),
             elevation: elevation,
@@ -496,18 +614,6 @@ public class FloatingActionButton : StatelessWidget
             autofocus: Autofocus,
             enableFeedback: enableFeedback,
             child: resolvedChild);
-
-        if (Tooltip is not null)
-        {
-            result = new Tooltip(message: Tooltip, child: result);
-        }
-
-        if (HeroTag is not null)
-        {
-            result = new Hero(tag: HeroTag, child: result);
-        }
-
-        return new MergeSemantics(child: result);
     }
 
     public override void DebugFillProperties(DiagnosticPropertiesBuilder properties)

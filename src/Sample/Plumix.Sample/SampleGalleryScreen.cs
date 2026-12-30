@@ -79,6 +79,7 @@ internal static class SampleRoutes
     public const string Chips = "/chips";
     public const string LinearProgressIndicator = "/linear-progress-indicator";
     public const string CircularProgressIndicator = "/circular-progress-indicator";
+    public const string LoadingIndicator = "/loading-indicator";
     public const string RefreshIndicator = "/refresh-indicator";
     public const string BarControls = "/bar-controls";
     public const string DataTable = "/data-table";
@@ -272,6 +273,11 @@ internal sealed class SampleGalleryScreen : StatelessWidget
         new(SampleRoutes.Chips, "Material chips", "action/choice/filter/input + selection/deletion/theme probes", () => new ChipsDemoPage()),
         new(SampleRoutes.LinearProgressIndicator, "LinearProgressIndicator", "determinate/indeterminate + M2/M3 + theme/widget/RTL probes", () => new LinearProgressIndicatorDemoPage()),
         new(SampleRoutes.CircularProgressIndicator, "CircularProgressIndicator", "determinate/indeterminate + M2/M3 + theme/widget probes", () => new CircularProgressIndicatorDemoPage()),
+        new(
+            SampleRoutes.LoadingIndicator,
+            "LoadingIndicator",
+            "default/contained + determinate/indeterminate + polygons + pull-to-refresh",
+            () => new LoadingIndicatorDemoPage()),
         new(SampleRoutes.RefreshIndicator, "RefreshIndicator + RefreshProgressIndicator", "pull-to-refresh lifecycle + adaptive/no-spinner/theme probes", () => new RefreshIndicatorDemoPage()),
         new(SampleRoutes.BarControls, "BottomAppBar + ButtonBar", "FAB notch + M2/M3 surface + legacy action overflow", () => new BarControlsDemoPage()),
         new(SampleRoutes.DataTable, "DataTable + PaginatedDataTable", "sorting + selection + themes + source-backed paging", () => new DataTableDemoPage()),

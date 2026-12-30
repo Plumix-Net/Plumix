@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/theme_data_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/theme_data_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
@@ -934,6 +934,7 @@ public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
             IconButtonTheme = new IconButtonThemeData(
                 style: IconButton.StyleFrom(foregroundColor: MaterialColors.Pink)),
             ListTileTheme = new ListTileThemeData(),
+            LoadingIndicatorTheme = new LoadingIndicatorThemeData(),
             MenuBarTheme = new MenuBarThemeData(
                 style: new MenuStyle(backgroundColor: new WidgetStatePropertyAll<Color?>(MaterialColors.Black))),
             MenuButtonTheme = new MenuButtonThemeData(
@@ -1042,6 +1043,7 @@ public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
             FloatingActionButtonTheme = new FloatingActionButtonThemeData(BackgroundColor: MaterialColors.White),
             IconButtonTheme = new IconButtonThemeData(),
             ListTileTheme = new ListTileThemeData(),
+            LoadingIndicatorTheme = new LoadingIndicatorThemeData(Color: MaterialColors.Black),
             MenuBarTheme = new MenuBarThemeData(
                 style: new MenuStyle(backgroundColor: new WidgetStatePropertyAll<Color?>(MaterialColors.White))),
             MenuButtonTheme = new MenuButtonThemeData(
@@ -1130,6 +1132,7 @@ public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
             FloatingActionButtonTheme = otherTheme.FloatingActionButtonTheme,
             IconButtonTheme = otherTheme.IconButtonTheme,
             ListTileTheme = otherTheme.ListTileTheme,
+            LoadingIndicatorTheme = otherTheme.LoadingIndicatorTheme,
             MenuBarTheme = otherTheme.MenuBarTheme,
             MenuButtonTheme = otherTheme.MenuButtonTheme,
             MenuTheme = otherTheme.MenuTheme,
@@ -1220,6 +1223,7 @@ public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(otherTheme.FloatingActionButtonTheme, themeDataCopy.FloatingActionButtonTheme);
         Assert.Equal(otherTheme.IconButtonTheme, themeDataCopy.IconButtonTheme);
         Assert.Equal(otherTheme.ListTileTheme, themeDataCopy.ListTileTheme);
+        Assert.Equal(otherTheme.LoadingIndicatorTheme, themeDataCopy.LoadingIndicatorTheme);
         Assert.Equal(otherTheme.MenuBarTheme, themeDataCopy.MenuBarTheme);
         Assert.Equal(otherTheme.MenuButtonTheme, themeDataCopy.MenuButtonTheme);
         Assert.Equal(otherTheme.MenuTheme, themeDataCopy.MenuTheme);
@@ -1358,6 +1362,7 @@ public sealed class ThemeDataUpstreamDartParityTests : UpstreamDartTestBase
             "floatingActionButtonTheme",
             "iconButtonTheme",
             "listTileTheme",
+            "loadingIndicatorTheme",
             "menuBarTheme",
             "menuButtonTheme",
             "menuTheme",

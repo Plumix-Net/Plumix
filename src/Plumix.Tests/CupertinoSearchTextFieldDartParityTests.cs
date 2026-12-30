@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/search_field_test.dart (cupertino_ui 1.1.7): the interaction, placement and
+// Dart parity source: cupertino_ui/test/search_field_test.dart (cupertino_ui 1.1.8): the interaction, placement and
 // scroll cases; the constructor and the forwarded properties are in CupertinoSearchTextFieldTests.
 
 [Collection(SchedulerTestCollection.Name)]

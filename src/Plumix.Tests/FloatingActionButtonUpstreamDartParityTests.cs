@@ -12,7 +12,8 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/floating_action_button_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/floating_action_button_test.dart (material_ui 1.14.0).
+// The 'Material 3 Expressive' group is in FloatingActionButtonM3EUpstreamDartParityTests.cs.
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FloatingActionButtonUpstreamDartParityTests : UpstreamDartTestBase

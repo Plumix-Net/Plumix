@@ -162,6 +162,12 @@ public class MenuAnchor : StatefulWidget
 
     public Widget? Child { get; }
     public MenuController? Controller { get; }
+
+    /// <summary>The focus node of the widget that opens the menu.</summary>
+    /// <remarks>
+    /// It gets the focus when the top-level menu opens, and again when the menu closes via the Escape key or a
+    /// selection. The arrow keys do not move the focus back to it. If null, the focus is not moved.
+    /// </remarks>
     public FocusNode? ChildFocusNode { get; }
     public MenuStyle? Style { get; }
     /// <summary>

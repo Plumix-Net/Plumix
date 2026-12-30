@@ -12,7 +12,7 @@ using static Plumix.Tests.SemanticsMatchers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/navigation_rail_test.dart (material_ui 1.11.1). The Material 2 group's
+// Dart parity source: material_ui/test/navigation_rail_test.dart (material_ui 1.14.0). The Material 2 group's
 // repeats of the Material 3 scenarios are theory rows.
 
 [Collection(SchedulerTestCollection.Name)]

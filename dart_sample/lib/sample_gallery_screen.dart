@@ -115,6 +115,7 @@ import 'demos/general/list_view_reverse_demo_page.dart';
 import 'demos/general/scroll_physics_demo_page.dart';
 import 'demos/general/list_view_separated_demo_page.dart';
 import 'demos/material/list_tile_demo_page.dart';
+import 'demos/material/loading_indicator_demo_page.dart';
 import 'demos/material/checkbox_list_tile_demo_page.dart';
 import 'demos/material/radio_list_tile_demo_page.dart';
 import 'demos/material/switch_list_tile_demo_page.dart';
@@ -373,6 +374,13 @@ class SampleGalleryScreen extends StatelessWidget {
       title: 'CircularProgressIndicator',
       subtitle: 'determinate/indeterminate + M2/M3 + theme/widget probes',
       builder: () => const CircularProgressIndicatorDemoPage(),
+    ),
+    SampleRouteDefinition(
+      routeName: SampleRoutes.loadingIndicator,
+      title: 'LoadingIndicator',
+      subtitle:
+          'default/contained + determinate/indeterminate + polygons + pull-to-refresh',
+      builder: () => const LoadingIndicatorDemoPage(),
     ),
     SampleRouteDefinition(
       routeName: SampleRoutes.refreshIndicator,

@@ -87,28 +87,10 @@ public class ElevatedButtonTheme : InheritedTheme
     /// </remarks>
     public static StyleVariant VariantOf(BuildContext context)
     {
-        InheritedElement? element = context.GetElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-        while (element is not null)
-        {
-            // Depend on every theme that is visited, so that a change to any of them rebuilds the dependent.
-            context.DependOnInheritedElement(element);
-            if (((ElevatedButtonTheme)element.Widget).Data.Variant is StyleVariant variant)
-            {
-                return variant;
-            }
-
-            // Calling GetElementForInheritedWidgetOfExactType on the element itself would return the same
-            // element, so continue the search from its parent.
-            Element? parent = null;
-            element.VisitAncestorElements(ancestor =>
-            {
-                parent = ancestor;
-                return false;
-            });
-            element = parent?.GetElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-        }
-
-        return Theme.Of(context).ElevatedButtonTheme.Variant ?? StyleVariant.Material3;
+        return StyleVariantLookup.Resolve<ElevatedButtonTheme>(
+            context,
+            inheritedComponentVariant: static theme => theme.Data.Variant,
+            themeDataComponentVariant: static theme => theme.ElevatedButtonTheme.Variant);
     }
 
     public override Widget Wrap(BuildContext context, Widget child)

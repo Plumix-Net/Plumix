@@ -795,7 +795,7 @@ public sealed class MaterialDropdownTests : IDisposable
         return new DropdownRoute<string>(
             items: items,
             padding: EdgeInsetsGeometry.Symmetric(horizontal: 16.0),
-            buttonRect: Rect.FromLTWH(0.0, 0.0, 100.0, 48.0),
+            getButtonRect: () => Rect.FromLTWH(0.0, 0.0, 100.0, 48.0),
             selectedIndex: selectedIndex,
             capturedThemes: new CapturedThemes([]),
             style: ThemeData.Light.TextTheme.TitleMedium!,

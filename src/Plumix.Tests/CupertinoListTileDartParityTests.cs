@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/list_tile_test.dart (cupertino_ui 1.1.7): the interaction and overflow cases;
+// Dart parity source: cupertino_ui/test/list_tile_test.dart (cupertino_ui 1.1.8): the interaction and overflow cases;
 // slots, colors, layout and semantics are in CupertinoListTileTests.
 
 [Collection(SchedulerTestCollection.Name)]

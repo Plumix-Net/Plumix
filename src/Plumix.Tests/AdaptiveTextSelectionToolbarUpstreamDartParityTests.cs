@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/adaptive_text_selection_toolbar_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/adaptive_text_selection_toolbar_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class AdaptiveTextSelectionToolbarUpstreamDartParityTests : UpstreamDartTestBase

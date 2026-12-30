@@ -57,6 +57,11 @@ public class DrawerController : StatefulWidget
 
     public DragStartBehavior DragStartBehavior { get; }
 
+    /// <summary>The color of the scrim that obscures the primary content while a drawer is open.</summary>
+    /// <remarks>
+    /// If null, <see cref="DrawerThemeData.ScrimColor"/> is used, then <see cref="ColorScheme.Scrim"/> at 32% opacity
+    /// in Material 3 and <see cref="Colors.Black54"/> in Material 2.
+    /// </remarks>
     public Color? ScrimColor { get; }
 
     public double? EdgeDragWidth { get; }
@@ -331,7 +336,10 @@ public class DrawerControllerState : State<DrawerController>
         }
 
         bool platformHasBackButton = PlatformDefaults.TargetPlatform == TargetPlatform.Android;
-        Color scrimColor = Widget.ScrimColor ?? DrawerTheme.Of(context).ScrimColor ?? Colors.Black54;
+        ThemeData theme = Theme.Of(context);
+        Color scrimColor = Widget.ScrimColor
+                           ?? DrawerTheme.Of(context).ScrimColor
+                           ?? (theme.UseMaterial3 ? Drawer.DefaultM3ScrimColor(theme) : Colors.Black54);
         Widget drawerScrim = new ColoredBox(
             color: scrimColor.WithValues(alpha: scrimColor.A * _controller.Value),
             child: new LimitedBox(maxWidth: 0.0, maxHeight: 0.0, child: SizedBox.Expand()));

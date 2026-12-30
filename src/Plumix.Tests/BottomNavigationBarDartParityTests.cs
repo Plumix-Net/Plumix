@@ -11,7 +11,7 @@ using static Plumix.Tests.SemanticsMatchers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/bottom_navigation_bar_test.dart (material_ui 1.11.1): the scenarios
+// Dart parity source: material_ui/test/bottom_navigation_bar_test.dart (material_ui 1.14.0): the scenarios
 // MaterialBottomNavigationBarTests does not cover. Goldens are skipped; the shifting background transition they
 // show is asserted on the canvas calls instead.
 

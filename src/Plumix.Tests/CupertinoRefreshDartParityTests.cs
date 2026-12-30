@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/refresh_test.dart (cupertino_ui 1.1.7). Every case runs on iOS and macOS over
+// Dart parity source: cupertino_ui/test/refresh_test.dart (cupertino_ui 1.1.8). Every case runs on iOS and macOS over
 // the long (10 items) and the short (2 items) list, like the upstream groups.
 
 [Collection(SchedulerTestCollection.Name)]

@@ -82,7 +82,7 @@ public sealed class MaterialShapeBorderDartParityTests
     }
 
     // Upstream compares golden images; here the reference is the curve count and the measured outline length the Dart
-    // source of material_ui 1.11.1 gives for each shape.
+    // source of material_ui 1.14.0 gives for each shape.
     [Theory]
     [InlineData("circle", 11, 3.1362855573587263)]
     [InlineData("square", 9, 3.467720226997167)]

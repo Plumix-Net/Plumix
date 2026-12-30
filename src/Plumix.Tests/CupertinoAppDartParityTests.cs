@@ -1,4 +1,4 @@
-// Dart parity source: cupertino_ui/test/app_test.dart and tab_test.dart (cupertino_ui 1.1.7).
+// Dart parity source: cupertino_ui/test/app_test.dart and tab_test.dart (cupertino_ui 1.1.8).
 // CupertinoAppTests and CupertinoTabViewTests cover the rest.
 
 using Plumix.Cupertino;

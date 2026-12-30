@@ -9,16 +9,33 @@ using BoxShadow = Plumix.Rendering.BoxShadow;
 
 namespace Plumix.Material;
 
+/// <summary>A <see cref="Magnifier"/> positioned by rules dictated by the native Android magnifier.</summary>
+/// <remarks>
+/// The loupe is hidden while the gesture's x coordinate is further from either end of the currently editing line than
+/// half of the width of the magnified content, and shown again once the gesture comes back.
+/// </remarks>
 public class TextMagnifier : StatefulWidget
 {
     public static readonly TimeSpan JumpBetweenLinesAnimationDuration = TimeSpan.FromMilliseconds(70);
 
-    public TextMagnifier(ValueNotifier<MagnifierInfo> magnifierInfo, Key? key = null) : base(key)
+    public TextMagnifier(
+        ValueNotifier<MagnifierInfo> magnifierInfo,
+        Key? key = null,
+        MagnifierController? controller = null) : base(key)
     {
+        Controller = controller;
         MagnifierInfo = magnifierInfo ?? throw new ArgumentNullException(nameof(magnifierInfo));
     }
 
     public ValueNotifier<MagnifierInfo> MagnifierInfo { get; }
+
+    /// <summary>This magnifier's controller, if any.</summary>
+    /// <remarks>
+    /// When provided, the magnifier hides and shows itself through this controller without removing itself from the
+    /// overlay, so that <see cref="MagnifierController.Shown"/> is false while the loupe is hidden because the gesture
+    /// is too far from the currently editing line.
+    /// </remarks>
+    public MagnifierController? Controller { get; }
 
     public static TextMagnifierConfiguration AdaptiveMagnifierConfiguration { get; set; } =
         new(
@@ -35,7 +52,7 @@ public class TextMagnifier : StatefulWidget
         return Theme.Of(context).Platform switch
         {
             TargetPlatform.IOS => new CupertinoTextMagnifier(controller, magnifierInfo),
-            TargetPlatform.Android => new TextMagnifier(magnifierInfo),
+            TargetPlatform.Android => new TextMagnifier(magnifierInfo, controller: controller),
             _ => null,
         };
     }
@@ -48,6 +65,12 @@ public class TextMagnifier : StatefulWidget
         // magnifier animates its position; if not, it tracks the gesture directly.
         private Timer? _positionShouldBeAnimatedTimer;
 
+        // Drives whether the magnifier is shown, so that a MagnifierController can tell when the magnifier is hidden
+        // while still in the overlay. Like the native Android magnifier, it shows and hides without animating.
+        private AnimationController _visibilityController = null!;
+
+        private bool IsHidden => !_visibilityController.IsForwardOrCompleted;
+
         private TextMagnifier CurrentWidget => (TextMagnifier)StateWidget;
 
         internal Offset? MagnifierPosition => _magnifierPosition;
@@ -59,6 +82,9 @@ public class TextMagnifier : StatefulWidget
         public override void InitState()
         {
             base.InitState();
+            _visibilityController = new AnimationController(vsync: this, duration: TimeSpan.Zero);
+            _visibilityController.AddListener(HandleVisibilityChanged);
+            AttachToController(CurrentWidget.Controller);
             CurrentWidget.MagnifierInfo.AddListener(DetermineMagnifierPositionAndFocalPoint);
         }
 
@@ -78,11 +104,67 @@ public class TextMagnifier : StatefulWidget
                 DetermineMagnifierPositionAndFocalPoint();
             }
 
+            if (!ReferenceEquals(oldMagnifier.Controller, CurrentWidget.Controller))
+            {
+                DetachFromController(oldMagnifier.Controller);
+                AttachToController(CurrentWidget.Controller);
+            }
+
             base.DidUpdateWidget(oldWidget);
+        }
+
+        // Rebuilds when the magnifier is hidden or shown, including when that is done through
+        // TextMagnifier.Controller.
+        private void HandleVisibilityChanged()
+        {
+            if (!Mounted)
+            {
+                return;
+            }
+
+            // The magnifier can be hidden in the middle of a frame, for example when the text field that owns it is
+            // disposed. Rebuild once the frame is done.
+            if (SchedulerBinding.Instance.SchedulerPhase == SchedulerPhase.PersistentCallbacks)
+            {
+                SchedulerBinding.Instance.AddPostFrameCallback(
+                    _ =>
+                    {
+                        if (Mounted)
+                        {
+                            SetState(() => { });
+                        }
+                    },
+                    debugLabel: "TextMagnifier.visibility");
+                return;
+            }
+
+            SetState(() => { });
+        }
+
+        private void AttachToController(MagnifierController? controller)
+        {
+            if (controller is not null)
+            {
+                controller.AnimationController = _visibilityController;
+            }
+        }
+
+        private void DetachFromController(MagnifierController? controller)
+        {
+            // Only detach if no other magnifier has attached to the controller since.
+            if (controller is not null && ReferenceEquals(controller.AnimationController, _visibilityController))
+            {
+                controller.AnimationController = null;
+            }
         }
 
         public override Widget Build(BuildContext context)
         {
+            if (IsHidden)
+            {
+                return SizedBox.Shrink();
+            }
+
             Offset position = _magnifierPosition ?? default;
             return new AnimatedPositioned(
                 left: position.Dx,
@@ -95,6 +177,8 @@ public class TextMagnifier : StatefulWidget
 
         public override void Dispose()
         {
+            DetachFromController(CurrentWidget.Controller);
+            _visibilityController.Dispose();
             CurrentWidget.MagnifierInfo.RemoveListener(DetermineMagnifierPositionAndFocalPoint);
             _positionShouldBeAnimatedTimer?.Cancel();
             base.Dispose();
@@ -103,6 +187,39 @@ public class TextMagnifier : StatefulWidget
         private void DetermineMagnifierPositionAndFocalPoint()
         {
             MagnifierInfo selectionInfo = CurrentWidget.MagnifierInfo.Value;
+
+            // The insets, from either edge, that the focal point should not point past lest the magnifier displays
+            // something out of bounds.
+            double horizontalFocalInset =
+                (Magnifier.DefaultMagnifierSize.Width / 2.0) / Magnifier.Magnification;
+
+            // Like the native Android magnifier, hide the magnifier while the gesture is too far from the current line,
+            // that is, further from either end of the line than half of the magnified content's width.
+            double gestureX = selectionInfo.GlobalGesturePosition.Dx;
+            if (gestureX < selectionInfo.CurrentLineBoundaries.Left - horizontalFocalInset
+                || gestureX > selectionInfo.CurrentLineBoundaries.Right + horizontalFocalInset)
+            {
+                // Only signal a hide if we are currently showing.
+                if (!IsHidden)
+                {
+                    // A hidden magnifier has no jump between lines to animate.
+                    _positionShouldBeAnimatedTimer?.Cancel();
+                    _positionShouldBeAnimatedTimer = null;
+                    // Rebuilds through HandleVisibilityChanged.
+                    _visibilityController.Reverse();
+                }
+
+                return;
+            }
+
+            // If we are hidden, but got to this point, we shouldn't be: show. The magnifier is rebuilt with its new
+            // position below.
+            bool wasHidden = IsHidden;
+            if (wasHidden)
+            {
+                _visibilityController.Forward();
+            }
+
             Size screenSize = MediaQuery.Of(Context).Size;
             var screenRect = Offset.Zero & screenSize;
             var basicMagnifierOffset = new Offset(
@@ -121,8 +238,6 @@ public class TextMagnifier : StatefulWidget
                 screenRect);
             Offset finalMagnifierPosition = adjustedMagnifierRect.TopLeft;
 
-            double horizontalFocalInset =
-                (Magnifier.DefaultMagnifierSize.Width / 2.0) / Magnifier.Magnification;
             double globalFocalPointX = selectionInfo.FieldBounds.Width < horizontalFocalInset * 2.0
                 ? selectionInfo.FieldBounds.Center.Dx
                 : Math.Clamp(
@@ -135,7 +250,11 @@ public class TextMagnifier : StatefulWidget
                 unadjustedMagnifierRect.Top - adjustedMagnifierRect.Top);
 
             Timer? positionShouldBeAnimated = _positionShouldBeAnimatedTimer;
-            if (_magnifierPosition.HasValue && finalMagnifierPosition.Dy != _magnifierPosition.Value.Dy)
+            // Don't animate the jump between lines if the magnifier was hidden, since it should reappear directly at
+            // its new position.
+            if (_magnifierPosition.HasValue
+                && !wasHidden
+                && finalMagnifierPosition.Dy != _magnifierPosition.Value.Dy)
             {
                 if (_positionShouldBeAnimatedTimer is { IsActive: true })
                 {

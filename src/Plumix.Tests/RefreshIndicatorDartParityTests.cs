@@ -144,8 +144,8 @@ public sealed class RefreshIndicatorDartParityTests : IDisposable
     }
 
     [Theory]
-    [InlineData(150.0, true)] // drag back not far enough to cancel
-    [InlineData(149.0, false)] // drag back far enough to cancel
+    [InlineData(100.0, true)] // drag back not far enough to cancel
+    [InlineData(99.0, false)] // drag back far enough to cancel
     public void DraggingBackCancelsBelowTheArmedPosition(double end, bool refreshes)
     {
         PumpHome(new RefreshIndicator(Refresh, List(

@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/text_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/text_theme_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TextThemeUpstreamDartParityTests : UpstreamDartTestBase
@@ -248,5 +248,166 @@ public sealed class TextThemeUpstreamDartParityTests : UpstreamDartTestBase
                 node => node.Name!).ToList();
 
         Assert.Equal(new List<string> { "displayLarge", "bodyMedium" }, nonDefaultPropertyNames);
+    }
+
+    // A text theme where every emphasized style is distinct from its baseline
+    // style and from every other style.
+    private static TextTheme DistinctTheme(double offset = 0.0)
+    {
+        double size = offset;
+        TextStyle Next() => new(FontSize: ++size);
+        return new TextTheme(
+            displayLarge: Next(),
+            displayMedium: Next(),
+            displaySmall: Next(),
+            headlineLarge: Next(),
+            headlineMedium: Next(),
+            headlineSmall: Next(),
+            titleLarge: Next(),
+            titleMedium: Next(),
+            titleSmall: Next(),
+            bodyLarge: Next(),
+            bodyMedium: Next(),
+            bodySmall: Next(),
+            labelLarge: Next(),
+            labelMedium: Next(),
+            labelSmall: Next(),
+            displayLargeEmphasized: Next(),
+            displayMediumEmphasized: Next(),
+            displaySmallEmphasized: Next(),
+            headlineLargeEmphasized: Next(),
+            headlineMediumEmphasized: Next(),
+            headlineSmallEmphasized: Next(),
+            titleLargeEmphasized: Next(),
+            titleMediumEmphasized: Next(),
+            titleSmallEmphasized: Next(),
+            bodyLargeEmphasized: Next(),
+            bodyMediumEmphasized: Next(),
+            bodySmallEmphasized: Next(),
+            labelLargeEmphasized: Next(),
+            labelMediumEmphasized: Next(),
+            labelSmallEmphasized: Next());
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles default to null")]
+    public void EmphasizedStylesDefaultToNull()
+    {
+        Assert.All(TextThemeStyleLists.Emphasized(new TextTheme()), Assert.Null);
+        Assert.All(TextThemeStyleLists.Emphasized(Typography.Material2021().Black), Assert.Null);
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles copyWith replaces each emphasized style")]
+    public void CopyWithReplacesEachEmphasizedStyle()
+    {
+        TextTheme source = DistinctTheme(offset: 100.0);
+        TextTheme copy = new TextTheme().CopyWith(
+            displayLargeEmphasized: source.DisplayLargeEmphasized,
+            displayMediumEmphasized: source.DisplayMediumEmphasized,
+            displaySmallEmphasized: source.DisplaySmallEmphasized,
+            headlineLargeEmphasized: source.HeadlineLargeEmphasized,
+            headlineMediumEmphasized: source.HeadlineMediumEmphasized,
+            headlineSmallEmphasized: source.HeadlineSmallEmphasized,
+            titleLargeEmphasized: source.TitleLargeEmphasized,
+            titleMediumEmphasized: source.TitleMediumEmphasized,
+            titleSmallEmphasized: source.TitleSmallEmphasized,
+            bodyLargeEmphasized: source.BodyLargeEmphasized,
+            bodyMediumEmphasized: source.BodyMediumEmphasized,
+            bodySmallEmphasized: source.BodySmallEmphasized,
+            labelLargeEmphasized: source.LabelLargeEmphasized,
+            labelMediumEmphasized: source.LabelMediumEmphasized,
+            labelSmallEmphasized: source.LabelSmallEmphasized);
+        Assert.Equal(TextThemeStyleLists.Emphasized(source), TextThemeStyleLists.Emphasized(copy));
+        Assert.All(TextThemeStyleLists.Baseline(copy), Assert.Null);
+
+        // Emphasized styles are preserved when not overridden.
+        Assert.Equal(source, source.CopyWith());
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles merge merges each emphasized style")]
+    public void MergeMergesEachEmphasizedStyle()
+    {
+        TextTheme baseTheme = DistinctTheme();
+        var color = new Color(0xFF123456);
+        var other = new TextTheme(
+            titleMediumEmphasized: new TextStyle(Color: color),
+            labelSmallEmphasized: new TextStyle(Color: color));
+        TextTheme merged = baseTheme.Merge(other);
+        Assert.Equal(baseTheme.TitleMediumEmphasized!.CopyWith(color: color), merged.TitleMediumEmphasized);
+        Assert.Equal(baseTheme.LabelSmallEmphasized!.CopyWith(color: color), merged.LabelSmallEmphasized);
+        Assert.Equal(baseTheme.BodyMediumEmphasized, merged.BodyMediumEmphasized);
+
+        // Null emphasized styles take the other theme's style.
+        TextTheme fromEmpty = new TextTheme().Merge(baseTheme);
+        Assert.Equal(TextThemeStyleLists.Emphasized(baseTheme), TextThemeStyleLists.Emphasized(fromEmpty));
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles apply uses the same color as the baseline style")]
+    public void ApplyUsesTheSameColorAsTheBaselineStyle()
+    {
+        var displayColor = new Color(0x00000001);
+        var bodyColor = new Color(0x00000002);
+        TextTheme applied = DistinctTheme().Apply(
+            displayColor: displayColor,
+            bodyColor: bodyColor,
+            fontFamily: "fontFamily",
+            fontSizeFactor: 2.0);
+
+        List<TextStyle?> baseline = TextThemeStyleLists.Baseline(applied);
+        List<TextStyle?> emphasized = TextThemeStyleLists.Emphasized(applied);
+        for (int i = 0; i < baseline.Count; i++)
+        {
+            Assert.Equal(baseline[i]!.Color, emphasized[i]!.Color);
+            Assert.Equal("fontFamily", emphasized[i]!.FontFamily);
+        }
+
+        Assert.Equal(displayColor, applied.DisplayLargeEmphasized!.Color);
+        Assert.Equal(displayColor, applied.BodySmallEmphasized!.Color);
+        Assert.Equal(bodyColor, applied.BodyLargeEmphasized!.Color);
+        Assert.Equal(bodyColor, applied.LabelSmallEmphasized!.Color);
+        Assert.Equal(32.0, applied.DisplayLargeEmphasized!.FontSize);
+
+        // Null emphasized styles stay null.
+        Assert.All(TextThemeStyleLists.Emphasized(new TextTheme().Apply(bodyColor: bodyColor)), Assert.Null);
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles lerp interpolates each emphasized style")]
+    public void LerpInterpolatesEachEmphasizedStyle()
+    {
+        TextTheme a = DistinctTheme();
+        TextTheme b = DistinctTheme(offset: 100.0);
+        List<TextStyle?> aStyles = TextThemeStyleLists.Emphasized(a);
+        List<TextStyle?> bStyles = TextThemeStyleLists.Emphasized(b);
+        List<TextStyle?> lerpedStyles = TextThemeStyleLists.Emphasized(TextTheme.Lerp(a, b, 0.25));
+        for (int i = 0; i < lerpedStyles.Count; i++)
+        {
+            Assert.Equal(TextStyle.Lerp(aStyles[i], bStyles[i], 0.25), lerpedStyles[i]);
+        }
+    }
+
+    [Fact(DisplayName = "TextTheme emphasized styles equality and hashCode account for emphasized styles")]
+    public void EqualityAndHashCodeAccountForEmphasizedStyles()
+    {
+        TextTheme theme = DistinctTheme();
+        Assert.Equal(DistinctTheme(), theme);
+        Assert.Equal(DistinctTheme().GetHashCode(), theme.GetHashCode());
+
+        TextTheme changed = theme.CopyWith(
+            labelSmallEmphasized: theme.LabelSmallEmphasized!.CopyWith(color: new Color(0xFF123456)));
+        Assert.NotEqual(theme, changed);
+        Assert.NotEqual(theme.GetHashCode(), changed.GetHashCode());
+    }
+
+    [DebugOnlyFact(DisplayName = "TextTheme emphasized styles debugFillProperties reports emphasized styles")]
+    public void DebugFillPropertiesReportsEmphasizedStyles()
+    {
+        var builder = new DiagnosticPropertiesBuilder();
+        new TextTheme(titleMediumEmphasized: new TextStyle(FontSize: 16.0)).DebugFillProperties(builder);
+
+        List<string> nonDefaultPropertyNames = builder.Properties
+            .Where(node => !node.IsFiltered(DiagnosticLevel.Info))
+            .Select(node => node.Name!)
+            .ToList();
+
+        Assert.Equal(new List<string> { "titleMediumEmphasized" }, nonDefaultPropertyNames);
     }
 }

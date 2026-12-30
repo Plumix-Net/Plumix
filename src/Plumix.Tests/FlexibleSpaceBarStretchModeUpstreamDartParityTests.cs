@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/flexible_space_bar_stretch_mode_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/flexible_space_bar_stretch_mode_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FlexibleSpaceBarStretchModeUpstreamDartParityTests : UpstreamDartTestBase

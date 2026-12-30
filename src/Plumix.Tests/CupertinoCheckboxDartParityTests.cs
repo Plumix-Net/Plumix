@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/checkbox_test.dart (cupertino_ui 1.1.7): the painted, keyboard and mouse
+// Dart parity source: cupertino_ui/test/checkbox_test.dart (cupertino_ui 1.1.8): the painted, keyboard and mouse
 // cases; construction, semantics of each value and default colors are in CupertinoCheckboxTests.
 
 [Collection(SchedulerTestCollection.Name)]

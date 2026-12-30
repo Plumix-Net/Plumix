@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/text_selection_toolbar_text_button_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/text_selection_toolbar_text_button_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TextSelectionToolbarTextButtonDartParityTests
@@ -108,5 +108,33 @@ public sealed class TextSelectionToolbarTextButtonDartParityTests
         tester.PumpWidget(new MaterialApp(home: new Center(child: SizedBox.Shrink(
             child: new TextSelectionToolbarTextButton(padding: EdgeInsets.All(5.0), child: new Text("X"))))));
         Assert.Equal(Size.Zero, tester.GetSize(TheButton));
+    }
+
+    // Flutter: "TextSelectionToolbarTextButton keeps Material 3 TextButton defaults when text buttons use Material 3
+    // Expressive"
+    [Fact]
+    public void KeepsMaterial3TextButtonDefaults_WhenTextButtonsUseMaterial3Expressive()
+    {
+        using var tester = new FrameworkDartTester();
+        Size MeasureButton(bool expressive)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(
+                    platform: TargetPlatform.MacOS,
+                    visualDensity: VisualDensity.Compact,
+                    textButtonTheme: new TextButtonThemeData(
+                        variant: expressive ? StyleVariant.Material3Expressive : null)),
+                home: new Scaffold(body: new Center(child: new TextSelectionToolbarTextButton(
+                    padding: TextSelectionToolbarTextButton.GetPadding(0, 1),
+                    onPressed: () => { },
+                    child: new Text("Copy"))))));
+            // Let the theme change animation finish.
+            tester.PumpAndSettle();
+            return tester.GetSize(TheButton);
+        }
+
+        Size material3 = MeasureButton(expressive: false);
+        Assert.True(material3.Height < 48.0);
+        Assert.Equal(material3, MeasureButton(expressive: true));
     }
 }

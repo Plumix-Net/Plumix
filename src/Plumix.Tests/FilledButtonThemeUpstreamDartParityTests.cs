@@ -10,7 +10,8 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/filled_button_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/filled_button_theme_test.dart (material_ui 1.14.0)
+// The Material 3 Expressive tests are ported in FilledButtonM3EDartParityTests.
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FilledButtonThemeUpstreamDartParityTests : UpstreamDartTestBase

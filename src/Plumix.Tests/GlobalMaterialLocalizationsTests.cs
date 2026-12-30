@@ -186,6 +186,8 @@ public sealed class GlobalMaterialLocalizationsTests
         Assert.Equal("20.32", Load(new Locale("fi")).FormatTimeOfDay(new TimeOfDay(20, 32)));
         Assert.Equal("09.32", Load(new Locale("fi")).FormatTimeOfDay(new TimeOfDay(9, 32)));
         Assert.Equal("09.32", Load(new Locale("da")).FormatTimeOfDay(new TimeOfDay(9, 32)));
+        Assert.Equal("09.32", Load(new Locale("si")).FormatTimeOfDay(new TimeOfDay(9, 32)));
+        Assert.Equal("20.32", Load(new Locale("si")).FormatTimeOfDay(new TimeOfDay(20, 32)));
 
         // frenchCanadian
         Assert.Equal("09 h 32", Load(new Locale("fr", "CA")).FormatTimeOfDay(new TimeOfDay(9, 32)));

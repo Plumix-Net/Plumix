@@ -29,8 +29,27 @@ public sealed record FloatingActionButtonThemeData(
     double? ExtendedIconLabelSpacing = null,
     EdgeInsetsGeometry? ExtendedPadding = null,
     TextStyle? ExtendedTextStyle = null,
-    IWidgetStateProperty<MouseCursor?>? MouseCursor = null) : IDiagnosticable
+    IWidgetStateProperty<MouseCursor?>? MouseCursor = null,
+    StyleVariant? Variant = null) : IDiagnosticable
 {
+    /// <summary>
+    /// The shape to be used for the floating action button's <see cref="Material"/>. In Material 3 Expressive, this
+    /// must be an <see cref="OutlinedBorder"/>.
+    /// </summary>
+    public ShapeBorder? Shape { get; init; } = Shape;
+
+    /// <summary>The style variant of Material Design used by <see cref="FloatingActionButton"/>.</summary>
+    /// <remarks>
+    /// Set this to <see cref="StyleVariant.Material3Expressive"/> to opt floating action buttons into the Material 3
+    /// Expressive style. This has no effect when <see cref="ThemeData.UseMaterial3"/> is false. If null, the variant
+    /// is inherited from the closest enclosing <see cref="FloatingActionButtonTheme"/> that specifies one, then from
+    /// <see cref="ThemeData.FloatingActionButtonTheme"/>, and defaults to <see cref="StyleVariant.Material3"/>. An
+    /// enclosing <see cref="FloatingActionButtonTheme"/> takes precedence over
+    /// <see cref="ThemeData.FloatingActionButtonTheme"/>, even when a closer <see cref="Theme"/> specifies a different
+    /// variant. See <see cref="FloatingActionButtonTheme.VariantOf"/>.
+    /// </remarks>
+    public StyleVariant? Variant { get; init; } = Variant;
+
     public FloatingActionButtonThemeData CopyWith(
         Color? foregroundColor = null,
         Color? backgroundColor = null,
@@ -52,7 +71,8 @@ public sealed record FloatingActionButtonThemeData(
         double? extendedIconLabelSpacing = null,
         EdgeInsetsGeometry? extendedPadding = null,
         TextStyle? extendedTextStyle = null,
-        IWidgetStateProperty<MouseCursor?>? mouseCursor = null)
+        IWidgetStateProperty<MouseCursor?>? mouseCursor = null,
+        StyleVariant? variant = null)
     {
         return new FloatingActionButtonThemeData(
             ForegroundColor: foregroundColor ?? ForegroundColor,
@@ -75,7 +95,8 @@ public sealed record FloatingActionButtonThemeData(
             ExtendedIconLabelSpacing: extendedIconLabelSpacing ?? ExtendedIconLabelSpacing,
             ExtendedPadding: extendedPadding ?? ExtendedPadding,
             ExtendedTextStyle: extendedTextStyle ?? ExtendedTextStyle,
-            MouseCursor: mouseCursor ?? MouseCursor);
+            MouseCursor: mouseCursor ?? MouseCursor,
+            Variant: variant ?? Variant);
     }
 
     public static FloatingActionButtonThemeData? Lerp(
@@ -131,7 +152,8 @@ public sealed record FloatingActionButtonThemeData(
                 a?.ExtendedTextStyle,
                 b?.ExtendedTextStyle,
                 clampedT),
-            MouseCursor: clampedT < 0.5 ? a?.MouseCursor : b?.MouseCursor);
+            MouseCursor: clampedT < 0.5 ? a?.MouseCursor : b?.MouseCursor,
+            Variant: clampedT < 0.5 ? a?.Variant : b?.Variant);
     }
 
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -174,6 +196,8 @@ public sealed record FloatingActionButtonThemeData(
             "extendedTextStyle", ExtendedTextStyle, defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<IWidgetStateProperty<MouseCursor?>?>(
             "mouseCursor", MouseCursor, defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new EnumProperty<StyleVariant>(
+            "variant", Variant, defaultValue: DiagnosticsDefaults.NullValue));
     }
 
     /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>
@@ -202,9 +226,35 @@ public class FloatingActionButtonTheme : InheritedTheme
         return !Equals(((FloatingActionButtonTheme)oldWidget).Data, Data);
     }
 
+    /// <summary>
+    /// The data from the closest enclosing <see cref="FloatingActionButtonTheme"/>, or
+    /// <see cref="ThemeData.FloatingActionButtonTheme"/> if there is none.
+    /// </summary>
+    /// <remarks>
+    /// The returned <see cref="FloatingActionButtonThemeData.Variant"/> is the value specified by that theme, which can
+    /// be null even when an ancestor specifies a variant. Use <see cref="VariantOf"/> to get the variant that applies.
+    /// </remarks>
     public static FloatingActionButtonThemeData Of(BuildContext context)
     {
         return context.DependOnInheritedWidgetOfExactType<FloatingActionButtonTheme>()?.Data
                ?? Theme.Of(context).FloatingActionButtonTheme;
+    }
+
+    /// <summary>
+    /// Returns the <see cref="StyleVariant"/> that <see cref="FloatingActionButton"/>s use at the given
+    /// <paramref name="context"/>.
+    /// </summary>
+    /// <remarks>
+    /// The closest enclosing <see cref="FloatingActionButtonTheme"/> whose
+    /// <see cref="FloatingActionButtonThemeData.Variant"/> is non-null determines the variant. If there is none, the
+    /// variant of <see cref="ThemeData.FloatingActionButtonTheme"/> is used, then
+    /// <see cref="StyleVariant.Material3"/>.
+    /// </remarks>
+    public static StyleVariant VariantOf(BuildContext context)
+    {
+        return StyleVariantLookup.Resolve<FloatingActionButtonTheme>(
+            context,
+            inheritedComponentVariant: static theme => theme.Data.Variant,
+            themeDataComponentVariant: static theme => theme.FloatingActionButtonTheme.Variant);
     }
 }

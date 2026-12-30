@@ -10,11 +10,30 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/button_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/button_theme_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class ButtonThemeUpstreamDartParityTests : UpstreamDartTestBase
 {
+    [Fact(DisplayName = "ButtonThemeData equality and hashCode include layoutBehavior")]
+    public void ButtonThemeDataEqualityAndHashCodeIncludeLayoutBehavior()
+    {
+        var padded = new ButtonThemeData();
+        var constrained = new ButtonThemeData(LayoutBehavior: ButtonBarLayoutBehavior.Constrained);
+        Assert.NotEqual(padded, constrained);
+        Assert.NotEqual(padded.GetHashCode(), constrained.GetHashCode());
+        Assert.Equal(new ButtonThemeData(LayoutBehavior: ButtonBarLayoutBehavior.Constrained), constrained);
+    }
+
+    [DebugOnlyFact(DisplayName = "ButtonThemeData debugFillProperties includes layoutBehavior")]
+    public void ButtonThemeDataDebugFillPropertiesIncludesLayoutBehavior()
+    {
+        var theme = new ButtonThemeData(LayoutBehavior: ButtonBarLayoutBehavior.Constrained);
+        var builder = new DiagnosticPropertiesBuilder();
+        theme.DebugFillProperties(builder);
+        Assert.Contains("layoutBehavior: constrained", DescriptionOf(builder));
+    }
+
     [Fact(DisplayName = "ButtonTheme alignedDropdown")]
     public void ButtonThemeAlignedDropdown()
     {

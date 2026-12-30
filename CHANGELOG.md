@@ -9,6 +9,36 @@ Detailed per-change history before 2026-08-16 lives in git history (`git log`).
 
 ## [Unreleased]
 
+## v3.47.0.5 (Plumix.Material 1.14.0, Plumix.Cupertino 1.1.8) — 2026-12-30
+- The ports follow `material_ui` 1.14.0 (was 1.11.1) and `cupertino_ui` 1.1.8 (was 1.1.7); Flutter stays at 3.47.0.
+- `Plumix.FSharp` 3.47.0.4 does not run on `Plumix.Material` 1.14.0: update both. The template takes the new versions.
+
+Material:
+- `Typography.Material2025`, its geometry, uncolored platform typefaces, `TextTheme` emphasized styles (`typography`).
+- Material 3 Expressive and selectable states for `FilledButton`, `OutlinedButton` and `TextButton` (`*_button`).
+- Material 3 Expressive `FloatingActionButton` (`floating_action_button`); opt in with the theme's `Variant`.
+- New: `LoadingIndicator`, `LoadingIndicatorTheme`, `ThemeData.LoadingIndicatorTheme` (`loading_indicator`).
+- New: `Tooltip.ShowOnFocus`, `TableRowInkWell.HoverDuration`, `TextMagnifier.Controller`.
+- Breaking: M3 dialog, bottom sheet and drawer barriers are `ColorScheme.Scrim` at 32% instead of black at 54%.
+- Breaking: dragging a modal bottom sheet closed respects `PopScope`; a prevented pop animates it back.
+- Breaking: an M3 `AlertDialog` with only actions has 24 px above them (`dialog`).
+- Breaking: `RefreshIndicator` arms and refreshes after a shorter pull; dragging back disarms it (`refresh_indicator`).
+- A `Drawer` in a `DrawerController` has the dialog semantics role (`drawer`).
+- Fixed: the dropdown menu follows its button on resize; a dense one no longer clips tall fonts (`dropdown`).
+- Fixed: `DataTable` row highlights flickered between the cells of a row (`data_table`).
+- Fixed: `AppBar` took the scrolled-under look when an overlay's content scrolled (`app_bar`).
+- Fixed: `OutlineInputBorder` corners were straight during the label animation (`input_border`).
+- Fixed: the Android magnifier hides when a drag goes past the end of the line (`magnifier`).
+- Fixed: a safe-area sheet on a display-feature sub-screen took the other screen's padding (`bottom_sheet`).
+- Fixed: `RawMaterialButton` ignored a state-dependent text color and shape (`material_button`).
+- Fixed: `ButtonThemeData` diagnostics omitted `LayoutBehavior`; the Sinhala time format is `HH.mm`.
+
+Cupertino:
+- Fixed: `CupertinoNavigationBarBackButton` in `leading` asserted during the bar's transition (`nav_bar`).
+- Fixed: fast paging of `CupertinoTextSelectionToolbar` threw or left it invisible (`text_selection_toolbar`).
+
+Sample:
+
 ## v3.47.0.4 — 2026-12-25
 - Fixed: on Android 14 a tap near the screen's edge on an app bar's back button closed the page in slow motion.
 

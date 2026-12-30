@@ -1,4 +1,4 @@
-// Dart parity source: cupertino_ui/test/scaffold_test.dart and bottom_tab_bar_test.dart (cupertino_ui 1.1.7).
+// Dart parity source: cupertino_ui/test/scaffold_test.dart and bottom_tab_bar_test.dart (cupertino_ui 1.1.8).
 // CupertinoPageScaffoldTests, CupertinoTabBarTests and CupertinoTabScaffoldTests cover the rest.
 
 using Plumix.Cupertino;

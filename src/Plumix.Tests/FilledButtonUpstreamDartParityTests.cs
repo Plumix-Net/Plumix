@@ -11,7 +11,8 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/filled_button_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/filled_button_test.dart (material_ui 1.14.0)
+// The Material 3 Expressive tests are ported in FilledButtonM3EDartParityTests.
 // Tests whose body is the same as in elevated_button_test.dart are ported once, in
 // ElevatedButtonUpstreamDartParityTests:
 // the code under test is the shared ButtonStyleButton.

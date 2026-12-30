@@ -11,7 +11,7 @@ using static Plumix.Tests.TabsTestUtils;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/tabs_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/tabs_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
@@ -7000,7 +7000,7 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
         SingleChildScrollView scrollable = tester.Widget<SingleChildScrollView>(Find.ByType<SingleChildScrollView>());
         Finds.OneWidget(Find.Text("Page 10"));
         Finds.Nothing(Find.Text("Page 11"));
-        Assert.Equal(683.2, scrollable.Controller!.Position.Pixels, 0.1);
+        Assert.Equal(683.3, scrollable.Controller!.Position.Pixels, 0.1);
 
         // Drag the TabBarView to the left.
         tester.Drag(Find.ByType<TabBarView>(), new Offset(-800, 0));
@@ -7009,7 +7009,7 @@ public sealed class TabsUpstreamDartParityTests : UpstreamDartTestBase
 
         Finds.Nothing(Find.Text("Page 10"));
         Finds.OneWidget(Find.Text("Page 11"));
-        Assert.Equal(799.8, scrollable.Controller!.Position.Pixels, 0.1);
+        Assert.Equal(799.9, scrollable.Controller!.Position.Pixels, 0.1);
     }
 
     // This is a regression test for https://github.com/flutter/flutter/issues/150000.

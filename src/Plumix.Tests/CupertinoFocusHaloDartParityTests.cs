@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/cupertino_focus_halo_test.dart (cupertino_ui 1.1.7): the traversal and
+// Dart parity source: cupertino_ui/test/cupertino_focus_halo_test.dart (cupertino_ui 1.1.8): the traversal and
 // zero-area cases; the programmatic focus cases are in CupertinoFocusHaloTests.
 
 [Collection(SchedulerTestCollection.Name)]

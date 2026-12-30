@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/typography_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/typography_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TypographyUpstreamDartParityTests : UpstreamDartTestBase
@@ -458,4 +458,353 @@ public sealed class TypographyUpstreamDartParityTests : UpstreamDartTestBase
         FontFamily: "Custom",
         Color: new Color(0xFFFF0000),
         DecorationColor: new Color(0xFF00FF00)));
+
+    // group('Typography.material2025')
+
+    private static readonly ColorScheme LightScheme =
+        ColorScheme.Light(onSurface: new Color(0xFF000001), surface: new Color(0xFFFFFFF1));
+
+    private static readonly ColorScheme DarkScheme =
+        ColorScheme.Dark(onSurface: new Color(0xFFFFFFF2), surface: new Color(0xFF000002));
+
+    // Each pair of corresponding material2021 and material2025 text themes.
+    private static IEnumerable<(TextTheme M3, TextTheme M3E)> TextThemePairs()
+    {
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            foreach (ColorScheme colorScheme in new[] { LightScheme, DarkScheme })
+            {
+                var m3 = Typography.Material2021(platform: platform, colorScheme: colorScheme);
+                var m3e = Typography.Material2025(platform: platform, colorScheme: colorScheme);
+                yield return (m3.Black, m3e.Black);
+                yield return (m3.White, m3e.White);
+                yield return (m3.EnglishLike, m3e.EnglishLike);
+                yield return (m3.Dense, m3e.Dense);
+                yield return (m3.Tall, m3e.Tall);
+            }
+        }
+    }
+
+    [Fact(DisplayName = "Typography.material2025 matches material2021 baseline styles")]
+    public void Material2025MatchesMaterial2021BaselineStyles()
+    {
+        foreach ((TextTheme m3, TextTheme m3e) in TextThemePairs())
+        {
+            List<TextStyle?> m3Baseline = TextThemeStyleLists.Baseline(m3);
+            Assert.All(m3Baseline, Assert.NotNull);
+            // TextStyle equality ignores debugLabel, which differs between
+            // the two versions.
+            Assert.Equal(m3Baseline, TextThemeStyleLists.Baseline(m3e));
+        }
+    }
+
+    [Fact(DisplayName = "Typography.material2025 adds emphasized styles that material2021 does not have")]
+    public void Material2025AddsEmphasizedStylesThatMaterial2021DoesNotHave()
+    {
+        foreach ((TextTheme m3, TextTheme m3e) in TextThemePairs())
+        {
+            Assert.All(TextThemeStyleLists.Emphasized(m3), Assert.Null);
+            Assert.All(TextThemeStyleLists.Emphasized(m3e), Assert.NotNull);
+        }
+    }
+
+    [Fact(DisplayName = "Typography.material2025 emphasized styles inherit the font of their baseline style")]
+    public void EmphasizedStylesInheritTheFontOfTheirBaselineStyle()
+    {
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            var typography = Typography.Material2025(platform: platform);
+            foreach (TextTheme theme in new[] { typography.Black, typography.White })
+            {
+                Assert.Equal(TextThemeStyleLists.Baseline(theme), TextThemeStyleLists.Emphasized(theme));
+            }
+        }
+    }
+
+    [Fact(DisplayName =
+        "Typography.material2025 emphasized geometry matches the baseline geometry with a heavier weight")]
+    public void EmphasizedGeometryMatchesTheBaselineGeometryWithAHeavierWeight()
+    {
+        foreach (TextTheme theme in new[] { Typography.EnglishLike2025, Typography.Dense2025, Typography.Tall2025 })
+        {
+            List<TextStyle?> baseline = TextThemeStyleLists.Baseline(theme);
+            List<TextStyle?> emphasized = TextThemeStyleLists.Emphasized(theme);
+            for (int i = 0; i < baseline.Count; i++)
+            {
+                TextStyle style = baseline[i]!;
+                TextStyle emphasizedStyle = emphasized[i]!;
+                Assert.Equal(style.FontSize, emphasizedStyle.FontSize);
+                Assert.Equal(style.Height, emphasizedStyle.Height);
+                Assert.Equal(style.LetterSpacing, emphasizedStyle.LetterSpacing);
+                Assert.Equal(style.TextBaseline, emphasizedStyle.TextBaseline);
+                Assert.Equal(style.LeadingDistribution, emphasizedStyle.LeadingDistribution);
+                Assert.True(
+                    emphasizedStyle.FontWeight!.Value.Value > style.FontWeight!.Value.Value,
+                    emphasizedStyle.DebugLabel);
+            }
+        }
+    }
+
+    [Fact(DisplayName =
+        "Typography.material2025 englishLike2025 emphasized styles match Material 3 Expressive spec")]
+    public void EnglishLike2025EmphasizedStylesMatchMaterial3ExpressiveSpec()
+    {
+        TextTheme theme = Typography.EnglishLike2025;
+        Assert.Equal(FontWeight.W500, theme.DisplayLargeEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W500, theme.HeadlineMediumEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W500, theme.TitleLargeEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W700, theme.TitleMediumEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W700, theme.TitleSmallEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W500, theme.BodyLargeEmphasized!.FontWeight);
+        Assert.Equal(FontWeight.W700, theme.LabelLargeEmphasized!.FontWeight);
+        Assert.Equal(11.0, theme.LabelSmallEmphasized!.FontSize);
+        Assert.Equal(1.45, theme.LabelSmallEmphasized!.Height);
+    }
+
+    [DebugOnlyFact(DisplayName = "Typography.material2025 styles have their Dart debug labels")]
+    public void Material2025StylesHaveTheirDartDebugLabels()
+    {
+        Assert.Equal(
+            "englishLike labelSmallEmphasized 2025",
+            Typography.EnglishLike2025.LabelSmallEmphasized!.DebugLabel);
+        Assert.Equal("mountainView bodyLarge", Typography.MountainView.BodyLarge!.DebugLabel);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 colors black and white text themes from the colorScheme")]
+    public void Material2025ColorsBlackAndWhiteTextThemesFromTheColorScheme()
+    {
+        static void ExpectUniform(TextTheme theme, Color color)
+        {
+            foreach (TextStyle? style in
+                TextThemeStyleLists.Baseline(theme).Concat(TextThemeStyleLists.Emphasized(theme)))
+            {
+                Assert.Equal(color, style!.Color);
+                Assert.Equal(color, style.DecorationColor);
+            }
+        }
+
+        var light = Typography.Material2025(colorScheme: LightScheme);
+        ExpectUniform(light.Black, LightScheme.OnSurface);
+        ExpectUniform(light.White, LightScheme.Surface);
+
+        var dark = Typography.Material2025(colorScheme: DarkScheme);
+        ExpectUniform(dark.Black, DarkScheme.Surface);
+        ExpectUniform(dark.White, DarkScheme.OnSurface);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 defaults the typeface based on the platform")]
+    public void Material2025DefaultsTheTypefaceBasedOnThePlatform()
+    {
+        var expected = new Dictionary<TargetPlatform, TextTheme>
+        {
+            [TargetPlatform.Android] = Typography.MountainView,
+            [TargetPlatform.Fuchsia] = Typography.MountainView,
+            [TargetPlatform.IOS] = Typography.Cupertino,
+            [TargetPlatform.Linux] = Typography.Helsinki,
+            [TargetPlatform.MacOS] = Typography.RedwoodCity,
+            [TargetPlatform.Windows] = Typography.Redmond,
+        };
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            List<TextStyle?> actual =
+                TextThemeStyleLists.Baseline(Typography.Material2025(platform: platform).Black);
+            List<TextStyle?> typeface = TextThemeStyleLists.Baseline(expected[platform]);
+            for (int i = 0; i < actual.Count; i++)
+            {
+                Assert.Null(typeface[i]!.Color);
+                Assert.Equal(typeface[i]!.FontFamily, actual[i]!.FontFamily);
+                Assert.Equal(typeface[i]!.FontFamilyFallback, actual[i]!.FontFamilyFallback);
+            }
+        }
+    }
+
+    [Fact(DisplayName = "Typography.material2025 uses the provided typeface for non-color properties")]
+    public void Material2025UsesTheProvidedTypefaceForNonColorProperties()
+    {
+        TextTheme typeface = Custom.Merge(new TextTheme(
+            titleMedium: new TextStyle(FontFamily: "CustomTitle"),
+            titleMediumEmphasized: new TextStyle(FontFamily: "CustomEmphasized")));
+
+        // The typeface takes precedence over the platform's typeface.
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            Assert.Equal(
+                "Custom",
+                Typography.Material2025(platform: platform, typeface: typeface).Black.BodyMedium!.FontFamily);
+        }
+
+        // The typeface is used even when platform is null.
+        var typography = Typography.Material2025(platform: null, colorScheme: LightScheme, typeface: typeface);
+
+        Assert.Equal("Custom", typography.Black.BodyMedium!.FontFamily);
+        Assert.Equal(LightScheme.OnSurface, typography.Black.BodyMedium!.Color);
+        Assert.Equal(LightScheme.OnSurface, typography.Black.BodyMedium!.DecorationColor);
+        Assert.Equal("Custom", typography.White.BodyMedium!.FontFamily);
+        Assert.Equal(LightScheme.Surface, typography.White.BodyMedium!.Color);
+        Assert.Equal(LightScheme.Surface, typography.White.BodyMedium!.DecorationColor);
+
+        // A null emphasized style falls back to its baseline style.
+        Assert.Equal("Custom", typography.Black.BodyMediumEmphasized!.FontFamily);
+        Assert.Equal(LightScheme.OnSurface, typography.Black.BodyMediumEmphasized!.Color);
+        // A provided emphasized style is kept, even when its baseline style is
+        // also provided.
+        Assert.Equal("CustomTitle", typography.Black.TitleMedium!.FontFamily);
+        Assert.Equal("CustomEmphasized", typography.Black.TitleMediumEmphasized!.FontFamily);
+        Assert.Equal(LightScheme.OnSurface, typography.Black.TitleMediumEmphasized!.Color);
+        // Styles that are null in both the baseline and emphasized variants stay null.
+        Assert.Null(typography.Black.BodyLarge);
+        Assert.Null(typography.Black.BodyLargeEmphasized);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 needs a platform or a typeface")]
+    public void Material2025NeedsAPlatformOrATypeface()
+    {
+        Assert.Throws<ArgumentException>(() => Typography.Material2025(platform: null));
+    }
+
+    [Fact(DisplayName = "Typography.material2025 uses the provided geometry text themes")]
+    public void Material2025UsesTheProvidedGeometryTextThemes()
+    {
+        var englishLike = new TextTheme(bodyMedium: new TextStyle(FontSize: 1.0));
+        var dense = new TextTheme(bodyMedium: new TextStyle(FontSize: 2.0));
+        var tall = new TextTheme(bodyMedium: new TextStyle(FontSize: 3.0));
+
+        var typography = Typography.Material2025(englishLike: englishLike, dense: dense, tall: tall);
+        Assert.Equal(englishLike, typography.EnglishLike);
+        Assert.Equal(dense, typography.Dense);
+        Assert.Equal(tall, typography.Tall);
+
+        var defaults = Typography.Material2025();
+        Assert.Equal(Typography.EnglishLike2025, defaults.EnglishLike);
+        Assert.Equal(Typography.Dense2025, defaults.Dense);
+        Assert.Equal(Typography.Tall2025, defaults.Tall);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 is not the default ThemeData typography")]
+    public void Material2025IsNotTheDefaultThemeDataTypography()
+    {
+        var theme = new ThemeData();
+        Assert.Equal(Typography.Material2021(colorScheme: theme.ColorScheme), theme.Typography);
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            var platformTheme = new ThemeData(platform: platform);
+            Assert.Equal(
+                Typography.Material2021(platform: platform, colorScheme: platformTheme.ColorScheme),
+                platformTheme.Typography);
+            Assert.All(TextThemeStyleLists.Emphasized(platformTheme.TextTheme), Assert.Null);
+        }
+    }
+
+    [Fact(DisplayName =
+        "Typography.material2025 provides emphasized styles when used as the ThemeData typography")]
+    public void Material2025ProvidesEmphasizedStylesWhenUsedAsTheThemeDataTypography()
+    {
+        var colorScheme = ColorScheme.FromSeed(seedColor: new Color(0xFF6750A4));
+        var theme = new ThemeData(
+            colorScheme: colorScheme,
+            typography: Typography.Material2025(colorScheme: colorScheme));
+
+        // Geometry is merged into the text theme when it is localized.
+        TextTheme textTheme = ThemeData.Localize(theme, theme.Typography.EnglishLike).TextTheme;
+        foreach (TextStyle? style in TextThemeStyleLists.Emphasized(textTheme))
+        {
+            Assert.NotNull(style);
+            Assert.Equal(theme.ColorScheme.OnSurface, style.Color);
+            Assert.Equal("Roboto", style.FontFamily);
+        }
+
+        Assert.Equal(16.0, textTheme.TitleMediumEmphasized!.FontSize);
+        Assert.Equal(FontWeight.W700, textTheme.TitleMediumEmphasized!.FontWeight);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 default ThemeData keeps a custom baseline TextTheme unchanged")]
+    public void DefaultThemeDataKeepsACustomBaselineTextThemeUnchanged()
+    {
+        // Regression test for https://github.com/flutter/flutter/issues/198069.
+        TextTheme baselineTextTheme = Typography.Material2021().Black
+            .Merge(Typography.EnglishLike2021)
+            .Apply(fontFamily: "Custom");
+        Assert.Equal(baselineTextTheme, new ThemeData(textTheme: baselineTextTheme).TextTheme);
+    }
+
+    [Fact(DisplayName = "Typography.material2025 lerps to and from material2021")]
+    public void Material2025LerpsToAndFromMaterial2021()
+    {
+        var m3 = Typography.Material2021(colorScheme: LightScheme);
+        var m3e = Typography.Material2025(colorScheme: LightScheme);
+
+        foreach (double t in new[] { 0.0, 0.25, 0.5, 0.75, 1.0 })
+        {
+            foreach ((Typography a, Typography b) in new[] { (m3, m3e), (m3e, m3) })
+            {
+                var lerped = Typography.Lerp(a, b, t);
+                // The baseline styles are identical, so they are unchanged by lerping.
+                Assert.Equal(TextThemeStyleLists.Baseline(m3.Black), TextThemeStyleLists.Baseline(lerped.Black));
+                Assert.Equal(TextThemeStyleLists.Baseline(m3.White), TextThemeStyleLists.Baseline(lerped.White));
+                Assert.Equal(
+                    TextThemeStyleLists.Baseline(m3.EnglishLike),
+                    TextThemeStyleLists.Baseline(lerped.EnglishLike));
+            }
+        }
+
+        // Emphasized styles animate between null and the material2025 styles.
+        Assert.Equal(
+            TextThemeStyleLists.Emphasized(m3e.EnglishLike),
+            TextThemeStyleLists.Emphasized(Typography.Lerp(m3, m3e, 1.0).EnglishLike));
+        Assert.Equal(
+            TextThemeStyleLists.Emphasized(m3e.EnglishLike),
+            TextThemeStyleLists.Emphasized(Typography.Lerp(m3e, m3, 0.0).EnglishLike));
+    }
+
+    [Fact(DisplayName = "Typography.material2025 ThemeData lerps to and from material2021")]
+    public void ThemeDataLerpsToAndFromMaterial2021()
+    {
+        var m3Theme = new ThemeData(typography: Typography.Material2021());
+        var m3eTheme = new ThemeData(typography: Typography.Material2025());
+
+        foreach (double t in new[] { 0.0, 0.25, 0.5, 0.75, 1.0 })
+        {
+            Assert.Equal(
+                TextThemeStyleLists.Baseline(m3Theme.TextTheme),
+                TextThemeStyleLists.Baseline(ThemeData.Lerp(m3Theme, m3eTheme, t).TextTheme));
+        }
+
+        Assert.Equal(
+            TextThemeStyleLists.Emphasized(m3eTheme.TextTheme),
+            TextThemeStyleLists.Emphasized(ThemeData.Lerp(m3Theme, m3eTheme, 1.0).TextTheme));
+    }
+
+    [Fact(DisplayName =
+        "Typography.material2025 ThemeData.textTheme overrides do not apply to emphasized styles")]
+    public void ThemeDataTextThemeOverridesDoNotApplyToEmphasizedStyles()
+    {
+        // ThemeData merges a custom text theme field by field, so overriding a
+        // baseline style does not change its emphasized variant.
+        var customTextTheme = new ThemeData(
+            typography: Typography.Material2025(),
+            textTheme: new TextTheme(bodyMedium: new TextStyle(FontFamily: "Custom")));
+        Assert.Equal("Custom", customTextTheme.TextTheme.BodyMedium!.FontFamily);
+        Assert.Equal("Roboto", customTextTheme.TextTheme.BodyMediumEmphasized!.FontFamily);
+    }
+
+    [Fact(DisplayName =
+        "Typography.material2025 ThemeData fontFamily and fontFamilyFallback apply to emphasized styles")]
+    public void ThemeDataFontFamilyAndFontFamilyFallbackApplyToEmphasizedStyles()
+    {
+        string[] fontFamilyFallback = ["CustomFallback1", "CustomFallback2"];
+        foreach (TargetPlatform platform in Enum.GetValues<TargetPlatform>())
+        {
+            var theme = new ThemeData(
+                platform: platform,
+                typography: Typography.Material2025(platform: platform),
+                fontFamily: "Custom",
+                fontFamilyFallback: fontFamilyFallback);
+            foreach (TextStyle? style in TextThemeStyleLists.Baseline(theme.TextTheme)
+                .Concat(TextThemeStyleLists.Emphasized(theme.TextTheme)))
+            {
+                Assert.Equal("Custom", style!.FontFamily);
+                Assert.Equal(fontFamilyFallback, style.FontFamilyFallback!);
+            }
+        }
+    }
 }

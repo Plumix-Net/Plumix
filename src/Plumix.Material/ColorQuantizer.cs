@@ -1,6 +1,6 @@
 namespace Plumix.Material;
 
-// Dart parity sources: package material_color_utilities 0.13.0 (the version material_ui 1.11.1 resolves):
+// Dart parity sources: package material_color_utilities 0.13.0 (the version material_ui 1.14.0 resolves):
 // quantize/quantizer_celebi.dart, quantizer_map.dart, quantizer_wsmeans.dart, quantizer_wu.dart,
 // quantize/src/point_provider_lab.dart, score/score.dart and the L*a*b* part of utils/color_utils.dart.
 // The MaterialTheming package behind ColorScheme.FromSeed has no public quantizer or scoring.

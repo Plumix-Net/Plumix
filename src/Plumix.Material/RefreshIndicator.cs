@@ -239,7 +239,6 @@ public class RefreshIndicatorState : State<RefreshIndicator>
     private Task _pendingRefreshFuture = null!;
     private bool? _isIndicatorAtTop;
     private double? _dragOffset;
-    private Color _effectiveValueColor = null!;
 
     internal RefreshIndicatorStatus? Status => _status;
 
@@ -283,8 +282,7 @@ public class RefreshIndicatorState : State<RefreshIndicator>
     private void SetupColorTween()
     {
         // Reset the current value color.
-        _effectiveValueColor = Widget.Color ?? Theme.Of(Context).ColorScheme.Primary;
-        Color color = _effectiveValueColor;
+        Color color = Widget.Color ?? Theme.Of(Context).ColorScheme.Primary;
         if (color.Alpha == 0x00)
         {
             // Set an always stopped animation instead of a driven tween.
@@ -359,7 +357,7 @@ public class RefreshIndicatorState : State<RefreshIndicator>
                     _dragOffset += update.ScrollDelta!.Value;
                 }
 
-                CheckDragOffset(notification.Metrics.ViewportDimension);
+                CheckDragOffset(notification.Metrics.ViewportDimension, isDrag: update.HasDragDetails);
             }
 
             if (_status == RefreshIndicatorStatus.Armed && !update.HasDragDetails)
@@ -383,7 +381,9 @@ public class RefreshIndicatorState : State<RefreshIndicator>
                     _dragOffset += overscroll.Overscroll;
                 }
 
-                CheckDragOffset(notification.Metrics.ViewportDimension);
+                CheckDragOffset(
+                    notification.Metrics.ViewportDimension,
+                    isDrag: overscroll.DragDetails is not null);
             }
         }
         else if (notification is ScrollEndNotification)
@@ -391,15 +391,7 @@ public class RefreshIndicatorState : State<RefreshIndicator>
             switch (_status)
             {
                 case RefreshIndicatorStatus.Armed:
-                    if (_positionController.Value < 1.0)
-                    {
-                        Dismiss(RefreshIndicatorStatus.Canceled);
-                    }
-                    else
-                    {
-                        ShowIndicator();
-                    }
-
+                    ShowIndicator();
                     break;
                 case RefreshIndicatorStatus.Drag:
                     Dismiss(RefreshIndicatorStatus.Canceled);
@@ -450,20 +442,26 @@ public class RefreshIndicatorState : State<RefreshIndicator>
         return true;
     }
 
-    private void CheckDragOffset(double containerExtent)
+    private void CheckDragOffset(double containerExtent, bool isDrag)
     {
         DebugAssertions.Assert(_status is RefreshIndicatorStatus.Drag or RefreshIndicatorStatus.Armed);
         double newValue = _dragOffset!.Value / (containerExtent * DragContainerExtentPercentage);
-        if (_status == RefreshIndicatorStatus.Armed)
+        if (_status == RefreshIndicatorStatus.Armed && !isDrag)
         {
             newValue = Math.Max(newValue, 1.0 / DragSizeFactorLimit);
         }
 
         // This triggers various rebuilds.
         _positionController.SetValue(BoxConstraints.ClampDouble(newValue, 0.0, 1.0));
-        if (_status == RefreshIndicatorStatus.Drag && _valueColor.Value!.Alpha == _effectiveValueColor.Alpha)
+        bool isAtArmedThreshold = newValue >= 1.0 / DragSizeFactorLimit;
+        if (_status == RefreshIndicatorStatus.Drag && isAtArmedThreshold)
         {
             _status = RefreshIndicatorStatus.Armed;
+            Widget.OnStatusChange?.Invoke(_status);
+        }
+        else if (_status == RefreshIndicatorStatus.Armed && !isAtArmedThreshold)
+        {
+            _status = RefreshIndicatorStatus.Drag;
             Widget.OnStatusChange?.Invoke(_status);
         }
     }

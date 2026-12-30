@@ -437,6 +437,7 @@ public sealed record ThemeData : IDiagnosticable
         IconButtonThemeData? iconButtonTheme = null,
         CardThemeData? cardTheme = null,
         ListTileThemeData? listTileTheme = null,
+        LoadingIndicatorThemeData? loadingIndicatorTheme = null,
         DrawerThemeData? drawerTheme = null,
         FloatingActionButtonThemeData? floatingActionButtonTheme = null,
         BottomNavigationBarThemeData? bottomNavigationBarTheme = null,
@@ -673,6 +674,7 @@ public sealed record ThemeData : IDiagnosticable
         IconButtonTheme = iconButtonTheme ?? new IconButtonThemeData();
         CardTheme = cardTheme ?? new CardThemeData();
         ListTileTheme = listTileTheme ?? new ListTileThemeData();
+        LoadingIndicatorTheme = loadingIndicatorTheme ?? new LoadingIndicatorThemeData();
         DrawerTheme = drawerTheme ?? new DrawerThemeData();
         FloatingActionButtonTheme = floatingActionButtonTheme ?? new FloatingActionButtonThemeData();
         BottomNavigationBarTheme = bottomNavigationBarTheme ?? new BottomNavigationBarThemeData();
@@ -749,6 +751,15 @@ public sealed record ThemeData : IDiagnosticable
     /// </summary>
     public NoDefaultCupertinoThemeData? CupertinoOverrideTheme { get; init; }
 
+    /// <summary>Text with a color that contrasts with the card and canvas colors.</summary>
+    /// <remarks>
+    /// When a <see cref="Plumix.Material.TextTheme"/> is passed to the constructor, it is merged field by field with
+    /// the default text theme from <see cref="Typography"/>. If the typography is created with
+    /// <c>Typography.Material2025</c>, overriding a baseline style (such as <c>BodyMedium</c>) does not change its
+    /// emphasized variant (such as <c>BodyMediumEmphasized</c>), which keeps the default typeface. To use a custom font
+    /// for every style, including the emphasized styles, use the <c>fontFamily</c> and <c>fontFamilyFallback</c>
+    /// constructor parameters, or provide the emphasized styles in the custom text theme.
+    /// </remarks>
     public TextTheme TextTheme { get; init; }
 
     public Color ScaffoldBackgroundColor { get; init; }
@@ -826,6 +837,9 @@ public sealed record ThemeData : IDiagnosticable
     public CardThemeData CardTheme { get; init; }
 
     public ListTileThemeData ListTileTheme { get; init; }
+
+    /// <summary>A theme for customizing the appearance of <see cref="LoadingIndicator"/> widgets.</summary>
+    public LoadingIndicatorThemeData LoadingIndicatorTheme { get; init; }
 
     public DrawerThemeData DrawerTheme { get; init; }
 
@@ -1242,6 +1256,11 @@ public sealed record ThemeData : IDiagnosticable
             ListTileTheme,
             defaultValue: defaultData.ListTileTheme,
             level: DiagnosticLevel.Debug));
+        properties.Add(new DiagnosticsProperty<LoadingIndicatorThemeData>(
+            "loadingIndicatorTheme",
+            LoadingIndicatorTheme,
+            defaultValue: defaultData.LoadingIndicatorTheme,
+            level: DiagnosticLevel.Debug));
         properties.Add(new DiagnosticsProperty<MenuBarThemeData>(
             "menuBarTheme",
             MenuBarTheme,
@@ -1548,6 +1567,8 @@ public sealed record ThemeData : IDiagnosticable
                 ?? new IconButtonThemeData(),
             ListTileTheme = ListTileThemeData.Lerp(a.ListTileTheme, b.ListTileTheme, t)
                 ?? new ListTileThemeData(),
+            LoadingIndicatorTheme = LoadingIndicatorThemeData.Lerp(a.LoadingIndicatorTheme, b.LoadingIndicatorTheme, t)
+                ?? new LoadingIndicatorThemeData(),
             MenuBarTheme = MenuBarThemeData.Lerp(a.MenuBarTheme, b.MenuBarTheme, t)
                 ?? new MenuBarThemeData(),
             MenuButtonTheme = MenuButtonThemeData.Lerp(a.MenuButtonTheme, b.MenuButtonTheme, t)

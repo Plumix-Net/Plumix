@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/sliver_app_bar_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/sliver_app_bar_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SliverAppBarUpstreamDartParityTests : UpstreamDartTestBase
@@ -62,7 +62,7 @@ public sealed class SliverAppBarUpstreamDartParityTests : UpstreamDartTestBase
                 textDirection: TextDirection.Ltr,
                 child: new MediaQuery(
                     data: new MediaQueryData(),
-                    child: new CustomScrollView(slivers: [
+                    child: new CustomScrollView(scrollCacheExtent: ScrollCacheExtent.Viewport(0.8), slivers: [
                         new SliverAppBar(
                             title: new Text("Hello"),
                             pinned: true,
@@ -112,6 +112,14 @@ public sealed class SliverAppBarUpstreamDartParityTests : UpstreamDartTestBase
                                 new TestSemantics(
                                     label: "Tile 6",
                                     textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 7",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 8",
+                                    textDirection: TextDirection.Ltr,
                                     flags: SemanticsFlags.IsHidden)
                             ])
                     ])
@@ -141,6 +149,14 @@ public sealed class SliverAppBarUpstreamDartParityTests : UpstreamDartTestBase
                             scrollIndex: 11,
                             children: [
                                 new TestSemantics(
+                                    label: "Tile 5",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 6",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
                                     label: "Tile 7",
                                     textDirection: TextDirection.Ltr,
                                     flags: SemanticsFlags.IsHidden),
@@ -168,6 +184,18 @@ public sealed class SliverAppBarUpstreamDartParityTests : UpstreamDartTestBase
                                     flags: SemanticsFlags.IsHidden),
                                 new TestSemantics(
                                     label: "Tile 18",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 19",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 20",
+                                    textDirection: TextDirection.Ltr,
+                                    flags: SemanticsFlags.IsHidden),
+                                new TestSemantics(
+                                    label: "Tile 21",
                                     textDirection: TextDirection.Ltr,
                                     flags: SemanticsFlags.IsHidden)
                             ])

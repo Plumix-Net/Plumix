@@ -105,17 +105,21 @@ public class DesktopTextSelectionToolbarButton : StatelessWidget
 
         return new SizedBox(
             width: double.PositiveInfinity,
-            child: new TextButton(
-                style: TextButton.StyleFrom(
-                    alignment: Alignment.CenterLeft,
-                    enabledMouseCursor: SystemMouseCursors.Basic,
-                    disabledMouseCursor: SystemMouseCursors.Basic,
-                    foregroundColor: foregroundColor,
-                    shape: new RoundedRectangleBorder(),
-                    minimumSize: new Size(WidgetConstants.MinInteractiveDimension, 36.0),
-                    padding: ToolbarButtonPadding),
-                onPressed: OnPressed,
-                child: Child));
+            child: new TextButtonTheme(
+                // DesktopTextSelectionToolbarButton is not part of the Material 3 Expressive update, so preserve its
+                // Material 3 style.
+                data: new TextButtonThemeData(TextButtonTheme.Of(context).Style, StyleVariant.Material3),
+                child: new TextButton(
+                    style: TextButton.StyleFrom(
+                        alignment: Alignment.CenterLeft,
+                        enabledMouseCursor: SystemMouseCursors.Basic,
+                        disabledMouseCursor: SystemMouseCursors.Basic,
+                        foregroundColor: foregroundColor,
+                        shape: new RoundedRectangleBorder(),
+                        minimumSize: new Size(WidgetConstants.MinInteractiveDimension, 36.0),
+                        padding: ToolbarButtonPadding),
+                    onPressed: OnPressed,
+                    child: Child)));
     }
 
     private static readonly TextStyle ToolbarButtonFontStyle = new(

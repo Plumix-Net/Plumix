@@ -10,7 +10,7 @@ using static Plumix.Tests.PageTransitionTestHelpers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/page_test.dart (material_ui 1.11.1). The two golden tests of the zoom
+// Dart parity source: material_ui/test/page_test.dart (material_ui 1.14.0). The two golden tests of the zoom
 // transition's re-rasterization are not ported: goldens depend on Flutter's rasterizer.
 
 [Collection(SchedulerTestCollection.Name)]

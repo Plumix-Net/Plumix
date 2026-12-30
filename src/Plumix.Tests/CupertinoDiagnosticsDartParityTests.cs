@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: the debugFillProperties overrides of cupertino_ui/lib/src (cupertino_ui 1.1.7) that upstream
+// Dart parity source: the debugFillProperties overrides of cupertino_ui/lib/src (cupertino_ui 1.1.8) that upstream
 // does not test, and CupertinoUserInterfaceLevel.of's error.
 
 [Collection(SchedulerTestCollection.Name)]

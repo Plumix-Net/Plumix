@@ -25,7 +25,8 @@ public sealed partial record TooltipThemeData : IDiagnosticable
         TimeSpan? ExitDuration = null,
         TooltipTriggerMode? TriggerMode = null,
         bool? EnableFeedback = null,
-        bool? IgnorePointer = null)
+        bool? IgnorePointer = null,
+        bool? ShowOnFocus = null)
     {
         if (Height.HasValue && Constraints.HasValue)
         {
@@ -48,6 +49,7 @@ public sealed partial record TooltipThemeData : IDiagnosticable
         this.TriggerMode = TriggerMode;
         this.EnableFeedback = EnableFeedback;
         this.IgnorePointer = IgnorePointer;
+        this.ShowOnFocus = ShowOnFocus;
     }
 
     public double? Height { get; init; }
@@ -87,6 +89,13 @@ public sealed partial record TooltipThemeData : IDiagnosticable
     /// </remarks>
     public bool? IgnorePointer { get; init; }
 
+    /// <summary>Whether the tooltip is shown when its widget receives keyboard focus.</summary>
+    /// <remarks>
+    /// If <c>true</c>, keyboard users can read the tooltip without a mouse (satisfying WCAG 2.1.1 Keyboard). This value
+    /// is used if <see cref="Tooltip.ShowOnFocus"/> is null. If this value is null, the default is false.
+    /// </remarks>
+    public bool? ShowOnFocus { get; init; }
+
     public TooltipThemeData CopyWith(
         double? height = null,
         BoxConstraints? constraints = null,
@@ -103,7 +112,8 @@ public sealed partial record TooltipThemeData : IDiagnosticable
         TimeSpan? exitDuration = null,
         TooltipTriggerMode? triggerMode = null,
         bool? enableFeedback = null,
-        bool? ignorePointer = null)
+        bool? ignorePointer = null,
+        bool? showOnFocus = null)
     {
         return new TooltipThemeData(
             Height: height ?? Height,
@@ -121,7 +131,8 @@ public sealed partial record TooltipThemeData : IDiagnosticable
             ExitDuration: exitDuration ?? ExitDuration,
             TriggerMode: triggerMode ?? TriggerMode,
             EnableFeedback: enableFeedback ?? EnableFeedback,
-            IgnorePointer: ignorePointer ?? IgnorePointer);
+            IgnorePointer: ignorePointer ?? IgnorePointer,
+            ShowOnFocus: showOnFocus ?? ShowOnFocus);
     }
 
     public void DebugFillProperties(DiagnosticPropertiesBuilder properties)
@@ -147,6 +158,7 @@ public sealed partial record TooltipThemeData : IDiagnosticable
             defaultValue: nullDefault));
         properties.Add(new FlagProperty("enableFeedback", EnableFeedback, "true", showName: true));
         properties.Add(new DiagnosticsProperty<bool?>("ignorePointer", IgnorePointer, defaultValue: nullDefault));
+        properties.Add(new DiagnosticsProperty<bool?>("showOnFocus", ShowOnFocus, defaultValue: nullDefault));
     }
 
     /// <summary>Dart's <c>Diagnosticable.toString</c>.</summary>

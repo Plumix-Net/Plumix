@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/time_picker_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/time_picker_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TimePickerUpstreamDartParityTests : UpstreamDartTestBase
@@ -2773,7 +2773,9 @@ public sealed class TimePickerUpstreamDartParityTests : UpstreamDartTestBase
         // Open the dialog.
         tester.Tap(Find.ByType<ElevatedButton>());
         tester.PumpAndSettle();
-        Assert.Equal(MaterialColors.Black54, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+        Assert.Equal(
+            Theme.Of(tester.Element(Find.ByType<ElevatedButton>())).ColorScheme.Scrim.WithAlpha(0x52),
+            tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
 
         // Dismiss the dialog.
         tester.TapAt(new Offset(10.0, 10.0));

@@ -134,19 +134,23 @@ public class TextSelectionToolbarTextButton : StatelessWidget
     public override Widget Build(BuildContext context)
     {
         ColorScheme colorScheme = Theme.Of(context).ColorScheme;
-        return new TextButton(
-            style: TextButton.StyleFrom(
-                backgroundColor: DefaultBackgroundColorTransparent,
-                foregroundColor: GetForegroundColor(colorScheme),
-                shape: new RoundedRectangleBorder(),
-                minimumSize: new Size(
-                    WidgetConstants.MinInteractiveDimension,
-                    WidgetConstants.MinInteractiveDimension),
-                padding: Padding,
-                alignment: Alignment,
-                // This value was eyeballed from a screenshot of a Pixel 6 emulator running Android API level 34.
-                textStyle: new TextStyle(FontWeight: FontWeight.W400)),
-            onPressed: OnPressed,
-            child: Child);
+        return new TextButtonTheme(
+            // TextSelectionToolbarTextButton is not part of the Material 3 Expressive update, so preserve its
+            // Material 3 style.
+            data: new TextButtonThemeData(TextButtonTheme.Of(context).Style, StyleVariant.Material3),
+            child: new TextButton(
+                style: TextButton.StyleFrom(
+                    backgroundColor: DefaultBackgroundColorTransparent,
+                    foregroundColor: GetForegroundColor(colorScheme),
+                    shape: new RoundedRectangleBorder(),
+                    minimumSize: new Size(
+                        WidgetConstants.MinInteractiveDimension,
+                        WidgetConstants.MinInteractiveDimension),
+                    padding: Padding,
+                    alignment: Alignment,
+                    // This value was eyeballed from a screenshot of a Pixel 6 emulator running Android API level 34.
+                    textStyle: new TextStyle(FontWeight: FontWeight.W400)),
+                onPressed: OnPressed,
+                child: Child));
     }
 }

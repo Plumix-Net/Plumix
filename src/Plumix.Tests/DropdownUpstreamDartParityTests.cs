@@ -12,7 +12,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/dropdown_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/dropdown_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
@@ -603,6 +603,37 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Null(tester.TakeException());
     }
 
+    // Regression test for https://github.com/flutter/flutter/issues/136649.
+    [Fact(DisplayName =
+        "Dropdown button with isDense:true does not clip text when its line height is taller than estimated")]
+    public void DropdownButtonWithIsDenseTrueDoesNotClipTextWhenItsLineHeightIsTallerThanEstimated()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        const string value = "two";
+        const double fontSize = 40.0;
+
+        // When the style does not define a height, the line height of the text is defined by the
+        // font. The line height of the test font is equal to its font size, so a theme line height
+        // smaller than 1.0 simulates a font whose line height is taller than estimated from the
+        // theme, such as a custom font in Material 2.
+        tester.PumpWidget(new Theme(
+            data: new ThemeData(textTheme: new TextTheme(titleMedium: new TextStyle(Height: 0.75))),
+            child: new TestApp(
+                textDirection: TextDirection.Ltr,
+                child: new Material.Material(child: new Center(child: new DropdownButton<string>(
+                    value: value,
+                    isDense: true,
+                    onChanged: OnChanged,
+                    style: new TextStyle(FontSize: fontSize),
+                    items: MenuItems
+                        .Select(item => new DropdownMenuItem<string>(value: item, child: new Text(item)))
+                        .ToList()))))));
+
+        // The selected item's text is not clipped.
+        Assert.Equal(fontSize, tester.GetSize(Find.Text(value)).Height);
+        Assert.Equal(fontSize, tester.GetSize(Find.ByType<DropdownButton<string>>()).Height);
+    }
+
     [Fact(DisplayName = "Dropdown menu scrolls to first item in long lists")]
     public void DropdownMenuScrollsToFirstItemInLongLists()
     {
@@ -933,6 +964,77 @@ public sealed class DropdownUpstreamDartParityTests : UpstreamDartTestBase
         tester.PumpWidget(BuildFrame(onChanged: OnChanged, mediaSize: new Size(600, 800)));
         tester.Pump();
         Finds.Nothing(Find.ByType<ListView>(skipOffstage: false));
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/156980.
+    [Fact(DisplayName = "Dropdown menu follows the button when the window is resized")]
+    public void DropdownMenuFollowsTheButtonWhenTheWindowIsResized()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        AddTearDown(tester.View.Reset);
+        tester.View.DevicePixelRatio = 1.0;
+        tester.View.PhysicalSize = new Size(800, 600);
+
+        Key buttonKey = new UniqueKey();
+        tester.PumpWidget(BuildFrame(buttonKey: buttonKey, onChanged: OnChanged));
+        tester.Tap(Find.ByKey(buttonKey));
+        tester.PumpAndSettle();
+
+        Rect initialButtonRect = tester.GetRect(Find.ByKey(buttonKey));
+        Rect initialMenuRect = GetMenuRect(tester);
+
+        // Resize the window without changing its orientation. The button is
+        // centered, so it moves.
+        tester.View.PhysicalSize = new Size(1000, 700);
+        tester.PumpAndSettle();
+
+        Rect newButtonRect = tester.GetRect(Find.ByKey(buttonKey));
+        Assert.NotEqual(initialButtonRect.Center, newButtonRect.Center);
+
+        // The menu is still showing, and it moved along with the button.
+        Finds.OneWidget(Find.ByType<ListView>());
+        Rect newMenuRect = GetMenuRect(tester);
+        Assert.Equal(
+            initialMenuRect.TopLeft - initialButtonRect.TopLeft,
+            newMenuRect.TopLeft - newButtonRect.TopLeft);
+        Assert.Equal(initialMenuRect.Size, newMenuRect.Size);
+    }
+
+    [Fact(DisplayName = "Dropdown menu does not throw when a window resize removes the button")]
+    public void DropdownMenuDoesNotThrowWhenAWindowResizeRemovesTheButton()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        AddTearDown(tester.View.Reset);
+        tester.View.DevicePixelRatio = 1.0;
+        tester.View.PhysicalSize = new Size(800, 600);
+
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new LayoutBuilder(builder: (_, constraints) =>
+        {
+            // The button is only part of the layout when the window is wide enough.
+            if (constraints.MaxWidth < 600)
+            {
+                return SizedBox.Shrink();
+            }
+
+            return new Center(child: new DropdownButton<string>(
+                value: "one",
+                onChanged: OnChanged,
+                items: MenuItems
+                    .Select(item => new DropdownMenuItem<string>(value: item, child: new Text(item)))
+                    .ToList()));
+        }))));
+        tester.Tap(Find.ByType<DropdownButton<string>>());
+        tester.PumpAndSettle();
+        Finds.OneWidget(Find.ByType<ListView>());
+
+        // Shrink the window without changing its orientation, so that the button
+        // is removed while the menu is showing.
+        tester.View.PhysicalSize = new Size(500, 400);
+        tester.PumpAndSettle();
+
+        Assert.Null(tester.TakeException());
+        Finds.Nothing(Find.ByType<DropdownButton<string>>());
+        Finds.Nothing(Find.ByType<ListView>());
     }
 
     [Fact(DisplayName = "Semantics Tree contains only selected element")]

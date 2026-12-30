@@ -100,6 +100,44 @@ public sealed record Typography : IDiagnosticable
         "whiteRedwoodCity",
         CreatePlatformTheme(PlatformTypeface.RedwoodCity, false));
 
+    /// <summary>
+    /// A text theme based on Roboto: the font family and decoration of each style, but neither color nor geometry.
+    /// </summary>
+    public static TextTheme MountainView { get; } = Label(
+        "mountainView",
+        CreatePlatformTheme(PlatformTypeface.MountainView));
+
+    /// <summary>
+    /// A text theme based on Segoe UI: the font family and decoration of each style, but neither color nor geometry.
+    /// </summary>
+    public static TextTheme Redmond { get; } = Label(
+        "redmond",
+        CreatePlatformTheme(PlatformTypeface.Redmond));
+
+    /// <summary>
+    /// A text theme based on Roboto with fallback fonts that are likely (but not guaranteed) to be installed on
+    /// Linux: the font family and decoration of each style, but neither color nor geometry.
+    /// </summary>
+    public static TextTheme Helsinki { get; } = Label(
+        "helsinki",
+        CreatePlatformTheme(PlatformTypeface.Helsinki));
+
+    /// <summary>
+    /// A text theme based on San Francisco with the iOS font names: the font family and decoration of each style,
+    /// but neither color nor geometry.
+    /// </summary>
+    public static TextTheme Cupertino { get; } = Label(
+        "cupertino",
+        CreatePlatformTheme(PlatformTypeface.Cupertino));
+
+    /// <summary>
+    /// A text theme based on San Francisco with the macOS font name: the font family and decoration of each style,
+    /// but neither color nor geometry.
+    /// </summary>
+    public static TextTheme RedwoodCity { get; } = Label(
+        "redwoodCity",
+        CreatePlatformTheme(PlatformTypeface.RedwoodCity));
+
     public static TextTheme EnglishLike2014 { get; } = Label(
         "englishLike",
         CreateEnglishLike2014(),
@@ -144,6 +182,26 @@ public sealed record Typography : IDiagnosticable
         "tall",
         Create2021Geometry(TextBaseline.Alphabetic),
         "2021");
+
+    /// <summary>
+    /// The Material 3 Expressive geometry of English-like scripts, with the emphasized type styles.
+    /// </summary>
+    public static TextTheme EnglishLike2025 { get; } = Label(
+        "englishLike",
+        Create2025Geometry(TextBaseline.Alphabetic),
+        "2025");
+
+    /// <summary>The Material 3 Expressive geometry of dense scripts: Chinese, Japanese and Korean.</summary>
+    public static TextTheme Dense2025 { get; } = Label(
+        "dense",
+        Create2025Geometry(TextBaseline.Ideographic),
+        "2025");
+
+    /// <summary>The Material 3 Expressive geometry of tall scripts, such as Farsi, Hindi and Thai.</summary>
+    public static TextTheme Tall2025 { get; } = Label(
+        "tall",
+        Create2025Geometry(TextBaseline.Alphabetic),
+        "2025");
 
     public static Typography Material2014(
         TargetPlatform? platform = TargetPlatform.Android,
@@ -206,18 +264,69 @@ public sealed record Typography : IDiagnosticable
     {
         ColorScheme effectiveScheme = colorScheme ?? ColorScheme.Light();
         (TextTheme platformBlack, TextTheme platformWhite) = WithPlatform(platform, black, white);
-        Color dark = effectiveScheme.Brightness == Brightness.Light
-            ? effectiveScheme.OnSurface
-            : effectiveScheme.Surface;
-        Color light = effectiveScheme.Brightness == Brightness.Light
-            ? effectiveScheme.Surface
-            : effectiveScheme.OnSurface;
+        (TextTheme coloredBlack, TextTheme coloredWhite) =
+            ApplyM3Colors(platformBlack, platformWhite, effectiveScheme);
         return new Typography(
-            platformBlack.Apply(displayColor: dark, bodyColor: dark, decorationColor: dark),
-            platformWhite.Apply(displayColor: light, bodyColor: light, decorationColor: light),
+            coloredBlack,
+            coloredWhite,
             englishLike ?? EnglishLike2021,
             dense ?? Dense2021,
             tall ?? Tall2021);
+    }
+
+    /// <summary>
+    /// Creates a typography instance using Material 3 Expressive (2025) defaults: the fifteen baseline styles and
+    /// their emphasized versions (e.g. <see cref="TextTheme.TitleMediumEmphasized"/>). Dart's
+    /// <c>Typography.material2025</c>.
+    /// </summary>
+    /// <param name="platform">
+    /// Selects the default <paramref name="typeface"/>: <see cref="Cupertino"/> on iOS, <see cref="RedwoodCity"/>
+    /// on macOS, <see cref="Redmond"/> on Windows, <see cref="Helsinki"/> on Linux and <see cref="MountainView"/>
+    /// otherwise. When null, <paramref name="typeface"/> must be given.
+    /// </param>
+    /// <param name="colorScheme">
+    /// The source of the text colors, the same way as in <see cref="Material2021"/>. Any colors of
+    /// <paramref name="typeface"/> are replaced.
+    /// </param>
+    /// <param name="typeface">
+    /// The font family, fallback fonts and decoration of each style. It replaces the platform's typeface entirely:
+    /// a baseline style that is null here is null in the result. An emphasized style that is null uses its baseline
+    /// style. To override only some styles, merge them into a platform typeface such as
+    /// <see cref="MountainView"/>.
+    /// </param>
+    /// <param name="englishLike">The default is <see cref="EnglishLike2025"/>.</param>
+    /// <param name="dense">The default is <see cref="Dense2025"/>.</param>
+    /// <param name="tall">The default is <see cref="Tall2025"/>.</param>
+    public static Typography Material2025(
+        TargetPlatform? platform = TargetPlatform.Android,
+        ColorScheme? colorScheme = null,
+        TextTheme? typeface = null,
+        TextTheme? englishLike = null,
+        TextTheme? dense = null,
+        TextTheme? tall = null)
+    {
+        if (platform is null && typeface is null)
+        {
+            throw new ArgumentException("Either platform or typeface must be provided.");
+        }
+
+        TextTheme resolvedTypeface = WithEmphasizedFromBaseline(typeface ?? platform!.Value switch
+        {
+            TargetPlatform.IOS => Cupertino,
+            TargetPlatform.Android or TargetPlatform.Fuchsia => MountainView,
+            TargetPlatform.Windows => Redmond,
+            TargetPlatform.MacOS => RedwoodCity,
+            TargetPlatform.Linux => Helsinki,
+            _ => throw new ArgumentOutOfRangeException(nameof(platform)),
+        });
+        (TextTheme black, TextTheme white) =
+            ApplyM3Colors(resolvedTypeface, resolvedTypeface, colorScheme ?? ColorScheme.Light());
+        return new Typography(
+            black,
+            white,
+            englishLike ?? EnglishLike2025,
+            dense ?? Dense2025,
+            tall ?? Tall2025);
     }
 
     public TextTheme GeometryThemeFor(ScriptCategory category) => category switch
@@ -328,36 +437,114 @@ public sealed record Typography : IDiagnosticable
         };
     }
 
+    // Dart's `Typography._applyM3Colors`: uniformly dark or light, with no color variation based on style as it was
+    // in previous versions of Material Design.
+    private static (TextTheme Black, TextTheme White) ApplyM3Colors(
+        TextTheme black,
+        TextTheme white,
+        ColorScheme colorScheme)
+    {
+        bool isLight = colorScheme.Brightness == Brightness.Light;
+        Color dark = isLight ? colorScheme.OnSurface : colorScheme.Surface;
+        Color light = isLight ? colorScheme.Surface : colorScheme.OnSurface;
+        return (
+            black.Apply(displayColor: dark, bodyColor: dark, decorationColor: dark),
+            white.Apply(displayColor: light, bodyColor: light, decorationColor: light));
+    }
+
+    // Dart's `Typography._withEmphasizedFromBaseline`: the platform typefaces only define baseline styles, so the
+    // emphasized ones inherit the font family and the other non-geometric properties.
+    private static TextTheme WithEmphasizedFromBaseline(TextTheme theme)
+    {
+        return theme.CopyWith(
+            displayLargeEmphasized: Emphasize(theme.DisplayLargeEmphasized, theme.DisplayLarge),
+            displayMediumEmphasized: Emphasize(theme.DisplayMediumEmphasized, theme.DisplayMedium),
+            displaySmallEmphasized: Emphasize(theme.DisplaySmallEmphasized, theme.DisplaySmall),
+            headlineLargeEmphasized: Emphasize(theme.HeadlineLargeEmphasized, theme.HeadlineLarge),
+            headlineMediumEmphasized: Emphasize(theme.HeadlineMediumEmphasized, theme.HeadlineMedium),
+            headlineSmallEmphasized: Emphasize(theme.HeadlineSmallEmphasized, theme.HeadlineSmall),
+            titleLargeEmphasized: Emphasize(theme.TitleLargeEmphasized, theme.TitleLarge),
+            titleMediumEmphasized: Emphasize(theme.TitleMediumEmphasized, theme.TitleMedium),
+            titleSmallEmphasized: Emphasize(theme.TitleSmallEmphasized, theme.TitleSmall),
+            bodyLargeEmphasized: Emphasize(theme.BodyLargeEmphasized, theme.BodyLarge),
+            bodyMediumEmphasized: Emphasize(theme.BodyMediumEmphasized, theme.BodyMedium),
+            bodySmallEmphasized: Emphasize(theme.BodySmallEmphasized, theme.BodySmall),
+            labelLargeEmphasized: Emphasize(theme.LabelLargeEmphasized, theme.LabelLarge),
+            labelMediumEmphasized: Emphasize(theme.LabelMediumEmphasized, theme.LabelMedium),
+            labelSmallEmphasized: Emphasize(theme.LabelSmallEmphasized, theme.LabelSmall));
+
+        static TextStyle? Emphasize(TextStyle? emphasized, TextStyle? baseline)
+        {
+            if (emphasized is not null || baseline is null)
+            {
+                return emphasized;
+            }
+
+            return baseline.DebugLabel is string debugLabel
+                ? baseline.CopyWith(debugLabel: $"{debugLabel}Emphasized")
+                : baseline;
+        }
+    }
+
     // Dart spells the `debugLabel` of every style out: `blackMountainView displayLarge`,
     // `englishLike displayLarge 2014`.
     private static TextTheme Label(string name, TextTheme theme, string? year = null)
     {
         return new TextTheme(
-            displayLarge: Labeled(theme.DisplayLarge!, "displayLarge"),
-            displayMedium: Labeled(theme.DisplayMedium!, "displayMedium"),
-            displaySmall: Labeled(theme.DisplaySmall!, "displaySmall"),
-            headlineLarge: Labeled(theme.HeadlineLarge!, "headlineLarge"),
-            headlineMedium: Labeled(theme.HeadlineMedium!, "headlineMedium"),
-            headlineSmall: Labeled(theme.HeadlineSmall!, "headlineSmall"),
-            titleLarge: Labeled(theme.TitleLarge!, "titleLarge"),
-            titleMedium: Labeled(theme.TitleMedium!, "titleMedium"),
-            titleSmall: Labeled(theme.TitleSmall!, "titleSmall"),
-            bodyLarge: Labeled(theme.BodyLarge!, "bodyLarge"),
-            bodyMedium: Labeled(theme.BodyMedium!, "bodyMedium"),
-            bodySmall: Labeled(theme.BodySmall!, "bodySmall"),
-            labelLarge: Labeled(theme.LabelLarge!, "labelLarge"),
-            labelMedium: Labeled(theme.LabelMedium!, "labelMedium"),
-            labelSmall: Labeled(theme.LabelSmall!, "labelSmall"));
+            displayLarge: Labeled(theme.DisplayLarge, "displayLarge"),
+            displayMedium: Labeled(theme.DisplayMedium, "displayMedium"),
+            displaySmall: Labeled(theme.DisplaySmall, "displaySmall"),
+            headlineLarge: Labeled(theme.HeadlineLarge, "headlineLarge"),
+            headlineMedium: Labeled(theme.HeadlineMedium, "headlineMedium"),
+            headlineSmall: Labeled(theme.HeadlineSmall, "headlineSmall"),
+            titleLarge: Labeled(theme.TitleLarge, "titleLarge"),
+            titleMedium: Labeled(theme.TitleMedium, "titleMedium"),
+            titleSmall: Labeled(theme.TitleSmall, "titleSmall"),
+            bodyLarge: Labeled(theme.BodyLarge, "bodyLarge"),
+            bodyMedium: Labeled(theme.BodyMedium, "bodyMedium"),
+            bodySmall: Labeled(theme.BodySmall, "bodySmall"),
+            labelLarge: Labeled(theme.LabelLarge, "labelLarge"),
+            labelMedium: Labeled(theme.LabelMedium, "labelMedium"),
+            labelSmall: Labeled(theme.LabelSmall, "labelSmall"),
+            displayLargeEmphasized: Labeled(theme.DisplayLargeEmphasized, "displayLargeEmphasized"),
+            displayMediumEmphasized: Labeled(theme.DisplayMediumEmphasized, "displayMediumEmphasized"),
+            displaySmallEmphasized: Labeled(theme.DisplaySmallEmphasized, "displaySmallEmphasized"),
+            headlineLargeEmphasized: Labeled(theme.HeadlineLargeEmphasized, "headlineLargeEmphasized"),
+            headlineMediumEmphasized: Labeled(theme.HeadlineMediumEmphasized, "headlineMediumEmphasized"),
+            headlineSmallEmphasized: Labeled(theme.HeadlineSmallEmphasized, "headlineSmallEmphasized"),
+            titleLargeEmphasized: Labeled(theme.TitleLargeEmphasized, "titleLargeEmphasized"),
+            titleMediumEmphasized: Labeled(theme.TitleMediumEmphasized, "titleMediumEmphasized"),
+            titleSmallEmphasized: Labeled(theme.TitleSmallEmphasized, "titleSmallEmphasized"),
+            bodyLargeEmphasized: Labeled(theme.BodyLargeEmphasized, "bodyLargeEmphasized"),
+            bodyMediumEmphasized: Labeled(theme.BodyMediumEmphasized, "bodyMediumEmphasized"),
+            bodySmallEmphasized: Labeled(theme.BodySmallEmphasized, "bodySmallEmphasized"),
+            labelLargeEmphasized: Labeled(theme.LabelLargeEmphasized, "labelLargeEmphasized"),
+            labelMediumEmphasized: Labeled(theme.LabelMediumEmphasized, "labelMediumEmphasized"),
+            labelSmallEmphasized: Labeled(theme.LabelSmallEmphasized, "labelSmallEmphasized"));
 
-        TextStyle Labeled(TextStyle style, string role) =>
-            style.CopyWith(debugLabel: year is null ? $"{name} {role}" : $"{name} {role} {year}");
+        TextStyle? Labeled(TextStyle? style, string role) =>
+            style?.CopyWith(debugLabel: year is null ? $"{name} {role}" : $"{name} {role} {year}");
     }
 
-    private static TextTheme CreatePlatformTheme(PlatformTypeface typeface, bool black)
+    private static TextTheme CreatePlatformTheme(PlatformTypeface typeface, bool? black = null)
     {
-        Color displayColor = black ? Color.FromARGB(0x8A, 0, 0, 0) : Color.FromARGB(0xB3, 255, 255, 255);
-        Color bodyColor = black ? Color.FromARGB(0xDD, 0, 0, 0) : Colors.White;
-        Color strongColor = black ? Colors.Black : Colors.White;
+        if (black is null)
+        {
+            return CreatePlatformTheme(typeface, null, null, null);
+        }
+
+        Color displayColor = black.Value ? Color.FromARGB(0x8A, 0, 0, 0) : Color.FromARGB(0xB3, 255, 255, 255);
+        Color bodyColor = black.Value ? Color.FromARGB(0xDD, 0, 0, 0) : Colors.White;
+        Color strongColor = black.Value ? Colors.Black : Colors.White;
+        return CreatePlatformTheme(typeface, displayColor, bodyColor, strongColor);
+    }
+
+    private static TextTheme CreatePlatformTheme(
+        PlatformTypeface typeface,
+        Color? displayColor,
+        Color? bodyColor,
+        Color? strongColor)
+    {
         return new TextTheme(
             displayLarge: PlatformStyle(typeface, displayColor, true),
             displayMedium: PlatformStyle(typeface, displayColor, true),
@@ -378,7 +565,7 @@ public sealed record Typography : IDiagnosticable
 
     private static TextStyle PlatformStyle(
         PlatformTypeface typeface,
-        Color color,
+        Color? color,
         bool display)
     {
         string family = typeface switch
@@ -502,6 +689,24 @@ public sealed record Typography : IDiagnosticable
         labelLarge: GeometryStyle(14, FontWeight.W500, 0.1, 1.43, baseline, true),
         labelMedium: GeometryStyle(12, FontWeight.W500, 0.5, 1.33, baseline, true),
         labelSmall: GeometryStyle(11, FontWeight.W500, 0.5, 1.45, baseline, true));
+
+    // The baseline styles are those of 2021; the emphasized ones only have a heavier weight.
+    private static TextTheme Create2025Geometry(TextBaseline baseline) => Create2021Geometry(baseline).CopyWith(
+        displayLargeEmphasized: GeometryStyle(57, FontWeight.W500, -0.25, 1.12, baseline, true),
+        displayMediumEmphasized: GeometryStyle(45, FontWeight.W500, 0.0, 1.16, baseline, true),
+        displaySmallEmphasized: GeometryStyle(36, FontWeight.W500, 0.0, 1.22, baseline, true),
+        headlineLargeEmphasized: GeometryStyle(32, FontWeight.W500, 0.0, 1.25, baseline, true),
+        headlineMediumEmphasized: GeometryStyle(28, FontWeight.W500, 0.0, 1.29, baseline, true),
+        headlineSmallEmphasized: GeometryStyle(24, FontWeight.W500, 0.0, 1.33, baseline, true),
+        titleLargeEmphasized: GeometryStyle(22, FontWeight.W500, 0.0, 1.27, baseline, true),
+        titleMediumEmphasized: GeometryStyle(16, FontWeight.W700, 0.15, 1.5, baseline, true),
+        titleSmallEmphasized: GeometryStyle(14, FontWeight.W700, 0.1, 1.43, baseline, true),
+        bodyLargeEmphasized: GeometryStyle(16, FontWeight.W500, 0.5, 1.5, baseline, true),
+        bodyMediumEmphasized: GeometryStyle(14, FontWeight.W500, 0.25, 1.43, baseline, true),
+        bodySmallEmphasized: GeometryStyle(12, FontWeight.W500, 0.4, 1.33, baseline, true),
+        labelLargeEmphasized: GeometryStyle(14, FontWeight.W700, 0.1, 1.43, baseline, true),
+        labelMediumEmphasized: GeometryStyle(12, FontWeight.W700, 0.5, 1.33, baseline, true),
+        labelSmallEmphasized: GeometryStyle(11, FontWeight.W700, 0.5, 1.45, baseline, true));
 
     private static TextStyle GeometryStyle(
         double fontSize,

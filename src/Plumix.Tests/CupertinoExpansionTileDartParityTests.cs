@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/expansion_tile_test.dart (cupertino_ui 1.1.7); the goldens became height and
+// Dart parity source: cupertino_ui/test/expansion_tile_test.dart (cupertino_ui 1.1.8); the goldens became height and
 // chevron checks.
 
 [Collection(SchedulerTestCollection.Name)]

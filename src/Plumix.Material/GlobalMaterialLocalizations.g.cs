@@ -25123,7 +25123,7 @@ public class MaterialLocalizationSi : GlobalMaterialLocalizations
 
     protected override string TabLabelRaw => "ටැබ $tabIndexකින් $tabCount";
 
-    protected override global::Plumix.Material.TimeOfDayFormat TimeOfDayFormatRaw => global::Plumix.Material.TimeOfDayFormat.HColonMm;
+    protected override global::Plumix.Material.TimeOfDayFormat TimeOfDayFormatRaw => global::Plumix.Material.TimeOfDayFormat.HHDotMm;
 
     public override string TimePickerDialHelpText => "වේලාව තෝරන්න";
 

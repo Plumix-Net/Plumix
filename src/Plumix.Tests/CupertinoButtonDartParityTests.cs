@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/button_test.dart (cupertino_ui 1.1.7): the gesture, keyboard and mouse cases;
+// Dart parity source: cupertino_ui/test/button_test.dart (cupertino_ui 1.1.8): the gesture, keyboard and mouse cases;
 // sizes, colors, styles and semantics are in CupertinoButtonTests.
 
 [Collection(SchedulerTestCollection.Name)]

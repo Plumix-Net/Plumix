@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/flexible_space_bar_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/flexible_space_bar_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBase
@@ -195,7 +195,7 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
         double expandedHeight = 200;
         tester.PumpWidget(new MaterialApp(
             theme: new ThemeData(useMaterial3: material3),
-            home: new Scaffold(body: new CustomScrollView(slivers: [
+            home: new Scaffold(body: new CustomScrollView(scrollCacheExtent: ScrollCacheExtent.Viewport(0.8), slivers: [
             new SliverAppBar(
                 pinned: true,
                 expandedHeight: expandedHeight,
@@ -211,32 +211,25 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
 
         var expectedSemantics = TestSemantics.Root(children: [
             TestSemantics.RootChild(
-                id: 1,
                 rect: TestSemantics.FullScreen,
                 children: [
                     new TestSemantics(
-                        id: 2,
                         rect: TestSemantics.FullScreen,
                         children: [
                             new TestSemantics(
-                                id: 3,
                                 rect: TestSemantics.FullScreen,
                                 flags: SemanticsFlags.ScopesRoute,
                                 children: [
                                     new TestSemantics(
-                                        id: 4,
                                         rect: TestSemantics.FullScreen,
                                         children: [
                                             new TestSemantics(
-                                                id: 9,
                                                 rect: Rect.FromLTRB(0.0, 0.0, 800.0, expandedHeight),
                                                 children: [
                                                     new TestSemantics(
-                                                        id: 12,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         children: [
                                                             new TestSemantics(
-                                                                id: 13,
                                                                 rect: Rect.FromLTRB(
                                                                     0.0,
                                                                     0.0,
@@ -248,43 +241,41 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
                                                                 textDirection: TextDirection.Ltr)
                                                         ]),
                                                     new TestSemantics(
-                                                        id: 10,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         children: [
                                                             new TestSemantics(
-                                                                id: 11,
                                                                 rect: Rect.FromLTRB(0.0, 0.0, 800.0, expandedHeight),
                                                                 label: "Expanded title",
                                                                 textDirection: TextDirection.Ltr)
                                                         ])
                                                 ]),
                                             new TestSemantics(
-                                                id: 14,
                                                 flags: SemanticsFlags.HasImplicitScrolling,
                                                 rect: TestSemantics.FullScreen,
                                                 actions: SemanticsActions.ScrollUp | SemanticsActions.ScrollToOffset,
                                                 children: [
                                                     new TestSemantics(
-                                                        id: 5,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         label: "Item 0",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 6,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         label: "Item 1",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 7,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 2",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 8,
-                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 50.0),
+                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 3",
+                                                        textDirection: TextDirection.Ltr),
+                                                    new TestSemantics(
+                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 80.0),
+                                                        flags: SemanticsFlags.IsHidden,
+                                                        label: "Item 4",
                                                         textDirection: TextDirection.Ltr)
                                                 ])
                                         ])
@@ -293,7 +284,7 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
                 ])
         ]);
 
-        semantics.ExpectHasSemantics(expectedSemantics, ignoreTransform: true);
+        semantics.ExpectHasSemantics(expectedSemantics, ignoreTransform: true, ignoreId: true);
 
         // We drag up to fully collapse the space bar.
         tester.Drag(Find.Text("Item 1"), new Offset(0, -600.0));
@@ -301,32 +292,25 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
 
         expectedSemantics = TestSemantics.Root(children: [
             TestSemantics.RootChild(
-                id: 1,
                 rect: TestSemantics.FullScreen,
                 children: [
                     new TestSemantics(
-                        id: 2,
                         rect: TestSemantics.FullScreen,
                         children: [
                             new TestSemantics(
-                                id: 3,
                                 rect: TestSemantics.FullScreen,
                                 flags: SemanticsFlags.ScopesRoute,
                                 children: [
                                     new TestSemantics(
-                                        id: 4,
                                         rect: TestSemantics.FullScreen,
                                         children: [
                                             new TestSemantics(
-                                                id: 9,
                                                 rect: Rect.FromLTRB(0.0, 0.0, 800.0, 56.0),
                                                 children: [
                                                     new TestSemantics(
-                                                        id: 12,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 56.0),
                                                         children: [
                                                             new TestSemantics(
-                                                                id: 13,
                                                                 rect: Rect.FromLTRB(
                                                                     0.0,
                                                                     0.0,
@@ -338,18 +322,15 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
                                                                 textDirection: TextDirection.Ltr)
                                                         ]),
                                                     new TestSemantics(
-                                                        id: 10,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 56.0),
                                                         children: [
                                                             new TestSemantics(
-                                                                id: 11,
                                                                 rect: Rect.FromLTRB(0.0, 36.0, 800.0, 92.0),
                                                                 label: "Expanded title",
                                                                 textDirection: TextDirection.Ltr)
                                                         ])
                                                 ]),
                                             new TestSemantics(
-                                                id: 14,
                                                 flags: SemanticsFlags.HasImplicitScrolling,
                                                 rect: TestSemantics.FullScreen,
                                                 actions: SemanticsActions.ScrollUp
@@ -357,43 +338,41 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
                                                 | SemanticsActions.ScrollToOffset,
                                                 children: [
                                                     new TestSemantics(
-                                                        id: 5,
-                                                        rect: Rect.FromLTRB(0.0, 150.0, 800.0, 200.0),
+                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 0",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 6,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 1",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 7,
                                                         rect: Rect.FromLTRB(0.0, 56.0, 800.0, 200.0),
                                                         label: "Item 2",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 8,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         label: "Item 3",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 15,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         label: "Item 4",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 16,
                                                         rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 5",
                                                         textDirection: TextDirection.Ltr),
                                                     new TestSemantics(
-                                                        id: 17,
-                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 50.0),
+                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 200.0),
                                                         flags: SemanticsFlags.IsHidden,
                                                         label: "Item 6",
+                                                        textDirection: TextDirection.Ltr),
+                                                    new TestSemantics(
+                                                        rect: Rect.FromLTRB(0.0, 0.0, 800.0, 80.0),
+                                                        flags: SemanticsFlags.IsHidden,
+                                                        label: "Item 7",
                                                         textDirection: TextDirection.Ltr)
                                                 ])
                                         ])
@@ -402,7 +381,7 @@ public sealed class FlexibleSpaceBarUpstreamDartParityTests : UpstreamDartTestBa
                 ])
         ]);
 
-        semantics.ExpectHasSemantics(expectedSemantics, ignoreTransform: true);
+        semantics.ExpectHasSemantics(expectedSemantics, ignoreTransform: true, ignoreId: true);
 
         semantics.Dispose();
     }

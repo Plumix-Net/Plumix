@@ -209,6 +209,7 @@ public class Dialog : StatelessWidget
             TitleTextStyle: theme.TextTheme.HeadlineSmall,
             ContentTextStyle: theme.TextTheme.BodyMedium,
             ActionsPadding: EdgeInsetsGeometry.Only(left: 24, right: 24, bottom: 24),
+            BarrierColor: theme.ColorScheme.Scrim.WithOpacity(0.32),
             ClipBehavior: Clip.None);
     }
 
@@ -600,11 +601,16 @@ public class AlertDialog : StatelessWidget
         if (Actions is not null)
         {
             double spacing = (ButtonPadding?.Horizontal ?? 16) / 2.0;
-            EdgeInsets defaultActionsPadding = theme.UseMaterial3
-                ? defaults.ActionsPadding!.Value.Resolve(direction)
-                : defaults.ActionsPadding!.Value.Add(EdgeInsetsGeometry.All(spacing)).Resolve(direction);
+            bool isFirst = Icon is null && Title is null && Content is null;
+            EdgeInsetsGeometry defaultActionsPadding = (theme.UseMaterial3, isFirst) switch
+            {
+                // With nothing above them, the actions provide the dialog's top inset.
+                (true, true) => defaults.ActionsPadding!.Value.Add(EdgeInsetsGeometry.Only(top: 24)),
+                (true, false) => defaults.ActionsPadding!.Value,
+                (false, _) => defaults.ActionsPadding!.Value.Add(EdgeInsetsGeometry.All(spacing)),
+            };
             actionsWidget = new Padding(
-                (ActionsPadding ?? dialogTheme.ActionsPadding)?.Resolve(direction) ?? defaultActionsPadding,
+                (ActionsPadding ?? dialogTheme.ActionsPadding ?? defaultActionsPadding).Resolve(direction),
                 new OverflowBar(
                     children: Actions,
                     alignment: ActionsAlignment ?? MainAxisAlignment.End,
@@ -1004,7 +1010,8 @@ public static class MaterialDialogs
                 barrierColor: barrierColor
                               ?? DialogTheme.Of(context).BarrierColor
                               ?? Theme.Of(context).DialogTheme.BarrierColor
-                              ?? Color.FromARGB(0x8A, 0, 0, 0),
+                              ?? Dialog.ResolveDefaults(Theme.Of(context)).BarrierColor
+                              ?? Colors.Black54,
                 barrierDismissible: barrierDismissible,
                 barrierLabel: barrierLabel,
                 useSafeArea: useSafeArea,

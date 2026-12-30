@@ -13,6 +13,7 @@ class _FloatingActionButtonDemoPageState
   bool _enabled = true;
   bool _extendedOpen = true;
   bool _useMaterial3 = true;
+  bool _useExpressive = false;
   bool _dockedLocation = false;
   int _regularTaps = 0;
   int _smallTaps = 0;
@@ -23,17 +24,22 @@ class _FloatingActionButtonDemoPageState
   @override
   Widget build(BuildContext context) {
     final ThemeData ambientTheme = Theme.of(context);
-    final ThemeData modeData = ThemeData.from(
-      colorScheme: ambientTheme.colorScheme,
-      textTheme: ambientTheme.textTheme,
-      useMaterial3: _useMaterial3,
-    );
+    final ThemeData modeData =
+        ThemeData.from(
+          colorScheme: ambientTheme.colorScheme,
+          textTheme: ambientTheme.textTheme,
+          useMaterial3: _useMaterial3,
+        ).copyWith(
+          floatingActionButtonTheme: FloatingActionButtonThemeData(
+            variant: _useExpressive ? StyleVariant.material3Expressive : null,
+          ),
+        );
     final ThemeData themedData = modeData.copyWith(
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: modeData.floatingActionButtonTheme.copyWith(
         foregroundColor: Colors.white,
-        backgroundColor: Color(0xFF00639B),
-        sizeConstraints: BoxConstraints.tightFor(width: 64, height: 64),
-        extendedSizeConstraints: BoxConstraints.tightFor(height: 60),
+        backgroundColor: const Color(0xFF00639B),
+        sizeConstraints: const BoxConstraints.tightFor(width: 64, height: 64),
+        extendedSizeConstraints: const BoxConstraints.tightFor(height: 60),
       ),
     );
 
@@ -76,6 +82,14 @@ class _FloatingActionButtonDemoPageState
                   background: const Color(0xFFE4F3E8),
                 ),
                 _buildControlButton(
+                  label: _useExpressive
+                      ? 'Variant: expressive'
+                      : 'Variant: default',
+                  onTap: _toggleVariant,
+                  width: 152,
+                  background: const Color(0xFFFFE4F0),
+                ),
+                _buildControlButton(
                   label: _dockedLocation
                       ? 'Location: centerDocked'
                       : 'Location: centerFloat',
@@ -92,7 +106,8 @@ class _FloatingActionButtonDemoPageState
               ],
             ),
             Text(
-              'mode=${_useMaterial3 ? 'M3' : 'M2'}, enabled=$_enabled, '
+              'mode=${_useMaterial3 ? 'M3' : 'M2'}, '
+              'variant=${_useExpressive ? 'expressive' : 'default'}, enabled=$_enabled, '
               'extended=${_extendedOpen ? 'open' : 'icon'}, regular=$_regularTaps, '
               'small=$_smallTaps, large=$_largeTaps, extendedTaps=$_extendedTaps, '
               'themed=$_themedTaps, '
@@ -252,6 +267,12 @@ class _FloatingActionButtonDemoPageState
     });
   }
 
+  void _toggleVariant() {
+    setState(() {
+      _useExpressive = !_useExpressive;
+    });
+  }
+
   void _toggleLocation() {
     setState(() {
       _dockedLocation = !_dockedLocation;
@@ -263,6 +284,7 @@ class _FloatingActionButtonDemoPageState
       _enabled = true;
       _extendedOpen = true;
       _useMaterial3 = true;
+      _useExpressive = false;
       _dockedLocation = false;
       _regularTaps = 0;
       _smallTaps = 0;

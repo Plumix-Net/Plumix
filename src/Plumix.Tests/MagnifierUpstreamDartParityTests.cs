@@ -7,10 +7,11 @@ using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
 using Plumix.Cupertino;
+using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/magnifier_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/magnifier_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
@@ -45,7 +46,7 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
     {
         Task magnifierShown = MagnifierControllerValue.Show(
             context: context,
-            builder: _ => new TextMagnifier(magnifierInfo: magnifierInfo));
+            builder: _ => new TextMagnifier(controller: MagnifierControllerValue, magnifierInfo: magnifierInfo));
 
         SchedulerBinding.Instance.ScheduleFrame();
         tester.PumpAndSettle();
@@ -129,7 +130,8 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
     public void MagnifierPositionShouldNeverMoveOutsideTheRightBoundsOfTheEditingLine()
     {
         using FrameworkDartTester tester = CreateTester();
-        const double gestureOutsideLine = 100;
+        // Close enough to the line that the magnifier is still shown.
+        const double gestureOutsideLine = 20;
 
         tester.PumpWidget(new MaterialApp(home: new Placeholder()));
 
@@ -147,18 +149,21 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
                 // current line boundaries, not anything else.
                 FieldBounds: ReasonableTextField.Inflate(gestureOutsideLine),
                 CaretRect: ReasonableTextField.Inflate(gestureOutsideLine),
-                // The tap position is far out of the right side of the app.
+                // The tap position is past the right end of the line.
                 GlobalGesturePosition: new Offset(ReasonableTextField.Right + gestureOutsideLine, 0))));
 
-        // Should be less than the right edge, since we have padding.
-        Assert.True(GetMagnifierPosition(tester).Dx <= ReasonableTextField.Right);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        // The gesture is past the end of the line, but the magnifier is clamped
+        // so that its center stays at the end of the line.
+        Near(ReasonableTextField.Right, GetMagnifierPosition(tester).Dx + BasicOffset.Dx);
     }
 
     [Fact(DisplayName = "magnifier position should never move outside the left bounds of the editing line")]
     public void MagnifierPositionShouldNeverMoveOutsideTheLeftBoundsOfTheEditingLine()
     {
         using FrameworkDartTester tester = CreateTester();
-        const double gestureOutsideLine = 100;
+        // Close enough to the line that the magnifier is still shown.
+        const double gestureOutsideLine = 20;
 
         tester.PumpWidget(new MaterialApp(home: new Placeholder()));
 
@@ -176,10 +181,13 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
                 // current line boundaries, not anything else.
                 FieldBounds: ReasonableTextField.Inflate(gestureOutsideLine),
                 CaretRect: ReasonableTextField.Inflate(gestureOutsideLine),
-                // The tap position is far out of the left side of the app.
+                // The tap position is past the left end of the line.
                 GlobalGesturePosition: new Offset(ReasonableTextField.Left - gestureOutsideLine, 0))));
 
-        Assert.True(GetMagnifierPosition(tester).Dx + BasicOffset.Dx >= ReasonableTextField.Left);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        // The gesture is past the start of the line, but the magnifier is
+        // clamped so that its center stays at the start of the line.
+        Near(ReasonableTextField.Left, GetMagnifierPosition(tester).Dx + BasicOffset.Dx);
     }
 
     [Fact(DisplayName = "magnifier position should position vertically at the center of the line")]
@@ -334,14 +342,16 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
 
         ShowMagnifier(context, tester, magnifierPositioner);
 
-        // New position has a horizontal shift.
+        // New position has a horizontal shift, staying on the line so that the
+        // magnifier is still shown.
         magnifierPositioner.Value = new MagnifierInfo(
             CurrentLineBoundaries: ReasonableTextField,
             FieldBounds: ReasonableTextField,
             CaretRect: ReasonableTextField,
-            GlobalGesturePosition: ReasonableTextField.Center + new Offset(200, 0));
+            GlobalGesturePosition: ReasonableTextField.CenterRight);
         tester.PumpAndSettle();
 
+        Finds.OneWidget(Find.ByType<Magnifier>());
         Assert.False(GetIsAnimated(tester));
     }
 
@@ -409,5 +419,312 @@ public sealed class MagnifierUpstreamDartParityTests : UpstreamDartTestBase
         Assert.True(GetIsAnimated(tester));
         tester.Pump(TextMagnifier.JumpBetweenLinesAnimationDuration + TimeSpan.FromSeconds(2));
         Assert.False(GetIsAnimated(tester));
+    }
+
+    // Regression tests for https://github.com/flutter/flutter/issues/159230.
+
+    // Within half of the magnified content's width from the line, which is (77.37 / 2) / 1.25 ≈ 30.9.
+    private const double CloseToLine = 20;
+
+    // Further than half of the magnified content's width from the line.
+    private const double FarFromLine = 100;
+
+    private static MagnifierInfo InfoWithGestureAt(double dx) => new(
+        CurrentLineBoundaries: ReasonableTextField,
+        FieldBounds: ReasonableTextField.Inflate(FarFromLine * 2),
+        CaretRect: ReasonableTextField,
+        GlobalGesturePosition: new Offset(dx, ReasonableTextField.Center.Dy));
+
+    private static MagnifierInfo InfoOnLineBelow(double dx)
+    {
+        var lineShift = new Offset(0, 50);
+        return new MagnifierInfo(
+            CurrentLineBoundaries: ReasonableTextField.Shift(lineShift),
+            FieldBounds: ReasonableTextField.Inflate(FarFromLine * 2),
+            CaretRect: ReasonableTextField.Shift(lineShift),
+            GlobalGesturePosition: new Offset(dx, ReasonableTextField.Center.Dy + lineShift.Dy));
+    }
+
+    private static TimeSpan GetPositionAnimationDuration(FrameworkDartTester tester) =>
+        tester.FirstWidget<AnimatedPositioned>(Find.ByType<AnimatedPositioned>()).Duration;
+
+    /// <summary>Pumps a placeholder app with a magnifier whose gesture is at <paramref name="dx"/>.</summary>
+    private ValueNotifier<MagnifierInfo> ShowMagnifierAt(FrameworkDartTester tester, double dx)
+    {
+        tester.PumpWidget(new MaterialApp(home: new Placeholder()));
+        BuildContext context = tester.FirstElement(Find.ByType<Placeholder>());
+
+        var magnifierInfo = new ValueNotifier<MagnifierInfo>(InfoWithGestureAt(dx));
+        AddTearDown(magnifierInfo.Dispose);
+
+        ShowMagnifier(context, tester, magnifierInfo);
+        return magnifierInfo;
+    }
+
+    [Fact(DisplayName = "visibility should be shown when the gesture is close to either end of the line")]
+    public void VisibilityShouldBeShownWhenTheGestureIsCloseToEitherEndOfTheLine()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo =
+            ShowMagnifierAt(tester, ReasonableTextField.Right + CloseToLine);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Left - CloseToLine);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+    }
+
+    [Theory(DisplayName = "visibility should be hidden when the gesture is far past the right or left end of the line")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void VisibilityShouldBeHiddenWhenTheGestureIsFarPastAnEndOfTheLine(bool right)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ShowMagnifierAt(
+            tester,
+            right ? ReasonableTextField.Right + FarFromLine : ReasonableTextField.Left - FarFromLine);
+
+        Finds.OneWidget(Find.ByType<TextMagnifier>());
+        Finds.Nothing(Find.ByType<Magnifier>());
+    }
+
+    [Fact(DisplayName =
+        "visibility should hide at half of the magnified content width past either end of the line")]
+    public void VisibilityShouldHideAtHalfOfTheMagnifiedContentWidthPastEitherEndOfTheLine()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        // Half of the magnified content's width, (77.37 / 2) / 1.25.
+        double hideDistance = Magnifier.DefaultMagnifierSize.Width / 2 / 1.25;
+        const double margin = 0.5;
+
+        ValueNotifier<MagnifierInfo> magnifierInfo =
+            ShowMagnifierAt(tester, ReasonableTextField.Right + hideDistance - margin);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + hideDistance + margin);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Left - hideDistance + margin);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Left - hideDistance - margin);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+    }
+
+    [Fact(DisplayName = "visibility should update the controller when hiding and reappearing")]
+    public void VisibilityShouldUpdateTheControllerWhenHidingAndReappearing()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+        Assert.True(MagnifierControllerValue.Shown);
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        // Hidden, but still in the overlay so that it can reappear.
+        Assert.False(MagnifierControllerValue.Shown);
+        Assert.NotNull(MagnifierControllerValue.OverlayEntry);
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right);
+        tester.Pump();
+        Assert.True(MagnifierControllerValue.Shown);
+    }
+
+    [Fact(DisplayName = "visibility should hide and reappear as the gesture leaves and returns to the line")]
+    public void VisibilityShouldHideAndReappearAsTheGestureLeavesAndReturnsToTheLine()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        // The magnifier tracks the gesture again.
+        Near(ReasonableTextField.Right, GetMagnifierPosition(tester, animated: true).Dx + BasicOffset.Dx);
+    }
+
+    [Fact(DisplayName = "visibility should not animate when reappearing on a different line")]
+    public void VisibilityShouldNotAnimateWhenReappearingOnADifferentLine()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        // Come back to a line further down.
+        magnifierInfo.Value = InfoOnLineBelow(ReasonableTextField.Center.Dx);
+        tester.Pump();
+
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        Assert.Equal(TimeSpan.Zero, GetPositionAnimationDuration(tester));
+    }
+
+    [Fact(DisplayName = "visibility should stop animating a jump between lines when hidden")]
+    public void VisibilityShouldStopAnimatingAJumpBetweenLinesWhenHidden()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+
+        // Jump to the line below, which animates.
+        magnifierInfo.Value = InfoOnLineBelow(ReasonableTextField.Center.Dx);
+        tester.Pump();
+        Assert.Equal(TextMagnifier.JumpBetweenLinesAnimationDuration, GetPositionAnimationDuration(tester));
+
+        // Hide and come back on the same line before the jump animation is over.
+        magnifierInfo.Value = InfoOnLineBelow(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoOnLineBelow(ReasonableTextField.Center.Dx);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        Assert.Equal(TimeSpan.Zero, GetPositionAnimationDuration(tester));
+    }
+
+    [Fact(DisplayName = "visibility should hide when hidden through the controller")]
+    public void VisibilityShouldHideWhenHiddenThroughTheController()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+        Assert.True(MagnifierControllerValue.Shown);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        Await(MagnifierControllerValue.Hide(removeFromOverlay: false));
+        tester.Pump();
+        Assert.False(MagnifierControllerValue.Shown);
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Assert.False(MagnifierControllerValue.Shown);
+        Finds.Nothing(Find.ByType<Magnifier>());
+    }
+
+    [Fact(DisplayName = "visibility should hide when hidden through the controller during a build")]
+    public void VisibilityShouldHideWhenHiddenThroughTheControllerDuringABuild()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        StateSetter setHomeState = null!;
+        bool hideDuringBuild = false;
+        tester.PumpWidget(new MaterialApp(home: new StatefulBuilder(builder: (_, setState) =>
+        {
+            setHomeState = setState;
+            if (hideDuringBuild)
+            {
+                hideDuringBuild = false;
+                MagnifierControllerValue.Hide(removeFromOverlay: false);
+            }
+            return new Placeholder();
+        })));
+        BuildContext context = tester.FirstElement(Find.ByType<Placeholder>());
+
+        var magnifierInfo = new ValueNotifier<MagnifierInfo>(InfoWithGestureAt(ReasonableTextField.Center.Dx));
+        AddTearDown(magnifierInfo.Dispose);
+
+        ShowMagnifier(context, tester, magnifierInfo);
+        Finds.OneWidget(Find.ByType<Magnifier>());
+
+        // Hide the magnifier while another widget builds, when it can't rebuild
+        // right away.
+        setHomeState(() => hideDuringBuild = true);
+        tester.Pump();
+        Assert.False(MagnifierControllerValue.Shown);
+
+        // It rebuilds once that frame is done.
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+    }
+
+    [Fact(DisplayName = "visibility should hide and reappear without a controller")]
+    public void VisibilityShouldHideAndReappearWithoutAController()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Placeholder()));
+        BuildContext context = tester.FirstElement(Find.ByType<Placeholder>());
+
+        var magnifierInfo = new ValueNotifier<MagnifierInfo>(InfoWithGestureAt(ReasonableTextField.Center.Dx));
+        AddTearDown(magnifierInfo.Dispose);
+
+        _ = MagnifierControllerValue.Show(
+            context: context,
+            builder: _ => new TextMagnifier(magnifierInfo: magnifierInfo));
+        tester.PumpAndSettle();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+        Assert.Null(MagnifierControllerValue.AnimationController);
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<TextMagnifier>());
+        Finds.Nothing(Find.ByType<Magnifier>());
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right);
+        tester.Pump();
+        Finds.OneWidget(Find.ByType<Magnifier>());
+    }
+
+    [Fact(DisplayName = "visibility should move to a new controller")]
+    public void VisibilityShouldMoveToANewController()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(new MaterialApp(home: new Placeholder()));
+        BuildContext context = tester.FirstElement(Find.ByType<Placeholder>());
+
+        var magnifierInfo = new ValueNotifier<MagnifierInfo>(InfoWithGestureAt(ReasonableTextField.Center.Dx));
+        AddTearDown(magnifierInfo.Dispose);
+
+        var otherController = new MagnifierController();
+        MagnifierController currentController = MagnifierControllerValue;
+        _ = MagnifierControllerValue.Show(
+            context: context,
+            builder: _ => new TextMagnifier(controller: currentController, magnifierInfo: magnifierInfo));
+        tester.PumpAndSettle();
+        Assert.NotNull(MagnifierControllerValue.AnimationController);
+
+        currentController = otherController;
+        MagnifierControllerValue.OverlayEntry!.MarkNeedsBuild();
+        tester.Pump();
+        Assert.Null(MagnifierControllerValue.AnimationController);
+        Assert.NotNull(otherController.AnimationController);
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Finds.Nothing(Find.ByType<Magnifier>());
+        Assert.Equal(AnimationStatus.Dismissed, otherController.AnimationController.Status);
+    }
+
+    [Fact(DisplayName = "visibility should not detach a newer magnifier from the controller")]
+    public void VisibilityShouldNotDetachANewerMagnifierFromTheController()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        ValueNotifier<MagnifierInfo> magnifierInfo = ShowMagnifierAt(tester, ReasonableTextField.Center.Dx);
+        BuildContext context = tester.FirstElement(Find.ByType<Placeholder>());
+        AnimationController? firstAnimationController = MagnifierControllerValue.AnimationController;
+        Assert.NotNull(firstAnimationController);
+
+        // Replace the magnifier. The new one attaches to the controller before
+        // the old one is disposed.
+        ShowMagnifier(context, tester, magnifierInfo);
+        Assert.NotNull(MagnifierControllerValue.AnimationController);
+        Assert.NotSame(firstAnimationController, MagnifierControllerValue.AnimationController);
+        Assert.True(MagnifierControllerValue.Shown);
+
+        magnifierInfo.Value = InfoWithGestureAt(ReasonableTextField.Right + FarFromLine);
+        tester.Pump();
+        Assert.False(MagnifierControllerValue.Shown);
+
+        // Disposing the magnifier detaches it from the controller.
+        MagnifierControllerValue.RemoveFromOverlay();
+        tester.Pump();
+        Assert.Null(MagnifierControllerValue.AnimationController);
     }
 }

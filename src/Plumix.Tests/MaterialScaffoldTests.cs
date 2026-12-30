@@ -1074,7 +1074,7 @@ public sealed class MaterialScaffoldTests
             RenderColoredBox? scrimAtStart = FindColoredBox(harness.RenderView, IsBlackScrim);
             Assert.NotNull(scrimAtStart);
             int alphaAtStart = scrimAtStart!.Color.Alpha;
-            Assert.True(alphaAtStart < 0x8A);
+            Assert.True(alphaAtStart < 0x52);
 
             SchedulerBinding.PumpFrameForTests(TimeSpan.FromSeconds(now + 0.15));
             harness.Pump(size);
@@ -1088,7 +1088,7 @@ public sealed class MaterialScaffoldTests
 
             RenderColoredBox? scrimFull = FindColoredBox(harness.RenderView, IsBlackScrim);
             Assert.NotNull(scrimFull);
-            Assert.Equal(0x8A, scrimFull!.Color.Alpha);
+            Assert.Equal(0x52, scrimFull!.Color.Alpha);
             Assert.True(state.IsDrawerOpen);
         }
         finally
@@ -4031,7 +4031,7 @@ public sealed class MaterialScaffoldTests
             Assert.NotNull(FindParagraphByText(harness.RenderView, "Dragged drawer"));
             Assert.NotNull(FindColoredBox(
                 harness.RenderView,
-                color => color == Color.FromARGB(0x8A, 0, 0, 0)));
+                color => color == Color.FromARGB(0x52, 0, 0, 0)));
         }
         finally
         {

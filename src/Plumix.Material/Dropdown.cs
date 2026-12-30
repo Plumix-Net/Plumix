@@ -1,4 +1,5 @@
 using Plumix.Foundation;
+using Plumix.Painting;
 using Plumix.Rendering;
 using Plumix.UI;
 using Plumix.Widgets;
@@ -455,7 +456,7 @@ internal sealed class DropdownRoute<T> : PopupRoute
     public DropdownRoute(
         IReadOnlyList<MenuItem<T>> items,
         EdgeInsetsGeometry padding,
-        Rect buttonRect,
+        Func<Rect> getButtonRect,
         int selectedIndex,
         CapturedThemes capturedThemes,
         TextStyle style,
@@ -472,7 +473,7 @@ internal sealed class DropdownRoute<T> : PopupRoute
     {
         Items = items;
         Padding = padding;
-        ButtonRect = buttonRect;
+        GetButtonRect = getButtonRect;
         SelectedIndex = selectedIndex;
         CapturedThemes = capturedThemes;
         Style = style;
@@ -491,7 +492,11 @@ internal sealed class DropdownRoute<T> : PopupRoute
 
     public IReadOnlyList<MenuItem<T>> Items { get; }
     public EdgeInsetsGeometry Padding { get; }
-    public Rect ButtonRect { get; }
+
+    // Returns the current rect of the dropdown button, in the coordinate space of the navigator. It is called every
+    // time the route is laid out, so that the menu follows the button when the layout changes, for example when the
+    // window is resized.
+    public Func<Rect> GetButtonRect { get; }
     public int SelectedIndex { get; }
     public CapturedThemes CapturedThemes { get; }
     public TextStyle Style { get; }
@@ -516,7 +521,7 @@ internal sealed class DropdownRoute<T> : PopupRoute
         (_, constraints) => new DropdownRoutePage<T>(
             route: this,
             constraints: constraints,
-            buttonRect: ButtonRect,
+            buttonRect: GetButtonRect(),
             padding: Padding,
             selectedIndex: SelectedIndex,
             elevation: Elevation,
@@ -1421,8 +1426,18 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         var theme = Theme.Of(context);
         double fontSize = textStyle.FontSize ?? theme.TextTheme.TitleMedium!.FontSize ?? 16.0;
         double lineHeight = textStyle.Height ?? theme.TextTheme.TitleMedium!.Height ?? 1.0;
-        double scaledFontSize = MediaQuery.TextScalerOf(context).Scale(fontSize * lineHeight);
-        return Math.Max(scaledFontSize, Math.Max(CurrentWidget.IconSize, DropdownConstants.DenseButtonHeight));
+        TextScaler textScaler = MediaQuery.TextScalerOf(context);
+        double scaledFontSize = textScaler.Scale(fontSize * lineHeight);
+        // The estimate above can be smaller than the actual line height of the text, for example when the style does
+        // not define a height and the font is taller than its font size, or when the text scaler is nonlinear. Measure
+        // the line height of the text so that it is never clipped.
+        using var textPainter = new TextPainter(
+            text: new TextSpan(style: textStyle),
+            textDirection: Directionality.Of(context),
+            textScaler: textScaler);
+        return Math.Max(
+            Math.Max(scaledFontSize, textPainter.PreferredLineHeight),
+            Math.Max(CurrentWidget.IconSize, DropdownConstants.DenseButtonHeight));
     }
 
     private static Orientation GetOrientation(BuildContext context)
@@ -1481,11 +1496,12 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
             return;
         }
 
-        Offset itemOrigin = itemBox.LocalToGlobal(default, navigator.Context.FindRenderObject());
-        var itemRect = itemOrigin & itemBox.Size;
+        RenderObject? navigatorBox = navigator.Context.FindRenderObject();
+        EdgeInsets resolvedMenuMargin = menuMargin.Resolve(textDirection ?? TextDirection.Ltr);
+        Rect buttonRect = ComputeButtonRect();
         var route = new DropdownRoute<T>(
             items: menuItems,
-            buttonRect: menuMargin.Resolve(textDirection ?? TextDirection.Ltr).InflateRect(itemRect),
+            getButtonRect: GetButtonRect,
             padding: DropdownConstants.MenuItemPadding,
             selectedIndex: _selectedIndex ?? 0,
             elevation: widget.Elevation,
@@ -1507,6 +1523,22 @@ internal sealed class DropdownButtonState<T> : State<DropdownButton<T>>
         navigator.Push(route);
         widget.OnTap?.Invoke();
         SetState(() => _isMenuExpanded = true);
+        return;
+
+        Rect ComputeButtonRect() =>
+            resolvedMenuMargin.InflateRect(itemBox.LocalToGlobal(default, navigatorBox) & itemBox.Size);
+
+        Rect GetButtonRect()
+        {
+            // The button can be removed from the tree while the menu is still showing, for example when the window is
+            // resized and the button is not part of the new layout. In that case, the last known rect is used.
+            if (itemBox.Attached && (navigatorBox?.Attached ?? true))
+            {
+                buttonRect = ComputeButtonRect();
+            }
+
+            return buttonRect;
+        }
     }
 
     private void HandleRouteCompleted(DropdownRoute<T> route, DropdownRouteResult<T>? newValue)

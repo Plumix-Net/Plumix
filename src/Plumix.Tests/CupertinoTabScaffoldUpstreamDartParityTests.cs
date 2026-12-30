@@ -12,7 +12,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/tab_scaffold_test.dart (cupertino_ui 1.1.7)
+// Dart parity source: cupertino_ui/test/tab_scaffold_test.dart (cupertino_ui 1.1.8)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CupertinoTabScaffoldUpstreamDartParityTests : UpstreamDartTestBase
@@ -292,6 +292,43 @@ public sealed class CupertinoTabScaffoldUpstreamDartParityTests : UpstreamDartTe
 
         Assert.NotEqual(EdgeInsets.Zero, GetContentPaddingWithTabBarColor(new Color(0xAAFFFFFF)));
         Assert.Equal(EdgeInsets.Zero, GetContentPaddingWithTabBarColor(new Color(0xFFFFFFFF)));
+    }
+
+    [Fact(DisplayName =
+        "Scaffold background paints behind bottom view inset when resizeToAvoidBottomInset is true")]
+    public void ScaffoldBackgroundPaintsBehindBottomViewInset()
+    {
+        SetUp1();
+        using FrameworkDartTester tester = CreateTester();
+        var scaffoldColor = new Color(0xFF123456);
+        var themeScaffoldColor = new Color(0xFF2468AC);
+        var pageColor = new Color(0xFF654321);
+
+        Widget BuildApp(Color? backgroundColor = null) => new CupertinoApp(
+            theme: new CupertinoThemeData(scaffoldBackgroundColor: themeScaffoldColor),
+            home: new MediaQuery(
+                data: new MediaQueryData(ViewInsets: EdgeInsets.Only(bottom: 200.0)),
+                child: new CupertinoTabScaffold(
+                    backgroundColor: backgroundColor,
+                    tabBar: BuildTabBar(),
+                    tabBuilder: (_, _) => new CupertinoPageScaffold(
+                        backgroundColor: pageColor,
+                        child: new Placeholder()))));
+
+        void ExpectPaints(Color color) => PaintAssert.Paints(
+            Find.ByType<CupertinoTabScaffold>(),
+            PaintPattern.Paints
+                .Rect(rect: Rect.FromLTWH(0.0, 0.0, 800.0, 600.0), color: color)
+                .Rect(rect: Rect.FromLTWH(0.0, 0.0, 800.0, 400.0), color: pageColor));
+
+        tester.PumpWidget(BuildApp(backgroundColor: scaffoldColor));
+        Assert.Equal(
+            Rect.FromLTWH(0.0, 0.0, 800.0, 400.0),
+            tester.GetRect(Find.ByType<CupertinoPageScaffold>()));
+        ExpectPaints(scaffoldColor);
+
+        tester.PumpWidget(BuildApp());
+        ExpectPaints(themeScaffoldColor);
     }
 
     [Fact(DisplayName = "Deleting tabs after selecting them should switch to the last available tab")]

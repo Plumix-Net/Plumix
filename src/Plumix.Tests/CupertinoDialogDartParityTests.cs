@@ -1,5 +1,5 @@
 // Dart parity source: cupertino_ui/test/dialog_test.dart, action_sheet_test.dart and popup_surface_test.dart
-// (cupertino_ui 1.1.7). CupertinoDialogTests, CupertinoActionSheetTests and CupertinoDialogGestureTests cover the rest.
+// (cupertino_ui 1.1.8). CupertinoDialogTests, CupertinoActionSheetTests and CupertinoDialogGestureTests cover the rest.
 
 using Plumix.Cupertino;
 using Plumix.Foundation;

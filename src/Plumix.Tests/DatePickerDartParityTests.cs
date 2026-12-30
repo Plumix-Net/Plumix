@@ -589,7 +589,9 @@ public sealed class DatePickerDartParityTests : IDisposable
         // Open the dialog.
         tester.Tap(Find.ByType<ElevatedButton>());
         tester.PumpAndSettle();
-        Assert.Equal(MaterialColors.Black54, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+        Assert.Equal(
+            Theme.Of(tester.Element(Find.ByType<ElevatedButton>())).ColorScheme.Scrim.WithAlpha(0x52),
+            tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
 
         // Dismiss the dialog.
         tester.TapAt(new Offset(10.0, 10.0));

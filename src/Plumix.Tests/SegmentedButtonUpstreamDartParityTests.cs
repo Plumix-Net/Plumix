@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/segmented_button_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/segmented_button_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class SegmentedButtonUpstreamDartParityTests : UpstreamDartTestBase
@@ -666,6 +666,38 @@ public sealed class SegmentedButtonUpstreamDartParityTests : UpstreamDartTestBas
 
             Assert.Equal(screenWidth, segmentBox.Size.Width);
         }
+    }
+
+    [Fact(DisplayName =
+        "Segments keep the Material 3 TextButton defaults when text buttons use Material 3 Expressive")]
+    public void SegmentsKeepTheMaterial3TextButtonDefaults()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        List<EdgeInsetsGeometry> SegmentPaddings(bool expressive)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(textButtonTheme: new TextButtonThemeData(
+                    variant: expressive ? StyleVariant.Material3Expressive : null)),
+                home: new Scaffold(body: new Center(child: new SegmentedButton<int>(
+                    segments: [
+                        new ButtonSegment<int>(value: 0, label: new Text("A")),
+                        new ButtonSegment<int>(value: 1, label: new Text("B"))
+                    ],
+                    selected: new HashSet<int> { 0 },
+                    onSelectionChanged: _ => { })))));
+            // Let the theme change animation finish.
+            tester.PumpAndSettle();
+            return
+            [
+                .. Find.ByType<TextButton>().Evaluate().Select(button => tester.Widget<Padding>(Find.Descendant(
+                    of: Find.ByElementPredicate(element => ReferenceEquals(element, button)),
+                    matching: Find.ByType<Padding>()).First).Insets),
+            ];
+        }
+
+        List<EdgeInsetsGeometry> material3 = SegmentPaddings(expressive: false);
+        Assert.Equal(2, material3.Count);
+        Assert.Equal(material3, SegmentPaddings(expressive: true));
     }
 
     private static IReadOnlySet<WidgetState> Disabled = new HashSet<WidgetState> { WidgetState.Disabled };

@@ -63,6 +63,44 @@ public class BottomSheet : StatefulWidget
         Constraints = constraints;
     }
 
+    // Dart's private `BottomSheet._`, used by the modal bottom sheet.
+    internal BottomSheet(
+        bool deferClosingAnimation,
+        Action onClosing,
+        WidgetBuilder builder,
+        AnimationController? animationController = null,
+        bool enableDrag = true,
+        bool? showDragHandle = null,
+        BottomSheetDragStartHandler? onDragStart = null,
+        BottomSheetDragEndHandler? onDragEnd = null,
+        Color? backgroundColor = null,
+        double? elevation = null,
+        ShapeBorder? shape = null,
+        Clip? clipBehavior = null,
+        BoxConstraints? constraints = null) : this(
+            onClosing: onClosing,
+            builder: builder,
+            animationController: animationController,
+            enableDrag: enableDrag,
+            showDragHandle: showDragHandle,
+            onDragStart: onDragStart,
+            onDragEnd: onDragEnd,
+            backgroundColor: backgroundColor,
+            elevation: elevation,
+            shape: shape,
+            clipBehavior: clipBehavior,
+            constraints: constraints)
+    {
+        DeferClosingAnimation = deferClosingAnimation;
+    }
+
+    /// <summary>
+    /// When true, the end of a drag does not start a closing fling on <see cref="AnimationController"/> before
+    /// invoking <see cref="OnClosing"/>, so the owner (the modal bottom sheet) can first check for a pop veto, such
+    /// as that of a <see cref="PopScope"/>.
+    /// </summary>
+    internal bool DeferClosingAnimation { get; }
+
     public AnimationController? AnimationController { get; }
     public Action OnClosing { get; }
     public WidgetBuilder Builder { get; }
@@ -100,7 +138,8 @@ public class BottomSheet : StatefulWidget
         Shape: new RoundedRectangleBorder(borderRadius: BorderRadius.Only(topLeft: 28.0, topRight: 28.0)),
         DragHandleColor: theme.ColorScheme.OnSurfaceVariant,
         DragHandleSize: new Size(32, 4),
-        Constraints: new BoxConstraints(MaxWidth: 640));
+        Constraints: new BoxConstraints(MaxWidth: 640),
+        ModalBarrierColor: theme.ColorScheme.Scrim.WithOpacity(0.32));
 
     internal static BottomSheetThemeData ResolveDefaults(ThemeData theme) =>
         theme.UseMaterial3 ? Material3Defaults(theme) : new BottomSheetThemeData();
@@ -169,7 +208,7 @@ public class BottomSheet : StatefulWidget
             if (details.Velocity.PixelsPerSecond.Dy > MinFlingVelocity)
             {
                 double flingVelocity = -details.Velocity.PixelsPerSecond.Dy / ChildHeight;
-                if (controller.Value > 0.0)
+                if (!Widget.DeferClosingAnimation && controller.Value > 0.0)
                 {
                     controller.Fling(flingVelocity);
                 }
@@ -181,7 +220,7 @@ public class BottomSheet : StatefulWidget
             }
             else if (controller.Value < CloseProgressThreshold)
             {
-                if (controller.Value > 0.0)
+                if (!Widget.DeferClosingAnimation && controller.Value > 0.0)
                 {
                     controller.Fling(-1.0);
                 }
@@ -606,6 +645,7 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
     // The CurvedAnimation created for the most recent drag end, tracked so it can
     // be disposed when it is replaced or the state is disposed.
     private CurvedAnimation? _dragEndCurvedAnimation;
+    private int _dragSession;
 
     public override void InitState()
     {
@@ -647,14 +687,9 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
         return new AnimatedBuilder(
             animation: _sheetAnimation,
             child: new BottomSheet(
+                deferClosingAnimation: true,
                 animationController: Widget.Route.SheetAnimationController,
-                onClosing: () =>
-                {
-                    if (Widget.Route.IsCurrent)
-                    {
-                        Navigator.Pop(context);
-                    }
-                },
+                onClosing: HandleClosing,
                 builder: Widget.Route.Builder,
                 backgroundColor: Widget.BackgroundColor,
                 elevation: Widget.Elevation,
@@ -687,6 +722,7 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
 
     private void HandleDragStart(DragStartDetails details)
     {
+        _dragSession++;
         // Allow the sheet to track the user's finger accurately.
         _sheetAnimation.Parent = Widget.Route.Animation;
         // The CurvedAnimation from the previous drag end is no longer the parent of
@@ -695,7 +731,7 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
         _dragEndCurvedAnimation = null;
     }
 
-    private void HandleDragEnd(DragEndDetails details, bool isClosing)
+    private void RebindSheetAnimation()
     {
         double currentProgress = Widget.Route.Animation.Value;
 
@@ -714,6 +750,43 @@ internal sealed class ModalBottomSheetState<T> : State<ModalBottomSheet<T>>
         // Dispose the previous drag-end CurvedAnimation only after detaching it from _sheetAnimation.
         oldDragEndCurvedAnimation?.Dispose();
     }
+
+    private void HandleDragEnd(DragEndDetails details, bool isClosing)
+    {
+        // When closing, defer rebinding until the pop attempt resolves so the CurvedAnimation locks onto the final
+        // animation direction (reverse if popped, forward if vetoed).
+        if (isClosing)
+        {
+            return;
+        }
+
+        RebindSheetAnimation();
+    }
+
+    private void HandleClosing() => EventLoop.RunAsync(async () =>
+    {
+        int dragSession = _dragSession;
+        if (Widget.Route.IsCurrent)
+        {
+            await Navigator.MaybePop(Context);
+        }
+
+        if (!Mounted || _dragSession != dragSession)
+        {
+            return;
+        }
+
+        AnimationController controller = Widget.Route.SheetAnimationController;
+        if (Widget.Route.IsActive && !controller.IsCompleted)
+        {
+            controller.Forward();
+        }
+
+        if (ReferenceEquals(_sheetAnimation.Parent, Widget.Route.Animation))
+        {
+            RebindSheetAnimation();
+        }
+    });
 }
 
 public class ModalBottomSheetRoute<T> : PopupRoute
@@ -784,6 +857,17 @@ public class ModalBottomSheetRoute<T> : PopupRoute
     public BoxConstraints? Constraints { get; }
     public Color? ModalBarrierColor { get; }
     public bool IsDismissible { get; }
+
+    /// <summary>
+    /// Whether the bottom sheet can be dragged up and down and dismissed by swiping downwards. Defaults to true.
+    /// </summary>
+    /// <remarks>
+    /// If the route can't be popped, for example because a <see cref="PopScope"/> in the bottom sheet has
+    /// <c>canPop</c> set to false, a drag or fling that would dismiss the bottom sheet instead animates it back to
+    /// its open position, and <c>onPopInvokedWithResult</c> is called with <c>didPop</c> set to false. Use this to
+    /// show a confirmation dialog before the bottom sheet is dismissed. This applies to the content below the drag
+    /// handle, if <see cref="ShowDragHandle"/> is true.
+    /// </remarks>
     public bool EnableDrag { get; }
     public bool? ShowDragHandle { get; }
     public bool UseSafeArea { get; }
@@ -852,7 +936,7 @@ public class ModalBottomSheetRoute<T> : PopupRoute
             {
                 BottomSheetThemeData sheetTheme = Theme.Of(routeContext).BottomSheetTheme;
                 BottomSheetThemeData defaults = BottomSheet.ResolveDefaults(Theme.Of(routeContext));
-                return new ModalBottomSheet<T>(
+                Widget sheet = new ModalBottomSheet<T>(
                     route: this,
                     backgroundColor: BackgroundColor
                                      ?? sheetTheme.ModalBackgroundColor
@@ -870,14 +954,18 @@ public class ModalBottomSheetRoute<T> : PopupRoute
                     enableDrag: EnableDrag,
                     showDragHandle: ShowDragHandle ?? (EnableDrag && (sheetTheme.ShowDragHandle ?? false)),
                     animationStyle: SheetAnimationStyle);
+
+                // Wrap the sheet in a SafeArea (or strip the top padding) inside the DisplayFeatureSubScreen's
+                // Builder so it receives the sub-screen's adjusted MediaQueryData rather than the root window
+                // padding: safe areas from the opposite half of a foldable or multi-screen device are then not
+                // subtracted from this sheet.
+                return UseSafeArea
+                    ? new SafeArea(bottom: false, child: sheet)
+                    : MediaQuery.RemovePadding(routeContext, sheet, removeTop: true);
             }));
 
-        Widget bottomSheet = UseSafeArea
-            ? new SafeArea(bottom: false, child: content)
-            : MediaQuery.RemovePadding(context, content, removeTop: true);
-
         // Prevent clicks inside the bottom sheet from passing through to the barrier.
-        bottomSheet = new Semantics(hitTestBehavior: SemanticsHitTestBehavior.Opaque, child: bottomSheet);
+        Widget bottomSheet = new Semantics(hitTestBehavior: SemanticsHitTestBehavior.Opaque, child: content);
 
         return CapturedThemes?.Wrap(bottomSheet) ?? bottomSheet;
     }
@@ -951,6 +1039,7 @@ public static class MaterialBottomSheets
         DebugAssertions.Assert(MaterialDebug.DebugCheckHasMaterialLocalizations(context));
         NavigatorState navigator = Navigator.Of(context, rootNavigator: useRootNavigator);
         MaterialLocalizations localizations = MaterialLocalizations.Of(context);
+        ThemeData theme = Theme.Of(context);
         var route = new ModalBottomSheetRoute<T>(
             builder: builder,
             capturedThemes: InheritedTheme.Capture(from: context, to: navigator.Context),
@@ -964,7 +1053,10 @@ public static class MaterialBottomSheets
             clipBehavior: clipBehavior,
             constraints: constraints,
             isDismissible: isDismissible,
-            modalBarrierColor: barrierColor ?? Theme.Of(context).BottomSheetTheme.ModalBarrierColor,
+            modalBarrierColor: barrierColor
+                               ?? theme.BottomSheetTheme.ModalBarrierColor
+                               ?? BottomSheet.ResolveDefaults(theme).ModalBarrierColor
+                               ?? Colors.Black54,
             enableDrag: enableDrag,
             showDragHandle: showDragHandle,
             settings: routeSettings,

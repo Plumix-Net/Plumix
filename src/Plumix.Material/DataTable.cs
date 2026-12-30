@@ -558,11 +558,19 @@ public class DataTable : StatelessWidget
                 onHover: row.OnHover,
                 overlayColor: overlayColor,
                 mouseCursor: cursor,
+                hoverDuration: RowHighlightDuration,
                 child: label);
         }
 
         return new TableCell(label);
     }
+
+    // The duration of the hover and focus highlight animations of a data row.
+    //
+    // Every cell of a row has its own TableRowInkWell, and each of them highlights the entire row. Animating those
+    // highlights would cross-fade two overlapping highlights whenever the pointer or the focus moves between cells of
+    // the same row, which momentarily dims the row and makes it flicker.
+    private static readonly TimeSpan RowHighlightDuration = TimeSpan.Zero;
 
     private TableCell BuildCheckbox(
         BuildContext context,
@@ -594,6 +602,7 @@ public class DataTable : StatelessWidget
                 onTap: onRowTap,
                 overlayColor: overlayColor,
                 mouseCursor: mouseCursor,
+                hoverDuration: RowHighlightDuration,
                 child: contents);
         }
 
@@ -763,6 +772,18 @@ public class DataTable : StatelessWidget
 /// A rectangular area of a <see cref="Material"/> that responds to touch but clips its ink splashes to
 /// the current table row of the nearest table.
 /// </summary>
+/// <remarks>
+/// Like other ink responses, it paints its highlights and splashes on the nearest ancestor <see cref="Material"/>,
+/// which is painted beneath the <see cref="Table"/>. An opaque color in a table row's decoration, in a widget between
+/// the material and the table, or inside the cells covers the ink effects, including those resolved from the overlay
+/// color. To keep them visible, use a translucent row color, give the background color to the ancestor material, or
+/// use <see cref="Ink"/> instead of an opaque container. Wrapping the ink well in its own material is not recommended:
+/// the ink would then be clipped to that cell instead of covering the whole row.
+/// <para>
+/// <see cref="DataTable"/> uses it with a hover duration of <see cref="TimeSpan.Zero"/>, so that moving the hover or
+/// the focus between cells of the same row does not flicker.
+/// </para>
+/// </remarks>
 public class TableRowInkWell : InkResponse
 {
     /// <summary>Creates an ink well for a table row.</summary>
@@ -777,7 +798,8 @@ public class TableRowInkWell : InkResponse
         Action<TapDownDetails>? onSecondaryTapDown = null,
         IWidgetStateProperty<Color?>? overlayColor = null,
         MouseCursor? mouseCursor = null,
-        Key? key = null)
+        Key? key = null,
+        TimeSpan? hoverDuration = null)
         : base(
             child: child,
             onTap: onTap,
@@ -789,6 +811,7 @@ public class TableRowInkWell : InkResponse
             onSecondaryTapDown: onSecondaryTapDown,
             overlayColor: overlayColor,
             mouseCursor: mouseCursor,
+            hoverDuration: hoverDuration,
             containedInkWell: true,
             highlightShape: BoxShape.Rectangle,
             key: key)

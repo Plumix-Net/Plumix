@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/text_form_field_row_test.dart (cupertino_ui 1.1.7)
+// Dart parity source: cupertino_ui/test/text_form_field_row_test.dart (cupertino_ui 1.1.8)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CupertinoTextFormFieldRowUpstreamDartParityTests : UpstreamDartTestBase

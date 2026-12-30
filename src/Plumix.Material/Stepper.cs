@@ -538,37 +538,41 @@ public class Stepper : StatefulWidget
                 EdgeInsets.Only(top: 16.0),
                 new SizedBox(
                     height: 48.0,
-                    child: new Row(
-                        children:
-                        [
-                            new TextButton(
-                                onPressed: CurrentWidget.OnStepContinue,
-                                style: new ButtonStyle(
-                                    ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
-                                        states.Contains(WidgetState.Disabled)
-                                            ? null
-                                            : IsDark() ? colorScheme.OnSurface : colorScheme.OnPrimary),
-                                    BackgroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
-                                        IsDark() || states.Contains(WidgetState.Disabled)
-                                            ? null
-                                            : colorScheme.Primary),
-                                    Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(buttonPadding),
-                                    Shape: WidgetStateProperty<OutlinedBorder?>.All(buttonShape)),
-                                child: new Text(themeData.UseMaterial3
-                                    ? localizations.ContinueButtonLabel
-                                    : localizations.ContinueButtonLabel.ToUpperInvariant())),
-                            new Padding(
-                                EdgeInsetsDirectional.Only(start: 8.0),
+                    child: new TextButtonTheme(
+                        // Stepper is not part of the Material 3 Expressive update, so preserve its Material 3 button
+                        // style.
+                        data: new TextButtonThemeData(TextButtonTheme.Of(Context).Style, StyleVariant.Material3),
+                        child: new Row(
+                            children:
+                            [
                                 new TextButton(
-                                    onPressed: CurrentWidget.OnStepCancel,
-                                    style: TextButton.StyleFrom(
-                                        foregroundColor: cancelColor,
-                                        padding: buttonPadding,
-                                        shape: buttonShape),
+                                    onPressed: CurrentWidget.OnStepContinue,
+                                    style: new ButtonStyle(
+                                        ForegroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+                                            states.Contains(WidgetState.Disabled)
+                                                ? null
+                                                : IsDark() ? colorScheme.OnSurface : colorScheme.OnPrimary),
+                                        BackgroundColor: WidgetStateProperty<Color?>.ResolveWith(states =>
+                                            IsDark() || states.Contains(WidgetState.Disabled)
+                                                ? null
+                                                : colorScheme.Primary),
+                                        Padding: WidgetStateProperty<EdgeInsetsGeometry?>.All(buttonPadding),
+                                        Shape: WidgetStateProperty<OutlinedBorder?>.All(buttonShape)),
                                     child: new Text(themeData.UseMaterial3
-                                        ? localizations.CancelButtonLabel
-                                        : localizations.CancelButtonLabel.ToUpperInvariant()))),
-                        ])));
+                                        ? localizations.ContinueButtonLabel
+                                        : localizations.ContinueButtonLabel.ToUpperInvariant())),
+                                new Padding(
+                                    EdgeInsetsDirectional.Only(start: 8.0),
+                                    new TextButton(
+                                        onPressed: CurrentWidget.OnStepCancel,
+                                        style: TextButton.StyleFrom(
+                                            foregroundColor: cancelColor,
+                                            padding: buttonPadding,
+                                            shape: buttonShape),
+                                        child: new Text(themeData.UseMaterial3
+                                            ? localizations.CancelButtonLabel
+                                            : localizations.CancelButtonLabel.ToUpperInvariant()))),
+                            ]))));
         }
 
         private TextStyle TitleStyle(int index) => StateStyle(index, Theme.Of(Context).TextTheme.BodyLarge);

@@ -1048,6 +1048,44 @@ public sealed class MaterialStepperTests : IDisposable
         Assert.True(tester.Any(Find.WidgetWithText<AnimatedCrossFade>("Custom error")));
     }
 
+    // Flutter: "Stepper controls keep Material 3 TextButton defaults when text buttons use Material 3 Expressive"
+    [Fact]
+    public void ControlsKeepMaterial3TextButtonDefaults_WhenTextButtonsUseMaterial3Expressive()
+    {
+        using var tester = new FrameworkDartTester();
+        List<(Size Size, Color? Color)> MeasureControls(bool expressive)
+        {
+            tester.PumpWidget(new MaterialApp(
+                theme: new ThemeData(
+                    platform: TargetPlatform.MacOS,
+                    textButtonTheme: new TextButtonThemeData(
+                        variant: expressive ? StyleVariant.Material3Expressive : null)),
+                home: new Scaffold(body: new Stepper(steps: [new Step(new Text("Step 1"), new Text("Content 1"))]))));
+            // Let the theme change animation finish.
+            tester.PumpAndSettle();
+            return
+            [
+                .. Find.ByType<TextButton>().Evaluate().ToList().Select(button =>
+                {
+                    Finder finder = Find.ByElementPredicate(element => ReferenceEquals(element, button));
+                    return (
+                        tester.GetSize(finder),
+                        tester.Widget<MaterialWidget>(
+                            Find.Descendant(of: finder, matching: Find.ByType<MaterialWidget>())).Color);
+                }),
+            ];
+        }
+
+        List<(Size Size, Color? Color)> material3 = MeasureControls(expressive: false);
+        Assert.Equal(2, material3.Count);
+        Assert.All(material3, control =>
+        {
+            Assert.True(control.Size.Height < 48.0);
+            Assert.Equal(MaterialColors.Transparent, control.Color);
+        });
+        Assert.Equal(material3, MeasureControls(expressive: true));
+    }
+
     private static Widget BuildButtonFrame(ThemeData theme) => new MaterialApp(
         theme: theme,
         home: new MaterialWidget(child: new Stepper(

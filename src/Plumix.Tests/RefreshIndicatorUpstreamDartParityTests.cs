@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/refresh_indicator_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/refresh_indicator_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBase
@@ -141,7 +141,7 @@ public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBa
                 physics: new AlwaysScrollableScrollPhysics(),
                 children: [new SizedBox(height: 200.0, child: new Text("X"))]))));
 
-        tester.Fling(Find.Text("X"), new Offset(0.0, 200.0), 1000.0);
+        tester.Fling(Find.Text("X"), new Offset(0.0, 100.0), 1000.0);
         tester.Pump();
         tester.Pump(TimeSpan.FromSeconds(1));
         tester.Pump(TimeSpan.FromSeconds(1));
@@ -165,7 +165,7 @@ public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBa
         testPointer.Down(startLocation);
         testPointer.MoveTo(startLocation + new Offset(0.0, 175));
         tester.Pump();
-        testPointer.MoveTo(startLocation + new Offset(0.0, 150));
+        testPointer.MoveTo(startLocation + new Offset(0.0, 100));
         tester.Pump();
         testPointer.Up();
         tester.Pump();
@@ -191,7 +191,7 @@ public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBa
         testPointer.Down(startLocation);
         testPointer.MoveTo(startLocation + new Offset(0.0, 175));
         tester.Pump();
-        testPointer.MoveTo(startLocation + new Offset(0.0, 149));
+        testPointer.MoveTo(startLocation + new Offset(0.0, 99));
         tester.Pump();
         testPointer.Up();
         tester.Pump();
@@ -639,6 +639,169 @@ public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBa
         Assert.True(modeDone);
     }
 
+    /// <summary>A no-spinner indicator with a finger dragging it down until its status becomes armed.</summary>
+    private static (TestGesture Gesture, Offset Start, double DragDistance) DragUntilArmed(
+        FrameworkDartTester tester,
+        List<RefreshIndicatorStatus?> statuses,
+        params Widget[] children)
+    {
+        RefreshCalled = false;
+        tester.PumpWidget(new MaterialApp(home: RefreshIndicator.NoSpinner(
+            onStatusChange: statuses.Add,
+            onRefresh: Refresh,
+            child: new ListView(physics: new AlwaysScrollableScrollPhysics(), children: children))));
+
+        Offset startLocation = tester.GetCenter(Find.Text("A"));
+        TestGesture testPointer = tester.CreateGesture();
+        testPointer.Down(startLocation);
+        tester.Pump();
+
+        double dragDistance = MoveDownUntilArmed(tester, testPointer, startLocation, 0.0, 300.0, statuses);
+        Assert.Equal([RefreshIndicatorStatus.Drag, RefreshIndicatorStatus.Armed], statuses);
+        return (testPointer, startLocation, dragDistance);
+    }
+
+    private static double MoveDownUntilArmed(
+        FrameworkDartTester tester,
+        TestGesture gesture,
+        Offset startLocation,
+        double dragDistance,
+        double limit,
+        List<RefreshIndicatorStatus?> statuses)
+    {
+        while (statuses.LastOrDefault() != RefreshIndicatorStatus.Armed && dragDistance < limit)
+        {
+            dragDistance += 5.0;
+            gesture.MoveTo(startLocation + new Offset(0.0, dragDistance));
+            tester.Pump();
+        }
+        return dragDistance;
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/165950.
+    [Theory(DisplayName = "releasing immediately when status becomes armed triggers onRefresh")]
+    [InlineData(TargetPlatform.Android)]
+    [InlineData(TargetPlatform.IOS)]
+    [InlineData(TargetPlatform.Fuchsia)]
+    public void ReleasingImmediatelyWhenStatusBecomesArmedTriggersOnRefresh(TargetPlatform platform)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(platform);
+        using FrameworkDartTester tester = CreateTester();
+        List<RefreshIndicatorStatus?> statuses = [];
+        TestGesture gesture = DragUntilArmed(
+            tester,
+            statuses,
+            new SizedBox(height: 200.0, child: new Text("A"))).Gesture;
+
+        // Release immediately upon reaching armed status.
+        gesture.Up();
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        tester.Pump(TimeSpan.FromSeconds(1));
+        tester.Pump(TimeSpan.FromSeconds(1));
+
+        Assert.True(RefreshCalled);
+        Assert.Equal(
+            [
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed,
+                RefreshIndicatorStatus.Snap,
+                RefreshIndicatorStatus.Done
+            ],
+            statuses);
+    }
+
+    [Theory(DisplayName = "dragging back above armed threshold disarms status to drag and cancels")]
+    [InlineData(TargetPlatform.Android)]
+    [InlineData(TargetPlatform.IOS)]
+    [InlineData(TargetPlatform.Fuchsia)]
+    public void DraggingBackAboveArmedThresholdDisarmsStatusToDragAndCancels(TargetPlatform platform)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(platform);
+        using FrameworkDartTester tester = CreateTester();
+        List<RefreshIndicatorStatus?> statuses = [];
+        (TestGesture gesture, Offset startLocation, double dragDistance) = DragUntilArmed(
+            tester,
+            statuses,
+            new SizedBox(height: 200.0, child: new Text("A")),
+            new SizedBox(height: 1000.0));
+
+        // Drag back up above the armed threshold.
+        gesture.MoveTo(startLocation + new Offset(0.0, dragDistance - 20.0));
+        tester.Pump();
+        Assert.Equal(
+            [RefreshIndicatorStatus.Drag, RefreshIndicatorStatus.Armed, RefreshIndicatorStatus.Drag],
+            statuses);
+
+        gesture.Up();
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        tester.Pump(TimeSpan.FromSeconds(1));
+
+        Assert.False(RefreshCalled);
+        Assert.Equal(
+            [
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed,
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Canceled
+            ],
+            statuses);
+    }
+
+    [Theory(DisplayName = "dragging back down after disarming re-arms status and triggers onRefresh")]
+    [InlineData(TargetPlatform.Android)]
+    [InlineData(TargetPlatform.IOS)]
+    [InlineData(TargetPlatform.Fuchsia)]
+    public void DraggingBackDownAfterDisarmingReArmsStatusAndTriggersOnRefresh(TargetPlatform platform)
+    {
+        using IDisposable variant = TargetPlatformVariant.Override(platform);
+        using FrameworkDartTester tester = CreateTester();
+        List<RefreshIndicatorStatus?> statuses = [];
+        (TestGesture gesture, Offset startLocation, double dragDistance) = DragUntilArmed(
+            tester,
+            statuses,
+            new SizedBox(height: 200.0, child: new Text("A")),
+            new SizedBox(height: 1000.0));
+
+        // Drag back up above the armed threshold to disarm.
+        dragDistance -= 20.0;
+        gesture.MoveTo(startLocation + new Offset(0.0, dragDistance));
+        tester.Pump();
+        Assert.Equal(
+            [RefreshIndicatorStatus.Drag, RefreshIndicatorStatus.Armed, RefreshIndicatorStatus.Drag],
+            statuses);
+
+        // Drag back down past the armed threshold to re-arm.
+        MoveDownUntilArmed(tester, gesture, startLocation, dragDistance, 400.0, statuses);
+        Assert.Equal(
+            [
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed,
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed
+            ],
+            statuses);
+
+        gesture.Up();
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+        tester.Pump(TimeSpan.FromSeconds(1));
+        tester.Pump(TimeSpan.FromSeconds(1));
+
+        Assert.True(RefreshCalled);
+        Assert.Equal(
+            [
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed,
+                RefreshIndicatorStatus.Drag,
+                RefreshIndicatorStatus.Armed,
+                RefreshIndicatorStatus.Snap,
+                RefreshIndicatorStatus.Done
+            ],
+            statuses);
+    }
+
     [Fact(DisplayName = "RefreshIndicator manipulates value color opacity correctly")]
     public void RefreshIndicatorManipulatesValueColorOpacityCorrectly()
     {
@@ -686,6 +849,58 @@ public sealed class RefreshIndicatorUpstreamDartParityTests : UpstreamDartTestBa
         foreach (var color in colors)
         {
             TestColor(color);
+        }
+    }
+
+    [Fact(DisplayName =
+        "RefreshIndicator with transparent or translucent color arms and disarms at the drag threshold")]
+    public void RefreshIndicatorWithTransparentOrTranslucentColorArmsAndDisarmsAtTheDragThreshold()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        foreach (Color color in new[] { MaterialColors.Transparent, Color.FromARGB(1, 0, 0, 0) })
+        {
+            RefreshCalled = false;
+            var controller = new ScrollController();
+            AddTearDown(controller.Dispose);
+
+            tester.PumpWidget(new MaterialApp(home: new RefreshIndicator(
+                color: color,
+                onRefresh: Refresh,
+                child: new ListView(
+                    controller: controller,
+                    physics: new AlwaysScrollableScrollPhysics(),
+                    children: [
+                        new SizedBox(height: 200.0, child: new Text("X")),
+                        new SizedBox(height: 1000.0)
+                    ]))));
+
+            Offset startLocation = tester.GetCenter(Find.Text("X"));
+            void DragThrough(params double[] distances)
+            {
+                TestGesture testPointer = tester.CreateGesture();
+                testPointer.Down(startLocation);
+                foreach (double distance in distances)
+                {
+                    testPointer.MoveTo(startLocation + new Offset(0.0, distance));
+                    tester.Pump();
+                }
+                testPointer.Up();
+                tester.PumpAndSettle();
+            }
+
+            // A small drag below the armed threshold must not arm or trigger refresh.
+            DragThrough(50.0);
+            Assert.False(RefreshCalled);
+
+            // Dragging past the armed threshold and back above it must disarm and cancel.
+            DragThrough(175.0, 99.0);
+            Assert.False(RefreshCalled);
+
+            // Reset scroll offset to the top and verify releasing at the armed threshold triggers refresh.
+            controller.JumpTo(0.0);
+            tester.Pump();
+            DragThrough(175.0, 100.0);
+            Assert.True(RefreshCalled);
         }
     }
 

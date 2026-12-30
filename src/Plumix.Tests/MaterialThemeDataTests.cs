@@ -263,6 +263,7 @@ public sealed class MaterialThemeDataTests
             "floatingActionButtonTheme",
             "iconButtonTheme",
             "listTileTheme",
+            "loadingIndicatorTheme",
             "menuBarTheme",
             "menuButtonTheme",
             "menuTheme",

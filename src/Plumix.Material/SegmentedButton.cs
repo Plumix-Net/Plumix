@@ -324,7 +324,9 @@ public class SegmentedButtonState<T> : State<SegmentedButton<T>>
             shadowColor: Resolve(static style => style.ShadowColor, states, styles),
             surfaceTintColor: Resolve(static style => style.SurfaceTintColor, states, styles),
             child: new TextButtonTheme(
-                data: new TextButtonThemeData(segmentThemeStyle),
+                // SegmentedButton doesn't have a Material 3 Expressive style, so its segments keep the Material 3
+                // TextButton defaults even when an ancestor opts text buttons into Material 3 Expressive.
+                data: new TextButtonThemeData(segmentThemeStyle, StyleVariant.Material3),
                 child: new Padding(
                     Widget.ExpandedInsets ?? EdgeInsets.Zero,
                     child: new SegmentedButtonRenderWidget<T>(

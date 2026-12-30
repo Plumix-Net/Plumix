@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/picker_test.dart (cupertino_ui 1.1.7): layout, scrolling, feedback and paint;
+// Dart parity source: cupertino_ui/test/picker_test.dart (cupertino_ui 1.1.8): layout, scrolling, feedback and paint;
 // construction, semantics and tapping are in CupertinoPickerTests.
 
 [Collection(SchedulerTestCollection.Name)]

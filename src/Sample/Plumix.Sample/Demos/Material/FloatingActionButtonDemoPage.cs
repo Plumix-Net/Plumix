@@ -21,6 +21,7 @@ internal sealed class FloatingActionButtonDemoPageState : State
     private bool _enabled = true;
     private bool _extendedOpen = true;
     private bool _useMaterial3 = true;
+    private bool _useExpressive;
     private bool _dockedLocation;
     private int _regularTaps;
     private int _smallTaps;
@@ -36,14 +37,16 @@ internal sealed class FloatingActionButtonDemoPageState : State
             colorScheme: ambientTheme.ColorScheme,
             textTheme: ambientTheme.TextTheme,
             useMaterial3: _useMaterial3,
-            materialTapTargetSize: ambientTheme.MaterialTapTargetSize);
+            materialTapTargetSize: ambientTheme.MaterialTapTargetSize,
+            floatingActionButtonTheme: new FloatingActionButtonThemeData(
+                Variant: _useExpressive ? StyleVariant.Material3Expressive : null));
         var themedData = modeData with
         {
-            FloatingActionButtonTheme = new FloatingActionButtonThemeData(
-                ForegroundColor: Colors.White,
-                BackgroundColor: new Color(0xFF00639B),
-                SizeConstraints: TightConstraints(64, 64),
-                ExtendedSizeConstraints: new BoxConstraints(
+            FloatingActionButtonTheme = modeData.FloatingActionButtonTheme.CopyWith(
+                foregroundColor: Colors.White,
+                backgroundColor: new Color(0xFF00639B),
+                sizeConstraints: TightConstraints(64, 64),
+                extendedSizeConstraints: new BoxConstraints(
                     MinWidth: 0,
                     MaxWidth: double.PositiveInfinity,
                     MinHeight: 60,
@@ -84,6 +87,11 @@ internal sealed class FloatingActionButtonDemoPageState : State
                                 width: 104,
                                 background: new Color(0xFFE4F3E8)),
                             BuildControlButton(
+                                label: _useExpressive ? "Variant: expressive" : "Variant: default",
+                                onTap: ToggleVariant,
+                                width: 152,
+                                background: new Color(0xFFFFE4F0)),
+                            BuildControlButton(
                                 label: _dockedLocation ? "Location: centerDocked" : "Location: centerFloat",
                                 onTap: ToggleLocation,
                                 width: 190,
@@ -95,7 +103,9 @@ internal sealed class FloatingActionButtonDemoPageState : State
                                 background: new Color(0xFFF3E8D8)),
                         ]),
                     new Text(
-                        $"mode={(_useMaterial3 ? "M3" : "M2")}, enabled={(_enabled ? "true" : "false")}, "
+                        $"mode={(_useMaterial3 ? "M3" : "M2")}, "
+                        + $"variant={(_useExpressive ? "expressive" : "default")}, "
+                        + $"enabled={(_enabled ? "true" : "false")}, "
                         + $"extended={(_extendedOpen ? "open" : "icon")}, regular={_regularTaps}, "
                         + $"small={_smallTaps}, large={_largeTaps}, extendedTaps={_extendedTaps}, "
                         + $"themed={_themedTaps}, "
@@ -231,6 +241,11 @@ internal sealed class FloatingActionButtonDemoPageState : State
         SetState(() => _useMaterial3 = !_useMaterial3);
     }
 
+    private void ToggleVariant()
+    {
+        SetState(() => _useExpressive = !_useExpressive);
+    }
+
     private void ToggleLocation()
     {
         SetState(() => _dockedLocation = !_dockedLocation);
@@ -243,6 +258,7 @@ internal sealed class FloatingActionButtonDemoPageState : State
             _enabled = true;
             _extendedOpen = true;
             _useMaterial3 = true;
+            _useExpressive = false;
             _dockedLocation = false;
             _regularTaps = 0;
             _smallTaps = 0;

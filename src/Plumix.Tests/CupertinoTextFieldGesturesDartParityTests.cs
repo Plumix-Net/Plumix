@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/text_field_test.dart (cupertino_ui 1.1.7), its tap, drag and long press tests.
+// Dart parity source: cupertino_ui/test/text_field_test.dart (cupertino_ui 1.1.8), its tap, drag and long press tests.
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CupertinoTextFieldGesturesDartParityTests : CupertinoTextFieldDartTestBase

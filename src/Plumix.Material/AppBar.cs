@@ -385,10 +385,34 @@ public class AppBar : StatefulWidget, IPreferredSizeWidget
             base.Dispose();
         }
 
+        // Whether the scrollable that sent the notification is painted within the observer's subtree. Notifications
+        // follow the element tree, so a scrollable shown in an overlay (the options of an Autocomplete, the menu of a
+        // MenuAnchor) is heard too, although its content never scrolls under this app bar.
+        private bool IsPaintedWithinObserver(ScrollNotification notification)
+        {
+            RenderObject? observerRenderObject = _scrollNotificationObserver?.Context.FindRenderObject();
+            RenderObject? scrollableRenderObject = notification.Context?.FindRenderObject();
+            if (observerRenderObject is null || scrollableRenderObject is null)
+            {
+                return true;
+            }
+
+            for (RenderObject? node = scrollableRenderObject; node is not null; node = node.Parent)
+            {
+                if (ReferenceEquals(node, observerRenderObject))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private void HandleScrollNotification(ScrollNotification notification)
         {
             if (notification is not ScrollUpdateNotification
-                || !CurrentWidget.NotificationPredicate(notification))
+                || !CurrentWidget.NotificationPredicate(notification)
+                || !IsPaintedWithinObserver(notification))
             {
                 return;
             }

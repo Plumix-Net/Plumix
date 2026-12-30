@@ -91,6 +91,11 @@ public class Scaffold : StatefulWidget
 
     public bool DrawerBarrierDismissible { get; }
 
+    /// <summary>The color of the scrim that obscures the primary content while a drawer is open.</summary>
+    /// <remarks>
+    /// If null, <see cref="DrawerThemeData.ScrimColor"/> is used, then <see cref="ColorScheme.Scrim"/> at 32% opacity
+    /// in Material 3 and <see cref="Colors.Black54"/> in Material 2.
+    /// </remarks>
     public Color? DrawerScrimColor { get; }
 
     public double? DrawerEdgeDragWidth { get; }

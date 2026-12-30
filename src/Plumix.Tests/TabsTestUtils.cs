@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestBase;
 
 namespace Plumix.Tests;
 
-// C#-only test infrastructure: material_ui/test/tabs_utils.dart (material_ui 1.11.1), the helpers of
+// C#-only test infrastructure: material_ui/test/tabs_utils.dart (material_ui 1.14.0), the helpers of
 // tabs_test.dart and tab_bar_theme_test.dart.
 
 internal static class TabsTestUtils

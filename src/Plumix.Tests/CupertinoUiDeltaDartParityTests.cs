@@ -1,4 +1,4 @@
-// Dart parity source: cupertino_ui 1.1.7 test/; ports the tests that cupertino_ui 1.1.7 added since 1.0.0
+// Dart parity source: cupertino_ui 1.1.8 test/; ports the tests that cupertino_ui 1.1.8 added since 1.0.0
 // for components whose other upstream tests live in this project's per-component files.
 
 using Plumix.Cupertino;

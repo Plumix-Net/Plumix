@@ -27,6 +27,7 @@ public class FilledButton : ButtonStyleButton
         bool autofocus = false,
         Clip clipBehavior = Clip.None,
         WidgetStatesController? statesController = null,
+        bool? isSelected = null,
         Key? key = null) : this(
             child: child,
             onPressed: onPressed,
@@ -38,6 +39,7 @@ public class FilledButton : ButtonStyleButton
             autofocus: autofocus,
             clipBehavior: clipBehavior,
             statesController: statesController,
+            isSelected: isSelected,
             variant: FilledButtonVariant.Filled,
             addPadding: false,
             key: key)
@@ -55,6 +57,7 @@ public class FilledButton : ButtonStyleButton
         bool autofocus,
         Clip clipBehavior,
         WidgetStatesController? statesController,
+        bool? isSelected,
         FilledButtonVariant variant,
         bool addPadding,
         Key? key) : base(
@@ -68,6 +71,7 @@ public class FilledButton : ButtonStyleButton
             clipBehavior: clipBehavior,
             child: child,
             statesController: statesController,
+            isSelected: isSelected,
             key: key)
     {
         Variant = variant;
@@ -90,6 +94,7 @@ public class FilledButton : ButtonStyleButton
         bool autofocus = false,
         Clip clipBehavior = Clip.None,
         WidgetStatesController? statesController = null,
+        bool? isSelected = null,
         Key? key = null)
     {
         return new FilledButton(
@@ -103,6 +108,7 @@ public class FilledButton : ButtonStyleButton
             autofocus: autofocus,
             clipBehavior: clipBehavior,
             statesController: statesController,
+            isSelected: isSelected,
             variant: FilledButtonVariant.Tonal,
             addPadding: false,
             key: key);
@@ -122,6 +128,7 @@ public class FilledButton : ButtonStyleButton
         Clip clipBehavior = Clip.None,
         WidgetStatesController? statesController = null,
         IconAlignment? iconAlignment = null,
+        bool? isSelected = null,
         Key? key = null)
     {
         return IconVariant(
@@ -136,6 +143,7 @@ public class FilledButton : ButtonStyleButton
             autofocus,
             clipBehavior,
             statesController,
+            isSelected,
             iconAlignment,
             FilledButtonVariant.Filled,
             key);
@@ -155,6 +163,7 @@ public class FilledButton : ButtonStyleButton
         Clip clipBehavior = Clip.None,
         WidgetStatesController? statesController = null,
         IconAlignment? iconAlignment = null,
+        bool? isSelected = null,
         Key? key = null)
     {
         return IconVariant(
@@ -169,6 +178,7 @@ public class FilledButton : ButtonStyleButton
             autofocus,
             clipBehavior,
             statesController,
+            isSelected,
             iconAlignment,
             FilledButtonVariant.Tonal,
             key);
@@ -204,7 +214,9 @@ public class FilledButton : ButtonStyleButton
         AlignmentGeometry? alignment = null,
         InteractiveInkFeatureFactory? splashFactory = null,
         ButtonLayerBuilder? backgroundBuilder = null,
-        ButtonLayerBuilder? foregroundBuilder = null)
+        ButtonLayerBuilder? foregroundBuilder = null,
+        ButtonSizeVariant? sizeVariant = null,
+        ButtonShapeVariant? shapeVariant = null)
     {
         return new ButtonStyle(
             TextStyle: WidgetStateProperty<TextStyle?>.All(textStyle),
@@ -231,7 +243,9 @@ public class FilledButton : ButtonStyleButton
             Alignment: alignment,
             SplashFactory: splashFactory,
             BackgroundBuilder: backgroundBuilder,
-            ForegroundBuilder: foregroundBuilder);
+            ForegroundBuilder: foregroundBuilder,
+            SizeVariant: sizeVariant,
+            ShapeVariant: shapeVariant);
     }
 
     protected internal override ButtonStyle? ThemeStyleOf(BuildContext context)
@@ -243,6 +257,17 @@ public class FilledButton : ButtonStyleButton
     {
         ThemeData theme = Theme.Of(context);
         ColorScheme colors = theme.ColorScheme;
+        // The Material 3 Expressive defaults use the same padding with or without an icon.
+        if (theme.UseMaterial3 && FilledButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive)
+        {
+            ButtonStyle? themeStyle = FilledButtonTheme.Of(context).Style;
+            ButtonSizeVariant? sizeVariant = Style?.SizeVariant ?? themeStyle?.SizeVariant;
+            ButtonShapeVariant? shapeVariant = Style?.ShapeVariant ?? themeStyle?.ShapeVariant;
+            return Variant == FilledButtonVariant.Tonal
+                ? FilledButtonDefaultsM3E.Tonal(theme, IsSelected is not null, sizeVariant, shapeVariant)
+                : FilledButtonDefaultsM3E.Filled(theme, IsSelected is not null, sizeVariant, shapeVariant);
+        }
+
         ButtonStyle buttonStyle = Variant == FilledButtonVariant.Tonal
             ? DefaultsM3(
                 context,
@@ -285,6 +310,7 @@ public class FilledButton : ButtonStyleButton
         bool autofocus,
         Clip clipBehavior,
         WidgetStatesController? statesController,
+        bool? isSelected,
         IconAlignment? iconAlignment,
         FilledButtonVariant variant,
         Key? key)
@@ -306,6 +332,7 @@ public class FilledButton : ButtonStyleButton
             autofocus: autofocus,
             clipBehavior: clipBehavior,
             statesController: statesController,
+            isSelected: isSelected,
             variant: variant,
             addPadding: icon is not null,
             key: key);
@@ -392,10 +419,23 @@ internal sealed class FilledButtonWithIconChild : StatelessWidget
 
     public override Widget Build(BuildContext context)
     {
+        ButtonStyle? themeStyle = FilledButtonTheme.Of(context).Style;
+        bool useExpressive = Theme.Of(context).UseMaterial3
+                             && FilledButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive;
+        double? spacing = useExpressive
+            ? ButtonDefaultsM3E.IconLabelSpace(
+                ButtonStyle?.SizeVariant ?? themeStyle?.SizeVariant ?? ButtonSizeVariant.Small)
+            : null;
         IconAlignment effectiveIconAlignment = IconAlignment
-                                               ?? FilledButtonTheme.Of(context).Style?.IconAlignment
+                                               ?? themeStyle?.IconAlignment
                                                ?? ButtonStyle?.IconAlignment
                                                ?? ButtonStyleButton.DefaultIconAlignment;
-        return ButtonStyleButton.BuildIconChild(context, ButtonStyle, Icon, Label, effectiveIconAlignment);
+        return ButtonStyleButton.BuildIconChild(
+            context,
+            ButtonStyle,
+            Icon,
+            Label,
+            effectiveIconAlignment,
+            spacing);
     }
 }

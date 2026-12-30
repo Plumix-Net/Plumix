@@ -273,9 +273,10 @@ internal sealed class CupertinoTextSelectionToolbarContent : StatefulWidget
             RenderObject? renderToolbar = _toolbarItemsKey.CurrentContext?.FindRenderObject();
             if (renderToolbar is RenderCupertinoTextSelectionToolbarItems { HasNextPage: true })
             {
-                _controller.Reverse();
-                _controller.AddStatusListener(StatusListener);
                 _nextPage = _page + 1;
+                _controller.RemoveStatusListener(StatusListener);
+                _controller.AddStatusListener(StatusListener);
+                _controller.Reverse();
             }
         }
 
@@ -284,9 +285,10 @@ internal sealed class CupertinoTextSelectionToolbarContent : StatefulWidget
             RenderObject? renderToolbar = _toolbarItemsKey.CurrentContext?.FindRenderObject();
             if (renderToolbar is RenderCupertinoTextSelectionToolbarItems { HasPreviousPage: true })
             {
-                _controller.Reverse();
-                _controller.AddStatusListener(StatusListener);
                 _nextPage = _page - 1;
+                _controller.RemoveStatusListener(StatusListener);
+                _controller.AddStatusListener(StatusListener);
+                _controller.Reverse();
             }
         }
 
@@ -297,13 +299,17 @@ internal sealed class CupertinoTextSelectionToolbarContent : StatefulWidget
                 return;
             }
 
-            SetState(() =>
-            {
-                _page = _nextPage!.Value;
-                _nextPage = null;
-            });
-            _controller.Forward();
             _controller.RemoveStatusListener(StatusListener);
+            if (_nextPage is { } nextPage)
+            {
+                SetState(() =>
+                {
+                    _page = nextPage;
+                    _nextPage = null;
+                });
+            }
+
+            _controller.Forward();
         }
     }
 }
@@ -1181,6 +1187,12 @@ internal sealed class RenderCupertinoTextSelectionToolbarItems : RenderBox,
         HasNextPage = Page != currentPage;
         HasPreviousPage = Page > 0;
         Size = Constraints.Constrain(new Size(toolbarWidth, greatestHeight));
+    }
+
+    public override bool PaintsChild(RenderObject child)
+    {
+        DebugAssertions.Assert(ReferenceEquals(child.Parent, this));
+        return ((ToolbarItemsParentData)child.parentData!).ShouldPaint;
     }
 
     public override void Paint(PaintingContext context, Offset offset)

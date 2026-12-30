@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/app_bar_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/app_bar_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class AppBarUpstreamDartParityTests : UpstreamDartTestBase
@@ -1970,6 +1970,123 @@ public sealed class AppBarUpstreamDartParityTests : UpstreamDartTestBase
 
         Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
         Assert.Equal(MaterialConstants.ToolbarHeight, tester.GetSize(AppBarTestHelpers.FindAppBarMaterial()).Height);
+    }
+
+    // Regression tests for https://github.com/flutter/flutter/issues/160192.
+    private static Widget BuildAppBarWithBody(Widget body) => new MaterialApp(home: new Scaffold(
+        appBar: new AppBar(
+            elevation: 0,
+            backgroundColor: WidgetStateColor.ResolveWith(states =>
+                states.Contains(WidgetState.ScrolledUnder) ? ScrolledColor : DefaultColor),
+            title: new Text("AppBar")),
+        body: body));
+
+    private static Widget BuildPortalWithList(
+        OverlayPortalController controller,
+        ScrollController? scrollController = null) => BuildAppBarWithBody(new OverlayPortal(
+        controller: controller,
+        overlayChildBuilder: _ => new Positioned(
+            top: 200,
+            left: 0,
+            width: 200,
+            height: 200,
+            child: ListView.Builder(
+                controller: scrollController,
+                itemCount: 50,
+                itemBuilder: (_, index) => new Text($"Item {index}"))),
+        child: SizedBox.Expand()));
+
+    [Fact(DisplayName =
+        "content painted in an Overlay: scrolling OverlayPortal content does not change backgroundColor")]
+    public void ScrollingOverlayPortalContentDoesNotChangeBackgroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var controller = new OverlayPortalController();
+        tester.PumpWidget(BuildPortalWithList(controller));
+        controller.Show();
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+
+        tester.Drag(Find.Text("Item 2"), new Offset(0, -100));
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+    }
+
+    [Fact(DisplayName =
+        "content painted in an Overlay: initially scrolled OverlayPortal content does not change backgroundColor")]
+    public void InitiallyScrolledOverlayPortalContentDoesNotChangeBackgroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var scrollController = new ScrollController(initialScrollOffset: 100);
+        AddTearDown(scrollController.Dispose);
+        var controller = new OverlayPortalController();
+        tester.PumpWidget(BuildPortalWithList(controller, scrollController));
+        // Showing the overlay dispatches a ScrollMetricsNotification with a
+        // non-zero extentBefore.
+        controller.Show();
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+    }
+
+    [Fact(DisplayName =
+        "content painted in an Overlay: scrolling the child of an OverlayPortal still changes backgroundColor")]
+    public void ScrollingTheChildOfAnOverlayPortalStillChangesBackgroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var controller = new OverlayPortalController();
+        tester.PumpWidget(BuildAppBarWithBody(new OverlayPortal(
+            controller: controller,
+            overlayChildBuilder: _ => SizedBox.Shrink(),
+            child: new ListView(children: [new Container(height: 1200, color: MaterialColors.Teal)]))));
+        controller.Show();
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+
+        tester.Drag(Find.ByType<ListView>(), new Offset(0, -300));
+        tester.PumpAndSettle();
+        Assert.Equal(ScrolledColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+    }
+
+    [Fact(DisplayName =
+        "content painted in an Overlay: scrolling Autocomplete options does not change backgroundColor")]
+    public void ScrollingAutocompleteOptionsDoesNotChangeBackgroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(BuildAppBarWithBody(new Center(child: new Autocomplete<string>(
+            optionsViewOpenDirection: OptionsViewOpenDirection.Up,
+            optionsBuilder: _ => Enumerable.Range(0, 20).Select(index => $"Option {index}").ToList()))));
+        tester.Tap(Find.ByType<TextField>());
+        tester.PumpAndSettle();
+        Finds.OneWidget(Find.Text("Option 0"));
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+
+        tester.Drag(Find.Text("Option 1"), new Offset(0, -100));
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+    }
+
+    [Fact(DisplayName =
+        "content painted in an Overlay: scrolling a MenuAnchor menu does not change backgroundColor")]
+    public void ScrollingAMenuAnchorMenuDoesNotChangeBackgroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(BuildAppBarWithBody(new Center(child: new MenuAnchor(
+            menuChildren: Enumerable.Range(0, 40)
+                .Select<int, Widget>(index => new MenuItemButton(
+                    onPressed: () => { },
+                    child: new Text($"Menu {index}")))
+                .ToList(),
+            builder: (_, controller, _) => new TextButton(
+                onPressed: () => controller.Open(),
+                child: new Text("Open"))))));
+        tester.Tap(Find.Text("Open"));
+        tester.PumpAndSettle();
+        Finds.OneWidget(Find.Text("Menu 0"));
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
+
+        tester.Drag(Find.Text("Menu 2"), new Offset(0, -150));
+        tester.PumpAndSettle();
+        Assert.Equal(DefaultColor, AppBarTestHelpers.GetAppBarBackgroundColor(tester));
     }
 
     [Fact(DisplayName = "scrolledUnderElevation should be maintained when drawer is opened")]

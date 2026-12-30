@@ -13,7 +13,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/input_decorator_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/input_decorator_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class InputDecoratorUpstreamDartParityTests : UpstreamDartTestBase
@@ -876,6 +876,98 @@ public sealed class InputDecoratorUpstreamDartParityTests : UpstreamDartTestBase
             isEmpty: true,
             decoration: new InputDecoration(border: InputBorder.None)));
         Assert.Equal(0.0, GetBorderWeight(tester));
+    }
+
+    // Regression test for OutlineInputBorder appearing straight instead of rounded during the
+    // floating label animation.
+    [Fact(DisplayName = "OutlineInputBorder with floating label draws rounded corners during animation")]
+    public void OutlineInputBorderWithFloatingLabelDrawsRoundedCornersDuringAnimation()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        const double borderRadius = 20.0;
+        const string labelText = "Label";
+
+        tester.PumpWidget(BuildInputDecorator(
+            isFocused: true,
+            decoration: new InputDecoration(
+                filled: true,
+                fillColor: new Color(0xFF00FF00),
+                labelText: labelText,
+                border: new OutlineInputBorder(borderRadius: BorderRadius.Circular(borderRadius)))));
+
+        Finds.OneWidget(Find.Text(labelText));
+        Finds.OneWidget(FindBorderPainter());
+        // Verify fill via paintInterior (drawRRect), then stroke path (outline with label gap).
+        PaintAssert.Paints(
+            FindBorderPainter(),
+            PaintPattern.Paints
+                .Save()
+                .RRect(
+                    style: PaintingStyle.Fill,
+                    color: new Color(0xFF00FF00),
+                    rrect: BorderRadius.Circular(borderRadius).ToRRect(Rect.FromLTWH(0, 0, 800.0, 56.0)))
+                .Path(style: PaintingStyle.Stroke)
+                .Restore());
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/153387.
+    [Fact(DisplayName =
+        "OutlineInputBorder resumes the top left arc when the gap ends inside the corner radius")]
+    public void OutlineInputBorderResumesTheTopLeftArcWhenTheGapEndsInsideTheCornerRadius()
+    {
+        var border = new OutlineInputBorder(borderRadius: BorderRadius.All(Radius.Circular(20.0)));
+
+        // With the default gapPadding of 4.0, the gap starts at 4.0 - 4.0 = 0.0 and
+        // its extent is (4.0 + 4.0 * 2) * 0.5 = 6.0, so the gap ends at x = 6.0,
+        // which is inside the 20.0 top left corner radius.
+        Plumix.UI.Path? borderPath = null;
+        PaintAssert.Paints(
+            (Canvas canvas) => border.Paint(
+                canvas,
+                Rect.FromLTWH(0, 0, 200, 56),
+                gapStart: 4.0,
+                gapExtent: 4.0,
+                gapPercentage: 0.5,
+                textDirection: TextDirection.Ltr),
+            PaintPattern.Paints.Something(call =>
+            {
+                if (call.Method != "drawPath")
+                {
+                    return false;
+                }
+
+                borderPath = call.Path;
+                return true;
+            }));
+
+        // Sample points along the stroked path.
+        List<Offset> samples = [];
+        foreach (PathMetric metric in borderPath!.ComputeMetrics())
+        {
+            for (double d = 0.0; d <= metric.Length; d += 0.25)
+            {
+                samples.Add(metric.GetTangentForOffset(d)!.Position);
+            }
+        }
+
+        bool IsOnBorder(Offset point) => samples.Any(sample => (sample - point).Distance < 0.5);
+
+        // The default 1.0 wide border is drawn inside the rect, so the stroke
+        // center is a rounded rect deflated by 0.5 with a corner radius of 19.5.
+        Offset PointOnTopLeftArc(double degrees) =>
+            new Offset(20.0, 20.0) + Offset.FromDirection(degrees * Math.PI / 180.0, 19.5);
+
+        // The gap ends at about 226 degrees on the top left arc. The part of the
+        // arc after the gap end must be drawn.
+        Assert.True(IsOnBorder(PointOnTopLeftArc(240.0)));
+        Assert.True(IsOnBorder(PointOnTopLeftArc(255.0)));
+        Assert.True(IsOnBorder(PointOnTopLeftArc(270.0)));
+        // The part of the arc inside the gap must not be drawn.
+        Assert.False(IsOnBorder(PointOnTopLeftArc(200.0)));
+        // The top border must not be a straight line starting at the gap end.
+        Assert.False(IsOnBorder(new Offset(12.0, 0.5)));
+        // The rest of the top border is still drawn.
+        Assert.True(IsOnBorder(new Offset(100.0, 0.5)));
     }
 
     [Fact(DisplayName = "OutlineInputBorder radius carries over when lerping")]

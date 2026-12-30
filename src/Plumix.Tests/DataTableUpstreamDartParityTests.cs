@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/data_table_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/data_table_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
@@ -1941,6 +1941,157 @@ public sealed class DataTableUpstreamDartParityTests : UpstreamDartTestBase
         tester.PumpWidget(new MaterialApp(home: SizedBox.Shrink(child: new DataTable(
             columns: [new DataColumn(label: new Text("X"))],
             rows: [new DataRow(cells: [new DataCell(new Text("X"))])]))));
+    }
+
+    private static readonly Color RowHighlightColor = new(0xE6FF0000);
+
+    private static Widget BuildSelectableTable(ThemeData theme) => new MaterialApp(
+        theme: theme,
+        home: new Material.Material(child: new DataTable(
+            columns: [new DataColumn(label: new Text("Name")), new DataColumn(label: new Text("Role"))],
+            rows: [
+                new DataRow(
+                    onSelectChanged: _ => { },
+                    cells: [new DataCell(new Text("Sarah")), new DataCell(new Text("Student"))])
+            ])));
+
+    private static RenderObject InkFeaturesOf(FrameworkDartTester tester, Finder finder) =>
+        (RenderObject)Material.Material.Of(tester.Element(finder));
+
+    /// <summary>One highlight over the whole row, at full strength.</summary>
+    private static void ExpectSingleRowHighlightAtFullStrength(FrameworkDartTester tester)
+    {
+        // The first TableRowInkWell is the one of the row's checkbox cell.
+        Finder checkboxCell = Find.ByType<TableRowInkWell>().First;
+        var rowRect = Rect.FromLTRB(
+            0.0,
+            tester.GetTopLeft(checkboxCell).Dy,
+            tester.GetSize(Find.ByType<DataTable>()).Width,
+            tester.GetBottomLeft(checkboxCell).Dy);
+        RenderObject inkFeatures = InkFeaturesOf(tester, Find.Text("Sarah"));
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(rect: rowRect, color: RowHighlightColor));
+        Assert.Equal(1, PaintRecording.Record(inkFeatures).CountCalls("drawRect"));
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/166135.
+    [Fact(DisplayName = "TableRowInkWell does not flicker when hovering between cells of the same row")]
+    public void TableRowInkWellDoesNotFlickerWhenHoveringBetweenCellsOfTheSameRow()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(BuildSelectableTable(new ThemeData(hoverColor: RowHighlightColor)));
+
+        Finder checkboxCell = Find.ByType<TableRowInkWell>().First;
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: Offset.Zero);
+        tester.Pump();
+
+        // Hover the padding of the checkbox cell, away from the checkbox itself.
+        gesture.MoveTo(
+            tester.GetTopLeft(checkboxCell) + new Offset(4.0, tester.GetSize(checkboxCell).Height / 2));
+        tester.PumpAndSettle();
+        ExpectSingleRowHighlightAtFullStrength(tester);
+
+        // Moving to other cells of the same row must keep a single hover highlight at full
+        // strength on every frame, instead of cross-fading two overlapping highlights.
+        foreach (string cellText in new[] { "Sarah", "Student" })
+        {
+            gesture.MoveTo(tester.GetCenter(Find.Text(cellText)));
+            tester.Pump();
+            ExpectSingleRowHighlightAtFullStrength(tester);
+
+            tester.Pump(Ms(25));
+            ExpectSingleRowHighlightAtFullStrength(tester);
+        }
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/166135.
+    [Fact(DisplayName = "TableRowInkWell does not flicker when moving focus between cells of the same row")]
+    public void TableRowInkWellDoesNotFlickerWhenMovingFocusBetweenCellsOfTheSameRow()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        FocusManager.Instance.HighlightStrategy = FocusHighlightStrategy.AlwaysTraditional;
+        tester.PumpWidget(BuildSelectableTable(new ThemeData(focusColor: RowHighlightColor)));
+
+        // Focus the first cell's TableRowInkWell.
+        Finder checkboxCell = Find.ByType<TableRowInkWell>().First;
+        Focus.Of(tester.Element(Find.Descendant(of: checkboxCell, matching: Find.ByType<Padding>()).First))
+            .RequestFocus();
+        tester.PumpAndSettle();
+        ExpectSingleRowHighlightAtFullStrength(tester);
+
+        // Moving focus to the remaining cells of the same row must keep a single focus
+        // highlight at full strength on every frame.
+        foreach (string cellText in new[] { "Sarah", "Student" })
+        {
+            Focus.Of(tester.Element(Find.Text(cellText))).RequestFocus();
+            tester.Pump();
+            ExpectSingleRowHighlightAtFullStrength(tester);
+
+            tester.Pump(Ms(25));
+            ExpectSingleRowHighlightAtFullStrength(tester);
+        }
+    }
+
+    private static Widget BuildInkWellTable(TimeSpan? hoverDuration = null) => new MaterialApp(
+        theme: new ThemeData(hoverColor: RowHighlightColor),
+        home: new Material.Material(child: new Table(children: [
+            new TableRow(children: [
+                new TableRowInkWell(
+                    onTap: () => { },
+                    hoverDuration: hoverDuration,
+                    child: new SizedBox(width: 100.0, height: 100.0))
+            ])
+        ])));
+
+    [Fact(DisplayName = "TableRowInkWell animates the hover highlight by default")]
+    public void TableRowInkWellAnimatesTheHoverHighlightByDefault()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(BuildInkWellTable());
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: Offset.Zero);
+        tester.Pump();
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<TableRowInkWell>()));
+        tester.Pump();
+        tester.Pump(Ms(25));
+        RenderObject inkFeatures = InkFeaturesOf(tester, Find.ByType<SizedBox>());
+        Assert.Equal(1, PaintRecording.Record(inkFeatures).CountCalls("drawRect"));
+        PaintAssert.DoesNotPaint(inkFeatures, PaintPattern.Paints.Rect(color: RowHighlightColor));
+
+        tester.PumpAndSettle();
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(color: RowHighlightColor));
+    }
+
+    [Fact(DisplayName = "TableRowInkWell respects hoverDuration")]
+    public void TableRowInkWellRespectsHoverDuration()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        tester.PumpWidget(BuildInkWellTable(TimeSpan.Zero));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer(location: Offset.Zero);
+        tester.Pump();
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<TableRowInkWell>()));
+        tester.Pump();
+        RenderObject inkFeatures = InkFeaturesOf(tester, Find.ByType<SizedBox>());
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(color: RowHighlightColor));
+
+        // Reset hover and verify a custom duration longer than the 50ms default.
+        gesture.MoveTo(new Offset(0.0, 200.0));
+        tester.PumpAndSettle();
+        tester.PumpWidget(BuildInkWellTable(Ms(200)));
+
+        gesture.MoveTo(tester.GetCenter(Find.ByType<TableRowInkWell>()));
+        tester.Pump();
+        tester.Pump(Ms(100));
+        Assert.Equal(1, PaintRecording.Record(inkFeatures).CountCalls("drawRect"));
+        PaintAssert.DoesNotPaint(inkFeatures, PaintPattern.Paints.Rect(color: RowHighlightColor));
+
+        tester.Pump(Ms(100));
+        PaintAssert.Paints(inkFeatures, PaintPattern.Paints.Rect(color: RowHighlightColor));
     }
 
     // Dart's `Matrix4.getRotation()`.

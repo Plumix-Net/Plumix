@@ -8,7 +8,7 @@ using static Plumix.Tests.PageTransitionTestHelpers;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/predictive_back_page_transitions_builder_test.dart (material_ui 1.11.1).
+// Dart parity source: material_ui/test/predictive_back_page_transitions_builder_test.dart (material_ui 1.14.0).
 // Upstream runs every platform but returns before the first gesture on all of them except Android.
 
 [Collection(SchedulerTestCollection.Name)]

@@ -11,7 +11,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/drawer_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/drawer_theme_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DrawerThemeUpstreamDartParityTests : UpstreamDartTestBase
@@ -113,7 +113,7 @@ public sealed class DrawerThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(
             new RoundedRectangleBorder(borderRadius: BorderRadius.Horizontal(right: Radius.Circular(16.0))),
             DrawerMaterial(tester).Shape);
-        Assert.Equal(MaterialColors.Black54, Scrim(tester).Color);
+        Assert.Equal(theme.ColorScheme.Scrim.WithAlpha(0x52), Scrim(tester).Color);
         Assert.Equal(304.0, DrawerRenderBox(tester).Size.Width);
         Assert.Equal(Clip.HardEdge, DrawerMaterial(tester).ClipBehavior);
     }
@@ -161,7 +161,7 @@ public sealed class DrawerThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(
             new RoundedRectangleBorder(borderRadius: BorderRadius.Horizontal(left: Radius.Circular(16.0))),
             DrawerMaterial(tester).Shape);
-        Assert.Equal(MaterialColors.Black54, Scrim(tester).Color);
+        Assert.Equal(theme.ColorScheme.Scrim.WithAlpha(0x52), Scrim(tester).Color);
         Assert.Equal(304.0, DrawerRenderBox(tester).Size.Width);
         Assert.Equal(Clip.HardEdge, DrawerMaterial(tester).ClipBehavior);
     }

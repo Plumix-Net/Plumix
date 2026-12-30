@@ -56,6 +56,15 @@ public class Drawer : StatelessWidget
 
     public Widget? Child { get; }
 
+    /// <summary>
+    /// The semantic label of the drawer, used by accessibility frameworks to announce screen transitions when the
+    /// drawer is opened and closed.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <see cref="MaterialLocalizations.DrawerLabel"/>, except on native iOS and macOS, which do not
+    /// announce a drawer label. On the web the label is always applied, because it is also the drawer's accessible
+    /// name.
+    /// </remarks>
     public string? SemanticLabel { get; }
 
     public Clip? ClipBehavior { get; }
@@ -87,7 +96,11 @@ public class Drawer : StatelessWidget
         Clip effectiveClip = effectiveShape is null
             ? Clip.None
             : ClipBehavior ?? drawerTheme.ClipBehavior ?? Clip.HardEdge;
-        string? label = PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS
+        // On the web the label is also the drawer's accessible name, which a modal drawer exposed as a dialog needs, so
+        // apply it whatever the OS.
+        bool omitDefaultLabel = !PlatformDefaults.IsWeb
+                                && PlatformDefaults.TargetPlatform is TargetPlatform.IOS or TargetPlatform.MacOS;
+        string? label = omitDefaultLabel
             ? SemanticLabel
             : SemanticLabel ?? MaterialLocalizations.Of(context).DrawerLabel;
 
@@ -95,6 +108,8 @@ public class Drawer : StatelessWidget
             scopesRoute: true,
             namesRoute: true,
             explicitChildNodes: true,
+            // A drawer shown by a DrawerController is modal, so expose it as a dialog rather than a plain named route.
+            role: DrawerController.MaybeOf(context) is not null ? SemanticsRole.Dialog : null,
             label: label,
             child: new ConstrainedBox(
                 constraints: BoxConstraints.Expand(width: effectiveWidth),
@@ -107,6 +122,9 @@ public class Drawer : StatelessWidget
                     clipBehavior: effectiveClip,
                     child: Child)));
     }
+
+    /// <summary>Dart's <c>_DrawerDefaultsM3.scrimColor</c>.</summary>
+    internal static Color DefaultM3ScrimColor(ThemeData theme) => theme.ColorScheme.Scrim.WithOpacity(0.32);
 
     private static ShapeBorder? ResolveDefaultShape(
         bool useMaterial3,

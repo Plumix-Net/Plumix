@@ -11,7 +11,7 @@ using Plumix.Cupertino;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/dialog_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/dialog_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
@@ -554,7 +554,9 @@ public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
         // Test default barrier color
         MaterialDialogs.ShowDialog<object?>(context: context, builder: context => new Text("Dialog"));
         tester.PumpAndSettle();
-        Assert.Equal(MaterialColors.Black54, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+        Assert.Equal(
+            Theme.Of(context).ColorScheme.Scrim.WithAlpha(0x52),
+            tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
 
         // Dismiss it and test a custom barrier color
         tester.TapAt(new Offset(10.0, 10.0));
@@ -564,6 +566,78 @@ public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
             barrierColor: MaterialColors.Pink);
         tester.PumpAndSettle();
         Assert.Equal(MaterialColors.Pink, tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color);
+    }
+
+    private static Color? ShownBarrierColor(
+        FrameworkDartTester tester,
+        Color scrim,
+        Color? themeBarrierColor = null,
+        Color? barrierColor = null,
+        bool useMaterial3 = true)
+    {
+        tester.PumpWidget(new MaterialApp(
+            theme: new ThemeData(
+                useMaterial3: useMaterial3,
+                colorScheme: ColorScheme.FromSeed(seedColor: MaterialColors.DeepPurple, scrim: scrim),
+                dialogTheme: new DialogThemeData(BarrierColor: themeBarrierColor)),
+            home: new Center(child: new Text("Test"))));
+
+        MaterialDialogs.ShowDialog<object?>(
+            context: tester.Element(Find.Text("Test")),
+            barrierColor: barrierColor,
+            builder: _ => new Text("Dialog"));
+        tester.PumpAndSettle();
+        return tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color;
+    }
+
+    [Fact(DisplayName = "Barrier color uses ColorScheme.scrim")]
+    public void BarrierColorUsesColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Assert.Equal(
+            MaterialColors.Red.WithAlpha(0x52),
+            ShownBarrierColor(tester, scrim: MaterialColors.Red));
+    }
+
+    [Fact(DisplayName = "DialogTheme.barrierColor takes precedence over ColorScheme.scrim")]
+    public void DialogThemeBarrierColorTakesPrecedenceOverColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color themeBarrierColor = MaterialColors.Blue;
+        Assert.Equal(
+            themeBarrierColor,
+            ShownBarrierColor(tester, scrim: MaterialColors.Red, themeBarrierColor: themeBarrierColor));
+    }
+
+    [Fact(DisplayName = "Explicit barrierColor takes precedence over ColorScheme.scrim")]
+    public void ExplicitBarrierColorTakesPrecedenceOverColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color barrierColor = MaterialColors.Green;
+        Assert.Equal(
+            barrierColor,
+            ShownBarrierColor(
+                tester,
+                scrim: MaterialColors.Red,
+                themeBarrierColor: MaterialColors.Blue,
+                barrierColor: barrierColor));
+    }
+
+    [Fact(DisplayName = "Material 3 ColorScheme.scrim uses 32% opacity")]
+    public void Material3ColorSchemeScrimUses32PercentOpacity()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color scrim = MaterialColors.Red.WithValues(alpha: 0.2);
+        Assert.Equal(scrim.WithAlpha(0x52), ShownBarrierColor(tester, scrim: scrim));
+    }
+
+    [Fact(DisplayName = "Material 2 dialog barrier uses Colors.black54")]
+    public void Material2DialogBarrierUsesColorsBlack54()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Assert.Equal(
+            MaterialColors.Black54,
+            ShownBarrierColor(tester, scrim: MaterialColors.Red, useMaterial3: false));
     }
 
     [Fact(DisplayName = "Dialog hides underlying semantics tree")]
@@ -643,6 +717,53 @@ public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
         Size actionsSize = tester.GetSize(Find.ByType<OverflowBar>());
 
         Assert.Equal(dialogSize.Width - (30.0 * 2), actionsSize.Width);
+    }
+
+    [Theory(DisplayName =
+        "AlertDialog with only actions uses the provided or DialogThemeData actionsPadding as is")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AlertDialogWithOnlyActionsUsesTheActionsPaddingAsIs(bool fromTheme)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        EdgeInsetsGeometry actionsPadding = EdgeInsets.FromLTRB(10.0, 20.0, 30.0, 40.0);
+        var dialog = new AlertDialog(
+            actions: [new TextButton(onPressed: () => { }, child: new Text("button"))],
+            actionsPadding: fromTheme ? null : actionsPadding);
+
+        tester.PumpWidget(BuildAppWithDialog(
+            dialog,
+            theme: fromTheme
+                ? new ThemeData(dialogTheme: new DialogThemeData(ActionsPadding: actionsPadding))
+                : null));
+        tester.Tap(Find.Text("X"));
+        tester.PumpAndSettle();
+
+        Assert.Equal(actionsPadding, tester.Widget<Padding>(FindOverflowBar()).Insets);
+    }
+
+    [Theory(DisplayName =
+        "Material3 - AlertDialog actions have no top padding when something is above them "
+        + "with only $above and actions")]
+    [InlineData("icon")]
+    [InlineData("title")]
+    [InlineData("content")]
+    public void Material3AlertDialogActionsHaveNoTopPaddingWhenSomethingIsAboveThem(string above)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var dialog = new AlertDialog(
+            icon: above == "icon" ? new Icon(Icons.AcUnit) : null,
+            title: above == "title" ? new Text("title") : null,
+            content: above == "content" ? new Text("content") : null,
+            actions: [new TextButton(onPressed: () => { }, child: new Text("button"))]);
+
+        tester.PumpWidget(BuildAppWithDialog(dialog, theme: new ThemeData(useMaterial3: true)));
+        tester.Tap(Find.Text("X"));
+        tester.PumpAndSettle();
+
+        Assert.Equal(
+            EdgeInsets.Only(left: 24.0, right: 24.0, bottom: 24.0),
+            tester.Widget<Padding>(FindOverflowBar()).Insets);
     }
 
     [Fact(DisplayName = "Material2 - AlertDialog.buttonPadding defaults")]
@@ -904,6 +1025,31 @@ public sealed class DialogUpstreamDartParityTests : UpstreamDartTestBase
     private static readonly List<Widget> Children = [
         new SimpleDialogOption(key: ChildrenKey, child: new Text("child"), onPressed: () => { }),
     ];
+
+    [Theory(DisplayName = "AlertDialog padding is correct when only actions are specified")]
+    [InlineData(0.5, true)]
+    [InlineData(1.0, true)]
+    [InlineData(1.5, true)]
+    [InlineData(2.0, true)]
+    [InlineData(3.0, true)]
+    [InlineData(0.5, false)]
+    [InlineData(1.0, false)]
+    [InlineData(1.5, false)]
+    [InlineData(2.0, false)]
+    [InlineData(3.0, false)]
+    public void AlertDialogPaddingIsCorrectWhenOnlyActionsAreSpecified(double textScaleFactor, bool isM3)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        OpenDialog(tester, new AlertDialog(actions: ActionsValue), textScaleFactor, isM3: isM3);
+
+        Rect dialogRect = tester.GetRect(DialogFinder);
+        Rect overflowBarRect = tester.GetRect(Find.ByType<OverflowBar>());
+        double inset = isM3 ? 24.0 : 8.0;
+        Assert.Equal(inset, overflowBarRect.Top - dialogRect.Top, 1e-10);
+        Assert.Equal(inset, overflowBarRect.Left - dialogRect.Left, 1e-10);
+        Assert.Equal(inset, dialogRect.Right - overflowBarRect.Right, 1e-10);
+        Assert.Equal(inset, dialogRect.Bottom - overflowBarRect.Bottom, 1e-10);
+    }
 
     [Theory(
         DisplayName = "Dialog children padding is correct AlertDialog padding is correct when only icon and "

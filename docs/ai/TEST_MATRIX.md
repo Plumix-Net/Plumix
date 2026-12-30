@@ -382,6 +382,11 @@ Document rules:
 | Dropdown Menu Focus (parity) | `src/Plumix.Tests/DropdownMenuFocusDartParityTests.cs` | Flutter's cases from `dropdown_menu_test.dart`, `dropdown_menu_form_field_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Dropdown (parity) | `src/Plumix.Tests/DropdownUpstreamDartParityTests.cs` | Flutter's cases from `dropdown_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Elevated Button M3 E (parity) | `src/Plumix.Tests/ElevatedButtonM3EDartParityTests.cs` | Flutter's cases from `elevated_button_test.dart`, `elevated_button_theme_test.dart`, `button_style_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Filled Button M3 E (parity) | `src/Plumix.Tests/FilledButtonM3EDartParityTests.cs` | Flutter's cases from `filled_button_test.dart`, `filled_button_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Outlined Button M3 E (parity) | `src/Plumix.Tests/OutlinedButtonM3EDartParityTests.cs` | Flutter's cases from `outlined_button_test.dart`, `outlined_button_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Text Button M3 E (parity) | `src/Plumix.Tests/TextButtonM3EDartParityTests.cs` | Flutter's cases from `text_button_test.dart`, `text_button_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Style Variant Lookup (parity) | `src/Plumix.Tests/StyleVariantLookupUpstreamDartParityTests.cs` | Flutter's cases from `style_variant_lookup_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Tooltip Show On Focus (parity) | `src/Plumix.Tests/TooltipShowOnFocusUpstreamDartParityTests.cs` | Flutter's cases from `tooltip_show_on_focus_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Elevated Button Theme (parity) | `src/Plumix.Tests/ElevatedButtonThemeUpstreamDartParityTests.cs` | Flutter's cases from `elevated_button_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Elevated Button (parity) | `src/Plumix.Tests/ElevatedButtonUpstreamDartParityTests.cs` | Flutter's cases from `elevated_button_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Expansion Panel (parity) | `src/Plumix.Tests/ExpansionPanelDartParityTests.cs` | Flutter's cases from `expansion_panel_test.dart`. | Golden-only and web-only upstream tests are not ported. |
@@ -659,6 +664,10 @@ Document rules:
 | Floating Action Button Location (parity) | `src/Plumix.Tests/FloatingActionButtonLocationUpstreamDartParityTests.cs` | Flutter's cases from `floating_action_button_location_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Floating Action Button Theme (parity) | `src/Plumix.Tests/FloatingActionButtonThemeUpstreamDartParityTests.cs` | Flutter's cases from `floating_action_button_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Floating Action Button (parity) | `src/Plumix.Tests/FloatingActionButtonUpstreamDartParityTests.cs` | Flutter's cases from `floating_action_button_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Floating Action Button M3 E (parity) | `src/Plumix.Tests/FloatingActionButtonM3EUpstreamDartParityTests.cs` | Flutter's cases from `floating_action_button_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Loading Indicator (parity) | `src/Plumix.Tests/LoadingIndicatorUpstreamDartParityTests.cs` | Flutter's cases from `loading_indicator_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Loading Indicator Theme (parity) | `src/Plumix.Tests/LoadingIndicatorThemeUpstreamDartParityTests.cs` | Flutter's cases from `loading_indicator_theme_test.dart`. | Golden-only and web-only upstream tests are not ported. |
+| Loading indicator demo | `src/Plumix.Tests/LoadingIndicatorSampleTests.cs` | The gallery page builds, morphs and refreshes on a pull. | Visual comparison with the Dart host. |
 | Flow (parity) | `src/Plumix.Tests/FlowUpstreamDartParityTests.cs` | Flutter's cases from `flow_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Focus Manager (parity) | `src/Plumix.Tests/FocusManagerUpstreamDartParityTests.cs` | Flutter's cases from `focus_manager_test.dart`. | Golden-only and web-only upstream tests are not ported. |
 | Focus Scope (parity) | `src/Plumix.Tests/FocusScopeUpstreamDartParityTests.cs` | Flutter's cases from `focus_scope_test.dart`. | Golden-only and web-only upstream tests are not ported. |

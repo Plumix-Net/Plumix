@@ -10,7 +10,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/dropdown_form_field_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/dropdown_form_field_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class DropdownFormFieldUpstreamDartParityTests : UpstreamDartTestBase
@@ -406,6 +406,69 @@ public sealed class DropdownFormFieldUpstreamDartParityTests : UpstreamDartTestB
         double decorationVerticalPadding = 16.0;
         RenderBox box = tester.RenderObject<RenderBox>(Find.ByType<DropdownButton<string>>());
         Assert.Equal(labelHeight + decorationVerticalPadding, box.Size.Height);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/136649.
+    [Fact(DisplayName =
+        "DropdownButtonFormField does not clip text when its line height is taller than estimated")]
+    public void DropdownButtonFormFieldDoesNotClipTextWhenItsLineHeightIsTallerThanEstimated()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        const string value = "two";
+        const double fontSize = 40.0;
+
+        // The line height of the test font is equal to its font size, so a theme line height
+        // smaller than 1.0 simulates a font whose line height is taller than estimated from the
+        // theme, such as a custom font in Material 2.
+        tester.PumpWidget(new TestApp(
+            textDirection: TextDirection.Ltr,
+            child: new Theme(
+                data: new ThemeData(textTheme: new TextTheme(titleMedium: new TextStyle(Height: 0.75))),
+                child: new Material.Material(child: new Center(child: new DropdownButtonFormField<string>(
+                    initialValue: value,
+                    onChanged: OnChanged,
+                    style: new TextStyle(FontSize: fontSize),
+                    items: MenuItems
+                        .Select(item => new DropdownMenuItem<string>(value: item, child: new Text(item)))
+                        .ToList()))))));
+
+        // The selected item's text is not clipped.
+        Assert.Equal(fontSize, tester.GetSize(Find.Text(value)).Height);
+        const double decorationVerticalPadding = 16.0;
+        Assert.Equal(
+            fontSize + decorationVerticalPadding,
+            tester.GetSize(Find.ByType<DropdownButton<string>>()).Height);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/136649.
+    [Fact(DisplayName = "DropdownButtonFormField does not clip text with a nonlinear text scaler")]
+    public void DropdownButtonFormFieldDoesNotClipTextWithANonlinearTextScaler()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        const string value = "two";
+
+        tester.PumpWidget(new TestApp(
+            textDirection: TextDirection.Ltr,
+            child: new MediaQuery(
+                data: new MediaQueryData(TextScaler: new NonlinearTextScaler()),
+                child: new Material.Material(child: new Center(child: new DropdownButtonFormField<string>(
+                    initialValue: value,
+                    onChanged: OnChanged,
+                    items: MenuItems
+                        .Select(item => new DropdownMenuItem<string>(value: item, child: new Text(item)))
+                        .ToList()))))));
+
+        BuildContext context = tester.Element(Find.ByType<DropdownButton<string>>());
+        TextStyle style = Theme.Of(context).TextTheme.TitleMedium!;
+        // Only the font size is scaled, the line height is the scaled font size
+        // multiplied by the style's height: 32 * 1.5 = 48.
+        double lineHeight = new NonlinearTextScaler().Scale(style.FontSize!.Value) * style.Height!.Value;
+        // The selected item's text is not clipped.
+        Assert.Equal(lineHeight, tester.GetSize(Find.Text(value)).Height);
+        const double decorationVerticalPadding = 16.0;
+        Assert.Equal(
+            lineHeight + decorationVerticalPadding,
+            tester.GetSize(Find.ByType<DropdownButton<string>>()).Height);
     }
 
     [Fact(DisplayName = "DropdownButtonFormField.isDense is true by default")]
@@ -1304,5 +1367,16 @@ public sealed class DropdownFormFieldUpstreamDartParityTests : UpstreamDartTestB
                 .RRect(rrect: rrects[0], color: boxShadows[0].Color, hasMaskFilter: true)
                 .RRect(rrect: rrects[1], color: boxShadows[1].Color, hasMaskFilter: true)
                 .RRect(rrect: rrects[2], color: boxShadows[2].Color, hasMaskFilter: true));
+    }
+
+    /// <summary>
+    /// Scales small font sizes more than large ones, like the nonlinear font scaling on Android 14 and above.
+    /// </summary>
+    private sealed record NonlinearTextScaler : TextScaler
+    {
+        public override double TextScaleFactor => 2.0;
+
+        public override double Scale(double fontSize) =>
+            fontSize <= 16.0 ? fontSize * 2.0 : 32.0 + (fontSize - 16.0) * 0.5;
     }
 }

@@ -319,19 +319,25 @@ public record OutlineInputBorder : InputBorder
         double start = textDirection == TextDirection.Rtl
             ? gapStart.Value + GapPadding - extent
             : gapStart.Value - GapPadding;
-        Path path = GapBorderPath(center, outer.Width, Math.Max(0.0, start), extent);
+        // When the corner radii on any side add up to be greater than the given height, each radius has to be scaled to
+        // not exceed the size of the width/height of the RRect.
+        Path path = GapBorderPath(center.ScaleRadii(), start, extent, outer.Width);
         canvas.DrawPath(path, paint);
     }
 
-    private Path GapBorderPath(RRect center, double outerWidth, double start, double extent)
+    private Path GapBorderPath(RRect scaled, double start, double extent, double outerWidth)
     {
-        RRect scaled = center.ScaleRadii();
+        double topLeftRadiusX = scaled.TopLeft.X;
+        double topRightRadiusX = scaled.TopRight.X;
         const double cornerArcSweep = Math.PI / 2.0;
         var path = new Path();
+        double gapEnd = start + extent;
 
         if (scaled.TopLeft != Radius.Zero)
         {
-            double topLeftSweep = Math.Acos(Math.Clamp(1.0 - (start / scaled.TopLeft.X), 0.0, 1.0));
+            double topLeftSweep = start > topLeftRadiusX
+                ? cornerArcSweep
+                : Math.Acos(Math.Clamp(1.0 - (start / topLeftRadiusX), 0.0, 1.0));
             path.AddArc(scaled.TopLeftCorner(), Math.PI, topLeftSweep);
         }
         else
@@ -341,25 +347,37 @@ public record OutlineInputBorder : InputBorder
             path.MoveTo(scaled.Left + (BorderSide.StrokeOffset / 2.0), scaled.Top);
         }
 
-        if (start > scaled.TopLeft.X)
+        // Draw the top border from the top left corner to the gap's start.
+        if (start > topLeftRadiusX)
         {
             path.LineTo(start, scaled.Top);
         }
 
+        // Draw the top border from the gap's end to the top right corner, and that corner.
         const double topRightArcStart = 3.0 * Math.PI / 2.0;
-        if (start + extent < outerWidth - scaled.TopRight.X)
+        if (gapEnd < topLeftRadiusX)
         {
-            path.MoveTo(start + extent, scaled.Top);
-            path.LineTo(scaled.Right - scaled.TopRight.X, scaled.Top);
+            double sweep = Math.Acos(Math.Clamp(1.0 - (gapEnd / topLeftRadiusX), 0.0, 1.0));
+            path.AddArc(scaled.TopLeftCorner(), Math.PI + sweep, cornerArcSweep - sweep);
+            path.LineTo(scaled.Right - topRightRadiusX, scaled.Top);
             if (scaled.TopRight != Radius.Zero)
             {
                 path.AddArc(scaled.TopRightCorner(), topRightArcStart, cornerArcSweep);
             }
         }
-        else if (start + extent < outerWidth)
+        else if (gapEnd < outerWidth - topRightRadiusX)
         {
-            double dx = outerWidth - (start + extent);
-            double sweep = Math.Asin(Math.Clamp(1.0 - (dx / scaled.TopRight.X), 0.0, 1.0));
+            path.MoveTo(gapEnd, scaled.Top);
+            path.LineTo(scaled.Right - topRightRadiusX, scaled.Top);
+            if (scaled.TopRight != Radius.Zero)
+            {
+                path.AddArc(scaled.TopRightCorner(), topRightArcStart, cornerArcSweep);
+            }
+        }
+        else if (gapEnd < outerWidth)
+        {
+            double dx = outerWidth - gapEnd;
+            double sweep = Math.Asin(Math.Clamp(1.0 - (dx / topRightRadiusX), 0.0, 1.0));
             path.AddArc(scaled.TopRightCorner(), topRightArcStart + sweep, cornerArcSweep - sweep);
         }
 

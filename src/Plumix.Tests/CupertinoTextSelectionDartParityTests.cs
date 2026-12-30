@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/text_selection_test.dart (cupertino_ui 1.1.7); 'canSelectAll' and what the
+// Dart parity source: cupertino_ui/test/text_selection_test.dart (cupertino_ui 1.1.8); 'canSelectAll' and what the
 // handle goldens show are in CupertinoTextSelectionControlsTests.
 
 [Collection(SchedulerTestCollection.Name)]

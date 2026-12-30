@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/app_bar_utils.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/app_bar_utils.dart (material_ui 1.14.0)
 
 internal static class AppBarTestHelpers
 {

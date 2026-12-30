@@ -8,10 +8,11 @@ using Plumix.UI;
 using Plumix.Widgets;
 using Xunit;
 using static Plumix.Tests.UpstreamDartTestExtensions;
+using MaterialWidget = Plumix.Material.Material;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/floating_action_button_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/floating_action_button_theme_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class FloatingActionButtonThemeUpstreamDartParityTests : UpstreamDartTestBase
@@ -31,6 +32,89 @@ public sealed class FloatingActionButtonThemeUpstreamDartParityTests : UpstreamD
         Assert.Null(FloatingActionButtonThemeData.Lerp(null, null, 0));
         var data = new FloatingActionButtonThemeData();
         Assert.True(ReferenceEquals(FloatingActionButtonThemeData.Lerp(data, data, 0.5), data));
+    }
+
+    [Fact(DisplayName = "FloatingActionButtonThemeData copyWith, ==, hashCode, and lerp for variant")]
+    public void FloatingActionButtonThemeDataCopyWithHashCodeAndLerpForVariant()
+    {
+        var data = new FloatingActionButtonThemeData(Variant: StyleVariant.Material3Expressive);
+        FloatingActionButtonThemeData copy =
+            new FloatingActionButtonThemeData().CopyWith(variant: StyleVariant.Material3Expressive);
+        Assert.Equal(data, copy);
+        Assert.Equal(data.GetHashCode(), copy.GetHashCode());
+        Assert.NotEqual(data.CopyWith(variant: StyleVariant.Material3), data);
+
+        var other = new FloatingActionButtonThemeData(Variant: StyleVariant.Material3);
+        Assert.Equal(
+            StyleVariant.Material3Expressive,
+            FloatingActionButtonThemeData.Lerp(data, other, 0.25)!.Variant);
+        Assert.Equal(StyleVariant.Material3, FloatingActionButtonThemeData.Lerp(data, other, 0.75)!.Variant);
+    }
+
+    private static StyleVariant PumpAndGetVariant(Func<Widget, Widget> wrap)
+    {
+        using FrameworkDartTester tester = CreateTester();
+        StyleVariant? variant = null;
+        tester.PumpWidget(wrap(new Builder(context =>
+        {
+            variant = FloatingActionButtonTheme.VariantOf(context);
+            return new SizedBox();
+        })));
+        return variant!.Value;
+    }
+
+    [Fact(DisplayName = "FloatingActionButtonTheme.variantOf defaults to material3")]
+    public void VariantOfDefaultsToMaterial3()
+    {
+        Assert.Equal(StyleVariant.Material3, PumpAndGetVariant(child => new MaterialApp(home: child)));
+    }
+
+    [Fact(DisplayName = "FloatingActionButtonTheme.variantOf uses ThemeData.floatingActionButtonTheme")]
+    public void VariantOfUsesThemeDataFloatingActionButtonTheme()
+    {
+        Assert.Equal(
+            StyleVariant.Material3Expressive,
+            PumpAndGetVariant(child => new MaterialApp(
+                theme: new ThemeData(floatingActionButtonTheme: M3ETheme),
+                home: child)));
+    }
+
+    [Fact(DisplayName = "FloatingActionButtonTheme.variantOf inherits from an ancestor FloatingActionButtonTheme")]
+    public void VariantOfInheritsFromAnAncestorFloatingActionButtonTheme()
+    {
+        Assert.Equal(
+            StyleVariant.Material3Expressive,
+            PumpAndGetVariant(child => new MaterialApp(home: new FloatingActionButtonTheme(
+                data: M3ETheme,
+                child: new FloatingActionButtonTheme(
+                    data: new FloatingActionButtonThemeData(BackgroundColor: new Color(0xFF00FF00)),
+                    child: child)))));
+    }
+
+    [Fact(DisplayName = "FloatingActionButtonTheme.variantOf: a nested FloatingActionButtonTheme can opt back out")]
+    public void VariantOfANestedFloatingActionButtonThemeCanOptBackOut()
+    {
+        Assert.Equal(
+            StyleVariant.Material3,
+            PumpAndGetVariant(child => new MaterialApp(
+                theme: new ThemeData(floatingActionButtonTheme: M3ETheme),
+                home: new FloatingActionButtonTheme(
+                    data: new FloatingActionButtonThemeData(Variant: StyleVariant.Material3),
+                    child: child))));
+    }
+
+    [Fact(DisplayName =
+        "FloatingActionButtonTheme.variantOf: an enclosing FloatingActionButtonTheme takes precedence over a closer "
+        + "Theme")]
+    public void VariantOfAnEnclosingFloatingActionButtonThemeTakesPrecedenceOverACloserTheme()
+    {
+        Assert.Equal(
+            StyleVariant.Material3,
+            PumpAndGetVariant(child => new MaterialApp(home: new FloatingActionButtonTheme(
+                data: new FloatingActionButtonThemeData(Variant: StyleVariant.Material3),
+                child: new Theme(
+                    data: new ThemeData(floatingActionButtonTheme: M3ETheme),
+                    child: child)))));
     }
 
     [Fact(DisplayName =
@@ -494,7 +578,8 @@ public sealed class FloatingActionButtonThemeUpstreamDartParityTests : UpstreamD
             ExtendedIconLabelSpacing: 12,
             ExtendedPadding: EdgeInsetsDirectional.Only(start: 7.0, end: 8.0),
             ExtendedTextStyle: new TextStyle(LetterSpacing: 2.0),
-            MouseCursor: WidgetStateMouseCursor.Clickable).DebugFillProperties(builder);
+            MouseCursor: WidgetStateMouseCursor.Clickable,
+            Variant: StyleVariant.Material3Expressive).DebugFillProperties(builder);
 
         List<string> description = DescriptionOf(builder);
 
@@ -520,7 +605,8 @@ public sealed class FloatingActionButtonThemeUpstreamDartParityTests : UpstreamD
                 "extendedIconLabelSpacing: 12.0",
                 "extendedPadding: EdgeInsetsDirectional(7.0, 0.0, 8.0, 0.0)",
                 "extendedTextStyle: TextStyle(inherit: true, letterSpacing: 2.0)",
-                "mouseCursor: WidgetStateMouseCursor(clickable)"
+                "mouseCursor: WidgetStateMouseCursor(clickable)",
+                "variant: material3Expressive"
              },
             description);
     }
@@ -545,6 +631,218 @@ public sealed class FloatingActionButtonThemeUpstreamDartParityTests : UpstreamD
         tester.PumpAndSettle();
         Assert.Equal(SystemMouseCursors.Text, ActiveCursor(gesture));
     }
+
+    // The 'Material 3 Expressive' group.
+    private static readonly FloatingActionButtonThemeData M3ETheme = new(Variant: StyleVariant.Material3Expressive);
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: FloatingActionButtonThemeData values are used when no FloatingActionButton properties "
+        + "are specified")]
+    public void M3EThemeDataValuesAreUsedWhenNoFloatingActionButtonPropertiesAreSpecified()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var backgroundColor = new Color(0xBEEFBEEF);
+        var foregroundColor = new Color(0xFACEFACE);
+        var splashColor = new Color(0xCAFEFEED);
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(
+                backgroundColor: backgroundColor,
+                foregroundColor: foregroundColor,
+                splashColor: splashColor,
+                elevation: 7,
+                highlightElevation: 13,
+                shape: new StadiumBorder(),
+                sizeConstraints: BoxConstraints.TightFor(width: 100.0, height: 100.0),
+                iconSize: 30.0),
+            new FloatingActionButton(onPressed: () => { }, child: new Icon(Icons.Add)));
+
+        Finds.Nothing(Find.ByType<RawMaterialButton>());
+        MaterialWidget material = GetMaterial(tester);
+        Assert.Equal(backgroundColor, material.Color);
+        Assert.Equal(7.0, material.Elevation);
+        Assert.Equal(new StadiumBorder(), material.Shape);
+        Assert.Equal(foregroundColor, GetRichText(tester).Text.Style!.Color);
+        Assert.Equal(new Size(100.0, 100.0), tester.GetSize(MaterialFinder()));
+        Assert.Equal(new Size(30.0, 30.0), tester.GetSize(Find.ByIcon(Icons.Add)));
+        Assert.Equal(splashColor, ResolveOverlay(tester, WidgetState.Pressed));
+        // Unset state layer colors follow the theme's foreground color.
+        Assert.Equal(foregroundColor.WithValues(alpha: 0.08), ResolveOverlay(tester, WidgetState.Hovered));
+
+        TestGesture gesture = tester.CreateGesture();
+        gesture.Down(tester.GetCenter(Find.ByType<FloatingActionButton>()));
+        tester.Pump();
+        Assert.Equal(13.0, GetMaterial(tester).Elevation);
+        gesture.Up();
+    }
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: FloatingActionButton values take priority over FloatingActionButtonThemeData values")]
+    public void M3EFloatingActionButtonValuesTakePriorityOverFloatingActionButtonThemeDataValues()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var backgroundColor = new Color(0x00000001);
+        var foregroundColor = new Color(0x00000002);
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(
+                backgroundColor: new Color(0x00000004),
+                foregroundColor: new Color(0x00000005),
+                elevation: 23,
+                shape: new BeveledRectangleBorder()),
+            new FloatingActionButton(
+                onPressed: () => { },
+                backgroundColor: backgroundColor,
+                foregroundColor: foregroundColor,
+                elevation: 7,
+                shape: new StadiumBorder(),
+                child: new Icon(Icons.Add)));
+
+        MaterialWidget material = GetMaterial(tester);
+        Assert.Equal(backgroundColor, material.Color);
+        Assert.Equal(7.0, material.Elevation);
+        Assert.Equal(new StadiumBorder(), material.Shape);
+        Assert.Equal(foregroundColor, GetRichText(tester).Text.Style!.Color);
+        Assert.Equal(foregroundColor.WithValues(alpha: 0.1), ResolveOverlay(tester, WidgetState.Pressed));
+    }
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: FloatingActionButtonThemeData state layer colors take priority over the state layer "
+        + "derived from FloatingActionButton.foregroundColor")]
+    public void M3EThemeStateLayerColorsTakePriorityOverTheOnesDerivedFromForegroundColor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var splashColor = new Color(0x00000001);
+        var hoverColor = new Color(0x00000002);
+        var focusColor = new Color(0x00000003);
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(splashColor: splashColor, hoverColor: hoverColor, focusColor: focusColor),
+            new FloatingActionButton(
+                onPressed: () => { },
+                foregroundColor: new Color(0xFF00FF00),
+                child: new Icon(Icons.Add)));
+
+        Assert.Equal(splashColor, ResolveOverlay(tester, WidgetState.Pressed));
+        Assert.Equal(hoverColor, ResolveOverlay(tester, WidgetState.Hovered));
+        Assert.Equal(focusColor, ResolveOverlay(tester, WidgetState.Focused));
+    }
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: Local FloatingActionButtonTheme opts in and its properties are used")]
+    public void M3ELocalFloatingActionButtonThemeOptsInAndItsPropertiesAreUsed()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var backgroundColor = new Color(0x00000001);
+        tester.PumpWidget(new MaterialApp(home: new FloatingActionButtonTheme(
+            data: M3ETheme.CopyWith(backgroundColor: backgroundColor),
+            child: new Scaffold(floatingActionButton: new FloatingActionButton(
+                onPressed: () => { },
+                child: new Icon(Icons.Add))))));
+
+        Finds.Nothing(Find.ByType<RawMaterialButton>());
+        Assert.Equal(backgroundColor, GetMaterial(tester).Color);
+    }
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: FloatingActionButton.extended uses custom properties when specified in the theme")]
+    public void M3EFloatingActionButtonExtendedUsesCustomPropertiesWhenSpecifiedInTheTheme()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        var iconKey = new ValueKey<string>("icon");
+        var labelKey = new ValueKey<string>("label");
+        var textStyle = new TextStyle(LetterSpacing: 2.0);
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(
+                extendedSizeConstraints: BoxConstraints.TightFor(height: 100.0),
+                extendedIconLabelSpacing: 33.0,
+                extendedPadding: EdgeInsetsDirectional.Only(start: 5.0, end: 6.0),
+                extendedTextStyle: textStyle),
+            FloatingActionButton.Extended(
+                onPressed: () => { },
+                label: new Text("Extended", key: labelKey),
+                icon: new Icon(Icons.Add, key: iconKey)),
+            ColorScheme.Light());
+
+        Rect materialRect = tester.GetRect(MaterialFinder());
+        Assert.Equal(100.0, materialRect.Height);
+        Near(33.0, tester.GetTopLeft(Find.ByKey(labelKey)).Dx - tester.GetTopRight(Find.ByKey(iconKey)).Dx);
+        Near(5.0, tester.GetTopLeft(Find.ByKey(iconKey)).Dx - materialRect.Left);
+        Near(6.0, materialRect.Right - tester.GetTopRight(Find.ByKey(labelKey)).Dx);
+        Assert.Equal(
+            textStyle.CopyWith(color: ColorScheme.Light().OnPrimaryContainer),
+            GetMaterial(tester).TextStyle);
+    }
+
+    [Fact(DisplayName =
+        "Material 3 Expressive: FloatingActionButtonThemeData.iconSize applies to extended floating action buttons")]
+    public void M3EIconSizeAppliesToExtendedFloatingActionButtons()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(iconSize: 40.0),
+            FloatingActionButton.Extended(
+                onPressed: () => { },
+                icon: new Icon(Icons.Add),
+                label: new Text("Extended")));
+
+        Assert.Equal(new Size(40.0, 40.0), tester.GetSize(Find.ByIcon(Icons.Add)));
+    }
+
+    [DebugOnlyFact(DisplayName = "Material 3 Expressive: A theme shape that is not an OutlinedBorder asserts")]
+    public void M3EAThemeShapeThatIsNotAnOutlinedBorderAsserts()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(shape: Border.All()),
+            new FloatingActionButton(onPressed: () => { }));
+
+        Assert.IsType<AssertionError>(tester.TakeException());
+    }
+
+    [DebugOnlyFact(DisplayName =
+        "Material 3 Expressive: FloatingActionButton.mouseCursor uses FloatingActionButtonThemeData.mouseCursor")]
+    public void M3EMouseCursorUsesFloatingActionButtonThemeDataMouseCursor()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        PumpFab(
+            tester,
+            M3ETheme.CopyWith(mouseCursor: WidgetStateProperty<MouseCursor?>.All(SystemMouseCursors.Text)),
+            new FloatingActionButton(onPressed: () => { }, child: new Icon(Icons.Add)));
+
+        TestGesture gesture = tester.CreateGesture(kind: PointerDeviceKind.Mouse);
+        gesture.AddPointer();
+        gesture.MoveTo(tester.GetCenter(Find.ByType<FloatingActionButton>()));
+        tester.PumpAndSettle();
+        Assert.Equal(SystemMouseCursors.Text, ActiveCursor(gesture));
+    }
+
+    private static void PumpFab(
+        FrameworkDartTester tester,
+        FloatingActionButtonThemeData fabTheme,
+        Widget fab,
+        ColorScheme? colorScheme = null)
+    {
+        tester.PumpWidget(new MaterialApp(
+            theme: new ThemeData(colorScheme: colorScheme, floatingActionButtonTheme: fabTheme),
+            home: new Scaffold(floatingActionButton: fab)));
+    }
+
+    private static Finder MaterialFinder() => Find.Descendant(
+        of: Find.ByType<FloatingActionButton>(),
+        matching: Find.ByType<MaterialWidget>());
+
+    private static MaterialWidget GetMaterial(FrameworkDartTester tester) =>
+        tester.Widget<MaterialWidget>(MaterialFinder());
+
+    private static Color? ResolveOverlay(FrameworkDartTester tester, WidgetState state) => tester
+        .Widget<InkWell>(Find.Descendant(
+            of: Find.ByType<FloatingActionButton>(),
+            matching: Find.ByType<InkWell>()))
+        .OverlayColor!.Resolve(new HashSet<WidgetState> { state });
 
     private static RawMaterialButton GetRawMaterialButton(FrameworkDartTester tester)
     {

@@ -20,7 +20,7 @@ Why:
 
 ## Where help is needed
 
-The ports of Flutter 3.47.0, `material_ui` 1.11.1 and `cupertino_ui` 1.1.7 are complete, so there is no list of missing
+The ports of Flutter 3.47.0, `material_ui` 1.14.0 and `cupertino_ui` 1.1.8 are complete, so there is no list of missing
 widgets. Open work:
 
 - **Bugs.** Anything that behaves differently from Flutter and is not in
@@ -85,8 +85,8 @@ A port also needs the pinned Dart sources as symlinks in the repository root. Th
 
 ```bash
 ln -s /path/to/your/flutter flutter-src
-ln -s ~/.pub-cache/hosted/pub.dev/material_ui-1.11.1 material-ui-src
-ln -s ~/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7 cupertino-ui-src
+ln -s ~/.pub-cache/hosted/pub.dev/material_ui-1.14.0 material-ui-src
+ln -s ~/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.8 cupertino-ui-src
 ```
 
 Point your agent at the repository and let it read `AGENTS.md` → `docs/FRAMEWORK_PLAN.md` → `docs/ai/MODULE_INDEX.md` → the

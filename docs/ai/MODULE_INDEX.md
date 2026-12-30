@@ -56,8 +56,10 @@ Current milestone/priority lives only in `docs/FRAMEWORK_PLAN.md` (see its `AI S
   every project binds the unqualified name with `global using Color = Plumix.UI.Color;` in its
   `GlobalUsings.cs`. `ColorSwatch`, `CupertinoDynamicColor` and `WidgetStateColor` derive from it
   (`ColorTests.cs`, `ColorSubtypeTests.cs`).
-- M3 Expressive buttons: variant defaults in `ElevatedButtonDefaultsM3E.cs`/`IconButtonDefaultsM3E.cs`, springs in
-  `Motion.cs` (`ElevatedButtonM3EDartParityTests.cs`, `IconButtonM3EDartParityTests.cs`).
+- M3 Expressive buttons: shared tokens in `ButtonDefaultsM3E.cs`, the rest in `ElevatedButtonDefaultsM3E.cs`,
+  `FilledButtonDefaultsM3E.cs`, `OutlinedButtonDefaultsM3E.cs`, `TextButtonDefaultsM3E.cs` and
+  `IconButtonDefaultsM3E.cs`; the theme lookup in `StyleVariantLookup.cs`; springs in `Motion.cs` (`*M3EDartParityTests.cs`).
+- M3 Expressive FAB: `FloatingActionButtonM3E.cs`; loading indicator: `LoadingIndicator.cs` + `LoadingIndicatorTheme.cs`.
 - Shape morphing: `MaterialShapes.cs` (presets), `MaterialShapeBorder.cs`, geometry in `Shapes/*.cs`
   (`RoundedPolygon`, `Morph`), covered by `RoundedPolygonDartParityTests.cs`, `ShapeGeometryDartParityTests.cs`,
   `MaterialShapeBorderDartParityTests.cs`.

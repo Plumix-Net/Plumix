@@ -224,7 +224,8 @@ public sealed partial record TooltipThemeData
             ExitDuration: t < 0.5 ? a?.ExitDuration : b?.ExitDuration,
             TriggerMode: t < 0.5 ? a?.TriggerMode : b?.TriggerMode,
             EnableFeedback: t < 0.5 ? a?.EnableFeedback : b?.EnableFeedback,
-            IgnorePointer: t < 0.5 ? a?.IgnorePointer : b?.IgnorePointer);
+            IgnorePointer: t < 0.5 ? a?.IgnorePointer : b?.IgnorePointer,
+            ShowOnFocus: t < 0.5 ? a?.ShowOnFocus : b?.ShowOnFocus);
     }
 }
 
@@ -622,6 +623,29 @@ public sealed partial record ListTileThemeData
             ControlAffinity: t < 0.5 ? a?.ControlAffinity : b?.ControlAffinity,
             VisualDensity: t < 0.5 ? a?.VisualDensity : b?.VisualDensity,
             TitleAlignment: t < 0.5 ? a?.TitleAlignment : b?.TitleAlignment);
+    }
+}
+
+public sealed partial record LoadingIndicatorThemeData
+{
+    /// <summary>
+    /// Linearly interpolates between two loading indicator themes. If both arguments are null, then null is returned.
+    /// </summary>
+    public static LoadingIndicatorThemeData? Lerp(
+        LoadingIndicatorThemeData? a,
+        LoadingIndicatorThemeData? b,
+        double t)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return a;
+        }
+
+        return new LoadingIndicatorThemeData(
+            Color: MaterialThemeLerp.Color(a?.Color, b?.Color, t),
+            ContainerColor: MaterialThemeLerp.Color(a?.ContainerColor, b?.ContainerColor, t),
+            ContainerShape: MaterialThemeLerp.Shape(a?.ContainerShape, b?.ContainerShape, t),
+            Constraints: MaterialThemeLerp.BoxConstraints(a?.Constraints, b?.Constraints, t));
     }
 }
 

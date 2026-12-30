@@ -23,25 +23,25 @@ Xamarin.AndroidX bindings use the upstream version plus a fourth segment.
 | Package | Upstream | Pin | Line in | Tag |
 | --- | --- | --- | --- | --- |
 | `Plumix`, `Plumix.Avalonia`, `Plumix.Android`, `Plumix.iOS`, `Plumix.Impeller`, `Plumix.FSharp`, `Plumix.Elmish`, `Plumix.Templates` | Flutter SDK | 3.47.0 | `Plumix/src/Versions.props` `PlumixVersion` | `v<version>` |
-| `Plumix.Cupertino` | [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) | 1.1.7 | `PlumixCupertinoVersion` | `cupertino-v<version>` |
-| `Plumix.Material` | [`material_ui`](https://pub.dev/packages/material_ui) | 1.11.1 | `PlumixMaterialVersion` | `material-v<version>` |
-| `Plumix.Provider` | [`provider`](https://pub.dev/packages/provider) | 6.1.5 | `Plumix.Packages/src/Versions.props` `PlumixProviderVersion` | `provider-v<version>` |
-| `Plumix.Bloc` | [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) | 9.1.1 | `PlumixBlocVersion` | `bloc-v<version>` |
-| `Plumix.Bloc.Core` | [`bloc`](https://pub.dev/packages/bloc) | 9.2.1 | `PlumixBlocCoreVersion` | `bloc-core-v<version>` |
+| `Plumix.Cupertino` | [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) | 1.1.8 | `PlumixCupertinoVersion` | `cupertino-v<version>` |
+| `Plumix.Material` | [`material_ui`](https://pub.dev/packages/material_ui) | 1.14.0 | `PlumixMaterialVersion` | `material-v<version>` |
+| `Plumix.Provider` | [`provider`](https://pub.dev/packages/provider) | 6.1.6 | `Plumix.Packages/src/Versions.props` `PlumixProviderVersion` | `provider-v<version>` |
+| `Plumix.Bloc` | [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) | 9.1.4 | `PlumixBlocVersion` | `bloc-v<version>` |
+| `Plumix.Bloc.Core` | [`bloc`](https://pub.dev/packages/bloc) | 9.2.3 | `PlumixBlocCoreVersion` | `bloc-core-v<version>` |
 | `Plumix.Slang` | [`slang_flutter`](https://pub.dev/packages/slang_flutter) | 4.19.0 | `PlumixSlangVersion` | `slang-v<version>` |
 
 Hosts, the F# DSL and the template have no upstream of their own and follow the Flutter line.
 Dart's build suffix (`provider 6.1.5+1`) is dropped: NuGet ignores `+metadata`.
 
-The Material and Cupertino ports match `material_ui` 1.11.1 and `cupertino_ui` 1.1.7 since 2026-12-23: the re-port of
-the 1.0.0 → 1.11.1 / 1.1.7 changes is complete, so all three lines ship without the `-preview` label. Known
+The Material and Cupertino ports match `material_ui` 1.14.0 and `cupertino_ui` 1.1.8 since 2026-12-30 (1.11.1 and
+1.1.7 since 2026-12-23), so all three lines ship without the `-preview` label. Known
 differences are listed in `docs/ai/DIVERGENCES.md`, open host work in `docs/ai/BACKLOG.md`.
 
 ## Dependencies between packages
 
 Packages reference each other with `ProjectReference`, so a nuspec floor is the referenced package's line in
-`Versions.props` (for example `Plumix.Material 1.11.1` → `Plumix >= 3.47.0`,
-`Plumix.Cupertino >= 1.1.7`). `Plumix.Packages` depends on Plumix through `PlumixVersion` in its
+`Versions.props` (for example `Plumix.Material 1.14.0` → `Plumix >= 3.47.0`,
+`Plumix.Cupertino >= 1.1.8`). `Plumix.Packages` depends on Plumix through `PlumixVersion` in its
 `Directory.Packages.props`: the lowest Plumix it is tested against, independent of the Plumix line.
 
 Never pass `-p:Version` to `dotnet pack`: as a global property it restamps every ProjectReference floor.

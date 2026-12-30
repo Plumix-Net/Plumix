@@ -12,7 +12,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: cupertino_ui/test/nav_bar_test.dart (cupertino_ui 1.1.7)
+// Dart parity source: cupertino_ui/test/nav_bar_test.dart (cupertino_ui 1.1.8)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class CupertinoNavBarUpstreamDartParityTests : UpstreamDartTestBase
@@ -498,5 +498,64 @@ public sealed class CupertinoNavBarUpstreamDartParityTests : UpstreamDartTestBas
     {
         Size sizeValue = size ?? new Size(2400.0, 3000.0);
         tester.View.PhysicalSize = sizeValue;
+    }
+
+    // Pushes a page and then a second one whose `leading` is a manually inserted back button.
+    private static NavigatorState PumpPageWithBackButtonInLeading(FrameworkDartTester tester)
+    {
+        tester.PumpWidget(new CupertinoApp(home: new Placeholder()));
+        NavigatorState navigator = tester.State<NavigatorState>(Find.ByType<Navigator>());
+        _ = navigator.Push(new CupertinoPageRoute<object?>(_ => new CupertinoPageScaffold(
+            navigationBar: new CupertinoNavigationBar(middle: new Text("A")),
+            child: new Placeholder())));
+        tester.PumpAndSettle();
+
+        _ = navigator.Push(new CupertinoPageRoute<object?>(_ => new CupertinoPageScaffold(
+            navigationBar: new CupertinoNavigationBar(
+                leading: new CupertinoNavigationBarBackButton(),
+                middle: new Text("B")),
+            child: new Placeholder())));
+        return navigator;
+    }
+
+    [Fact(DisplayName =
+        "CupertinoNavigationBarBackButton in leading does not assert during the navigation bar transition")]
+    public void BackButtonInLeadingDoesNotAssertDuringTheTransition()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        NavigatorState navigator = PumpPageWithBackButtonInLeading(tester);
+        Assert.NotNull(navigator);
+
+        // Pump into the middle of the transition, when the leading widget is
+        // also built inside the navigation bar transition.
+        tester.Pump();
+        tester.Pump(TimeSpan.FromMilliseconds(100));
+
+        Assert.Null(tester.TakeException());
+
+        tester.PumpAndSettle();
+        Assert.Null(tester.TakeException());
+    }
+
+    [Fact(DisplayName =
+        "CupertinoNavigationBarBackButton in leading does not assert when popping during the navigation bar "
+        + "transition")]
+    public void BackButtonInLeadingDoesNotAssertWhenPoppingDuringTheTransition()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        NavigatorState navigator = PumpPageWithBackButtonInLeading(tester);
+        tester.PumpAndSettle();
+        Assert.Null(tester.TakeException());
+
+        navigator.Pop();
+        // Pump into the middle of the pop transition, when the leading widget is
+        // built again inside the navigation bar transition.
+        tester.Pump();
+        tester.Pump(TimeSpan.FromMilliseconds(100));
+
+        Assert.Null(tester.TakeException());
+
+        tester.PumpAndSettle();
+        Assert.Null(tester.TakeException());
     }
 }

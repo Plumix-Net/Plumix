@@ -73,6 +73,7 @@ class SampleRoutes {
   static const String linearProgressIndicator = '/linear-progress-indicator';
   static const String circularProgressIndicator =
       '/circular-progress-indicator';
+  static const String loadingIndicator = '/loading-indicator';
   static const String refreshIndicator = '/refresh-indicator';
   static const String barControls = '/bar-controls';
   static const String dataTable = '/data-table';

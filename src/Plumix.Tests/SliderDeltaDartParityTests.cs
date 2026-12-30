@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/{slider,slider_theme,range_slider}_test.dart (material_ui 1.11.1): the tests
+// Dart parity source: material_ui/test/{slider,slider_theme,range_slider}_test.dart (material_ui 1.14.0): the tests
 // the 1.0.0 -> 1.11.1 delta added.
 
 [Collection(SchedulerTestCollection.Name)]

@@ -453,9 +453,10 @@ public sealed class ReorderableListViewDartParityTests : IDisposable
                     return new SizedBox(key: new ValueKey<int>(index), height: ItemHeight);
                 },
                 itemCount: 1000,
+                scrollCacheExtent: ScrollCacheExtent.Viewport(0.8),
                 onReorderItem: (_, _) => { })));
-        // (600 + the 250 cache extent) / 48.
-        Assert.Equal(Enumerable.Range(0, 18), created);
+        // (600 + the cache extent of 0.8 viewports) / 48.
+        Assert.Equal(Enumerable.Range(0, 23), created);
     }
 
     [Theory]

@@ -12,7 +12,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/bottom_sheet_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/bottom_sheet_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class BottomSheetUpstreamDartParityTests : UpstreamDartTestBase
@@ -2093,6 +2093,585 @@ public sealed class BottomSheetUpstreamDartParityTests : UpstreamDartTestBase
         // approximately the same as the last dragged position, ensuring the
         // animation continues from the current visual offset.
         Near(yBeforeUp, yAfterUp, 0.1);
+    }
+
+    /// <summary>A modal sheet with <c>useSafeArea</c> on one side of a hinge of an 800x600 screen.</summary>
+    private static Rect ShowOnSubScreen(
+        FrameworkDartTester tester,
+        Rect hinge,
+        DisplayFeatureState state,
+        EdgeInsets padding,
+        bool isScrollControlled,
+        Offset anchorPoint,
+        double sheetHeight)
+    {
+        BuildContext outerContext = null!;
+        tester.PumpWidget(new MaterialApp(home: new MediaQuery(
+            data: new MediaQueryData(
+                Size: new Size(800.0, 600.0),
+                Padding: padding,
+                DisplayFeatures: [new DisplayFeature(Bounds: hinge, Type: DisplayFeatureType.Hinge, State: state)]),
+            child: new Navigator(onGenerateRoute: _ => new PageRouteBuilder(pageBuilder: (context, _, _) =>
+            {
+                outerContext = context;
+                return new SizedBox();
+            })))));
+
+        MaterialBottomSheets.ShowModalBottomSheet<object?>(
+            context: outerContext,
+            useSafeArea: true,
+            isScrollControlled: isScrollControlled,
+            anchorPoint: anchorPoint,
+            builder: _ => new SizedBox(height: sheetHeight));
+        tester.Pump();
+        tester.Pump(TimeSpan.FromSeconds(1));
+
+        Finder sheetFinder = Find.ByType<BottomSheet>();
+        Finds.OneWidget(sheetFinder);
+        return tester.GetRect(sheetFinder);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/195218
+    [Fact(DisplayName =
+        "showModalBottomSheet(useSafeArea: true) does not apply safe area from opposite sub-screen")]
+    public void UseSafeAreaDoesNotApplySafeAreaFromOppositeSubScreen()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Rect sheetRect = ShowOnSubScreen(
+            tester,
+            hinge: Rect.FromLTWH(390.0, 0.0, 20.0, 600.0),
+            state: DisplayFeatureState.PostureFlat,
+            padding: EdgeInsets.FromLTRB(40.0, 20.0, 0.0, 0.0),
+            isScrollControlled: false,
+            anchorPoint: new Offset(600.0, 300.0),
+            sheetHeight: 200.0);
+
+        // Not shifted by the left sub-screen's 40px safe area.
+        Assert.Equal(410.0, sheetRect.Left);
+        Assert.Equal(800.0, sheetRect.Right);
+        Assert.Equal(390.0, sheetRect.Width);
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/195218
+    [Fact(DisplayName =
+        "showModalBottomSheet(useSafeArea: true, isScrollControlled: true) in tabletop posture does not apply top "
+        + "safe area to lower sub-screen")]
+    public void UseSafeAreaInTabletopPostureDoesNotApplyTopSafeAreaToLowerSubScreen()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Rect sheetRect = ShowOnSubScreen(
+            tester,
+            hinge: Rect.FromLTWH(0.0, 290.0, 800.0, 20.0),
+            state: DisplayFeatureState.PostureHalfOpened,
+            padding: EdgeInsets.FromLTRB(0.0, 40.0, 0.0, 0.0),
+            isScrollControlled: true,
+            anchorPoint: new Offset(400.0, 450.0),
+            sheetHeight: 500.0);
+
+        // Not pushed down by the upper sub-screen's 40px top safe area.
+        Assert.Equal(310.0, sheetRect.Top);
+        Assert.Equal(600.0, sheetRect.Bottom);
+        Assert.Equal(290.0, sheetRect.Height);
+    }
+
+    [Fact(DisplayName =
+        "showModalBottomSheet(useSafeArea: true) still applies safe area on sub-screen that touches the inset")]
+    public void UseSafeAreaStillAppliesSafeAreaOnSubScreenThatTouchesTheInset()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Rect sheetRect = ShowOnSubScreen(
+            tester,
+            hinge: Rect.FromLTWH(390.0, 0.0, 20.0, 600.0),
+            state: DisplayFeatureState.PostureFlat,
+            padding: EdgeInsets.FromLTRB(40.0, 20.0, 0.0, 0.0),
+            isScrollControlled: false,
+            anchorPoint: new Offset(100.0, 300.0),
+            sheetHeight: 200.0);
+
+        Assert.Equal(40.0, sheetRect.Left);
+        Assert.Equal(390.0, sheetRect.Right);
+        Assert.Equal(350.0, sheetRect.Width);
+    }
+
+    private static Color? ShownBarrierColor(
+        FrameworkDartTester tester,
+        Color scrim,
+        Color? themeBarrierColor = null,
+        Color? barrierColor = null)
+    {
+        BuildContext savedContext = null!;
+        tester.PumpWidget(new MaterialApp(
+            theme: new ThemeData(
+                colorScheme: ColorScheme.FromSeed(seedColor: MaterialColors.DeepPurple, scrim: scrim),
+                bottomSheetTheme: new BottomSheetThemeData(ModalBarrierColor: themeBarrierColor)),
+            home: new Builder(builder: context =>
+            {
+                savedContext = context;
+                return SizedBox.Expand();
+            })));
+
+        MaterialBottomSheets.ShowModalBottomSheet<object?>(
+            context: savedContext,
+            barrierColor: barrierColor,
+            builder: _ => new SizedBox(height: 200, child: new Text("BottomSheet")));
+        tester.PumpAndSettle();
+        return tester.Widget<ModalBarrier>(Find.ByType<ModalBarrier>().Last).Color;
+    }
+
+    [Fact(DisplayName = "Modal bottom sheet barrier color uses ColorScheme.scrim")]
+    public void ModalBottomSheetBarrierColorUsesColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Assert.Equal(
+            MaterialColors.Red.WithAlpha(0x52),
+            ShownBarrierColor(tester, scrim: MaterialColors.Red));
+    }
+
+    [Fact(DisplayName = "BottomSheetTheme.modalBarrierColor takes precedence over ColorScheme.scrim")]
+    public void BottomSheetThemeModalBarrierColorTakesPrecedenceOverColorSchemeScrim()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color themeBarrierColor = MaterialColors.Blue;
+        Assert.Equal(
+            themeBarrierColor,
+            ShownBarrierColor(tester, scrim: MaterialColors.Red, themeBarrierColor: themeBarrierColor));
+    }
+
+    [Fact(DisplayName = "Explicit barrierColor takes precedence over ColorScheme.scrim for bottom sheets")]
+    public void ExplicitBarrierColorTakesPrecedenceOverColorSchemeScrimForBottomSheets()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color barrierColor = MaterialColors.Green;
+        Assert.Equal(
+            barrierColor,
+            ShownBarrierColor(
+                tester,
+                scrim: MaterialColors.Red,
+                themeBarrierColor: MaterialColors.Blue,
+                barrierColor: barrierColor));
+    }
+
+    [Fact(DisplayName = "Bottom sheet Material 3 ColorScheme.scrim uses 32% opacity")]
+    public void BottomSheetMaterial3ColorSchemeScrimUses32PercentOpacity()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Color scrim = MaterialColors.Red.WithValues(alpha: 0.2);
+        Assert.Equal(scrim.WithAlpha(0x52), ShownBarrierColor(tester, scrim: scrim));
+    }
+
+    // Regression tests for https://github.com/flutter/flutter/issues/152120.
+
+    /// <summary>An 'Open' button that shows <paramref name="sheet"/> as a modal sheet, tapped and settled.</summary>
+    private static void OpenModalSheet(
+        FrameworkDartTester tester,
+        WidgetBuilder sheet,
+        AnimationController? transitionAnimationController = null,
+        AnimationStyle? sheetAnimationStyle = null,
+        bool enableDrag = true,
+        bool? showDragHandle = null)
+    {
+        tester.PumpWidget(new MaterialApp(home: new Scaffold(body: new Builder(builder: context => new ElevatedButton(
+            onPressed: () => MaterialBottomSheets.ShowModalBottomSheet<object?>(
+                context: context,
+                transitionAnimationController: transitionAnimationController,
+                sheetAnimationStyle: sheetAnimationStyle,
+                enableDrag: enableDrag,
+                showDragHandle: showDragHandle,
+                builder: sheet),
+            child: new Text("Open"))))));
+
+        tester.Tap(Find.Text("Open"));
+        tester.PumpAndSettle();
+    }
+
+    private static Widget SheetBody(Key? key = null) =>
+        new SizedBox(key: key, height: 300, child: new Center(child: new Text("BottomSheet")));
+
+    private static Widget Vetoing(List<bool> popInvocations, Widget child) => new PopScope<object?>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) => popInvocations.Add(didPop),
+        child: child);
+
+    [Fact(DisplayName =
+        "ModalBottomSheet drag down respects PopScope(canPop: false) and rebounds without reverse status")]
+    public void ModalBottomSheetDragDownRespectsPopScopeAndReboundsWithoutReverseStatus()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        List<bool> popInvocations = [];
+        List<AnimationStatus> statuses = [];
+        var controller = new AnimationController(
+            vsync: new TestVSync(),
+            duration: Ms(250),
+            reverseDuration: Ms(200));
+        AddTearDown(controller.Dispose);
+
+        OpenModalSheet(
+            tester,
+            _ => Vetoing(popInvocations, SheetBody(sheetKey)),
+            transitionAnimationController: controller);
+
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+        controller.AddStatusListener(statuses.Add);
+
+        // Drag past the 50% close threshold, without dragging fully offscreen.
+        TestGesture gesture = tester.StartGesture(
+            tester.GetCenter(Find.ByKey(sheetKey)),
+            kind: PointerDeviceKind.Touch);
+        gesture.MoveBy(new Offset(0, 50));
+        tester.Pump();
+        gesture.MoveBy(new Offset(0, 180));
+        tester.Pump();
+
+        double yBeforeUp = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+        Assert.True(yBeforeUp > openTopY + 150.0);
+
+        gesture.Up();
+        tester.Pump();
+
+        // Should not jump on release.
+        Near(yBeforeUp, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+        Assert.Equal([false], popInvocations);
+        Assert.DoesNotContain(AnimationStatus.Reverse, statuses);
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet dragged completely past bottom rebounds when PopScope blocks pop")]
+    public void ModalBottomSheetDraggedCompletelyPastBottomReboundsWhenPopScopeBlocksPop()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        List<bool> popInvocations = [];
+        OpenModalSheet(tester, _ => Vetoing(popInvocations, SheetBody(sheetKey)));
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        // Drag further than the sheet height so animationController.value hits 0.0.
+        tester.Drag(Find.ByKey(sheetKey), new Offset(0, 400));
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+        Assert.Equal([false], popInvocations);
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet downward fling respects PopScope(canPop: false) and rebounds")]
+    public void ModalBottomSheetDownwardFlingRespectsPopScopeAndRebounds()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        List<bool> popInvocations = [];
+        OpenModalSheet(tester, _ => Vetoing(popInvocations, SheetBody(sheetKey)));
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        tester.Fling(Find.ByKey(sheetKey), new Offset(0, 50), 2000.0);
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+        Assert.Equal([false], popInvocations);
+    }
+
+    [Fact(DisplayName =
+        "ModalBottomSheet with PopScope confirmation dialog rebounds behind dialog and closes when confirmed")]
+    public void ModalBottomSheetWithPopScopeConfirmationDialogReboundsBehindDialogAndClosesWhenConfirmed()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        OpenModalSheet(tester, sheetContext => new PopScope<object?>(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) =>
+            {
+                if (didPop)
+                {
+                    return;
+                }
+
+                EventLoop.RunAsync(async () =>
+                {
+                    bool shouldDiscard = await MaterialDialogs.ShowDialog<bool>(
+                        context: sheetContext,
+                        builder: dialogContext => new AlertDialog(
+                            title: new Text("Discard changes?"),
+                            actions: [
+                                new TextButton(
+                                    onPressed: () => Navigator.Pop(dialogContext, false),
+                                    child: new Text("Cancel")),
+                                new TextButton(
+                                    onPressed: () => Navigator.Pop(dialogContext, true),
+                                    child: new Text("Discard"))
+                            ]));
+                    if (shouldDiscard && sheetContext.Mounted)
+                    {
+                        Navigator.Pop(sheetContext);
+                    }
+                });
+            },
+            child: SheetBody(sheetKey)));
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        // Drag down to trigger confirmation dialog, then cancel.
+        tester.Drag(Find.ByKey(sheetKey), new Offset(0, 250));
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.Text("Discard changes?"));
+        // Sheet should have rebounded back to open behind the dialog.
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+
+        tester.Tap(Find.Text("Cancel"));
+        tester.PumpAndSettle();
+
+        Finds.Nothing(Find.Text("Discard changes?"));
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+
+        // Drag down again, then confirm discard.
+        tester.Drag(Find.ByKey(sheetKey), new Offset(0, 250));
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.Text("Discard changes?"));
+        tester.Tap(Find.Text("Discard"));
+        tester.PumpAndSettle();
+
+        Finds.Nothing(Find.Text("Discard changes?"));
+        Finds.Nothing(Find.ByKey(sheetKey));
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet closes when PopScope synchronously pops in onPopInvokedWithResult")]
+    public void ModalBottomSheetClosesWhenPopScopeSynchronouslyPopsInOnPopInvokedWithResult()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        List<bool> popInvocations = [];
+        OpenModalSheet(tester, sheetContext => new PopScope<object?>(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) =>
+            {
+                popInvocations.Add(didPop);
+                if (!didPop)
+                {
+                    Navigator.Pop(sheetContext);
+                }
+            },
+            child: SheetBody()));
+
+        tester.Drag(Find.Text("BottomSheet"), new Offset(0, 250));
+        tester.PumpAndSettle();
+
+        Finds.Nothing(Find.Text("BottomSheet"));
+        Assert.Equal([false, true], popInvocations);
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet drag down succeeds after PopScope.canPop toggles to true")]
+    public void ModalBottomSheetDragDownSucceedsAfterPopScopeCanPopTogglesToTrue()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        List<bool> popInvocations = [];
+        bool canPop = false;
+        StateSetter setSheetState = null!;
+        OpenModalSheet(tester, _ => new StatefulBuilder(builder: (_, setState) =>
+        {
+            setSheetState = setState;
+            return new PopScope<object?>(
+                canPop: canPop,
+                onPopInvokedWithResult: (didPop, _) => popInvocations.Add(didPop),
+                child: SheetBody());
+        }));
+
+        tester.Drag(Find.Text("BottomSheet"), new Offset(0, 250));
+        tester.PumpAndSettle();
+        Finds.OneWidget(Find.Text("BottomSheet"));
+        Assert.Equal([false], popInvocations);
+
+        setSheetState(() => canPop = true);
+        tester.Pump();
+
+        tester.Drag(Find.Text("BottomSheet"), new Offset(0, 250));
+        tester.PumpAndSettle();
+        Finds.Nothing(Find.Text("BottomSheet"));
+        Assert.Equal([false, true], popInvocations);
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet drag handle drag and semantics tap respect PopScope(canPop: false)")]
+    public void ModalBottomSheetDragHandleDragAndSemanticsTapRespectPopScope()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        List<bool> popInvocations = [];
+        using var semantics = new SemanticsTester(tester);
+        OpenModalSheet(
+            tester,
+            _ => Vetoing(popInvocations, SheetBody(sheetKey)),
+            enableDrag: false,
+            showDragHandle: true);
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        // Drag via drag handle.
+        Finder dragHandle = Find.BySemanticsLabel("Dismiss");
+        tester.Drag(dragHandle, new Offset(0, 250));
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+        Assert.Equal([false], popInvocations);
+
+        // Trigger semantics tap on the drag handle.
+        SemanticsNode dragHandleNode = tester.GetSemantics(dragHandle);
+        semantics.Owner.PerformAction(dragHandleNode.Id, SemanticsActions.Tap);
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Assert.Equal([false, false], popInvocations);
+    }
+
+    [Fact(DisplayName = "ModalBottomSheet DraggableScrollableNotification respects PopScope(canPop: false)")]
+    public void ModalBottomSheetDraggableScrollableNotificationRespectsPopScope()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        List<bool> popInvocations = [];
+        BuildContext notificationContext = null!;
+        OpenModalSheet(tester, _ => Vetoing(popInvocations, new Builder(builder: innerContext =>
+        {
+            notificationContext = innerContext;
+            return new SizedBox(height: 300, child: new Text("BottomSheet"));
+        })));
+
+        new DraggableScrollableNotification(
+            extent: 0.2,
+            minExtent: 0.2,
+            maxExtent: 1.0,
+            initialExtent: 0.5,
+            context: notificationContext).Dispatch(notificationContext);
+        tester.PumpAndSettle();
+
+        Finds.OneWidget(Find.Text("BottomSheet"));
+        Assert.Equal([false], popInvocations);
+    }
+
+    [Fact(DisplayName =
+        "ModalBottomSheet with AnimationStyle.noAnimation snaps back on PopScope veto and closes when allowed")]
+    public void ModalBottomSheetWithNoAnimationSnapsBackOnPopScopeVetoAndClosesWhenAllowed()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        List<bool> popInvocations = [];
+        bool canPop = false;
+        StateSetter setSheetState = null!;
+        OpenModalSheet(
+            tester,
+            _ => new StatefulBuilder(builder: (_, setState) =>
+            {
+                setSheetState = setState;
+                return new PopScope<object?>(
+                    canPop: canPop,
+                    onPopInvokedWithResult: (didPop, _) => popInvocations.Add(didPop),
+                    child: SheetBody(sheetKey));
+            }),
+            sheetAnimationStyle: AnimationStyle.NoAnimation);
+        double openTopY = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        tester.Drag(Find.ByKey(sheetKey), new Offset(0, 250));
+        tester.Pump();
+
+        Finds.OneWidget(Find.ByKey(sheetKey));
+        Near(openTopY, tester.GetTopLeft(Find.ByKey(sheetKey)).Dy, 0.1);
+        Assert.Equal([false], popInvocations);
+
+        setSheetState(() => canPop = true);
+        tester.Pump();
+
+        tester.Drag(Find.ByKey(sheetKey), new Offset(0, 250));
+        tester.Pump();
+
+        Finds.Nothing(Find.ByKey(sheetKey));
+        Assert.Equal([false, true], popInvocations);
+    }
+
+    [DebugOnlyFact(DisplayName = "ModalBottomSheet repeated blocked drags dispose drag-end CurvedAnimations")]
+    public void ModalBottomSheetRepeatedBlockedDragsDisposeDragEndCurvedAnimations()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        List<CurvedAnimation> created = [];
+        var disposed = new HashSet<CurvedAnimation>();
+        void Listener(ObjectEvent @event)
+        {
+            if (@event.Object is CurvedAnimation animation)
+            {
+                if (@event is ObjectCreated)
+                {
+                    created.Add(animation);
+                }
+                else if (@event is ObjectDisposed)
+                {
+                    disposed.Add(animation);
+                }
+            }
+        }
+
+        FlutterMemoryAllocations.Instance.AddListener(Listener);
+        AddTearDown(() => FlutterMemoryAllocations.Instance.RemoveListener(Listener));
+
+        OpenModalSheet(tester, _ => new PopScope<object?>(
+            canPop: false,
+            child: new SizedBox(
+                height: 300,
+                child: new Align(alignment: Alignment.TopCenter, child: new Text("BottomSheet")))));
+
+        // Repeatedly drag past threshold (vetoed by PopScope) and catch mid-rebound.
+        for (int i = 0; i < 3; i++)
+        {
+            tester.Drag(Find.Text("BottomSheet"), new Offset(0, 200));
+            tester.Pump();
+            tester.Pump(Ms(100));
+        }
+        tester.PumpAndSettle();
+
+        tester.PumpWidget(SizedBox.Shrink());
+        tester.PumpAndSettle();
+
+        Assert.NotEmpty(created);
+        Assert.DoesNotContain(created, animation => !disposed.Contains(animation));
+    }
+
+    [Fact(DisplayName =
+        "ModalBottomSheet rebound after PopScope veto uses AnimationStyle curve, not reverseCurve")]
+    public void ModalBottomSheetReboundAfterPopScopeVetoUsesAnimationStyleCurveNotReverseCurve()
+    {
+        using FrameworkDartTester tester = CreateTester();
+        Key sheetKey = new UniqueKey();
+        OpenModalSheet(
+            tester,
+            _ => new PopScope<object?>(canPop: false, child: SheetBody(sheetKey)),
+            sheetAnimationStyle: new AnimationStyle(
+                Duration: Ms(200),
+                ReverseDuration: Ms(200),
+                Curve: Curves.Linear,
+                ReverseCurve: Curves.EaseInExpo));
+
+        TestGesture gesture = tester.StartGesture(
+            tester.GetCenter(Find.ByKey(sheetKey)),
+            kind: PointerDeviceKind.Touch);
+        gesture.MoveBy(new Offset(0, 50));
+        tester.Pump();
+        gesture.MoveBy(new Offset(0, 180));
+        tester.Pump();
+        gesture.Up();
+        tester.Pump();
+
+        double y0 = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+        tester.Pump(Ms(40));
+        double y1 = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+        tester.Pump(Ms(40));
+        double y2 = tester.GetTopLeft(Find.ByKey(sheetKey)).Dy;
+
+        // With Curves.linear, equal time intervals during rebound cover equal vertical
+        // distances (whereas easeInExpo would be strongly non-linear).
+        Assert.True(y0 - y1 > 10.0);
+        Near(y1 - y2, y0 - y1, 0.5);
+
+        tester.PumpAndSettle();
     }
 
     private sealed class TestPage : StatelessWidget

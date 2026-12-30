@@ -34,7 +34,8 @@ public class Tooltip : StatefulWidget
         MouseCursor? mouseCursor = null,
         bool? ignorePointer = null,
         TooltipPositionDelegate? positionDelegate = null,
-        Key? key = null) : base(key)
+        Key? key = null,
+        bool? showOnFocus = null) : base(key)
     {
         if (height.HasValue && constraints.HasValue)
         {
@@ -71,6 +72,7 @@ public class Tooltip : StatefulWidget
         MouseCursor = mouseCursor;
         IgnorePointer = ignorePointer;
         PositionDelegate = positionDelegate;
+        ShowOnFocus = showOnFocus;
     }
 
     /// The text to display in the tooltip.
@@ -122,6 +124,15 @@ public class Tooltip : StatefulWidget
     public MouseCursor? MouseCursor { get; }
 
     public bool? IgnorePointer { get; }
+
+    /// <summary>Whether the tooltip is shown when <see cref="Child"/> receives keyboard focus.</summary>
+    /// <remarks>
+    /// When true, the tooltip appears when focus moves into <see cref="Child"/> while
+    /// <see cref="FocusManager.HighlightMode"/> is <see cref="FocusHighlightMode.Traditional"/>, and hides when focus
+    /// leaves. Focus from touch does not show it. Pressing Escape dismisses it without moving focus. If null,
+    /// <see cref="TooltipThemeData.ShowOnFocus"/> is used; if that is also null, the default is false.
+    /// </remarks>
+    public bool? ShowOnFocus { get; }
 
     public TooltipPositionDelegate? PositionDelegate { get; }
 
@@ -184,6 +195,10 @@ public class Tooltip : StatefulWidget
             "textAlign",
             TextAlign,
             defaultValue: DiagnosticsDefaults.NullValue));
+        properties.Add(new DiagnosticsProperty<bool?>(
+            "showOnFocus",
+            ShowOnFocus,
+            defaultValue: DiagnosticsDefaults.NullValue));
         properties.Add(new DiagnosticsProperty<TooltipPositionDelegate?>(
             "positionDelegate",
             PositionDelegate,
@@ -207,8 +222,15 @@ public class TooltipState : State<Tooltip>
     private const TooltipTriggerMode DefaultTriggerMode = TooltipTriggerMode.LongPress;
     private const bool DefaultEnableFeedback = true;
     private const TextAlign DefaultTextAlign = TextAlign.Start;
+    private const bool DefaultShowOnFocus = false;
 
     private readonly GlobalKey<RawTooltipState> _tooltipKey = new LabeledGlobalKey<RawTooltipState>(null);
+
+    // Whether the child subtree currently has focus.
+    private bool _hasFocus;
+
+    // Whether the tooltip was shown because the child gained keyboard focus.
+    private bool _shownForFocus;
 
     // From InheritedWidgets
     private bool _visible;
@@ -226,6 +248,37 @@ public class TooltipState : State<Tooltip>
     /// shown or when the tooltip was already visible.
     /// </summary>
     public bool EnsureTooltipVisible() => _tooltipKey.CurrentState?.EnsureTooltipVisible() ?? false;
+
+    private void HandleFocusChange(bool hasFocus)
+    {
+        _hasFocus = hasFocus;
+        if (!hasFocus)
+        {
+            if (_shownForFocus)
+            {
+                _shownForFocus = false;
+                Tooltip.DismissAllToolTips();
+            }
+
+            return;
+        }
+
+        if (FocusManager.Instance.HighlightMode != FocusHighlightMode.Traditional)
+        {
+            return;
+        }
+
+        // Show after the frame so that, when focus moves between two tooltips, the dismiss from the one losing focus
+        // runs first.
+        SchedulerBinding.Instance.AddPostFrameCallback(_ =>
+        {
+            if (Mounted && _hasFocus)
+            {
+                _shownForFocus = EnsureTooltipVisible();
+            }
+        });
+        SchedulerBinding.Instance.EnsureVisualUpdate();
+    }
 
     public override void DidChangeDependencies()
     {
@@ -305,6 +358,16 @@ public class TooltipState : State<Tooltip>
 
         if (_visible)
         {
+            if (Widget.ShowOnFocus ?? _tooltipTheme.ShowOnFocus ?? DefaultShowOnFocus)
+            {
+                effectiveChild = new Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    includeSemantics: false,
+                    onFocusChange: HandleFocusChange,
+                    child: effectiveChild);
+            }
+
             effectiveChild = new RawTooltip(
                 key: _tooltipKey,
                 semanticsTooltip: excludeFromSemantics ? null : TooltipMessage,

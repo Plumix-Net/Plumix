@@ -128,8 +128,8 @@ stable relative path. Create them once after cloning:
 
 ```bash
 ln -s /path/to/your/flutter flutter-src     # Flutter checkout (see pin below)
-ln -s ~/.pub-cache/hosted/pub.dev/material_ui-1.11.1 material-ui-src   # Material pub package
-ln -s ~/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.7 cupertino-ui-src  # Cupertino pub package
+ln -s ~/.pub-cache/hosted/pub.dev/material_ui-1.14.0 material-ui-src   # Material pub package
+ln -s ~/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.8 cupertino-ui-src  # Cupertino pub package
 ln -s /path/to/your/Avalonia avalonia-src   # optional, for host/backend questions
 ln -s /path/to/your/skia skia-src           # optional: google/skia chrome/m119 (SkiaSharp 3.119), for Path ports
 ln -s /path/to/your/NImpeller nimpeller-src # optional: AvaloniaUI/NImpeller, for the Impeller bindings
@@ -152,7 +152,7 @@ ln -s /path/to/your/NImpeller nimpeller-src # optional: AvaloniaUI/NImpeller, fo
   commit named in the package's nuspec.
 
 **Pinned Flutter revision: 3.47.0 (`4cf24164269`, `flutter-3.47-candidate.0`). Pinned packages:
-`material_ui` 1.11.1, `cupertino_ui` 1.1.7, `intl` 0.20.3** (what `dart_sample` resolves; they match the package
+`material_ui` 1.14.0, `cupertino_ui` 1.1.8, `intl` 0.20.3** (what `dart_sample` resolves; they match the package
 versions in `src/Versions.props`, `docs/VERSIONING.md`). Parity is defined against these pins. Material
 defaults change between releases, so a port validated against a different checkout is not validated.
 When a pin moves, update this line, re-point the symlink(s), and re-run

@@ -678,8 +678,11 @@ public class CupertinoNavigationBarBackButton : StatelessWidget
         var currentRoute = ModalRoute.MaybeOf(context);
         if (OnPressed == null)
         {
+            // During a navigation bar transition, the leading widget is built a second time in the Navigator's
+            // overlay, outside of any route.
             DebugAssertions.Assert(
-                currentRoute?.CanPop ?? false,
+                (currentRoute?.CanPop ?? false)
+                || context.FindAncestorWidgetOfExactType<NavigationBarTransition>() is not null,
                 "CupertinoNavigationBarBackButton should only be used in routes that can be popped");
         }
 

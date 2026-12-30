@@ -12,7 +12,7 @@ using static Plumix.Tests.UpstreamDartTestExtensions;
 
 namespace Plumix.Tests;
 
-// Dart parity source: material_ui/test/tooltip_theme_test.dart (material_ui 1.11.1)
+// Dart parity source: material_ui/test/tooltip_theme_test.dart (material_ui 1.14.0)
 
 [Collection(SchedulerTestCollection.Name)]
 public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
@@ -37,14 +37,16 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
             ExitDuration: Ms(300),
             TriggerMode: TooltipTriggerMode.Tap,
             EnableFeedback: true,
-            IgnorePointer: true);
+            IgnorePointer: true,
+            ShowOnFocus: true);
         var b = new TooltipThemeData(
             WaitDuration: Ms(400),
             ShowDuration: Ms(500),
             ExitDuration: Ms(600),
             TriggerMode: TooltipTriggerMode.LongPress,
             EnableFeedback: false,
-            IgnorePointer: false);
+            IgnorePointer: false,
+            ShowOnFocus: false);
         TooltipThemeData lerpedEarly = TooltipThemeData.Lerp(a, b, 0.25)!;
         Assert.Equal(a.WaitDuration, lerpedEarly.WaitDuration);
         Assert.Equal(a.ShowDuration, lerpedEarly.ShowDuration);
@@ -52,6 +54,7 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(a.TriggerMode, lerpedEarly.TriggerMode);
         Assert.Equal(a.EnableFeedback, lerpedEarly.EnableFeedback);
         Assert.Equal(a.IgnorePointer, lerpedEarly.IgnorePointer);
+        Assert.Equal(a.ShowOnFocus, lerpedEarly.ShowOnFocus);
 
         TooltipThemeData lerpedLate = TooltipThemeData.Lerp(a, b, 0.75)!;
         Assert.Equal(b.WaitDuration, lerpedLate.WaitDuration);
@@ -60,6 +63,7 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Equal(b.TriggerMode, lerpedLate.TriggerMode);
         Assert.Equal(b.EnableFeedback, lerpedLate.EnableFeedback);
         Assert.Equal(b.IgnorePointer, lerpedLate.IgnorePointer);
+        Assert.Equal(b.ShowOnFocus, lerpedLate.ShowOnFocus);
     }
 
     [Fact(DisplayName = "TooltipThemeData defaults")]
@@ -81,6 +85,7 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
         Assert.Null(theme.TriggerMode);
         Assert.Null(theme.EnableFeedback);
         Assert.Null(theme.IgnorePointer);
+        Assert.Null(theme.ShowOnFocus);
     }
 
     [DebugOnlyFact(DisplayName = "Default TooltipThemeData debugFillProperties")]
@@ -120,7 +125,8 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
             ExitDuration: exit,
             TriggerMode: triggerMode,
             EnableFeedback: enableFeedback,
-            IgnorePointer: ignorePointer).DebugFillProperties(builder);
+            IgnorePointer: ignorePointer,
+            ShowOnFocus: true).DebugFillProperties(builder);
 
         List<string> description = DescriptionOf(builder);
 
@@ -139,7 +145,8 @@ public sealed class TooltipThemeUpstreamDartParityTests : UpstreamDartTestBase
                 $"exit duration: {Diagnostics.DescribeValue(exit)}",
                 $"triggerMode: {Diagnostics.DescribeValue(triggerMode)}",
                 "enableFeedback: true",
-                "ignorePointer: false"
+                "ignorePointer: false",
+                "showOnFocus: true"
              },
             description);
     }

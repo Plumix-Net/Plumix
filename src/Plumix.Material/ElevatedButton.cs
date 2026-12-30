@@ -336,7 +336,7 @@ internal sealed class ElevatedButtonWithIconChild : StatelessWidget
         bool useExpressive = Theme.Of(context).UseMaterial3
                              && ElevatedButtonTheme.VariantOf(context) == StyleVariant.Material3Expressive;
         double? spacing = useExpressive
-            ? ElevatedButtonDefaultsM3E.IconLabelSpace(
+            ? ButtonDefaultsM3E.IconLabelSpace(
                 ButtonStyle?.SizeVariant ?? themeStyle?.SizeVariant ?? ButtonSizeVariant.Small)
             : null;
         IconAlignment effectiveIconAlignment = IconAlignment
